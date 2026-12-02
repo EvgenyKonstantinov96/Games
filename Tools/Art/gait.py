@@ -5,8 +5,8 @@ from mathutils import Vector,Quaternion
 
 # Forward reach, rear reach, stance share, swing clearance, right foot phase.
 PROFILES = {
-    "Max": (.31, .40, .40, .225, .50),
-    "Eva": (.29, .37, .41, .205, .50),
+    "Max": (.31, .40, .32, .225, .50),
+    "Eva": (.29, .37, .31, .205, .50),
     "Walker": (.29, .27, .65, .095, .53),
     "Runner": (.40, .44, .42, .22, .48),
     "Armored": (.29, .28, .64, .095, .52),

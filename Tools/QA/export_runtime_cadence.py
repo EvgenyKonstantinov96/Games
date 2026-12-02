@@ -36,7 +36,10 @@ class CadenceProbe {
                 float road = ZSRHeroGait.SurfaceSpeed(plan.Speed)*scale;
                 for (int hero=0; hero<2; hero++) {
                     float cadence = ZSRHeroGait.Cadence(hero,plan.Speed,scale,0,mode==ZSRPace.Walk);
-                    Console.WriteLine($"{level},{(hero==0?"Max":"Eva")},{mode},{road:R},{cadence:R}");
+                    float blend = ZSRHeroGait.WalkBlend(road,0f,mode==ZSRPace.Walk);
+                    float cycles = ZSRHeroGait.PhaseAdvance(hero,road,0f,blend,1f);
+                    float stance = UnityEngine.Mathf.Lerp(ZSRHeroGait.RunStance(hero),.65f,blend);
+                    Console.WriteLine($"{level},{(hero==0?"Max":"Eva")},{mode},{road:R},{cadence:R},{blend:R},{cycles:R},{stance:R}");
                 }
                 foreach(var kind in Enum.GetValues<ZombieType>()) {
                     float chase = ZSRDepthMap.CoursePursuit(kind,plan.EnemySpeedScale);
@@ -61,10 +64,13 @@ class CadenceProbe {
     rows = subprocess.check_output([runtime / 'dotnet', exe], text=True).splitlines()
     results = []
     for row in rows:
-        level, hero, mode, road, cadence = row.split(',')
-        results.append(dict(level=int(level), model=hero, mode=mode,
-                            road_speed=float(road), runtime_cadence=float(cadence),
-                            reference='pavement' if hero in ('Max', 'Eva') else 'signed pursuit relative to pavement'))
+        level, model, mode, road, cadence, *gait = row.split(',')
+        sample = dict(level=int(level), model=model, mode=mode, road_speed=float(road),
+                      runtime_cadence=float(cadence), reference='pavement' if gait else 'signed pursuit relative to pavement')
+        if gait:
+            blend, cycles, stance = map(float, gait)
+            sample.update(walk_blend=blend, cycles_per_second=cycles, runtime_stance_share=stance)
+        results.append(sample)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=2) + '\n')
     print(f'EXPORTED {len(results)} actual hero/class cadence rows; steady paces, zero lateral travel; includes both boss approach and hold.')

@@ -7,10 +7,10 @@ namespace ZombieSurvivalRun
 
     internal sealed class ZSRRunPace
     {
-        internal const float SurgeScale = 1.24f;
-        internal const float WalkScale = .47f;
+        internal const float SurgeScale = 1.18f;
+        internal const float WalkScale = .62f;
         internal const float SurgeSeconds = .90f;
-        internal const float WalkSeconds = 1.55f;
+        internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
 
         internal ZSRPace Mode { get; private set; }
@@ -55,9 +55,10 @@ namespace ZombieSurvivalRun
             current+(Math.Clamp(desired,.55f,1.75f)-current)*(1f-MathF.Exp(-Math.Clamp(dt,0f,.05f)*9f));
 
         // Mean sole velocity measured on the aligned, unit-rate FBX takes, in scene metres/s.
-        static float RunStride(int hero) => hero == 1 ? 2.01154f : 2.21241f;
+        static float RunStride(int hero) => hero == 1 ? 2.64654f : 2.76386f;
+        internal static float RunStance(int hero) => hero == 1 ? .31f : .32f;
         const float WalkStride = .80831f;
-        internal static float SurfaceSpeed(float courseBaseSpeed) => 2f + .04f * (courseBaseSpeed - 11.7f);
+        internal static float SurfaceSpeed(float courseBaseSpeed) => 3.2f + .03f * (courseBaseSpeed - 11.7f);
 
         internal static float LateralLimit(int hero, float physicalPavementSpeed)
         {
@@ -89,7 +90,7 @@ namespace ZombieSurvivalRun
         {
             if (!walkRequested) return 0f;
             // Even while slowing the road, a hard lateral cut requires a jogging step.
-            float t = Math.Clamp((1.95f - GroundSpeed(physicalPavementSpeed, sideways)) / .78f, 0f, 1f);
+            float t = Math.Clamp((2.85f - GroundSpeed(physicalPavementSpeed, sideways)) / 2.10f, 0f, 1f);
             return t * t * (3f - 2f * t);
         }
 

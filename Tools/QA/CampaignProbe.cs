@@ -134,6 +134,43 @@ static class CampaignProbe
         return widest;
     }
 
+    static void CheckPaceInput()
+    {
+        foreach (int frequency in new[] {20,30,60,120})
+        foreach (var requested in new[] {ZSRPace.Walk,ZSRPace.Surge})
+        {
+            float dt = 1f/frequency;
+            float target = requested == ZSRPace.Walk ? .62f : 1.18f;
+            float duration = requested == ZSRPace.Walk ? 2f : .90f;
+            var pace = new ZSRRunPace();
+            Require(pace.TryChange(requested) && !pace.TryChange(requested), "Start once and honour cooldown");
+            pace.Advance(0f);
+            Require(pace.Mode == requested && pace.Scale == 1f && pace.Recharge == 4.2f, "Paused pace");
+            int ticks=0;
+            while (pace.Mode == requested && ticks < 3*frequency)
+            {
+                float before = pace.Scale;
+                pace.Advance(dt);
+                ticks++;
+                Require(Math.Abs(pace.Scale-before) <= 4.701f*dt,"Bounded pace entry");
+                if (pace.Mode == requested && ticks*dt >= .15f)
+                    Require(Math.Abs(pace.Scale-target)<.00001f,"Steady pace duration");
+            }
+            Require(Math.Abs(ticks*dt-duration)<=dt+.00001f && pace.Mode==ZSRPace.Run,"Timed pace exit");
+            float first = pace.Scale;
+            pace.Advance(dt);
+            Require(Math.Abs(pace.Scale-first)<=3.901f*dt && Math.Abs(pace.Scale-1f)<Math.Abs(first-1f),
+                "Smooth return");
+            for (int i=0; i<frequency; i++) pace.Advance(dt);
+            Require(pace.Scale==1f && !pace.TryChange(requested), "Running again while control recharges");
+            pace.Advance(4.2f);
+            Require(pace.TryChange(requested), "Ready after recharge");
+            pace.Reset();
+            Require(pace.Scale==1f && pace.Mode==ZSRPace.Run && pace.Recharge==0f,"Fresh level pace");
+        }
+        Console.WriteLine("PACE PASS: timed slow/surge, pause, recovery and cooldown at 20/30/60/120 Hz.");
+    }
+
     static void CheckHeroSteering(float widest)
     {
         foreach(int hz in new[]{20,30,60,120})
@@ -161,8 +198,12 @@ static class CampaignProbe
                 Require(turning >= straight && turning <= 1.75f, "Diagonal stride frequency");
             }
             float surge = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.SurgeScale, 0f, false);
-            float walk = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.WalkScale, 0f, true);
-            Require(surge >= straight && walk / 34f < straight / 24f, "Ordered walk/run/sprint cadence");
+            float surface = ZSRHeroGait.SurfaceSpeed(road), slow = surface * ZSRRunPace.WalkScale;
+            float weight = ZSRHeroGait.WalkBlend(slow, 0f, true);
+            float slowSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, slow, 0f, weight, 1f);
+            float runSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surface, 0f, 0f, 1f);
+            Require(surge > straight && weight > 0f && weight < 1f && slowSteps < runSteps &&
+                runSteps >= 168f && runSteps < 205f, "Distinct mixed slow and running stride");
         }
         Require(ZSRHeroGait.Bank(4f, 60f) < ZSRHeroGait.Bank(4f, 0f) &&
                 ZSRHeroGait.Bank(4f, -60f) > 0f && ZSRHeroGait.Bank(0f, 0f) == 0f,
@@ -173,6 +214,9 @@ static class CampaignProbe
         {
             var plan = new ZSRLevelPlan(level);
             var road = ZSRDepthMap.Surface(plan.Speed);
+            float normal = road.Travel(plan.Speed), slow = normal * ZSRRunPace.WalkScale;
+            Require(normal >= 3.1999f && normal <= 3.501f && slow >= 1.98f && slow <= 2.18f &&
+                normal > 2.40f, "Requested forward pace throughout the campaign");
             foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             {
                 float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
@@ -201,7 +245,7 @@ static class CampaignProbe
                     Require(lateral >= 1.8f && lateral <= 3.1f, "Attainable lane speed");
                     // Keyboard moves the target toward a neighbouring lane; the same braking as gameplay moves the root.
                     // See the full managed input replay for a sequence including drag and reversals.
-                    foreach (int hz in new[] { 30, 60 })
+                    foreach (int hz in new[] { 20, 30, 60, 120 })
                     {
                         float x = 2.9f, velocity = 0f, target = x;
                         int ticks = 0;
@@ -235,6 +279,7 @@ static class CampaignProbe
         }
         Console.WriteLine("ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.");
         float widest = CheckHazardFootprints(args[0]);
+        CheckPaceInput();
         CheckHeroSteering(widest);
         CheckPickupContact();
         Require(ZSRLevelPlan.RestoreProgress(1, -1) == (1, 0), "New player");

@@ -24,7 +24,9 @@ namespace ZombieSurvivalRun
                 plan.EnemySpeedScale, .62f, .62f);
             var primary = new Vector3(.3f,1.4f,bossMap.ToMeters(12f));
             var walker = new Vector3(.3f,1.4f,walkerMap.ToMeters(12f));
-            Require(primary.z - walker.z > 4f, $"Fixture has no meaningful world gap at {level}");
+            // The maps change with runner speed. The fixture must stay outside
+            // the actual spread slab, rather than a fixed four-metre gap.
+            Require(primary.z - walker.z > 2.5f * ratio + .1f, $"Fixture is inside the spread slab at {level}");
             Require(!Spatial.InShotgunSpread(muzzle, primary, walker, ratio), $"Different maps, same course {level}");
             Require(Spatial.InShotgunSpread(muzzle, primary, primary + Vector3.right, ratio), "Neighbouring body");
             float longitudinal = 2.5f * ratio;

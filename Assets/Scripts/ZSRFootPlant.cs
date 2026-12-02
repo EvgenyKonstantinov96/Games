@@ -42,23 +42,29 @@ namespace ZombieSurvivalRun
             float acceleration = (sideways - previousSpeed) / dt;
             previousSpeed = sideways;
             float load = Mathf.Clamp01(Mathf.Max(Mathf.Abs(sideways) / 2.4f, Mathf.Abs(acceleration) / 7f));
-            float targetDrop = .135f * load;
-            drop = Mathf.MoveTowards(drop, targetDrop, dt * (targetDrop > drop ? .85f : .26f));
             cut = Mathf.MoveTowards(cut, Mathf.Clamp01((Mathf.Abs(acceleration) - 1.4f) / 4.3f), dt * 6.5f);
             float landingLead = Mathf.Clamp(acceleration * .010f, -.16f, .16f);
             Stance = authoredStance - cut * .15f;
+            float rightPhase = Mathf.Repeat(phase + .5f, 1f);
+            float travel = pavement * dt;
+            // Keep each supporting boot within reach of its hip on a diagonal cut.
+            float requiredDrop = Mathf.Max(phase < Stance ? left.PrepareSupport(travel) : 0f,
+                rightPhase < Stance ? right.PrepareSupport(travel) : 0f);
+            float targetDrop = Mathf.Max(.135f * load, requiredDrop);
+            float settleSpeed = targetDrop < drop ? .26f : requiredDrop > drop ? 1.15f : .85f;
+            drop = Mathf.MoveTowards(drop, targetDrop, dt * settleSpeed);
             sampledPelvis = pelvis.localPosition;
             lowered = true;
             pelvis.localPosition -= pelvis.parent.InverseTransformVector(Vector3.up * drop);
-            Place(left, phase, authoredStance, pavement, landingLead, dt);
-            Place(right, Mathf.Repeat(phase + .5f, 1f), authoredStance, pavement, landingLead, dt);
+            Place(left, phase, authoredStance, landingLead);
+            Place(right, rightPhase, authoredStance, landingLead);
         }
 
-        void Place(ZSRFootPlant foot, float phase, float originalStance, float pavement, float lead, float dt)
+        void Place(ZSRFootPlant foot, float phase, float originalStance, float lead)
         {
             float lift = cut * .06f * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(Stance, originalStance, phase)) *
                 (1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(originalStance, originalStance + .15f, phase)));
-            foot.Apply(phase, Stance, pavement * dt, drop + lift, lead);
+            foot.Apply(phase, Stance, drop + lift, lead);
         }
     }
 
@@ -66,24 +72,28 @@ namespace ZombieSurvivalRun
     /// Rotates the two original leg segments around their joints without scaling them.</summary>
     internal sealed class ZSRFootPlant
     {
-        readonly Transform thigh, shin, ankle;
+        readonly Transform thigh, shin, ankle, actor;
         readonly Vector3 heelLocal, ballLocal;
-        readonly float maxOffset;
-        Vector3 previousHeel, previousBall, releaseOffset, appliedOffset;
+        readonly float maxOffset, soleClearance, legReach;
+        Vector3 previousHeel, previousBall, releaseOffset, appliedOffset, supportTarget;
         Quaternion sampledThigh, sampledShin, sampledAnkle;
         bool restorePose, planted;
 
         internal ZSRFootPlant(Transform foot, Transform actor)
         {
+            this.actor = actor;
             ankle = foot;
             shin = foot.parent;
             thigh = shin.parent;
             float footScale = Mathf.Max(.001f, (foot.position - actor.position).y / .095f);
+            soleClearance = .006f * footScale;
             heelLocal = foot.InverseTransformPoint(foot.position -
                 (actor.forward * .073f + actor.up * .085f) * footScale);
             ballLocal = foot.InverseTransformPoint(foot.position +
                 (actor.forward * .163f - actor.up * .085f) * footScale);
-            maxOffset = ((shin.position - thigh.position).magnitude + (foot.position - shin.position).magnitude) * .42f;
+            float upper = (shin.position - thigh.position).magnitude, lower = (foot.position - shin.position).magnitude;
+            legReach = upper + lower - Mathf.Min(upper, lower) * .02f;
+            maxOffset = (upper + lower) * .42f;
         }
 
         internal void Restore()
@@ -102,30 +112,39 @@ namespace ZombieSurvivalRun
             releaseOffset = appliedOffset = Vector3.zero;
         }
 
-        internal void Apply(float legPhase, float stance, float roadTravel, float lift, float lead)
+        internal float PrepareSupport(float roadTravel)
+        {
+            // Track the same sole patch across both ends of a heel-to-toe roll.
+            Vector3 heel = ankle.TransformPoint(heelLocal), ball = ankle.TransformPoint(ballLocal);
+            bool onHeel = heel.y + previousHeel.y <= ball.y + previousBall.y;
+            Vector3 offset = planted ? (onHeel ? previousHeel - heel : previousBall - ball) +
+                Vector3.back * roadTravel : appliedOffset;
+            offset.y = 0f;
+            offset = Vector3.ClampMagnitude(offset, maxOffset);
+            // The run and walk takes lift off at different times in a blended pose.
+            offset.y = actor.position.y + soleClearance - Mathf.Min(heel.y, ball.y);
+            supportTarget = ankle.position + offset;
+            Vector3 toTarget = supportTarget - thigh.position;
+            float verticalReach = Mathf.Sqrt(Mathf.Max(0f, legReach * legReach -
+                toTarget.x * toTarget.x - toTarget.z * toTarget.z));
+            return Mathf.Clamp(-toTarget.y - verticalReach, 0f, legReach * .28f);
+        }
+
+        internal void Apply(float legPhase, float stance, float lift, float lead)
         {
             bool support = legPhase < stance;
-            Vector3 heel = ankle.TransformPoint(heelLocal), ball = ankle.TransformPoint(ballLocal);
+            Vector3 before = ankle.position;
             Vector3 offset;
             if (support)
-            {
-                // Use the same physical patch at both ends of the interval as
-                // the sole rolls off its heel. This avoids snapping to a different toe point.
-                bool onHeel = heel.y + previousHeel.y <= ball.y + previousBall.y;
-                offset = planted ? (onHeel ? previousHeel - heel : previousBall - ball) +
-                    Vector3.back * roadTravel : appliedOffset;
-            }
+                offset = supportTarget - before;
             else
             {
                 if (planted) releaseOffset = appliedOffset;
                 float swing = Mathf.Clamp01((legPhase - stance) / (1f - stance));
                 float release = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, swing * 2.5f));
                 offset = releaseOffset * (1f - release) + Vector3.right * (lead * Mathf.SmoothStep(0f, 1f, swing));
+                offset.y += lift;
             }
-            offset.y = 0f;
-            offset = Vector3.ClampMagnitude(offset, maxOffset);
-            offset.y = lift;
-            Vector3 before = ankle.position;
             if (offset.sqrMagnitude > .00000001f &&
                 ZSRArmReach.Solve(thigh.position, shin.position, before, before + offset, out var knee, out var end))
             {
@@ -139,7 +158,7 @@ namespace ZombieSurvivalRun
                 ankle.rotation = footOrientation;
             }
             appliedOffset = ankle.position - before;
-            appliedOffset.y = 0f;
+            appliedOffset.y -= lift;
             previousHeel = ankle.TransformPoint(heelLocal);
             previousBall = ankle.TransformPoint(ballLocal);
             planted = support;

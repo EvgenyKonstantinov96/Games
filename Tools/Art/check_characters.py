@@ -7,6 +7,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from character_atlas import SLOTS,SIZE
+from gait import stance_share
 
 ROOT=Path(sys.argv[sys.argv.index("--")+1])
 CAST={"Max","Eva","Walker","Runner","Armored","Brute","Toxic","Crawler","Boss"}
@@ -181,8 +182,19 @@ for path in sorted(ROOT.glob("*.fbx")):
                 scene.frame_set(frame+26)
                 assert (rig.pose.bones[foot_name].head-travel[-1]).length<.022, (path,side,frame)
             assert max(pitches)-min(pitches)>42, (path,side,pitches)
-            assert max(support)>.16, (path,side,support)
-            assert all(-.035<height<.055 for height in support[:10]), (path,side,support)
+            # The planted interval ends between baked frames. Check every
+            # contact sample and the interpolated forefoot at toe-off itself.
+            release = stance_share(path.stem, side) * 24
+            contact = support[:math.floor(release) + 1]
+            assert all(-.035 < h < .055 for h in contact), (path, side, contact)
+            toe_frame = 33 + (first + release) % 24
+            scene.frame_set(math.floor(toe_frame), subframe=toe_frame % 1)
+            foot = rig.pose.bones[foot_name]
+            heel_z, ball_z = (foot.matrix @ heel_rest).z, (foot.matrix @ ball_rest).z
+            assert -.035 < ball_z < .055 and heel_z > ball_z + .05, (path, side, heel_z, ball_z)
+            rearward_travel = travel[0].y - foot.head.y
+            swing = support[math.floor(release) + 1:24]
+            assert max(swing) > .16, (path, side, swing)
             scene.frame_set(33)
             loop_start=rig.pose.bones[foot_name].head.copy()
             scene.frame_set(57)
@@ -190,11 +202,12 @@ for path in sorted(ROOT.glob("*.fbx")):
             assert loop_error<.015, (path,side,loop_error)
             # Armed running now uses a shorter recovery instead of a high-knee
             # sprint. Require rearward contact travel, not the old >65 cm reach.
-            assert .45<travel[0].y-travel[9].y<.80, (path,side,travel[0],travel[9])
+            assert .45 < rearward_travel < .80, (path, side, rearward_travel)
             assert max((a-b).length for a,b in zip(travel,travel[1:]))<.24, (path,side)
             print(f"GAIT {path.stem:7} {side} ankle-roll {max(pitches)-min(pitches):.1f} degrees, "
-                  f"support {min(support[:10]):.3f}..{max(support[:10]):.3f} m, "
-                  f"rearward travel {travel[0].y-travel[9].y:.3f} m, loop error {loop_error:.4f} m",flush=True)
+                  f"support {min(contact):.3f}..{max(contact):.3f} m, toe-off {ball_z:.3f} m, "
+                  f"swing {max(swing):.3f} m, rearward travel {rearward_travel:.3f} m, "
+                  f"loop error {loop_error:.4f} m",flush=True)
             walk, walk_support = [], []
             for step in range(35):
                 scene.frame_set(219 + step)

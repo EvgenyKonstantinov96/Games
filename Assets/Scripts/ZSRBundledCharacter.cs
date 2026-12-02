@@ -548,7 +548,7 @@ namespace ZombieSurvivalRun
             Sample();
             if (playerStride && striding)
             {
-                float stance = Mathf.Lerp(game.Hero.Selection == 1 ? .41f : .40f, .65f, walkBlend);
+                float stance = Mathf.Lerp(ZSRHeroGait.RunStance(game.Hero.Selection), .65f, walkBlend);
                 strideContacts?.Apply(gaitPhase, stance, pavement, sideways, dt);
             }
             else strideContacts?.Reset();
