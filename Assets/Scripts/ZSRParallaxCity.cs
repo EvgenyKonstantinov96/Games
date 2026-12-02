@@ -69,7 +69,7 @@ namespace ZombieSurvivalRun
         {
             if (ZSRGame.Instance == null || !ZSRGame.Instance.IsRunning) return;
             float frame = ZSRGame.Instance.FrameStep;
-            float travel = ZSRGame.Instance.RunSpeed * frame;
+            float travel = ZSRGame.Instance.PavementSpeed * frame;
             foreach (var cluster in pieces)
             {
                 if (cluster.visual == null) continue;

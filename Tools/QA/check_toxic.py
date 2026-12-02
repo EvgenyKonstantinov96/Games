@@ -32,7 +32,7 @@ def extract():
     zombie = actor[actor.index("public sealed class ZSRZombie"):]
     fx = (SCRIPTS / "ZSRCombatEffects.cs").read_text(encoding="utf-8")
     game = (SCRIPTS / "ZSRGame.cs").read_text(encoding="utf-8")
-    late = block(game, "void LateUpdate()")
+    late = block(game, "internal void LateRunFrame()")
     late = "\n".join(line for line in late.splitlines()
                      if "music." not in line and "jitter" not in line)
     prefix = block(game, "void Update()").split("foreach (var chunk in road)", 1)[0] + "}"
@@ -56,10 +56,10 @@ def extract():
         fx_tick, "}",
         "sealed partial class ZSRGame {",
         *[expression(game, member) for member in (
-            "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float FrameStep",
-            "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(")],
+            "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float PavementSpeed", "internal float DepthRatio", "public float FrameStep",
+            "public float LevelLength", "public bool BossAlive", "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(")],
         block(game, "internal void LaunchToxicSpit("),
-        prefix, late,
+        prefix, late, block(game, "void CompleteRunFrame()"),
         *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(")],
         "}",
         "}",
@@ -89,7 +89,7 @@ def main():
         subprocess.run([dotnet, editor / "DotNetSdkRoslyn/csc.dll", "-nologo", "-noconfig", "-nostdlib",
                         "-langversion:10", f"-out:{exe}", f"-r:engine={engine}",
                         *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
-                        *(SCRIPTS / (name + ".cs") for name in ("ZSRInfectedMotion", "ZSRRunPace", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile")),
+                        *(SCRIPTS / (name + ".cs") for name in ("ZSRInfectedMotion", "ZSRRunPace", "ZSRDepthMap", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile")),
                         extracted, ROOT / "Tools/QA/ToxicSpitProbe.cs"], check=True)
         subprocess.run([dotnet, exe], check=True)
 

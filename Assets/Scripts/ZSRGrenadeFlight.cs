@@ -9,6 +9,7 @@ namespace ZombieSurvivalRun
         const float TrailSeconds = .13f;
         readonly GameObject model;
         readonly LineRenderer trail;
+        readonly float sceneDepthRatio;
         float windupLeft = Windup;
         float age, duration, height, roadTravel;
         Vector3 launch, landingOnRoad;
@@ -17,9 +18,10 @@ namespace ZombieSurvivalRun
         public int ItemLevel { get; }
         public bool WillRelease(float step) => windupLeft > 0f && step >= windupLeft;
 
-        public ZSRGrenadeFlight(Transform parent, ZSRCombatEffects effects, Vector3 hand, int itemLevel)
+        public ZSRGrenadeFlight(Transform parent, ZSRCombatEffects effects, Vector3 hand, int itemLevel, float depthRatio = 1f)
         {
             ItemLevel = itemLevel;
+            sceneDepthRatio = Mathf.Max(.001f, depthRatio);
             model = ZSRVisuals.MeshPart("combat_grenade", "Live grenade", parent, Vector3.zero, Vector3.one, ZSRCombatArt.Surface);
             model.transform.position = hand;
             ZSRVisuals.Sphere("Fuse indicator", model.transform, new Vector3(0, .106f, 0),
@@ -38,9 +40,14 @@ namespace ZombieSurvivalRun
                 if (windupLeft > 0f) return false;
 
                 launch = hand;
-                var target = aimAtRelease != null ? aimAtRelease.transform.position : hand + Vector3.forward * 22f;
+                var target = aimAtRelease != null ? aimAtRelease.transform.position : hand + Vector3.forward * (22f * sceneDepthRatio);
                 target.y = GroundHeight;
-                float distance = Vector3.Distance(launch, target);
+                // Preserve the established flight window while aiming the mesh
+                // at the actual scene-space target. Course depth is not a mesh scale.
+                Vector3 timingTarget = target;
+                if (aimAtRelease != null) timingTarget.z = aimAtRelease.DistanceZ;
+                else timingTarget.z = hand.z + 22f;
+                float distance = Vector3.Distance(launch, timingTarget);
                 duration = Mathf.Clamp(.44f + distance * .008f, .52f, .81f);
                 height = Mathf.Clamp(.85f + distance * .042f, 1.2f, 2.8f);
                 // Freeze the aim at release. Store it in road coordinates so a subsequent

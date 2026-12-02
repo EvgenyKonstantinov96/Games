@@ -25,6 +25,9 @@ namespace ZombieSurvivalRun
         ZSRSkinnedArt rigged;
         ZSRProductionArt production;
         float stride, recoil, muzzleTime, velocityX, hitT, itemTime;
+        internal float LateralSpeed { get; private set; }
+        public Transform ItemAnchor => production != null ? production.ItemHand : null;
+        public Transform MuzzleAnchor => production != null ? production.MuzzlePoint : null;
         public bool IsUsingItem => itemTime > 0f;
         public Vector3 ItemOrigin => production != null && production.ItemHand != null
             ? production.ItemHand.position + transform.forward * .055f
@@ -139,6 +142,7 @@ namespace ZombieSurvivalRun
             else if (rigged != null) rigged.Fire();
             else if (flash != null) flash.SetActive(true);
         }
+        public void TrackAim(Vector3 aim) { if (production != null) production.TrackAim(aim); }
 
         public void UseItem(bool medkit)
         {
@@ -161,22 +165,24 @@ namespace ZombieSurvivalRun
             if (running && dt > 0f)
             {
                 Vector3 position = transform.position;
-                position.x = Mathf.SmoothDamp(position.x, TargetX, ref velocityX, .14f, 21f, dt);
+                float limit = ZSRHeroGait.LateralLimit(Selection, g.PavementSpeed);
+                position.x = ZSRHeroGait.MoveLaterally(position.x, TargetX, ref velocityX, limit, dt);
                 transform.position = position;
             }
-            float sideways = running ? velocityX : 0f;
+            float sideways = running && dt > 0f ? (PositionX - PreviousX) / dt : 0f;
+            LateralSpeed = sideways;
             float acceleration = running && dt > 0f ? (sideways - previousVelocity) / dt : 0f;
             float gaitRate = ZSRHeroGait.Cadence(Selection, g.Plan.Speed, g.PaceScale, sideways, walking);
             if (production != null)
             {
                 production.Tick(running, gaitRate, walking);
-                production.SetLateralLean(sideways, acceleration, g.RunSpeed, dt);
+                production.SetLateralLean(sideways, acceleration, g.PavementSpeed, dt);
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
                 return;
             }
             if (rigged != null)
             {
-                rigged.transform.localEulerAngles = new Vector3(0, ZSRHeroGait.Heading(sideways, g.RunSpeed),
+                rigged.transform.localEulerAngles = new Vector3(0, ZSRHeroGait.Heading(sideways, g.PavementSpeed),
                     ZSRHeroGait.Bank(sideways, acceleration) + hitT * 4f);
                 if (running) rigged.SetRunningSpeed(walking ? gaitRate * .60f : gaitRate);
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
@@ -213,7 +219,7 @@ namespace ZombieSurvivalRun
         public ZombieType Kind { get; private set; }
         public bool Alive { get; private set; }
         public float HealthFraction => Mathf.Clamp01(hitPoints / maxHitPoints);
-        public float DistanceZ => transform.position.z;
+        public float DistanceZ => courseZ;
         public float X => transform.position.x;
         internal Vector3 TravelVelocity { get; private set; }
         public Vector3 AimPoint => transform.position + Vector3.up * (Kind == ZombieType.Boss ? 3.2f : Kind == ZombieType.Brute ? 2.05f : Kind==ZombieType.Crawler ? 0.85f:1.55f);
@@ -226,6 +232,8 @@ namespace ZombieSurvivalRun
         float spitLane;
         ZSRLevelPlan levelPlan;
         ZSRInfectedMotion motion;
+        ZSRDepthMap depthMap;
+        float courseZ, physicalPursuit;
 
         public void Construct(ZombieType type)
         {
@@ -321,15 +329,20 @@ namespace ZombieSurvivalRun
         internal void Activate(float x, float z, ZSRLevelPlan plan)
         {
             levelPlan = plan;
-            transform.position = new Vector3(x, 0, z);
+            courseZ = z;
             transform.rotation = Quaternion.Euler(0, 180, 0);
             maxHitPoints = plan.EnemyHealth(Kind);
             hitPoints = maxHitPoints;
-            walkSpeed = Kind == ZombieType.Boss ? 0f : Kind == ZombieType.Brute ? .78f : Kind == ZombieType.Runner ? 3.0f :
-                Kind==ZombieType.Crawler?2.6f:Kind==ZombieType.Toxic ? 0.55f:Kind == ZombieType.Armored ? 1.15f : 1.48f;
-            walkSpeed *= plan.EnemySpeedScale;
+            walkSpeed = ZSRDepthMap.CoursePursuit(Kind, plan.EnemySpeedScale);
+            float contact = Kind == ZombieType.Brute ? .86f : .62f;
+            depthMap = ZSRDepthMap.Infected(plan.Speed, Kind, walkSpeed, plan.EnemySpeedScale,
+                Kind == ZombieType.Boss ? 12f : contact, Kind == ZombieType.Boss ? 8f : contact);
+            transform.position = new Vector3(x, 0f, depthMap.ToMeters(courseZ));
+            var game = ZSRGame.Instance;
+            physicalPursuit = game == null ? 0f : depthMap.Travel(Kind == ZombieType.Boss ? 2.5f : game.RunSpeed + walkSpeed) -
+                game.PavementSpeed;
             motion.Reset(Kind);
-            TravelVelocity = Vector3.zero;
+            TravelVelocity = game == null ? Vector3.zero : Vector3.back * (physicalPursuit + game.PavementSpeed);
             Alive = true; contacted = false; attackTelegraphed = false; stagger = 0; deathTime = 0; clock = phase; attackTimer = 2f;
             if(body!=null){body.localEulerAngles=Vector3.zero;body.localPosition=Vector3.zero;}
             if (rigged != null) {rigged.transform.localPosition = Vector3.zero;rigged.transform.localRotation = Quaternion.identity;}
@@ -363,7 +376,7 @@ namespace ZombieSurvivalRun
         {
             Alive = false;
             deathTime = .95f; // The authored collapse lasts 21 frames at 30 Hz.
-            motion.Fall(walkSpeed);
+            motion.Fall(physicalPursuit, depthMap.Ratio);
             if (rigged != null) rigged.Die();
             if (production != null) production.Die();
         }
@@ -383,24 +396,38 @@ namespace ZombieSurvivalRun
                 deathTime -= dt;
                 float t = 1 - Mathf.Clamp01(deathTime / .95f);
                 if (rigged == null && production == null) body.localEulerAngles = new Vector3(t * 75, 0, t * 54);
-                Vector2 slide = motion.Slide(ZSRGame.Instance.RunSpeed, dt);
+                Vector2 slide = motion.Slide(ZSRGame.Instance.PavementSpeed, dt);
                 transform.position += new Vector3(slide.x, 0, slide.y);
                 FaceTravel();
                 if (deathTime <= 0) ZSRGame.Instance.RecycleZombie(this);
                 return;
             }
 
+            var game = ZSRGame.Instance;
+            Vector3 previous = transform.position;
+            float heroX = game.Hero.PositionX;
+            Vector2 travel = motion.Pursue(heroX - previous.x, walkSpeed, game.RunSpeed, dt);
+            courseZ += travel.y;
+            if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
+            Vector3 p = new Vector3(Mathf.Clamp(previous.x + travel.x, -4.45f, 4.45f), previous.y, depthMap.ToMeters(courseZ));
+            float dx = heroX - p.x;
+            TravelVelocity = (p - previous) / dt;
+            // Impulses carry the body independently of its active leg drive. Seed the
+            // eventual corpse slide from the latter so a hit does not get added twice.
+            physicalPursuit = Kind == ZombieType.Boss ? -TravelVelocity.z - game.PavementSpeed :
+                depthMap.Travel(game.RunSpeed + walkSpeed) - game.PavementSpeed;
+            float forwardOnPavement = -TravelVelocity.z - game.PavementSpeed;
+            float signedCadence = ZSRHeroGait.InfectedCadence(Kind, forwardOnPavement, TravelVelocity.x);
+            transform.position = p;
+            FaceTravel();
             if (production != null)
             {
-                float rate = Kind == ZombieType.Runner ? 1.53f : Kind == ZombieType.Crawler ? 1.18f :
-                    Kind == ZombieType.Brute ? .69f : Kind == ZombieType.Armored ? .82f :
-                    Kind == ZombieType.Boss ? .60f : Kind == ZombieType.Toxic ? .91f : .97f;
-                production.Tick(true, rate * levelPlan.EnemySpeedScale);
+                production.Tick(true, signedCadence);
                 production.SetZombieMovementStyle(Kind);
             }
             else if (rigged != null)
             {
-                rigged.SetRunningSpeed(Kind == ZombieType.Runner ? 1.46f : Kind == ZombieType.Brute ? .76f : Kind == ZombieType.Boss ? .67f : Kind == ZombieType.Crawler ? 1.23f : 1f);
+                rigged.SetRunningSpeed(Mathf.Abs(signedCadence));
                 if (Kind == ZombieType.Crawler)
                 {
                     rigged.transform.localPosition = new Vector3(0, -.32f, 0);
@@ -426,23 +453,11 @@ namespace ZombieSurvivalRun
             if(Kind==ZombieType.Crawler)body.localPosition=new Vector3(0,-.34f+Mathf.Abs(gait)*.04f,0);
             }
 
-            Vector3 previous = transform.position;
-            float heroX = ZSRGame.Instance.Hero.PositionX;
-            Vector2 travel = motion.Pursue(heroX - previous.x, walkSpeed, ZSRGame.Instance.RunSpeed, dt);
-            Vector3 p = previous + new Vector3(travel.x, 0f, travel.y);
-            p.x = Mathf.Clamp(p.x, -4.45f, 4.45f);
-            if (Kind == ZombieType.Boss && p.z < 12f) p.z = 12f;
-            float dx = heroX - p.x;
-            TravelVelocity = (p - previous) / dt;
-            transform.position = p;
-            FaceTravel();
-
-            if (Kind == ZombieType.Toxic && !contacted && p.z > 1.25f)
+            if (Kind == ZombieType.Toxic && !contacted && courseZ > 1.25f)
             {
                 // Scale the approach distance with road speed so the wind-up remains visible.
-                var game = ZSRGame.Instance;
                 float approach = 5f + (game.RunSpeed + walkSpeed) * .9f;
-                if (!attackTelegraphed && p.z < approach && Mathf.Abs(dx) < 2.2f)
+                if (!attackTelegraphed && courseZ < approach && Mathf.Abs(dx) < 2.2f)
                 {
                     attackTelegraphed = true;
                     spitLane = heroX;
@@ -461,11 +476,10 @@ namespace ZombieSurvivalRun
                     }
                 }
             }
-            if (Kind == ZombieType.Boss && p.z <= 12.1f)
+            if (Kind == ZombieType.Boss && courseZ <= 12.1f)
             {
                 const float strikeWidth = 2.9f;
                 const float windup = .49f;
-                var game = ZSRGame.Instance;
                 attackTimer -= dt;
                 TelegraphAttack(windup);
                 if (attackTimer > 0f && attackTimer <= windup)
@@ -479,8 +493,8 @@ namespace ZombieSurvivalRun
                     else game.Notify("УДАР МУТАНТА МИМО", .9f);
                 }
             }
-            if (Kind != ZombieType.Boss && Kind != ZombieType.Toxic && p.z > 1f &&
-                p.z <= 1f + (ZSRGame.Instance.RunSpeed + walkSpeed) * .32f &&
+            if (Kind != ZombieType.Boss && Kind != ZombieType.Toxic && courseZ > 1f &&
+                courseZ <= 1f + (ZSRGame.Instance.RunSpeed + walkSpeed) * .32f &&
                 Mathf.Abs(dx) < 1.25f && !attackTelegraphed)
             {
                 attackTelegraphed = true;

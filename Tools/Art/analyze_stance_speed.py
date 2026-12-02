@@ -11,7 +11,7 @@ import sys
 import bpy
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gait import PROFILES
+from gait import PROFILES, stance_share
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--assets', type=Path, required=True)
@@ -20,7 +20,11 @@ parser.add_argument('--out', type=Path, required=True)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 runtime = json.loads(args.cadence.read_text())
 samples, results = [], []
-for name, height in [('Max', 1.94), ('Eva', 1.81)]:
+models = [('Max', 1.94, 1.), ('Eva', 1.81, 1.), ('Walker', 1.89, 1.), ('Runner', 1.86, .97),
+          ('Armored', 1.98, 1.14), ('Brute', 2.10, 1.22), ('Toxic', 1.84, 1.09),
+          ('Crawler', 1.72, .70), ('Boss', 2.14, 2.60)]
+for name, height, spawn_scale in models:
+    hero = name in ('Max', 'Eva')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     path = args.assets / f'{name}.fbx'
     bpy.ops.import_scene.fbx(filepath=str(path), use_anim=True, anim_offset=0)
@@ -32,11 +36,13 @@ for name, height in [('Max', 1.94), ('Eva', 1.81)]:
     up = rise.normalized()
     forward = rest('ForwardMarker') - rest('Pelvis')
     forward = (forward - up * forward.dot(up)).normalized()
-    scale = (height * .86 - .095) / rise.length
+    scale = (height * .86 - .095) / rise.length * spawn_scale
     for motion, start, count in [('Run', 33, 24), ('Walk', 219, 34)]:
-        stance = .65 if motion == 'Walk' else PROFILES[name][2]
+        if not hero and motion == 'Walk':
+            continue
         right_phase = .5 if motion == 'Walk' else PROFILES[name][4]
         for side in ['L', 'R']:
+            stance = stance_share(name, side, motion == 'Walk')
             bone = bones['Foot' + side]
             # The two modeled sole pivots used by gait.foot_target. Integrate
             # the same patch at each interval's ends to avoid a heel/toe jump.
@@ -62,16 +68,17 @@ for name, height in [('Max', 1.94), ('Eva', 1.81)]:
                                 sole_virtual_contact_distance_m=sole_distance,
                                 fbx_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
             for settings in runtime:
-                if settings['model'] != name or (settings['mode'] == 'Walk') != (motion == 'Walk'):
+                if settings['model'] != name or (hero and (settings['mode'] == 'Walk') != (motion == 'Walk')):
                     continue
-                seconds = count / 30 * stance / settings['runtime_cadence']
+                seconds = count / 30 * stance / abs(settings['runtime_cadence'])
+                direction = -1 if settings['runtime_cadence'] < 0 else 1
                 pavement = settings['road_speed'] * seconds
                 results.append(dict(**settings, foot=side, stance_s=seconds,
-                                    sole_virtual_travel_mm=sole_distance * 1000,
+                                    sole_virtual_travel_mm=sole_distance * direction * 1000,
                                     pavement_travel_mm=pavement * 1000,
-                                    residual_sole_mm=(pavement - sole_distance) * 1000))
+                                    residual_sole_mm=(pavement - sole_distance * direction) * 1000))
 metadata = dict(method='Blender FBX; geometric AlignRig normalization; 201 virtual sole samples '
-                'per stance; actual managed campaign/cadence, steady modes and zero lateral speed. '
+                'per stance; actual managed campaign/cadence, steady modes and zero lateral speed. NPC road_speed is signed pursuit relative to pavement. '
                 'Not native Unity importer/Animator/IK or rendered sliding.', samples=samples, results=results)
 args.out.parent.mkdir(parents=True, exist_ok=True)
 args.out.write_text(json.dumps(metadata, indent=2) + '\n')

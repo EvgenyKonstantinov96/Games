@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 namespace ZombieSurvivalRun
 {
     /// <summary>Run-owned pooled tracer and particle effects. All timings use the run clock.</summary>
+    [DefaultExecutionOrder(40)]
     sealed class ZSRCombatEffects : MonoBehaviour
     {
         const int TraceCount = 24;
@@ -17,7 +18,7 @@ namespace ZombieSurvivalRun
         {
             public LineRenderer Line, Mark;
             public Vector3 From, Landing, Head;
-            public float Age, Scroll;
+            public float Age, Scroll, HalfDepth;
             public int LaunchFrame;
         }
         int nextTrace;
@@ -25,6 +26,12 @@ namespace ZombieSurvivalRun
         ParticleSystem particles;
         GameObject medkit;
         float medkitLeft;
+        Transform medkitHand;
+        bool medkitBound;
+        Vector3 handToGrip;
+        Quaternion handToKit;
+        // Local centre of the handle bar in combat_medkit.obj, in metres.
+        const float HandleHeight = .1475f;
         readonly LineRenderer[] shieldEdges = new LineRenderer[2];
         LineRenderer bossWarning;
         float shieldFlash;
@@ -33,6 +40,7 @@ namespace ZombieSurvivalRun
         {
             public LineRenderer Line;
             public Vector3 Start, End;
+            public Transform Muzzle;
             public Color Color;
             public float Age, Width;
         }
@@ -40,7 +48,7 @@ namespace ZombieSurvivalRun
         sealed class BlastRing
         {
             public LineRenderer Line;
-            public float Age, Radius;
+            public float Age, Radius, DepthRatio;
         }
 
         void Awake()
@@ -95,13 +103,14 @@ namespace ZombieSurvivalRun
             return line;
         }
 
-        public void Streak(Vector3 from, Vector3 to, Color color, float width)
+        public void Streak(Vector3 from, Vector3 to, Color color, float width, Transform muzzle = null)
         {
             if (lineMaterial == null || (to - from).sqrMagnitude < .001f) return;
             ref var slot = ref traces[nextTrace];
             nextTrace = (nextTrace + 1) % traces.Length;
             if (slot.Line == null) slot.Line = MakeLine("Pooled bullet tracer", 2);
             slot.Start = from;
+            slot.Muzzle = muzzle;
             slot.End = to;
             slot.Width = width;
             slot.Color = color;
@@ -205,7 +214,7 @@ namespace ZombieSurvivalRun
             Burst(at, new Color(.26f, .20f, .18f, .52f), 10, .48f, 2.3f, .70f);
         }
 
-        public void Explode(Vector3 at, float radius)
+        public void Explode(Vector3 at, float radius, float depthRatio = 1f)
         {
             Burst(at + Vector3.up * .15f, new Color(1f, .43f, .09f, .92f), 16, .39f, 6.6f, .40f);
             Burst(at + Vector3.up * .25f, new Color(.32f, .27f, .25f, .62f), 22, .66f, 3.8f, .85f);
@@ -216,13 +225,13 @@ namespace ZombieSurvivalRun
             line.useWorldSpace = false;
             line.SetPositions(Circle);
             line.transform.position = at + Vector3.up * .015f;
-            line.transform.localScale = Vector3.one * .18f;
+            line.transform.localScale = new Vector3(.18f, 1f, .18f * depthRatio);
             line.widthMultiplier = .12f;
             line.startColor = line.endColor = new Color(1f, .64f, .19f, .86f);
-            blasts.Add(new BlastRing { Line = line, Radius = radius });
+            blasts.Add(new BlastRing { Line = line, Radius = radius, DepthRatio = depthRatio });
         }
 
-        public void Heal(Vector3 hand, Vector3 body, bool showKit)
+        public void Heal(Vector3 hand, Vector3 body, bool showKit, Transform handBone = null)
         {
             if (showKit)
             {
@@ -230,14 +239,65 @@ namespace ZombieSurvivalRun
                 {
                     medkit = ZSRVisuals.MeshPart("combat_medkit", "Field medkit", transform,
                         Vector3.zero, Vector3.one, ZSRCombatArt.Surface);
-
                 }
                 medkit.SetActive(true);
                 medkitLeft = .76f;
-                medkit.transform.SetPositionAndRotation(hand, Quaternion.Euler(53f, 0, -18f));
+                medkitHand = handBone;
+                medkitBound = handBone != null;
+                if (medkitBound) BindMedkit();
+                else medkit.transform.SetPositionAndRotation(hand, Quaternion.Euler(53f, 0, -18f));
             }
             Burst(body + new Vector3(-.39f, -.18f, .16f), new Color(.39f, .91f, .68f, .50f), 7, .055f, 1.25f, .61f);
             Burst(body + new Vector3(.38f, -.27f, .12f), new Color(.64f, 1f, .78f, .42f), 6, .047f, 1.16f, .51f);
+        }
+
+        void BindMedkit()
+        {
+            // Both bundled rigs have this knuckle. Calibrate in scene metres, so
+            // a centimetre FBX rig or a differently scaled survivor cannot enlarge the kit.
+            var knuckle = medkitHand.Find("Finger3L");
+            Vector3 fingers = knuckle != null ? knuckle.position - medkitHand.position : medkitHand.forward * .09f;
+            Quaternion inverseHand = Quaternion.Inverse(medkitHand.rotation);
+            handToGrip = inverseHand * (fingers * .84f);
+            Vector3 horizontal = Vector3.Cross(fingers, Vector3.up);
+            Vector3 front = horizontal.sqrMagnitude > .000001f ? horizontal : Vector3.forward;
+            handToKit = inverseHand * Quaternion.LookRotation(front, Vector3.up);
+            PoseMedkit();
+        }
+
+        void PoseMedkit()
+        {
+            Quaternion wrist = medkitHand.rotation;
+            Quaternion rotation = wrist * handToKit;
+            Vector3 grip = medkitHand.position + wrist * handToGrip;
+            medkit.transform.SetPositionAndRotation(grip - rotation * (Vector3.up * HandleHeight), rotation);
+        }
+
+        void ReleaseMedkit()
+        {
+            medkitLeft = 0f;
+            medkitHand = null;
+            medkitBound = false;
+            if (medkit != null) medkit.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            var game = ZSRGame.Instance;
+            if (game == null || !game.IsRunning) return;
+            if (medkitBound)
+            {
+                if (medkitHand == null || !medkitHand.gameObject.activeInHierarchy) ReleaseMedkit();
+                else PoseMedkit();
+            }
+            for (int i = 0; i < traces.Length; i++)
+            {
+                ref var slot = ref traces[i];
+                if (slot.Muzzle == null) continue;
+                if (slot.Muzzle.gameObject.activeInHierarchy) slot.Start = slot.Muzzle.position;
+                slot.Muzzle = null; // Subsequent frames follow the fired shot, even when the barrel turns.
+                UpdateTrace(ref slot);
+            }
         }
 
         public LineRenderer GrenadeTrail(Transform grenade)
@@ -257,7 +317,7 @@ namespace ZombieSurvivalRun
             return trail;
         }
 
-        public void LaunchSpit(Vector3 from, float lane, float speed)
+        public void LaunchSpit(Vector3 from, float lane, float speed, float depthRatio = 1f)
         {
             if (lineMaterial == null) return;
             for (int i = 0; i < spits.Length; i++)
@@ -283,6 +343,7 @@ namespace ZombieSurvivalRun
                 slot.From = slot.Head = from;
                 slot.Landing = new Vector3(lane, .16f, SpitSeconds * speed);
                 slot.Age = slot.Scroll = 0f;
+                slot.HalfDepth = Mathf.Max(.001f, .95f * depthRatio);
                 SetSpitMark(slot);
                 slot.Mark.enabled = true;
                 slot.LaunchFrame = Time.frameCount;
@@ -297,10 +358,10 @@ namespace ZombieSurvivalRun
         {
             Vector3 ground = shot.Landing + Vector3.back*shot.Scroll;
             ground.y = .031f;
-            shot.Mark.SetPosition(0,ground+new Vector3(-.83f,0f,-.95f));
-            shot.Mark.SetPosition(1,ground+new Vector3(-.83f,0f,.95f));
-            shot.Mark.SetPosition(2,ground+new Vector3(.83f,0f,.95f));
-            shot.Mark.SetPosition(3,ground+new Vector3(.83f,0f,-.95f));
+            shot.Mark.SetPosition(0,ground+new Vector3(-.83f,0f,-shot.HalfDepth));
+            shot.Mark.SetPosition(1,ground+new Vector3(-.83f,0f,shot.HalfDepth));
+            shot.Mark.SetPosition(2,ground+new Vector3(.83f,0f,shot.HalfDepth));
+            shot.Mark.SetPosition(3,ground+new Vector3(.83f,0f,-shot.HalfDepth));
         }
 
         public void TickSpits(float dt, float speed)
@@ -327,7 +388,7 @@ namespace ZombieSurvivalRun
                 ToxicBurst(shot.Head);
                 var game = ZSRGame.Instance;
                 Vector3 offset = shot.Head - game.Hero.transform.position;
-                if (Mathf.Abs(offset.x) <= .83f && Mathf.Abs(offset.z) <= .95f) game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
+                if (Mathf.Abs(offset.x) <= .83f && Mathf.Abs(offset.z) <= shot.HalfDepth) game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
             }
         }
 
@@ -379,7 +440,7 @@ namespace ZombieSurvivalRun
             for (int i = 0; i < traces.Length; i++)
             {
                 ref var slot = ref traces[i];
-                if (slot.Line == null || !slot.Line.enabled) continue;
+                if (slot.Line == null || !slot.Line.enabled || slot.Muzzle != null) continue;
                 slot.Age += dt;
                 UpdateTrace(ref slot);
             }
@@ -396,7 +457,8 @@ namespace ZombieSurvivalRun
                     continue;
                 }
                 blast.Line.transform.position += Vector3.back * (speed * dt);
-                blast.Line.transform.localScale = Vector3.one * Mathf.Lerp(.18f, blast.Radius, 1f - (1f - progress) * (1f - progress));
+                float radius = Mathf.Lerp(.18f, blast.Radius, 1f - (1f - progress) * (1f - progress));
+                blast.Line.transform.localScale = new Vector3(radius, 1f, radius * blast.DepthRatio);
                 blast.Line.widthMultiplier = Mathf.Lerp(.13f, .035f, progress);
                 blast.Line.startColor = blast.Line.endColor = new Color(1f, .64f, .19f, (1f - progress) * .86f);
             }
@@ -404,8 +466,8 @@ namespace ZombieSurvivalRun
             if (medkitLeft > 0f)
             {
                 medkitLeft -= dt;
-                medkit.transform.position = hand;
-                if (medkitLeft <= 0f) medkit.SetActive(false);
+                if (medkitLeft <= 0f) ReleaseMedkit();
+                else if (!medkitBound) medkit.transform.position = hand;
             }
         }
 
@@ -421,7 +483,11 @@ namespace ZombieSurvivalRun
             shieldFlash = 0f;
             UpdateShield(0f, 0f, Vector3.zero);
             ClearBossWarning();
-            foreach (var trace in traces) if (trace.Line != null) trace.Line.enabled = false;
+            for (int i = 0; i < traces.Length; i++)
+            {
+                traces[i].Muzzle = null;
+                if (traces[i].Line != null) traces[i].Line.enabled = false;
+            }
             foreach (var shot in spits)
             {
                 if (shot.Line != null) shot.Line.enabled = false;
@@ -430,8 +496,7 @@ namespace ZombieSurvivalRun
             foreach (var blast in blasts) if (blast.Line != null) Destroy(blast.Line.gameObject);
             blasts.Clear();
             if (particles != null) particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            if (medkit != null) medkit.SetActive(false);
-            medkitLeft = 0f;
+            ReleaseMedkit();
         }
 
         static Vector3[] BuildCircle()

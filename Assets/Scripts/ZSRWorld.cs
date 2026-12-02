@@ -148,6 +148,8 @@ namespace ZombieSurvivalRun
     public sealed class ZSRPickup : MonoBehaviour
     {
         public int Value = 25;
+        float courseZ;
+        ZSRDepthMap depthMap;
         static Material brass;
         Transform token;
         float previousHeroX, phase, flightTime, flightDuration, pocketOffset;
@@ -157,8 +159,10 @@ namespace ZombieSurvivalRun
         public void Build(float x, float z, int value)
         {
             Value = value;
-            transform.position = new Vector3(x, .97f, z);
             var game = ZSRGame.Instance;
+            courseZ = z;
+            depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f, 2.2f, .62f);
+            transform.position = new Vector3(x, .97f, depthMap.ToMeters(z));
             previousHeroX = game != null && game.Hero != null ? game.Hero.PositionX : 0f;
             phase = z * .29f + x;
             if (brass == null)
@@ -197,13 +201,15 @@ namespace ZombieSurvivalRun
             }
 
             Vector3 from = transform.position;
-            Vector3 to = from + Vector3.back * (game.RunSpeed * dt);
+            float previousZ = courseZ;
+            courseZ -= game.RunSpeed * dt;
+            Vector3 to = new Vector3(from.x, from.y, depthMap.ToMeters(courseZ));
             transform.position = to;
             float beat = game.Elapsed * 3.6f + phase;
             token.localPosition = Vector3.up * (.068f * Mathf.Sin(beat));
             token.localRotation = Quaternion.Euler(7f * Mathf.Sin(beat), 56f * Mathf.Sin(beat * .72f), -7f);
             float reach = game.MagnetActive ? ZSRGame.MagnetRadius : 1.1f;
-            if (ZSRPickupContact.CoinTime(from.x - previousHeroX, to.x - hero.x, from.z - hero.z, to.z - hero.z,
+            if (ZSRPickupContact.CoinTime(from.x - previousHeroX, to.x - hero.x, previousZ, courseZ,
                     reach, out float arrival))
             {
                 claimed = true;
@@ -224,15 +230,29 @@ namespace ZombieSurvivalRun
     {
         public BonusKind Kind;
         public ZSRBonusGate Sister;
+        internal float CourseZ { get; private set; }
+        ZSRDepthMap depthMap;
         [SerializeField] ZSRVeilGateView view;
         float previousHeroX;
         bool resolved;
 
+        internal Vector2 SceneDepthBounds => new Vector2(transform.position.z - .35f, transform.position.z + .35f);
+
+        internal void MoveToCourseDepth(float z)
+        {
+            CourseZ = z;
+            var position = transform.position;
+            position.z = depthMap.ToMeters(z);
+            transform.position = position;
+        }
+
         public void Build(BonusKind kind, float x, float z)
         {
             Kind = kind;
-            transform.position = new Vector3(x, 0, z);
             var game = ZSRGame.Instance;
+            CourseZ = z;
+            depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f);
+            transform.position = new Vector3(x, 0f, depthMap.ToMeters(z));
             previousHeroX = game != null && game.Hero != null ? game.Hero.PositionX : 0f;
             view = ZSRVeilGateView.Build(transform, kind);
         }
@@ -241,12 +261,12 @@ namespace ZombieSurvivalRun
         {
             var game = ZSRGame.Instance;
             if (game == null || !game.IsRunning || view == null) return;
-            float previousZ = transform.position.z;
-            transform.position += Vector3.back * (game.RunSpeed * game.FrameStep);
+            float previousZ = CourseZ;
+            MoveToCourseDepth(CourseZ - game.RunSpeed * game.FrameStep);
             float gateX = transform.position.x;
             Vector3 hero = game.Hero.transform.position;
             float distance = transform.position.z - hero.z;
-            if (!resolved && ZSRPickupContact.CrossedPlane(previousZ - hero.z, distance,
+            if (!resolved && ZSRPickupContact.CrossedPlane(previousZ, CourseZ,
                     previousHeroX - gateX, hero.x - gateX, out float hitX))
             {
                 bool crossed = ZSRPickupContact.InsideVeil(hitX);
@@ -273,13 +293,29 @@ namespace ZombieSurvivalRun
     public sealed class ZSRObstacle : MonoBehaviour
     {
         bool damaged;
-        float contactHalfWidth;
+        internal float CourseZ { get; private set; }
+        ZSRDepthMap depthMap;
+        float contactHalfWidth, frontReach, backReach;
+        ZSRHazardFootprint footprint;
         MeshRenderer approachMarker;
         MaterialPropertyBlock markerTint;
+        const float RunnerHalfDepth = .20f;
+        internal Vector2 SceneDepthBounds => new Vector2(transform.position.z - frontReach + RunnerHalfDepth,
+            transform.position.z + backReach - RunnerHalfDepth);
+
+        internal void MoveToCourseDepth(float z)
+        {
+            CourseZ = z;
+            var position = transform.position;
+            position.z = depthMap.ToMeters(z);
+            transform.position = position;
+        }
+
         /// <summary>Four clear obstacle silhouettes: wreck, barricade, spikes and rubble.</summary>
         public void Build(float x, float z, int chapter, int forcedKind = -1)
         {
-            transform.position=new Vector3(x,0,z);
+            CourseZ = z;
+            transform.position = new Vector3(x, 0f, 0f);
             float yaw=Random.Range(-12f,12f);
             var root=ZSRVisuals.Pivot("obstacle detailed 3D prop",transform,Vector3.zero);
             root.localEulerAngles=new Vector3(0,yaw,0);
@@ -299,6 +335,42 @@ namespace ZombieSurvivalRun
                 ZSRVisuals.MeshPart(model, "Weathered road hazard", root, Vector3.zero, Vector3.one,
                     ZSRTrackArt.Surface);
             }
+
+            // Sample the yawed solid model before adding fire, work lights and the approach marker.
+            // Keep its depth in scene metres; bring the actual front face to the runner at the
+            // original course contact time rather than shortening the wreck or stretching a collider.
+            bool measured = false;
+            var localSolid = new Bounds();
+            float front = 0f, back = 0f;
+            var inverseYaw = Quaternion.Inverse(root.rotation);
+            foreach (var shape in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (shape is ParticleSystemRenderer || !shape.enabled) continue;
+                var bounds = shape.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
+                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    Vector3 offset = shape.transform.TransformPoint(corner) - transform.position;
+                    Vector3 local = inverseYaw * offset;
+                    if (!measured) { localSolid = new Bounds(local, Vector3.zero); measured = true; }
+                    else localSolid.Encapsulate(local);
+                    front = Mathf.Max(front, -offset.z);
+                    back = Mathf.Max(back, offset.z);
+                }
+            }
+            if (!measured)
+            {
+                localSolid = new Bounds(Vector3.zero, new Vector3(contactHalfWidth * 2f, 1f, 2.9f));
+                front = back = 1.45f;
+            }
+            frontReach = front + RunnerHalfDepth;
+            backReach = back + RunnerHalfDepth;
+            footprint = new ZSRHazardFootprint(yaw * Mathf.Deg2Rad, localSolid.min.x, localSolid.max.x,
+                localSolid.min.z, localSolid.max.z);
+            var game = ZSRGame.Instance;
+            depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f, 1.65f, frontReach);
+            transform.position = new Vector3(x, 0f, depthMap.ToMeters(z));
 
             if (kind == 0)
             {
@@ -330,12 +402,14 @@ namespace ZombieSurvivalRun
                 approachMarker.enabled = false;
             }
         }
-        void Update()
+        void LateUpdate()
         {
             var game = ZSRGame.Instance;
             if (game == null || !game.IsRunning) return;
-            transform.position += Vector3.back * game.RunSpeed * game.FrameStep;
-            float depth = transform.position.z;
+            float previousDepth = transform.position.z;
+            MoveToCourseDepth(CourseZ - game.RunSpeed * game.FrameStep);
+            Vector3 position = transform.position;
+            float depth = CourseZ;
             bool inPath = Mathf.Abs(transform.position.x - game.Hero.PositionX) < contactHalfWidth;
             if (approachMarker != null)
             {
@@ -349,13 +423,14 @@ namespace ZombieSurvivalRun
                     approachMarker.SetPropertyBlock(markerTint);
                 }
             }
-            if (!damaged && depth < 1.65f && depth > -1.65f && inPath)
+            if (!damaged && footprint.Hit(game.Hero.PreviousX - position.x, game.Hero.PositionX - position.x,
+                    previousDepth, position.z, RunnerHalfDepth))
             {
                 damaged = true;
                 game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
                 game.SpawnImpact(transform.position + Vector3.up, true);
             }
-            if (depth < -7f) Destroy(gameObject);
+            if (position.z < -7f - backReach) Destroy(gameObject);
         }
     }
 

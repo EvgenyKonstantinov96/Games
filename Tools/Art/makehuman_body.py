@@ -212,7 +212,45 @@ class Body:
         depth_scale=1.
         if self.actor.tank:
             depth_scale+=(.14 if self.actor.name=='Brute' else .22)*smooth(.50,.75,z/height)*(1-smooth(.86,.93,z/height))
-        return Vector((x*self.horizontal*width, (depth-self.depth_origin)*self.horizontal*depth_scale+.04, z))
+        point=Vector((x*self.horizontal*width,(depth-self.depth_origin)*self.horizontal*depth_scale+.04,z))
+        return self.head_form(point)
+
+    def head_form(self,point):
+        """Local facial planes shared by anatomy, fitted eyes and every proxy.
+
+        The source demographic blend gives overall proportions. These small
+        landmark fields add identity without scaling the head or separating
+        its eyelids, eyeballs, mouth or rig from the same deformation.
+        """
+        actor=self.actor
+        if point.z<self.height*.88 or actor.name=='Eva':
+            return point
+        x,y,z=point;scale=self.height/1.94;t=z/self.height
+        front=smooth(.065*scale,.135*scale,y)
+        if front==0:return point
+        def plane(height,spread,lateral=.0,width=.10):
+            return math.exp(-((t-height)/spread)**2-((abs(x)/scale-lateral)/width)**2)*front
+        brow=plane(.946,.0055,.034,.043)
+        cheek=plane(.930,.008,.060,.027)
+        hollow=plane(.918,.008,.059,.031)
+        jaw=plane(.900,.012,.060,.033)
+        chin=plane(.899,.009,0,.030)
+        if actor.name=='Max':
+            # A heavier supraorbital ridge, cheek plane and squared mandible;
+            # preserve the young skin texture's registered eyelids and lips.
+            point.y+=scale*(.0065*brow+.0035*cheek-.0040*hollow+.0040*chin)
+            point.x+=math.copysign(scale*.0045*jaw,x)
+        elif actor.name in ('Walker','Runner','Toxic','Crawler','Boss','Brute'):
+            bulk=actor.name in ('Boss','Brute')
+            depth={'Walker':.0065,'Runner':.0045,'Toxic':.0060,'Crawler':.0055,
+                   'Boss':.0075,'Brute':.0045}[actor.name]
+            point.y+=scale*((.010 if bulk else .0035)*brow-depth*hollow+
+                            (.0045 if bulk else .0015)*cheek)
+            point.x+=math.copysign(scale*(.008 if bulk else -.002)*jaw,x)
+            if actor.name=='Toxic':
+                point.x+=scale*.005*jaw
+                point.y-=scale*.004*hollow*smooth(-.015,.060,x)
+        return point
 
     def back_at(self, height):
         return min(p.y for p in self.geometry.values() if abs(p.x) < .075 and abs(p.z-height) < .025)
@@ -346,13 +384,11 @@ class Body:
         if hand > .48:
             return "glove" if actor.name in ("Max","Eva","Armored") and digits < .72 else "skin"
         if upper+lower+hand > .45:
-            sleeve = {"Max":.64, "Eva":1.06, "Walker":.48 if side=="R" else .13,
-                      "Runner":.75 if side=="L" else .14,"Armored":1.08,
-                      "Brute":.04, "Toxic":.39 if side=="R" else .16,
-                      "Crawler":.49 if side=="R" else .27, "Boss":.04}[actor.name]
+            from survivor_clothing import sleeve_cutoff,SLEEVES
+            sleeve=sleeve_cutoff(actor,side)
             upper_arm = elbow-shoulder
             limb_position = (p-shoulder).dot(upper_arm)/upper_arm.length_squared
-            hem = 0 if actor.hero else .035*math.sin(y*53+z*38)
+            hem=0 if actor.name in SLEEVES else .035*math.sin(y*53+z*38)
             if limb_position < sleeve+hem:
                 return "shirt"
             return "glove" if actor.name == "Armored" and lower > .60 else "skin"

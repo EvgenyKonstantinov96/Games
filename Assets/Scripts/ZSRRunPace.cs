@@ -49,24 +49,66 @@ namespace ZombieSurvivalRun
         }
     }
 
-    internal static class ZSRHeroGait
+    internal static partial class ZSRHeroGait
     {
         internal static float SettleCadence(float current,float desired,float dt) =>
             current+(Math.Clamp(desired,.55f,1.75f)-current)*(1f-MathF.Exp(-Math.Clamp(dt,0f,.05f)*9f));
 
-        // The authored clips already have different step lengths. Change their cadence
-        // gradually as the road speeds up, with a small allowance for diagonal travel.
-        internal static float Cadence(int hero, float roadSpeed, float paceScale, float sideways, bool walking)
+        // Mean sole velocity measured on the aligned, unit-rate FBX takes, in scene metres/s.
+        static float RunStride(int hero) => hero == 1 ? 2.01154f : 2.21241f;
+        const float WalkStride = .80831f;
+        internal static float SurfaceSpeed(float courseBaseSpeed) => 2f + .04f * (courseBaseSpeed - 11.7f);
+
+        internal static float LateralLimit(int hero, float physicalPavementSpeed)
         {
-            float forward = Math.Max(1f, roadSpeed * paceScale);
-            float diagonal = MathF.Sqrt(1f + sideways * sideways / (forward * forward));
-            float tempo = walking ? 1f : MathF.Sqrt(paceScale);
-            return Math.Clamp((hero == 1 ? 1.07f : 1f) * MathF.Sqrt(roadSpeed / 11.7f) *
-                tempo * Math.Min(diagonal, 1.16f), .74f, 1.75f);
+            float top = RunStride(hero) * 1.75f;
+            return Math.Min(3.1f, MathF.Sqrt(Math.Max(0f, top * top - physicalPavementSpeed * physicalPavementSpeed)));
+        }
+
+        internal static float MoveLaterally(float position, float target, ref float velocity, float limit, float dt)
+        {
+            if (dt <= 0f) return position;
+            const float acceleration = 7f;
+            float remaining = target - position;
+            float stopSpeed = MathF.Sqrt(2f * acceleration * Math.Abs(remaining));
+            float desired = Math.Sign(remaining) * Math.Min(limit, stopSpeed);
+            float next = Mathf.MoveTowards(velocity, desired, acceleration * dt);
+            float travel = (velocity + next) * .5f * dt;
+            velocity = next;
+            if (remaining * travel > 0f && Math.Abs(travel) >= Math.Abs(remaining))
+            {
+                velocity = 0f;
+                return target;
+            }
+            return position + travel;
+        }
+
+        static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
+
+        internal static float WalkBlend(float physicalPavementSpeed, float sideways, bool walkRequested)
+        {
+            if (!walkRequested) return 0f;
+            // Even while slowing the road, a hard lateral cut requires a jogging step.
+            float t = Math.Clamp((1.95f - GroundSpeed(physicalPavementSpeed, sideways)) / .78f, 0f, 1f);
+            return t * t * (3f - 2f * t);
+        }
+
+        internal static float PhaseAdvance(int hero, float physicalPavementSpeed, float sideways, float walkBlend, float dt)
+        {
+            float runDistance = RunStride(hero) * (24f / 30f), walkDistance = WalkStride * (34f / 30f);
+            float distancePerCycle = runDistance + (walkDistance - runDistance) * Math.Clamp(walkBlend, 0f, 1f);
+            return GroundSpeed(physicalPavementSpeed, sideways) * Math.Max(0f, dt) / distancePerCycle;
+        }
+
+        internal static float Cadence(int hero, float courseBaseSpeed, float paceScale, float sideways, bool walking)
+        {
+            float speed = SurfaceSpeed(courseBaseSpeed) * paceScale;
+            float blend = WalkBlend(speed, sideways, walking);
+            return Math.Clamp(PhaseAdvance(hero, speed, sideways, blend, 1f) * (24f + 10f * blend) / 30f, .55f, 1.75f);
         }
 
         internal static float Heading(float sideways, float forward) =>
-            Math.Clamp(MathF.Atan2(sideways, Math.Max(1f, forward)) * (180f / MathF.PI), -32f, 32f);
+            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI), -75f, 75f);
 
         // Bank into the push, then brace in the opposite direction when braking.
         internal static float Bank(float sideways, float acceleration) =>

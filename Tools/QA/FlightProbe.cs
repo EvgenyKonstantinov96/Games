@@ -23,7 +23,7 @@ namespace UnityEngine
 
 namespace ZombieSurvivalRun
 {
-    class ZSRZombie { public Transform transform = new(); public Vector3 TravelVelocity; }
+    class ZSRZombie { public Transform transform = new(); public Vector3 TravelVelocity; public float DistanceZ; }
     class ZSRCombatEffects
     {
         public LineRenderer Trail = new();
@@ -42,17 +42,19 @@ class FlightProbe
 {
     static void Require(bool ok, string message) { if (!ok) throw new Exception(message); }
 
-    static void Check(int fps, float speed, bool withTarget, bool changePace)
+    static void Check(int fps, float courseSpeed, bool withTarget, bool changePace, float depthRatio)
     {
+        float speed = courseSpeed * depthRatio;
         var hand = new Vector3(-1f, 1.35f, .3f);
         var target = withTarget ? new ZSRZombie() : null;
-        var velocity = withTarget ? new Vector3(1.2f, 0f, -speed - 2f) : Vector3.back * speed;
-        var destination = withTarget ? new Vector3(2, .12f, 24) : hand + Vector3.forward * 22f;
+        var velocity = withTarget ? new Vector3(1.2f, 0f, -speed - 2f * depthRatio) : Vector3.back * speed;
+        var destination = withTarget ? new Vector3(2, .12f, 24 * depthRatio) : hand + Vector3.forward * (22f * depthRatio);
         destination.y = .12f;
-        if (target != null) { target.transform.position = destination; target.TravelVelocity = velocity; }
-        float duration = Mathf.Clamp(.44f + Vector3.Distance(hand, destination) * .008f, .52f, .81f);
+        if (target != null) { target.transform.position = destination; target.TravelVelocity = velocity; target.DistanceZ = 24f; }
+        var timingDestination = destination; timingDestination.z = withTarget ? 24f : hand.z + 22f;
+        float duration = Mathf.Clamp(.44f + Vector3.Distance(hand, timingDestination) * .008f, .52f, .81f);
         var fx = new ZSRCombatEffects();
-        var flight = new ZSRGrenadeFlight(new Transform(), fx, hand, 3);
+        var flight = new ZSRGrenadeFlight(new Transform(), fx, hand, 3, depthRatio);
         bool launched = false, done = false;
         int releases = 0;
         float dt = 1f / fps, elapsed = 0f, scroll = 0f, peak = 0f;
@@ -88,7 +90,8 @@ class FlightProbe
         foreach (float speed in new[] { 5.5f, 12f, 22f })
         foreach (bool withTarget in new[] { false, true })
         foreach (bool changePace in new[] { false, true })
-            Check(fps, speed, withTarget, changePace);
-        Console.WriteLine("FLIGHT PASS: 48 throws at 20/30/60/120 Hz with Unity vector math. Release, fixed aim, moving road, pace change, pause, trail and impact within 1 mm of analytical endpoint.");
+        foreach (float depthRatio in new[] {1f, .171f, .111f})
+            Check(fps, speed, withTarget, changePace, depthRatio);
+        Console.WriteLine("FLIGHT PASS: 144 throws across course/scene depth ratios at 20/30/60/120 Hz with Unity vector math. Release, fixed aim, moving road, pace change, pause, trail and impact within 1 mm of analytical endpoint.");
     }
 }

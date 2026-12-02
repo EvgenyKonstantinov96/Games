@@ -30,8 +30,12 @@ class AnatomicalSurface:
         self.torso_widths = {}
         self.normals = {index: Vector((0, 0, 0)) for index in self.points}
         self.triangles = []
+        self.triangle_uv = {}
+        self.vertex_uv = {}
         for face in body.faces:
             ids = [index for index, _ in face]
+            coords = [body.uv[index] for _, index in face]
+            self.vertex_uv.update(zip(ids, coords))
             a = self.points[ids[0]]
             for i in range(1, len(ids) - 1):
                 indices = (ids[0], ids[i], ids[i + 1])
@@ -40,6 +44,7 @@ class AnatomicalSurface:
                 for index in indices:
                     self.normals[index] += normal
                 self.triangles.append((indices, normal.normalized()))
+                self.triangle_uv[indices] = (coords[0], coords[i], coords[i + 1])
         for normal in self.normals.values():
             normal.normalize()
         # The source surface has thousands of triangles. A fixed spatial grid
@@ -80,7 +85,7 @@ class AnatomicalSurface:
         self.torso_widths[key] = max(widths)
         return self.torso_widths[key]
 
-    def sample(self, x, z, front=True, torso=False):
+    def sample(self, x, z, front=True, torso=False, with_uv=False):
         hits = []
         for indices, normal in self.projected[math.floor(x / .06), math.floor(z / .06)]:
             a, b, c = (self.points[index] for index in indices)
@@ -97,7 +102,11 @@ class AnatomicalSurface:
             weights = mixed_weights((self.actor.body.bind_weights[i], t) for i, t in zip(indices, amounts))
             if torso and self.torso_weight(weights) < .65:
                 continue
-            hits.append((point, n, weights))
+            hit = (point, n, weights)
+            if with_uv:
+                coords = self.triangle_uv[indices]
+                hit += (tuple(sum(t * uv[k] for t, uv in zip(amounts, coords)) for k in range(2)),)
+            hits.append(hit)
         if hits:
             return (max if front else min)(hits, key=lambda entry: entry[0].y)
         # Outline endpoints can fall just outside the projected mesh. Snap to
@@ -105,8 +114,9 @@ class AnatomicalSurface:
         candidates = self.points if not torso else [i for i in self.points
                          if self.torso_weight(self.actor.body.bind_weights[i]) >= .75]
         index = min(candidates, key=lambda i: (self.points[i].x - x) ** 2 + (self.points[i].z - z) ** 2)
-        return (self.points[index].copy(), self.normals[index].copy(),
-                mixed_weights(((self.actor.body.bind_weights[index], 1.),)))
+        hit = (self.points[index].copy(), self.normals[index].copy(),
+               mixed_weights(((self.actor.body.bind_weights[index], 1.),)))
+        return hit + (self.vertex_uv[index],) if with_uv else hit
 
 
 def surface(actor):
@@ -123,12 +133,67 @@ def clamp_reduced_uvs(actor, first_face):
                                      for u, v in coords))
 
 
+def fitted_relief(actor, center, axis, width, length, height, front=True,
+                  pigment=19, pigment_width=.22, irregularity=.11):
+    """Dense local relief projected onto real anatomy, with native skin at its roots.
+
+    Rings describe only the bounded skin detail's footprint. Every point and
+    skin weight is sampled from an original anatomical triangle; the actor's
+    body is never replaced. Dense interior samples retain an actual crest even
+    where the source patch has only a few broad torso polygons.
+    """
+    field = surface(actor)
+    center = Vector(center)
+    along = Vector((axis.x, axis.z)).normalized()
+    across = Vector((-along.y, along.x))
+    count = 18
+    rings = (.20, .40, .64, .83, 1.)
+    first = len(actor.vertices)
+    coords = [(0., 0.)]
+    for r in rings:
+        for i in range(count):
+            angle = math.tau * i / count
+            edge = 1 + irregularity * (math.sin(angle * 3 + .8) + .3 * math.sin(angle * 7))
+            coords.append((r * math.cos(angle) * edge, r * math.sin(angle) * edge))
+    native_uv = []
+    for u, v in coords:
+        q = Vector((center.x, center.z)) + across * (u * width) + along * (v * length)
+        point, normal, weights, uv = field.sample(q.x, q.y, front, with_uv=True)
+        radius = min(1., math.hypot(u, v))
+        crest = .25 + .75 * max(0., 1 - abs(u)) ** 2
+        point += normal * (.001 + height * (1 - radius * radius) ** 1.25 * crest)
+        actor.vertices.append(tuple(point))
+        actor.weights.append(weights)
+        native_uv.append(tuple(max(0., min(1., value)) for value in uv))
+    faces = [(0, 1 + i, 1 + (i + 1) % count) for i in range(count)]
+    for j in range(len(rings) - 1):
+        for i in range(count):
+            a, b = 1 + j * count + i, 1 + j * count + (i + 1) % count
+            faces.append((a, a + count, b + count, b))
+    for face in faces:
+        u = sum(coords[i][0] for i in face) / len(face)
+        v = sum(coords[i][1] for i in face) / len(face)
+        # Keep the entire root/perimeter in the same registered skin texture.
+        # Only the high, narrow ridge receives keratin or wet acid pigment.
+        colored = pigment is not None and abs(u) < pigment_width and u * u + v * v < .50
+        tile = pigment if colored else actor.body.skin_slot
+        uv = tuple((.5 + coords[i][0] * .46, .5 + coords[i][1] * .46)
+                   if colored else native_uv[i] for i in face)
+        ids = tuple(first + i for i in face)
+        actor.faces.append(ids if front else ids[::-1])
+        actor.tiles.append((tile, uv if front else uv[::-1]))
+
+
 def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
-                facing=(0, 1, 0), ratio=.42, irregularity=.10):
+                facing=(0, 1, 0), ratio=.42, irregularity=.10, crest_axis=None, rim_tile=None):
     """Raise a bounded region of the actual anatomy with a rolled organic rim."""
     from makehuman_body import append_reduced
     field = surface(actor)
     center, radii, facing = Vector(center), Vector(radii), Vector(facing).normalized()
+    if crest_axis is not None:
+        crest_axis = Vector(crest_axis).normalized()
+        across = facing.cross(crest_axis).normalized()
+        crest_width = max(.012, sum(abs(across[i]) * radii[i] for i in range(3)))
 
     def distance(point):
         d = point - center
@@ -163,6 +228,12 @@ def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
         # to the skin so the growth reads as fused tissue rather than a bead.
         ridges = 1 + .13 * math.sin(p.x * 66 + p.z * 31) * math.cos(p.z * 54 - p.y * 33)
         height = lift + bulge * t * t * ridges
+        if crest_axis is not None:
+            # A narrow angular ridge down a real anatomical surface, with
+            # different slopes on its two sides. This avoids a round nodule.
+            side = (p - center).dot(across) / crest_width
+            crest = max(0., 1 - abs(side) * (1.4 if side < 0 else .9)) ** 1.35
+            height = lift + bulge * t * crest
         if index in boundary:
             height = lift
         points.append(p + field.normals[index] * height)
@@ -188,23 +259,56 @@ def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
         ids = tuple(index for index, _ in face)
         for a, b in zip(ids, ids[1:] + ids[:1]):
             if edge_counts[tuple(sorted((a, b)))] == 1:
-                if tile is None:
+                if tile is None and rim_tile is None:
                     native_uv = {index: actor.body.uv[uv_index] for index, uv_index in face}
                     coords = (native_uv[b], native_uv[a], native_uv[a], native_uv[b])
                 else:
                     coords = ((1, 1), (0, 1), (0, 0), (1, 0))
                 geometry.append(((remap[b], remap[a], lower[a], lower[b]),
                                  coords))
-                tiles.append(tile if tile is not None else actor.body.skin_slot)
+                tiles.append(rim_tile if rim_tile is not None else
+                             tile if tile is not None else actor.body.skin_slot)
     before = len(actor.faces)
     append_reduced(actor, name, points, geometry, tiles, weights, ratio)
     clamp_reduced_uvs(actor, before)
     return len(actor.faces) - before
 
 
-def projected_ribbon(actor, path, width, tile, front=True, offset=.004, rim=False, torso=False):
+def detail_projection(actor):
+    """Ray sampler of the currently authored flesh/keratin, retaining its weights."""
+    from mathutils.bvhtree import BVHTree
+    points = [Vector(point) for point in actor.vertices]
+    triangles = []
+    for face, (tile, _) in zip(actor.faces, actor.tiles):
+        if tile not in (9, 10, 11, 12, 13, 14, 15, 19, 21, 24, 25, 26, 27, 28, 29, 30, 31):
+            continue
+        triangles.extend((face[0], face[i], face[i + 1]) for i in range(1, len(face) - 1))
+    tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+
+    def sample(x, z, front=True, torso=False):
+        direction = Vector((0, -1 if front else 1, 0))
+        point, normal, index, _ = tree.ray_cast(Vector((x, 2 if front else -2, z)), direction, 4)
+        if point is None:
+            return surface(actor).sample(x, z, front, torso)
+        ids = triangles[index]
+        a, b, c = (points[i] for i in ids)
+        v0, v1, v2 = b - a, c - a, point - a
+        aa, ab, bb = v0.dot(v0), v0.dot(v1), v1.dot(v1)
+        det = aa * bb - ab * ab
+        if abs(det) < 1e-12:
+            return surface(actor).sample(x, z, front, torso)
+        v = (bb * v2.dot(v0) - ab * v2.dot(v1)) / det
+        w = (aa * v2.dot(v1) - ab * v2.dot(v0)) / det
+        weights = mixed_weights((actor.weights[i], t) for i, t in zip(ids, (1 - v - w, v, w)))
+        return point, normal, weights
+    return sample
+
+
+def projected_ribbon(actor, path, width, tile, front=True, offset=.004, rim=False, torso=False,
+                     on_details=False):
     """A tapered skin crease, wound or fissure hugging sampled anatomical triangles."""
     field = surface(actor)
+    sample = detail_projection(actor) if on_details else field.sample
     first = len(actor.vertices)
     count = len(path)
     for j, (x, z) in enumerate(path):
@@ -215,7 +319,7 @@ def projected_ribbon(actor, path, width, tile, front=True, offset=.004, rim=Fals
         taper = .20 + .80 * math.sin(math.pi * j / (count - 1)) ** .5
         for side in (-1, 1):
             q = Vector((x, z)) + sideways * (side * width * taper)
-            point, normal, weights = field.sample(q.x, q.y, front, torso)
+            point, normal, weights = sample(q.x, q.y, front, torso)
             if torso:
                 weights = mixed_weights((({bone: weight for bone, weight in weights.items()
                                           if bone in ('Chest', 'Spine', 'Pelvis')}, 1.),))
@@ -236,7 +340,8 @@ def projected_ribbon(actor, path, width, tile, front=True, offset=.004, rim=Fals
                 following = Vector(path[min(count - 1, j + 1)])
                 tangent = (following - previous).normalized()
                 shifted.append(tuple(Vector(point) + Vector((tangent.y, -tangent.x)) * side * width * .94))
-            projected_ribbon(actor, shifted, width * .20, 15, front, offset + .001, torso=torso)
+            projected_ribbon(actor, shifted, width * .20, 15, front, offset + .001,
+                             torso=torso, on_details=on_details)
 
 
 def distress_garment(actor):

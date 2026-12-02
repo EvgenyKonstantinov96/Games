@@ -37,11 +37,23 @@ def carry_pose(phase,walking=False,shooting=False):
     return Vector((side*.008*weight,step*.004*weight,step*.010*weight)),rotation
 
 
+def stance_share(name, side, walking=False):
+    if walking:
+        return .65
+    front, back, stance, _, _ = PROFILES[name]
+    if name in ("Walker", "Toxic") and side == "R":
+        # The injured leg bears weight for less time. Keeping the same stance
+        # duration for its shorter reach made the planted boot drag over the pavement.
+        stance *= (front * .71 + back * .86) / (front + back)
+    return stance
+
+
 def foot_target(name, side, phase, ankle, walking=False):
     """Roll over the heel and forefoot before an eased airborne recovery."""
     front, back, stance, lift, right_phase = PROFILES[name]
     if walking:
-        front, back, stance, lift = .24, .24, .65, .105
+        front, back, stance, lift = .30, .30, .65, .105
+    stance = stance_share(name, side, walking)
     sign = -1 if side == "L" else 1
     phase = (phase+(right_phase if sign == 1 else 0)) % 1
     human = name in ("Max", "Eva")

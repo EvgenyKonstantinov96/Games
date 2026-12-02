@@ -231,3 +231,127 @@ def append_field_gear(actor):
                 continue
             t=smooth(knee.z-.065,knee.z+.070,actor.vertices[index][2])*.65
             actor.weights[index]={'Shin'+side:1-t,'Thigh'+side:t}
+
+
+def append_field_boots(actor):
+    """Extend the CC0 shoe's real open rim into fitted leather boot quarters.
+
+    The shoe, ankle and collar share their border vertices. This replaces the
+    detached shaft overlapping most of the existing shoe; lower footwear and
+    its Foot/Forefoot weights are retained exactly.
+    """
+    from collections import Counter
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+
+    slot=33 if actor.name=='Eva' else 32
+    actor.boot_details={}
+    for side,sign in (('L',-1),('R',1)):
+        source=[(face,coords) for face,(tile,coords) in zip(actor.faces,actor.tiles)
+                if tile==slot and sum(actor.vertices[i][0] for i in face)*sign>0]
+        assert source,(actor.name,side,'missing native footwear')
+        counts=Counter(tuple(sorted((a,b))) for face,_ in source
+                       for a,b in zip(face,face[1:]+face[:1]))
+        border=[]
+        for face,coords in source:
+            for j,(a,b) in enumerate(zip(face,face[1:]+face[:1])):
+                if counts[tuple(sorted((a,b)))]==1 and min(actor.vertices[i][2] for i in (a,b))>.20:
+                    border.append((a,b,coords[j],coords[(j+1)%len(face)]))
+        rim=sorted({i for a,b,_,_ in border for i in (a,b)})
+        assert len(border)==len(rim)>=8,(actor.name,side,'native shoe collar is not one closed rim')
+        neighbors={i:set() for i in rim}
+        for a,b,_,_ in border:
+            neighbors[a].add(b);neighbors[b].add(a)
+        assert all(len(entries)==2 for entries in neighbors.values()),(actor.name,side,'branched shoe collar')
+        points=[Vector(actor.vertices[i]) for i in rim]
+        low=Vector(tuple(min(p[j] for p in points) for j in range(3)))
+        high=Vector(tuple(max(p[j] for p in points) for j in range(3)))
+        center=(low+high)*.5
+        rx,ry=(high.x-low.x)*.5,(high.y-low.y)*.5
+        ankle=actor.bones['Foot'+side][0]
+        top=.268 if actor.name=='Eva' else .282
+        leg=[actor.body.normalized_foot(p,side) for index,p in actor.body.geometry.items()
+             if actor.body.bind_weights[index].get('Shin'+side,0.)>.75 and abs(p.z-(top-.012))<.025]
+        assert leg,(actor.name,side,'missing ankle contour')
+        target=Vector(((min(p.x for p in leg)+max(p.x for p in leg))*.5,
+                       (min(p.y for p in leg)+max(p.y for p in leg))*.5,top))
+        target_rx=min(.054 if actor.name=='Max' else .049,
+                      max(.039,(max(p.x for p in leg)-min(p.x for p in leg))*.5+.006))
+        target_ry=min(.052,max(.039,(max(p.y for p in leg)-min(p.y for p in leg))*.5+.006))
+        rings=[{i:i for i in rim}]
+        additions=[]
+        # The ankle narrows above the heel counter, then opens slightly into a
+        # rolled collar. Its rear concavity follows the Achilles rather than a
+        # six-ring constant-radius gaiter centered on the generic Foot pivot.
+        for t,scale,dz in ((.36,.93,0),(.80,.94,0),(1.,1.,0),(1.,.94,-.004)):
+            row={}
+            c=center.lerp(target,t)
+            for index,p in zip(rim,points):
+                x=c.x+(p.x-center.x)/rx*((1-t)*rx+t*target_rx)*scale
+                y=c.y+(p.y-center.y)/ry*((1-t)*ry+t*target_ry)*scale
+                z=(1-t)*p.z+t*top+dz
+                row[index]=len(actor.vertices)
+                actor.vertices.append((x,y,z))
+                weights={key:value*(1-t) for key,value in actor.weights[index].items()}
+                weights['Shin'+side]=weights.get('Shin'+side,0.)+t
+                actor.weights.append({key:value for key,value in weights.items() if value>.00001})
+            rings.append(row)
+        for j in range(len(rings)-1):
+            for a,b,ua,ub in border:
+                face=(rings[j][b],rings[j][a],rings[j+1][a],rings[j+1][b])
+                def upper(uv,t):
+                    return (max(.02,min(.98,uv[0])),max(.02,min(.98,uv[1]+t*.055)))
+                coords=(upper(ub,j/4),upper(ua,j/4),upper(ua,(j+1)/4),upper(ub,(j+1)/4))
+                tile=3 if j==3 else slot
+                actor.faces.append(face);actor.tiles.append((tile,coords))
+                additions.append((face,coords))
+
+        # Sample the actual shoe/quarter triangles for the tongue and laces;
+        # neither fixed-depth boxes nor a broad max-depth window can fit them.
+        triangles=[];uvs=[]
+        for face,coords in source+additions:
+            for j in range(1,len(face)-1):
+                triangles.append((face[0],face[j],face[j+1]))
+                uvs.append((coords[0],coords[j],coords[j+1]))
+        surface=BVHTree.FromPolygons(actor.vertices,triangles,all_triangles=True)
+        def sample(x,z):
+            hit,_,triangle,_=surface.ray_cast(Vector((x,.50,z)),Vector((0,-1,0)),1.)
+            assert hit is not None,(actor.name,side,'boot surface miss',x,z)
+            ids=triangles[triangle]
+            a,b,c=(Vector(actor.vertices[i]) for i in ids)
+            uv=barycentric_transform(hit,a,b,c,*(Vector((u,v,0)) for u,v in uvs[triangle]))
+            amounts=barycentric_transform(hit,a,b,c,Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)))
+            weights={}
+            for index,amount in zip(ids,amounts):
+                for key,value in actor.weights[index].items():weights[key]=weights.get(key,0.)+max(0.,amount)*value
+            entries=sorted(weights.items(),key=lambda pair:pair[1],reverse=True)[:4]
+            total=sum(value for _,value in entries)
+            return hit,(uv.x,uv.y),{key:value/total for key,value in entries if value>.00001}
+        tongue_start=len(actor.vertices);tongue_uv=[]
+        profile=tuple(zip((.135,.171,.208,.239,top-.007),(.018,.021,.020,.018,.016)))
+        tongue_rows=[tuple(a+(b-a)*step/2 for a,b in zip(start,end))
+                     for start,end in zip(profile,profile[1:]) for step in range(2)]+[profile[-1]]
+        for z,width in tongue_rows:
+            t=smooth(center.z,top,z)
+            xcenter=center.x+(target.x-center.x)*t
+            for column in (-1,0,1):
+                point,uv,weights=sample(xcenter+column*width,z)
+                point.y+=.0045+(.0015 if column==0 else 0)
+                actor.vertices.append(tuple(point));actor.weights.append(weights);tongue_uv.append(uv)
+        for j in range(len(tongue_rows)-1):
+            for i in range(2):
+                a=tongue_start+j*3+i
+                face=(a+3,a+4,a+1,a)
+                actor.faces.append(face)
+                actor.tiles.append((slot,tuple(tongue_uv[index-tongue_start] for index in face)))
+        for z in (.170,.205,.239):
+            xcenter=center.x+(target.x-center.x)*smooth(center.z,top,z)
+            for direction in (-1,1):
+                a,_,wa=sample(xcenter-.015,z+(.010 if direction<0 else 0))
+                b,_,wb=sample(xcenter+.015,z+(.010 if direction>0 else 0))
+                a.y+=.007;b.y+=.007
+                actor.loft([(a,.0015,.0015,wa),(b,.0015,.0015,wb)],[8],3,0)
+        actor.boot_details[side]={'native_rim':rim,'rings':[list(row.values()) for row in rings],
+                                  'tongue':list(range(tongue_start,tongue_start+len(tongue_rows)*3)),
+                                  'native_width':high.x-low.x,'ankle_width':target_rx*2,
+                                  'native_top':(low.z,high.z),'collar_top':top}

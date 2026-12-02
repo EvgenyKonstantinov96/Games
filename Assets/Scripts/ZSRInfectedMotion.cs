@@ -61,9 +61,10 @@ namespace ZombieSurvivalRun
             return new Vector2(sideTravel + push.x, push.y - (roadSpeed + strideSpeed) * dt);
         }
 
-        internal void Fall(float strideSpeed)
+        internal void Fall(float strideSpeed, float longitudinalImpulseScale = 1f)
         {
             slideZ = -strideSpeed;
+            impulse.y *= longitudinalImpulseScale;
         }
 
         internal Vector2 Slide(float roadSpeed, float dt)

@@ -6,7 +6,7 @@ from pathlib import Path
 MESHES = Path(__file__).resolve().parents[2] / "Assets" / "Resources" / "Meshes"
 ATLAS = 1024
 TILE = 256
-UV_INSET = 12
+UV_INSET = 16
 
 
 class Building:

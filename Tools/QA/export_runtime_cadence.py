@@ -30,11 +30,22 @@ class CadenceProbe {
     static void Main() {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         foreach (int level in new[]{1,15,1000}) {
-            float road = new ZSRLevelPlan(level).Speed;
-            foreach (int hero in new[]{0,1}) foreach (var mode in new[]{ZSRPace.Run,ZSRPace.Surge,ZSRPace.Walk}) {
+            var plan = new ZSRLevelPlan(level);
+            foreach (var mode in new[]{ZSRPace.Run,ZSRPace.Surge,ZSRPace.Walk}) {
                 float scale = mode==ZSRPace.Surge ? ZSRRunPace.SurgeScale : mode==ZSRPace.Walk ? ZSRRunPace.WalkScale : 1;
-                float cadence = ZSRHeroGait.Cadence(hero,road,scale,0,mode==ZSRPace.Walk);
-                Console.WriteLine($"{level},{(hero==0?"Max":"Eva")},{mode},{road*scale:R},{cadence:R}");
+                float road = ZSRHeroGait.SurfaceSpeed(plan.Speed)*scale;
+                for (int hero=0; hero<2; hero++) {
+                    float cadence = ZSRHeroGait.Cadence(hero,plan.Speed,scale,0,mode==ZSRPace.Walk);
+                    Console.WriteLine($"{level},{(hero==0?"Max":"Eva")},{mode},{road:R},{cadence:R}");
+                }
+                foreach(var kind in Enum.GetValues<ZombieType>()) {
+                    float chase = ZSRDepthMap.CoursePursuit(kind,plan.EnemySpeedScale);
+                    var map = ZSRDepthMap.Infected(plan.Speed,kind,chase,plan.EnemySpeedScale,0,0);
+                    float pursuit = map.Travel(kind==ZombieType.Boss ? 2.5f : plan.Speed*scale+chase)-road;
+                    float cadence = ZSRHeroGait.InfectedCadence(kind,pursuit,0f);
+                    Console.WriteLine($"{level},{kind},{mode},{pursuit:R},{cadence:R}");
+                    if(kind==ZombieType.Boss) Console.WriteLine($"{level},{kind},{mode}Hold,{-road:R},{ZSRHeroGait.InfectedCadence(kind,-road,0f):R}");
+                }
             }
         }
     }
@@ -45,14 +56,15 @@ class CadenceProbe {
     subprocess.run([runtime / 'dotnet', data / 'DotNetSdkRoslyn/csc.dll', '-nologo', '-noconfig',
                     '-nostdlib', '-langversion:10', f'-out:{exe}', f'-r:{core}',
                     *[f'-r:{p}' for p in shared.glob('*.dll')], source,
-                    *[scripts / name for name in ('ZSRRunPace.cs', 'ZSRLevelPlan.cs',
+                    *[scripts / name for name in ('ZSRRunPace.cs', 'ZSRDepthMap.cs', 'ZSRLevelPlan.cs',
                                                   'ZSRStory.cs', 'ZSRWeaponProfile.cs')]], check=True)
     rows = subprocess.check_output([runtime / 'dotnet', exe], text=True).splitlines()
     results = []
     for row in rows:
         level, hero, mode, road, cadence = row.split(',')
         results.append(dict(level=int(level), model=hero, mode=mode,
-                            road_speed=float(road), runtime_cadence=float(cadence)))
+                            road_speed=float(road), runtime_cadence=float(cadence),
+                            reference='pavement' if hero in ('Max', 'Eva') else 'signed pursuit relative to pavement'))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=2) + '\n')
-    print(f'EXPORTED {len(results)} actual campaign/cadence rows; steady modes, zero lateral speed, no native scene.')
+    print(f'EXPORTED {len(results)} actual hero/class cadence rows; steady paces, zero lateral travel; includes both boss approach and hold.')

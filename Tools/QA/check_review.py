@@ -10,15 +10,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def extract():
     source = (ROOT / "Assets/Scripts/ZSRBundledCharacter.cs").read_text()
-    start = source.index("            if (spine != null && motion != Motion.Death &&")
-    end = source.index("            ApplyUpperBodyAim(dt);", start)
     pose = [
         block(source, "enum Motion"),
         *[line for line in source.splitlines() if "static readonly int[]" in line],
         block(source, "void RestoreSampledPose()"),
         block(source, "void RestoreSupportPose()"),
         block(source, "void Sample()"),
-        "void Steer() { " + source[start:end] + " }",
+        block(source, "static bool IsStrideBone("),
+        block(source, "void ApplySteering()").replace("void ApplySteering()", "void Steer()"),
     ]
     game = (ROOT / "Assets/Scripts/ZSRGame.cs").read_text()
     run_guard = block(game, "void Update()")

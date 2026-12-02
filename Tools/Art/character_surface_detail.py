@@ -5,6 +5,7 @@ source proxy's actual knee/elbow/hem positions and authored AO/normal seams.
 Skin landmarks were measured on data/3dobjs/base.obj, not guessed in atlas space.
 """
 from io import BytesIO
+from character_atlas import PAD
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -79,7 +80,7 @@ def surface(metallic, smoothness):
 def proxy_fields(pack, garment, size):
     """Rasterize native OBJ UVs to source physical XYZ; no Blender dependency.
 
-    The existing 3px atlas inset rescales these UVs uniformly during export. Its
+    The atlas inset rescales these UVs uniformly during export. Its
     coordinates must be applied to the image too (see inset()).
     """
     points, uvs, faces = [], [], []
@@ -209,9 +210,35 @@ def skin_maps(source, size, tint, slot):
     height = relief(source, .12)+pores*.0013
     gloss = np.full((size[1], size[0]), 82, dtype=np.float32)+detail*32
     if slot < 26:
-        # Restrained exposure/freckling rather than a coat of dirt over eyes.
-        cheeks = spot(size, FACE["cheek_l"], (.025, .033))+spot(size, FACE["cheek_r"], (.025, .033))
+        # Tangent-space microrelief belongs to the cheekbones, brow ridge,
+        # nasal wings and lips on the rotated native skin island. Keep large
+        # head volume on the actual mesh and leave the separate iris tiles alone.
+        midline = FACE["nose"][1]
+        cheeks = sum(spot(size, FACE[key], (.027, .032)) for key in ("cheek_l", "cheek_r"))
+        brows = np.zeros_like(height)
+        orbital = np.zeros_like(height)
+        nasal_fold = np.zeros_like(height)
+        jaw = np.zeros_like(height)
+        for side in (-1, 1):
+            brows += spot(size, (.821, midline + side*.035), (.012, .034), side*.15)
+            orbital += spot(size, (.843, midline + side*.034), (.011, .022))
+            nasal_fold += stroke(size, ((.875, midline+side*.011), (.885, midline+side*.020),
+                                        (.899, midline+side*.023)), .0021)
+            jaw += spot(size, (.927, midline + side*.031), (.036, .028), -side*.40)
+        bridge = spot(size, (.850, midline), (.033, .009))
+        nose_tip = spot(size, FACE["nose"], (.013, .016))
+        lips = spot(size, (.908, midline), (.011, .028))
+        face = np.clip(brows + orbital + cheeks + bridge + nose_tip + lips, 0, 1)
+        source_fold = source_gray-blur(source_gray, max(1.6, size[0]/140))
+        height += (.10*brows - .07*orbital + .085*cheeks + .15*bridge + .10*nose_tip
+                   + .05*lips - .031*nasal_fold + .21*source_fold*face)
         paint += cheeks[:, :, None]*np.array([7, 1, -2])
+        gloss += 19*nose_tip + 12*bridge + 10*lips - 6*brows
+        if slot == 24:
+            # Broken stubble darkens the jaw, but does not follow or emboss the mouth.
+            stubble = np.clip((pores-.20)*.76, 0, 1) * np.clip(jaw + .6*spot(size, FACE["chin"], (.023,.028)), 0, 1)
+            paint -= stubble[:, :, None]*np.array([12, 10, 8])
+            height += stubble*.003
         if slot == 24:
             scar = stroke(size, ((.855, .541), (.869, .545), (.882, .543), (.892, .548)), .0021)
             scar_halo = blur(scar, size[0]/340)
@@ -273,26 +300,35 @@ def hair_maps(pack, name, size):
     strands = pigment*level[:, :, None]
     base = pigment*((.72 if chestnut else .76)+.05*grain(size, 9371, 1))[:, :, None]
     paint = base*(1-alpha[:, :, None])+strands*alpha[:, :, None]
-    source_detail = (gray-blur(gray, 1.2))*alpha/255
-    return (rgb(paint), normal_from_height(source_detail*(.18 if chestnut else .12), 9 if chestnut else 7),
-            surface(0, (74 if chestnut else 69)+alpha*25))
+    # The source already records the direction of swept locks. A medium band
+    # retains bundles after downsampling, the finer band lights individual ridges.
+    bundles = (blur(gray, .65) - blur(gray, 2.8)) * alpha / 255
+    strand_ridge = (gray - blur(gray, .80)) * alpha / 255
+    paint += bundles[:, :, None]*np.array([47, 33, 22] if chestnut else [34, 28, 23])
+    hair_height = .34*bundles + .24*strand_ridge
+    gloss = (74 if chestnut else 69) + alpha*25 + 60*bundles
+    return rgb(paint), normal_from_height(hair_height, 9), surface(0, gloss)
 
 
-def inset(image, pad=3):
+def inset(image, pad=PAD):
     """Match atlas_uv's inset and extend border texels into the reserved gutter.
 
     Source UV(0,0) was previously sampled 3px inside an unscaled texture, causing
     a visible offset at the small eye/hair islands and clothing seam edges.
     """
     width, height = image.size
-    inner = image.resize((width-pad*2, height-pad*2), Image.Resampling.LANCZOS)
-    result = image.copy()
-    result.paste(inner, (pad, pad))
-    result.paste(inner.crop((0, 0, 1, inner.height)).resize((pad, inner.height)), (0, pad))
-    result.paste(inner.crop((inner.width-1, 0, inner.width, inner.height)).resize((pad, inner.height)), (width-pad, pad))
-    result.paste(result.crop((0, pad, width, pad+1)).resize((width, pad)), (0, 0))
-    result.paste(result.crop((0, height-pad-1, width, height-pad)).resize((width, pad)), (0, height-pad))
-    return result
+    size = (width-pad*2, height-pad*2)
+    if image.mode == "RGBA":
+        # Packed metal R and gloss A are independent numbers. Pillow's ordinary
+        # RGBA resize premultiplies R by A as if this were translucent artwork.
+        inner = Image.merge("RGBA", [band.resize(size, Image.Resampling.LANCZOS) for band in image.split()])
+    else:
+        inner = image.resize(size, Image.Resampling.LANCZOS)
+    # Extend exact texels, including every independent packed channel.
+    array = np.asarray(inner)
+    padding = [(pad, pad), (pad, pad)] + [(0, 0)] * (array.ndim - 2)
+    return Image.fromarray(np.pad(array, padding, mode="edge"))
+
 
 
 def equipment_maps(rgb_color, size, slot):

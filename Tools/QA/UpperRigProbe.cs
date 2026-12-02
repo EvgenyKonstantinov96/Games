@@ -68,6 +68,7 @@ namespace UnityEngine
         public Vector3 TransformPoint(Vector3 p)=>position+rotation*Vector3.Scale(lossyScale,p);
         public Vector3 InverseTransformPoint(Vector3 p)
         {var v=Quaternion.Inverse(rotation)*(p-position);var s=lossyScale;return new(v.x/s.x,v.y/s.y,v.z/s.z);}
+        public Vector3 InverseTransformVector(Vector3 p)=>InverseTransformPoint(position+p);
         public void SetParent(Transform value,bool worldPositionStays)=>parent=value;
         public T[] GetComponentsInChildren<T>(bool includeInactive) where T:class=>
             new[]{(T)(object)this}.Concat(children.SelectMany(child=>child.GetComponentsInChildren<T>(includeInactive))).ToArray();
@@ -84,12 +85,14 @@ namespace ZombieSurvivalRun
     enum WeaponType { Pistol,Rifle,Shotgun,Minigun }
     partial class AimRig
     {
-        readonly Transform transform=new(),spine=new(),head=new();
+        readonly Transform transform=new();
+        Transform spine=new(),head=new(), chest, clavicleLeft, clavicleRight, upperRight, forearmRight, Muzzle;
+        Quaternion sampledChest,sampledClavicleLeft,sampledClavicleRight,sampledUpperRight,sampledForearmRight,sampledRightHand;
         Transform weaponSocket=new();
         readonly ZSRUpperBodyAim upperAim=new();
         bool hero=true,sampledUpperBody=true,moving=true,walking;
         Motion motion=Motion.Fire;
-        float aimTime=.55f,recoil=.057f,breathPhase;
+        float aimTime=.55f,recoil=.057f,breathPhase, retractedDistance;
         float steeringRoll,steeringHeading;
         Vector3 aimPoint;
         Vector3 socketPosition;
@@ -252,12 +255,86 @@ namespace ZombieSurvivalRun
                 node.localScale=ReadVector(bone.GetProperty("scale"));
             }
         }
+        void CheckShotRays(JsonElement[] poses, Dictionary<string,Transform> bones, WeaponType weapon,
+            ref int shots, ref float maxError, ref float maxGrip, ref float maxRenderedError)
+        {
+            spine=bones["Spine"];chest=bones["Chest"];head=bones["Head"];
+            clavicleLeft=bones["ClavicleL"];clavicleRight=bones["ClavicleR"];upperRight=bones["UpperArmR"];forearmRight=bones["ForearmR"];
+            Muzzle=new Transform{parent=weaponSocket,localPosition=MuzzleOffset(weapon)};
+            foreach(var pose in poses)
+            {
+                int frame=pose.GetProperty("frame").GetInt32();
+                if(frame>83&&frame<219) continue;
+                foreach(float heading in new[]{-32f,0f,32f})
+                foreach(float side in new[]{-7.3f,-2f,0f,2f,7.3f})
+                foreach(float depth in new[]{.61f,2f,10f,51.9f})
+                foreach(float elevation in new[]{.85f,1.55f,3.2f})
+                {
+                    transform.localPosition=Vector3.zero;
+                    transform.localRotation=Quaternion.AngleAxis(heading,Vector3.up);
+                    LoadPose(pose,bones,1);
+                    sampledSpine=spine.localRotation;sampledChest=chest.localRotation;sampledHead=head.localRotation;
+                    sampledClavicleLeft=clavicleLeft.localRotation;sampledClavicleRight=clavicleRight.localRotation;
+                    sampledUpperRight=upperRight.localRotation;sampledForearmRight=forearmRight.localRotation;
+                    sampledRightHand=weaponSocket.parent.localRotation;sampledUpperBody=true;
+                    sampledSupportUpper=supportUpper.localRotation;sampledSupportLower=supportLower.localRotation;
+                    sampledSupportHand=supportHand.localRotation;sampledSupport=true;
+                    steeringHeading=heading;steeringRoll=heading*.32f;motion=Motion.Fire;
+                    moving=true;breathPhase=retractedDistance=0;upperAim.Reset();walking=frame>=219;supportWeight=1f;
+                    Vector3 target=new(side,elevation,depth);
+                    TrackAim(target);Fire(target);
+                    Vector3 offset=target-Muzzle.position;
+                    float along=Vector3.Dot(offset,Muzzle.forward);
+                    float miss=Vector3.Cross(offset,Muzzle.forward).magnitude;
+                    float angle=MathF.Atan2(miss,along)*Mathf.Rad2Deg;
+                    float grip=(supportHand.position-weaponSocket.TransformPoint(supportPoint)).magnitude;
+                    Need(along>0,$"Muzzle faces target at contact distance {weapon} frame {frame}, {target}, heading {heading}, projection {along}");
+                    maxError=MathF.Max(maxError,angle);
+                    maxGrip=MathF.Max(maxGrip,grip);
+                    Need(angle<.015f && grip<.0001f,$"Release bore and palm: {weapon}, frame {frame}, {target}, angle {angle:F3} deg, grip {grip:F6} m");
+                    Need(Quaternion.Angle(weaponSocket.localRotation,socketRest)<1.09f,"Shot keeps gun in right wrist");
+                    if (shots % 11 == 0)
+                    {
+                        // Re-evaluate the sampled body before the pending shot gets its first render.
+                        // A last round may have already set Reload at this point.
+                        if (shots % 2 == 0) Reload(1.35f);
+                        RestoreSupportPose();RestoreSampledPose();ApplySteering();
+                        ApplyUpperBodyAim(1/30f);ApplyAim();ApplySupportGrip(1/30f);
+                        var offsetAfterKick=target-Muzzle.position;
+                        float pitchAfterKick=MathF.Atan2(Vector3.Cross(offsetAfterKick,Muzzle.forward).magnitude,
+                            Vector3.Dot(offsetAfterKick,Muzzle.forward))*Mathf.Rad2Deg;
+                        maxRenderedError=MathF.Max(maxRenderedError,pitchAfterKick);
+                        Need(pitchAfterKick<.02f && Vector3.Dot(offsetAfterKick,Muzzle.forward)>0f,
+                            $"Rendered flash stays on the forward ray after the impulse ({pitchAfterKick:F3} deg)");
+                        Need(supportWeight==1f,"Last round keeps the supporting hand on its grip through first render");
+                    }
+                    shots++;
+                }
+            }
+            foreach (var action in new[]{Motion.Reload, Motion.Throw, Motion.Medkit})
+            {
+                motion=Motion.Move;supportWeight=1f;retractedDistance=0f;Fire(new Vector3(7.3f,.85f,.61f));
+                if(action==Motion.Reload) Reload(1.2f); else UseItem(action==Motion.Medkit);
+                shotPending=false; aimTime=0f;
+                for(int i=0;i<120;i++)
+                {
+                    RestoreSupportPose();RestoreSampledPose();ApplyUpperBodyAim(1/60f);ApplyAim();ApplySupportGrip(1/60f);DecayRecoil(1/60f);
+                }
+                Need(supportWeight==0f && retractedDistance==0f && upperAim.Angles.sqrMagnitude<.0001f,"Freed item/reload pose");
+                Need(Quaternion.Angle(clavicleRight.localRotation,sampledClavicleRight)<.1f &&
+                    Quaternion.Angle(upperRight.localRotation,sampledUpperRight)<.1f &&
+                    Quaternion.Angle(forearmRight.localRotation,sampledForearmRight)<.1f,"All right arm additive channels returned");
+            }
+            Fire(new Vector3(-7.3f,.85f,.61f));Die();RestoreSupportPose();RestoreSampledPose();ApplyUpperBodyAim(1/30f);ApplySupportGrip(1/30f);
+            Need(Quaternion.Angle(chest.localRotation,sampledChest)<.1f && Quaternion.Angle(clavicleLeft.localRotation,sampledClavicleLeft)<.1f &&
+                Quaternion.Angle(weaponSocket.parent.localRotation,sampledRightHand)<.1f && supportWeight==0f,"Death uses authored chest, collars and hand");
+        }
         public static void CheckFbx(string path)
         {
             using var document=JsonDocument.Parse(File.ReadAllText(path));
             foreach(var model in document.RootElement.GetProperty("models").EnumerateArray())
             {
-                int samples=0;float worst=0f;
+                int samples=0,shots=0;float worst=0f,maxError=0f,maxGrip=0f,maxRenderedError=0f;
                 var poses=model.GetProperty("poses").EnumerateArray().ToArray();
                 foreach(var weapon in Enum.GetValues<WeaponType>())
                 foreach(float actorScale in new[]{.1f,1f,3f})
@@ -278,6 +355,7 @@ namespace ZombieSurvivalRun
                     rig.LoadPose(poses[0],bones,unitScale);
                     var grip=bones["WeaponGrip"];var barrel=bones["WeaponForward"];var hand=bones["HandR"];
                     rig.AttachWeapon(grip,barrel,hand,weapon);
+                    rig.ConfigureWeapon(weapon);
                     Need((rig.weaponSocket.position-grip.position).magnitude/actorScale<.0001f,"First authored pose calibrates wrist mount at marker");
                     Need(Vector3.Dot(rig.weaponSocket.forward,(barrel.position-grip.position).normalized)>.99999f,"First-pose barrel direction preserved");
                     Need((rig.weaponSocket.lossyScale-Vector3.one*actorScale).magnitude/actorScale<.0001f,"Imported FBX units cancelled by socket scale");
@@ -316,7 +394,10 @@ namespace ZombieSurvivalRun
                         }
                         samples++;
                     }
+                    if(actorScale==1f && unitScale==1f)
+                        rig.CheckShotRays(poses,bones,weapon,ref shots,ref maxError,ref maxGrip,ref maxRenderedError);
                 }
+                Console.WriteLine($"FBX AIM {model.GetProperty("name").GetString()}: {shots} releases, positive muzzle-to-target projection for all, release ray <= {maxError:F4} deg, support palm <= {maxGrip*1000:F3} mm, first recoil pose muzzle-to-center angle <= {maxRenderedError:F2} deg.");
                 Console.WriteLine($"FBX GRIP PASS {model.GetProperty("name").GetString()}: {samples} pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= {worst*1000:F3} mm, item/reload/death restore. SHA256 {model.GetProperty("sha256").GetString()}. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.");
             }
         }

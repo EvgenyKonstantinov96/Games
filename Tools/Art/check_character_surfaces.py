@@ -12,7 +12,7 @@ from zipfile import ZipFile
 import json
 import numpy as np
 from PIL import Image
-from character_atlas import SIZE, SLOTS, box
+from character_atlas import PAD, SIZE, SLOTS, box
 from character_surface_detail import inset, read_image
 
 
@@ -36,7 +36,7 @@ def inspect(assets, repeat=None, skin_pack=None, isolated=False):
     # Source UV endpoints must sample the extended border, not an adjacent
     # island or an unrelated texel 3px inside the unscaled source.
     for slot, (x, y, width, height) in SLOTS.items():
-        pad = 2 if slot < 24 else 3
+        pad = PAD
         for array in data[:3]:
             tile = array[y:y+height, x:x+width]
             assert np.array_equal(tile[:, 0], tile[:, pad]), (slot, "left gutter")

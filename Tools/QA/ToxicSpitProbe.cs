@@ -34,6 +34,7 @@ namespace UnityEngine
         public GameObject(string name = "") {}
         public readonly Transform transform = new Transform();
         public bool active = true;
+        public bool activeInHierarchy => active;
         public void SetActive(bool value) => active = value;
         public T AddComponent<T>() where T : MonoBehaviour, new() => new T { gameObject = this };
     }
@@ -164,6 +165,7 @@ namespace ZombieSurvivalRun
             Plan = new ZSRLevelPlan(level);
             Instance = this;
         }
+        void Finish(bool victory) => State = victory ? ZSRState.Victory : ZSRState.Defeat;
         public float Elapsed { get; private set; }
         int ItemLevel(ItemType item) => 1;
         float ArmorReduction(int level) => 0f;
@@ -191,7 +193,7 @@ namespace ZombieSurvivalRun
             Time.frameCount++;
             Update();
         }
-        public void EndFrame() => LateUpdate();
+        public void EndFrame() => LateRunFrame();
     }
 }
 
@@ -239,7 +241,7 @@ static class ToxicSpitProbe
             "One shot released, no advancement or damage on launch frame");
         Require(fx.MarkVisible && Math.Abs(fx.Footprint[0].x+.83f)<.0001f &&
             Math.Abs(fx.Footprint[2].x-.83f)<.0001f &&
-            Math.Abs(fx.Footprint[0].z-(game.RunSpeed*.48f-.95f))<.0001f,
+            Math.Abs(fx.Footprint[0].z-(game.PavementSpeed*.48f-.95f*game.DepthRatio))<.0001f,
             "Ground footprint initialized at the damage width and road-relative landing on release");
         float releaseTime = game.Elapsed;
         if (paceDodge) Require(game.pace.TryChange(ZSRPace.Walk), "Walk pace entered");
@@ -250,9 +252,9 @@ static class ToxicSpitProbe
         for (int i = 0; i < hz && fx.Active > 0; i++) Step();
         Require(fx.Active == 0 && Math.Abs(fx.Head.x) < .0001f && fx.Age > .479f,
             "Completed flight aims at the lane chosen during wind-up");
-        Require(!fx.MarkVisible && Math.Abs(fx.Footprint[0].z-(fx.Head.z-.95f))<.0001f,
+        Require(!fx.MarkVisible && Math.Abs(fx.Footprint[0].z-(fx.Head.z-.95f*game.DepthRatio))<.0001f,
             "Footprint follows the road and clears on impact");
-        Require(paceDodge ? Math.Abs(fx.Head.z) > .95f : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
+        Require(paceDodge ? Math.Abs(fx.Head.z) > .95f*game.DepthRatio : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
         int expected = lateralDodge || paceDodge ? 200 : 200 - Mathf.RoundToInt(8 * game.Plan.IncomingDamage);
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.ImpactShake > 0f) == (expected < 200), "Hit feedback only on successful contact");
@@ -280,22 +282,22 @@ static class ToxicSpitProbe
         reused = game.First;
         game.RecycleZombie(reused);
         game.Spawn(ZombieType.Walker, 38f);
-        Require(game.Live == 44 && reused.gameObject.active && reused.transform.position.z == 38f,
+        Require(game.Live == 44 && reused.gameObject.active && reused.DistanceZ == 38f && reused.transform.position.z > 3f && reused.transform.position.z < 20f,
             "Ordinary levels honor cap and reactivate a pooled enemy");
 
         while (game.Live > 0) game.RecycleZombie(game.First);
         Require(game.Retained == 12, "Bound inactive high-detail actor pool");
         var fx = game.combatEffects;
         var from = new Vector3(0, 1.5f, 11f);
-        for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.RunSpeed);
+        for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Active == 6 && fx.Allocated == 6, "Projectile pool holds six visible shots");
         for (int i = 0; i < hz; i++) { game.BeginFrame(1f / hz); game.EndFrame(); }
         Require(fx.Active == 0 && game.Hero.Health == 200 - 6 * 8, "Only six projectiles cause damage");
-        fx.LaunchSpit(from, 0f, game.RunSpeed);
+        fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Allocated == 6 && fx.Active == 1, "Reuse disabled line with no extra allocation");
         var hidden = new ZSRCombatEffects();
         hidden.HideSource();
-        hidden.LaunchSpit(from, 0f, game.RunSpeed);
+        hidden.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(hidden.Active == 0 && hidden.Allocated == 0, "Rendering unavailable: no invisible projectile");
     }
 

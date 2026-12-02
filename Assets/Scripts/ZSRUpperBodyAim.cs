@@ -47,19 +47,46 @@ namespace ZombieSurvivalRun
 
         internal void Reset() => Angles = Vector2.zero;
 
-        internal Vector2 Tick(Vector3 relativeTarget, bool aiming, float dt)
+        internal Vector2 Tick(Vector3 relativeTarget, bool aiming, float dt, bool releasing = false)
         {
             dt = Mathf.Clamp(dt,0f,.05f);
             Vector2 desired = Vector2.zero;
-            if (aiming && relativeTarget.sqrMagnitude > .0001f && relativeTarget.z > .01f)
+            if (aiming && relativeTarget.sqrMagnitude > .0001f)
             {
                 float horizontal = Mathf.Sqrt(relativeTarget.x*relativeTarget.x+relativeTarget.z*relativeTarget.z);
-                desired = new Vector2(Mathf.Clamp(Mathf.Atan2(relativeTarget.x,relativeTarget.z)*Mathf.Rad2Deg,-28f,28f),
-                    Mathf.Clamp(-Mathf.Atan2(relativeTarget.y,horizontal)*Mathf.Rad2Deg,-12f,8f));
+                desired = new Vector2(Mathf.Clamp(Mathf.Atan2(relativeTarget.x,relativeTarget.z)*Mathf.Rad2Deg,-155f,155f),
+                    Mathf.Clamp(-Mathf.Atan2(relativeTarget.y,horizontal)*Mathf.Rad2Deg,-78f,78f));
             }
-            Vector2 smooth = Vector2.Lerp(Angles,desired,1f-Mathf.Exp(-dt*14f));
-            Angles = Vector2.MoveTowards(Angles,smooth,dt*150f);
+            Vector2 smooth = Vector2.Lerp(Angles,desired,1f-Mathf.Exp(-dt*17f));
+            Angles = releasing && aiming ? desired : Vector2.MoveTowards(Angles,smooth,dt*230f);
             return Angles;
+        }
+
+        // Point on the bore at the target's distance from a rotating joint. When
+        // the target overlaps the weapon length this keeps the same bore line.
+        internal static Vector3 BorePoint(Vector3 muzzleOffset, Vector3 forward, float radius)
+        {
+            Vector3 perpendicular = muzzleOffset - forward * Vector3.Dot(muzzleOffset, forward);
+            float along = Mathf.Sqrt(Mathf.Max(0f, radius * radius - perpendicular.sqrMagnitude));
+            return perpendicular + forward * along;
+        }
+
+        // A small amount of shoulder-girdle protraction brings a distant
+        // support grip into arm reach without stretching the arm segments.
+        internal static float CollarReach(Vector3 collar, Vector3 shoulder, Vector3 grip, float reach)
+        {
+            Vector3 arm = shoulder - collar, offset = grip - collar;
+            float a = arm.magnitude, b = offset.magnitude;
+            if ((grip - shoulder).magnitude <= reach || a * b < .0000001f) return 0f;
+            float cosine = Mathf.Clamp((a*a + b*b - reach*reach) / (2f*a*b), -1f, 1f);
+            float excess = Vector3.Angle(arm, offset) - Mathf.Acos(cosine) * Mathf.Rad2Deg;
+            return Mathf.Clamp(excess, 0f, 24f);
+        }
+
+        internal static Vector3 Direction(Vector2 angles)
+        {
+            float pitch = angles.y * Mathf.Deg2Rad, yaw = angles.x * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), -Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
         }
 
         internal static float RecoilPitch(float recoil) => -Mathf.Clamp(recoil*55f,0f,6f);

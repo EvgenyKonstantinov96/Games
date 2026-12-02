@@ -33,11 +33,16 @@ namespace ZombieSurvivalRun
     {
         public static ZSRGame Instance;
         public ZSRState State;
+        public float PavementSpeed => 2f;
+        public HeroObserver Hero = new();
         public bool IsRunning=>State==ZSRState.Playing;
         public void Footstep(Vector3 point) {}
     }
+    sealed class HeroObserver { public int Selection; public float LateralSpeed; }
     partial class ShotActor
     {
+        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateral, float dt) {} }
+        SoleObserver strideContacts;
         readonly Transform transform=new(),weaponSocket=new(),muzzleFlash=new(),footLeft=new(),footRight=new();
         Transform barrelRotor,spine,head;
         sealed class Graph { public bool valid=true;public bool IsValid()=>valid; }
@@ -51,13 +56,15 @@ namespace ZombieSurvivalRun
         bool shotPending;
         float flashTime,recoil,aimTime,kick,barrelSpeed,barrelAngle;
         float gaitPhase,rate=1,desiredRate=1,walkBlend,legWeight,age,actionSpeed=1,blend,blendDuration=.09f;
-        float steeringRoll,steeringHeading,supportWeight,breathPhase;
+        float steeringRoll,steeringHeading,supportWeight,breathPhase, retractedDistance;
         Vector3 aimPoint;
         float observedRecoil;
         int samples;
         void Sample()=>samples++;
         void ApplyUpperBodyAim(float dt)=>observedRecoil=recoil;
         void ApplyAim() {}
+        void ApplySteering() {}
+        void PoseForRelease() {}
         void ApplySupportGrip(float dt) {}
         void Frame(int hz){Time.deltaTime=1f/hz;observedRecoil=float.NaN;LateUpdate();}
         static void Need(bool ok,string message){if(!ok)throw new Exception(message);}

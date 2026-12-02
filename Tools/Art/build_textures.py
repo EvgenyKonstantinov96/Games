@@ -47,7 +47,7 @@ def build_characters(skin_pack, output_dir):
     def paste(slot, maps):
         origin = SLOTS[slot][:2]
         for index, (target, image) in enumerate(zip((atlas, normals, packed), maps)):
-            fitted = inset(image, 2 if slot < 24 else 3)
+            fitted = inset(image)
             # Interpolation of tangent vectors changes their lengths, even if
             # the source was normalized. Normalize after the UV inset resize.
             target.paste(normalize_normal(fitted) if index == 1 else fitted, origin)
@@ -107,7 +107,7 @@ def build_characters(skin_pack, output_dir):
     # The boss emissive fissures already own their geometry/UV. Keep the heat
     # across that region without adding glow to any infected skin or clothing.
     heat = .30+.70*np.exp(-((xx-width*.5)/(width*.4))**2-((yy-height*.5)/(height*.4))**2)
-    emission.paste(inset(rgb(heat[:, :, None]*np.array([252, 174, 92])), 2), SLOTS[22][:2])
+    emission.paste(inset(rgb(heat[:, :, None]*np.array([252, 174, 92]))), SLOTS[22][:2])
     output_dir.mkdir(parents=True, exist_ok=True)
     for suffix, image in (("", atlas), ("_normal", normals), ("_surface", packed), ("_emission", emission)):
         image.save(output_dir/("CharacterAtlas"+suffix+".png"), optimize=True)

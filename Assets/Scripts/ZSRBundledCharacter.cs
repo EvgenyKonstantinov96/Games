@@ -31,6 +31,7 @@ namespace ZombieSurvivalRun
         Motion Shooting => walking ? Motion.WalkFire : Motion.Fire;
         static bool IsShooting(Motion value) => value == Motion.Fire || value == Motion.WalkFire;
         static bool IsGait(Motion value) => value == Motion.Move || value == Motion.Walk || IsShooting(value);
+        ZSRStrideContacts strideContacts;
         Transform muzzleFlash, weaponSocket, barrelRotor, spine, head, footLeft, footRight;
         float barrelSpeed, barrelAngle;
         float flashTime, recoil, aimTime, kick;
@@ -42,10 +43,11 @@ namespace ZombieSurvivalRun
         Quaternion supportRotation, sampledSupportUpper, sampledSupportLower, sampledSupportHand;
         float supportWeight;
         bool sampledSupport;
-        Quaternion sampledSpine, sampledHead;
+        Transform chest, clavicleLeft, clavicleRight, upperRight, forearmRight;
+        Quaternion sampledSpine, sampledHead, sampledChest, sampledClavicleLeft, sampledClavicleRight, sampledUpperRight, sampledForearmRight, sampledRightHand;
         bool sampledUpperBody;
         readonly ZSRUpperBodyAim upperAim = new();
-        float breathPhase;
+        float breathPhase, retractedDistance;
 
         void RestoreSampledPose()
         {
@@ -54,6 +56,15 @@ namespace ZombieSurvivalRun
             if (!sampledUpperBody) return;
             spine.localRotation = sampledSpine;
             head.localRotation = sampledHead;
+            if (chest != null) chest.localRotation = sampledChest;
+            if (clavicleLeft != null) clavicleLeft.localRotation = sampledClavicleLeft;
+            if (clavicleRight != null) clavicleRight.localRotation = sampledClavicleRight;
+            if (upperRight != null) upperRight.localRotation = sampledUpperRight;
+            if (forearmRight != null && weaponSocket != null)
+            {
+                forearmRight.localRotation = sampledForearmRight;
+                weaponSocket.parent.localRotation = sampledRightHand;
+            }
         }
 
         public SkinnedMeshRenderer PrimarySkin { get; private set; }
@@ -145,9 +156,15 @@ namespace ZombieSurvivalRun
             if (hero)
             {
                 actor.spine = FindBone(instance.transform, "Spine");
-                actor.head = FindBone(instance.transform, "Head");
+                actor.head = head;
+                actor.chest = FindBone(instance.transform, "Chest");
+                actor.clavicleLeft = FindBone(instance.transform, "ClavicleL");
+                actor.clavicleRight = FindBone(instance.transform, "ClavicleR");
+                actor.upperRight = FindBone(instance.transform, "UpperArmR");
+                actor.forearmRight = FindBone(instance.transform, "ForearmR");
                 actor.footLeft = leftAnkle;
                 actor.footRight = rightAnkle;
+                actor.strideContacts = new ZSRStrideContacts(leftAnkle, rightAnkle, pelvis, root.transform);
                 ZSRSecondaryMotion.Attach(root.transform, head,
                     FindBone(instance.transform,"HairTie"), FindBone(instance.transform,"HairTail"),
                     FindBone(instance.transform,"Pack"));
@@ -162,7 +179,8 @@ namespace ZombieSurvivalRun
             if (Application.isPlaying)
             {
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                actor.CreateGraph(animator, take);
+                actor.CreateGraph(animator, take, hero ? actor.spine : FindBone(instance.transform, "Spine"),
+                    name == "Crawler" ? FindBone(instance.transform, "ClavicleL") : null);
             }
             if (hero) actor.AttachWeapon(grip, barrel, gripHand, weapon);
             animator.cullingMode = culling;
@@ -236,6 +254,11 @@ namespace ZombieSurvivalRun
             weaponSocket = socket;
             socket.rotation = Quaternion.LookRotation(barrel.position - grip.position, transform.up);
             socketRest = socket.localRotation;
+            if (forearmRight != null)
+            {
+                sampledForearmRight = forearmRight.localRotation;
+                sampledRightHand = hand.localRotation;
+            }
             Vector3 referenceScale = transform.lossyScale;
             Vector3 socketScale = socket.lossyScale;
             socket.localScale = new Vector3(
@@ -308,7 +331,7 @@ namespace ZombieSurvivalRun
             muzzleFlash.gameObject.SetActive(false);
         }
 
-        void CreateGraph(Animator animator, AnimationClip take)
+        void CreateGraph(Animator animator, AnimationClip take, Transform spineBone, Transform supportClavicle)
         {
             graph = PlayableGraph.Create(name);
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -320,22 +343,24 @@ namespace ZombieSurvivalRun
             graph.Connect(currentPose, 0, mixer, 0);
             graph.Connect(previousPose, 0, mixer, 1);
             var output = AnimationPlayableOutput.Create(graph, "Skin", animator);
-            if (hero && spine != null)
+            if (spineBone != null)
             {
-                // The upper-body takes include baked legs starting at frame zero.
-                // Keep the pelvis and both leg chains on the same clock through every action.
                 heroLayers = AnimationLayerMixerPlayable.Create(graph, 2);
-                lowerBody = AnimationMixerPlayable.Create(graph, 2);
                 legRun = AnimationClipPlayable.Create(graph, take);
-                legWalk = AnimationClipPlayable.Create(graph, take);
                 legRun.SetApplyFootIK(false);
-                legWalk.SetApplyFootIK(false);
-                graph.Connect(legRun, 0, lowerBody, 0);
-                graph.Connect(legWalk, 0, lowerBody, 1);
                 graph.Connect(mixer, 0, heroLayers, 0);
-                graph.Connect(lowerBody, 0, heroLayers, 1);
+                if (hero)
+                {
+                    lowerBody = AnimationMixerPlayable.Create(graph, 2);
+                    legWalk = AnimationClipPlayable.Create(graph, take);
+                    legWalk.SetApplyFootIK(false);
+                    graph.Connect(legRun, 0, lowerBody, 0);
+                    graph.Connect(legWalk, 0, lowerBody, 1);
+                    graph.Connect(lowerBody, 0, heroLayers, 1);
+                }
+                else graph.Connect(legRun, 0, heroLayers, 1);
                 heroLayers.SetInputWeight(0, 1f);
-                legMask = CreateLegMask(animator.transform, spine);
+                legMask = CreateLegMask(animator.transform, spineBone, supportClavicle);
                 heroLayers.SetLayerMaskFromAvatarMask(1, legMask);
                 output.SetSourcePlayable(heroLayers);
             }
@@ -344,7 +369,7 @@ namespace ZombieSurvivalRun
             Sample();
         }
 
-        static AvatarMask CreateLegMask(Transform root, Transform spine)
+        static AvatarMask CreateLegMask(Transform root, Transform spine, Transform supportClavicle)
         {
             var mask = new AvatarMask();
             // These shipped FBXs use generic transform bindings relative to the Animator.
@@ -359,9 +384,17 @@ namespace ZombieSurvivalRun
                 for (var child = bone; child != root; child = child.parent)
                     path = path.Length == 0 ? child.name : child.name + "/" + path;
                 mask.SetTransformPath(i, path);
-                mask.SetTransformActive(i, bone.IsChildOf(pelvis) && !bone.IsChildOf(spine));
+                mask.SetTransformActive(i, IsStrideBone(bone, pelvis, spine, supportClavicle));
             }
             return mask;
+        }
+
+        static bool IsStrideBone(Transform bone, Transform pelvis, Transform spine, Transform supportClavicle)
+        {
+            if (!bone.IsChildOf(pelvis)) return false;
+            if (!bone.IsChildOf(spine)) return true;
+            return supportClavicle != null &&
+                (bone.IsChildOf(supportClavicle) || supportClavicle.IsChildOf(bone));
         }
 
         public void ResetMotion(float stridePhase)
@@ -373,10 +406,11 @@ namespace ZombieSurvivalRun
             blend = 0f;
             walkBlend = legWeight = steeringHeading = steeringRoll = 0f;
             moving = false;
+            strideContacts?.Reset();
             recoil = 0f;
             aimTime = 0f;
             upperAim.Reset();
-            breathPhase = 0f;
+            breathPhase = retractedDistance = 0f;
             rate = desiredRate = 1f;
             supportWeight = 0f;
             HideFlash();
@@ -387,7 +421,7 @@ namespace ZombieSurvivalRun
             moving = run;
             walking = run && walk && hasWalkClips;
             if (walk && !hasWalkClips) speed *= .59f;
-            desiredRate = Mathf.Clamp(speed, .55f, 1.75f);
+            desiredRate = Mathf.Clamp(speed, hero ? .55f : -1.75f, 1.75f);
             if (IsShooting(motion) && run && aimTime > 0f)
                 Change(Shooting);
             else if (motion == Motion.Idle || IsGait(motion))
@@ -402,16 +436,25 @@ namespace ZombieSurvivalRun
             return true;
         }
 
+        public void TrackAim(Vector3 target)
+        {
+            if (!hero || motion == Motion.Death || motion == Motion.Medkit || motion == Motion.Throw || motion == Motion.Reload) return;
+            aimPoint = target;
+            aimTime = Mathf.Max(aimTime, .14f);
+        }
+
         public void Fire(Vector3 target)
         {
             firing = true;
             shotPending = true;
             flashTime = .045f;
-            recoil = kick;
             if (barrelRotor != null) barrelSpeed = 1800f;
             aimPoint = target;
             aimTime = .70f;
-            ApplyAim();
+            // The hitscan origin is read immediately after Fire. Use the same
+            // calibrated bones here and after this frame's animation sample.
+            PoseForRelease();
+            recoil = kick;
             if (muzzleFlash != null) muzzleFlash.gameObject.SetActive(true);
             if (IsGait(motion) || motion == Motion.Idle)
                 Change(Shooting);
@@ -473,13 +516,21 @@ namespace ZombieSurvivalRun
                 barrelRotor.localRotation = Quaternion.AngleAxis(barrelAngle,Vector3.forward);
             }
             float previousStep = gaitPhase;
-            rate = ZSRHeroGait.SettleCadence(rate,desiredRate,dt);
             bool striding = moving && motion != Motion.Death;
-            walkBlend = Mathf.MoveTowards(walkBlend, walking ? 1f : 0f, dt / .14f);
+            float pavement = game != null ? game.PavementSpeed : 0f;
+            bool playerStride = hero && game != null && game.IsRunning && game.Hero != null;
+            float sideways = playerStride ? game.Hero.LateralSpeed : 0f;
+            float targetWalkBlend = playerStride ? ZSRHeroGait.WalkBlend(pavement, sideways, walking) : 0f;
+            walkBlend = Mathf.MoveTowards(walkBlend, targetWalkBlend, dt / .14f);
             legWeight = Mathf.MoveTowards(legWeight, striding ? 1f : 0f, dt / .10f);
-            float strideDuration = Mathf.Lerp(Durations[(int)Motion.Move], Durations[(int)Motion.Walk], walkBlend) / Fps;
             if (striding)
-                gaitPhase = Mathf.Repeat(gaitPhase + dt * rate / strideDuration, 1f);
+            {
+                rate = hero ? ZSRHeroGait.SettleCadence(rate, desiredRate, dt) : desiredRate;
+                float phaseTravel = playerStride
+                    ? ZSRHeroGait.PhaseAdvance(game.Hero.Selection, pavement, sideways, walkBlend, dt)
+                    : dt * rate * Fps / Durations[(int)Locomotion];
+                gaitPhase = Mathf.Repeat(gaitPhase + phaseTravel, 1f);
+            }
             int index = (int)motion;
             float speed = motion == Motion.Reload ? actionSpeed : 1f;
             age += dt * speed;
@@ -493,17 +544,15 @@ namespace ZombieSurvivalRun
                 }
             }
             blend = Mathf.Max(0f, blend - dt);
+            strideContacts?.Restore();
             Sample();
-            if (spine != null && motion != Motion.Death &&
-                (Mathf.Abs(steeringRoll) > .01f || Mathf.Abs(steeringHeading) > .01f))
+            if (playerStride && striding)
             {
-                float lean = steeringRoll * (walking ? .72f : 1f);
-                float counterTurn = -steeringHeading * (aimTime > 0f ? .82f : .55f);
-                spine.rotation = Quaternion.AngleAxis(counterTurn, transform.up) *
-                    Quaternion.AngleAxis(lean, transform.forward) * spine.rotation;
-                if (head != null)
-                    head.rotation = Quaternion.AngleAxis(-lean * .36f, transform.forward) * head.rotation;
+                float stance = Mathf.Lerp(game.Hero.Selection == 1 ? .41f : .40f, .65f, walkBlend);
+                strideContacts?.Apply(gaitPhase, stance, pavement, sideways, dt);
             }
+            else strideContacts?.Reset();
+            ApplySteering();
             ApplyUpperBodyAim(dt);
             if (hero && striding && game != null && game.IsRunning)
             {
@@ -530,9 +579,11 @@ namespace ZombieSurvivalRun
         {
             if (supportUpper == null || supportLower == null || supportHand == null || weaponSocket == null) return;
             if (motion == Motion.Death) { supportWeight = 0f; return; }
-            bool carry = motion == Motion.Idle || IsGait(motion) || IsShooting(motion);
+            bool carry = motion == Motion.Idle || IsGait(motion) || (shotPending && motion == Motion.Reload);
             supportWeight = Mathf.MoveTowards(supportWeight,carry ? 1f : 0f,dt/.12f);
             if (supportWeight <= 0f) return;
+            RelaxCollar(clavicleLeft, supportUpper.position, weaponSocket.TransformPoint(supportPoint),
+                Vector3.Distance(supportUpper.position, supportLower.position) + Vector3.Distance(supportLower.position, supportHand.position), supportWeight);
             Vector3 shoulder = supportUpper.position, elbow = supportLower.position, wrist = supportHand.position;
             Vector3 target = Vector3.Lerp(wrist,weaponSocket.TransformPoint(supportPoint),supportWeight);
             Quaternion rotation = Quaternion.Slerp(supportHand.rotation,weaponSocket.rotation*supportRotation,supportWeight);
@@ -543,41 +594,121 @@ namespace ZombieSurvivalRun
             supportHand.rotation = rotation;
         }
 
+        static void RelaxCollar(Transform joint, Vector3 shoulder, Vector3 target, float reach, float weight)
+        {
+            if (joint == null) return;
+            float angle = ZSRUpperBodyAim.CollarReach(joint.position, shoulder, target, reach * .99f);
+            if (angle <= 0f) return;
+            var toward = Quaternion.FromToRotation(shoulder - joint.position, target - joint.position);
+            joint.rotation = Quaternion.RotateTowards(Quaternion.identity, toward, angle * weight) * joint.rotation;
+        }
+
+        void ShortenHold(Vector3 target, bool active, float dt)
+        {
+            if (forearmRight == null || upperRight == null || Muzzle == null) return;
+            float reach = Vector3.Dot(target - Muzzle.position, weaponSocket.forward);
+            float clearance = .065f * transform.lossyScale.y;
+            float requested = active ? Mathf.Max(0f, clearance - reach) : 0f;
+            if (shotPending) retractedDistance = Mathf.Max(requested, retractedDistance);
+            retractedDistance = Mathf.MoveTowards(retractedDistance, requested, dt * 3.5f * transform.lossyScale.y);
+            if (retractedDistance <= 0f) return;
+            // The target has entered the length of the gun. Fold the firing
+            // elbow and bring the wrist back while keeping the bore on line.
+            var hand = weaponSocket.parent;
+            var rest = hand.rotation;
+            Vector3 desired = hand.position - weaponSocket.forward * retractedDistance;
+            // Retract the shoulder girdle on a long gun before the elbow reaches
+            // full extension behind the chest at contact range.
+            RelaxCollar(clavicleRight, upperRight.position, desired,
+                Vector3.Distance(upperRight.position, forearmRight.position) + Vector3.Distance(forearmRight.position, hand.position), 1f);
+            if (!ZSRArmReach.Solve(upperRight.position, forearmRight.position, hand.position, desired, out var elbow, out var wrist)) return;
+            upperRight.rotation = Quaternion.FromToRotation(forearmRight.position - upperRight.position, elbow - upperRight.position) * upperRight.rotation;
+            forearmRight.rotation = Quaternion.FromToRotation(hand.position - forearmRight.position, wrist - forearmRight.position) * forearmRight.rotation;
+            hand.rotation = rest;
+        }
+
+        void PoseForRelease()
+        {
+            if (!sampledUpperBody || Muzzle == null || chest == null) return;
+            RestoreSupportPose();
+            RestoreSampledPose();
+            ApplySteering();
+            recoil = 0f;
+            ApplyUpperBodyAim(0f);
+            ApplyAim();
+            ApplySupportGrip(0f);
+        }
+
+        void ApplySteering()
+        {
+            if (spine != null && motion != Motion.Death &&
+                (Mathf.Abs(steeringRoll) > .01f || Mathf.Abs(steeringHeading) > .01f))
+            {
+                float lean = steeringRoll * (walking ? .72f : 1f);
+                float counterTurn = -steeringHeading * (aimTime > 0f ? .82f : .55f);
+                spine.rotation = Quaternion.AngleAxis(counterTurn, transform.up) *
+                    Quaternion.AngleAxis(lean, transform.forward) * spine.rotation;
+                if (head != null)
+                    head.rotation = Quaternion.AngleAxis(-lean * .36f, transform.forward) * head.rotation;
+            }
+        }
+
         void ApplyAim()
         {
             if (weaponSocket == null) return;
-            var hand = weaponSocket.parent;
-            Quaternion rest = hand.rotation * socketRest;
-            Vector3 toTarget = aimPoint - weaponSocket.position;
-            if (aimTime > 0f && toTarget.sqrMagnitude > .01f)
-            {
-                // The shoulders carry the large aiming motion; the mounted gun
-                // only makes a small correction instead of leaving both hands.
-                var aim = Quaternion.RotateTowards(rest, Quaternion.LookRotation(toTarget, rest * Vector3.up), 1f);
-                weaponSocket.rotation = Quaternion.Slerp(rest, aim, Mathf.Clamp01(aimTime * 19f));
-            }
-            else weaponSocket.localRotation = socketRest;
             weaponSocket.localPosition = socketPosition;
+            weaponSocket.localRotation = socketRest;
+            if (aimTime > 0f && (IsGait(motion) || motion == Motion.Idle || shotPending))
+                TurnToward(weaponSocket, aimPoint, Mathf.Clamp01(aimTime * 19f), 1f);
+        }
+
+        Quaternion TurnToward(Transform joint, Vector3 target, float share, float limit)
+        {
+            if (joint == null) return Quaternion.identity;
+            Vector3 offset = target - joint.position;
+            Vector3 muzzle = Muzzle != null ? Muzzle.position : weaponSocket.position;
+            Vector3 bore = ZSRUpperBodyAim.BorePoint(muzzle - joint.position, weaponSocket.forward, offset.magnitude);
+            if (bore.sqrMagnitude < .000001f || offset.sqrMagnitude < .000001f) return Quaternion.identity;
+            var delta = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(bore, offset), share);
+            delta = Quaternion.RotateTowards(Quaternion.identity, delta, limit);
+            joint.rotation = delta * joint.rotation;
+            return delta;
         }
 
         void ApplyUpperBodyAim(float dt)
         {
             if (!hero || spine == null || weaponSocket == null || motion == Motion.Death) return;
-            Quaternion reference = weaponSocket.parent.rotation * socketRest;
-            Vector3 relative = Quaternion.Inverse(reference) * (aimPoint-weaponSocket.position);
-            bool active = aimTime>0f && IsShooting(motion);
-            Vector2 angles = upperAim.Tick(relative,active,dt);
-            // The last round can start Reload before this pose is sampled.
-            // Its physical impulse persists independently of target tracking.
+            weaponSocket.localPosition = socketPosition;
+            weaponSocket.localRotation = socketRest;
+            Quaternion reference = weaponSocket.rotation;
+            Vector3 muzzle = Muzzle != null ? Muzzle.position : weaponSocket.position;
+            Vector3 targetOffset = aimPoint - spine.position;
+            float radius = Mathf.Max(targetOffset.magnitude, .025f * transform.lossyScale.y);
+            Vector3 neutral = ZSRUpperBodyAim.BorePoint(muzzle - spine.position, weaponSocket.forward, radius);
+            var aimFrame = neutral.sqrMagnitude > .000001f ? Quaternion.LookRotation(neutral, transform.up) : reference;
+            bool active = aimTime > 0f && (IsGait(motion) || motion == Motion.Idle || shotPending);
+            Vector2 angles = upperAim.Tick(Quaternion.Inverse(aimFrame) * targetOffset, active, dt, shotPending);
+            Vector3 goal = spine.position + aimFrame * ZSRUpperBodyAim.Direction(angles) * radius;
+            if (shotPending && active) goal = aimPoint;
+            // Torso and both shoulders turn together; the firing arm takes the
+            // residual angle. Each pivot recomputes the actual off-centre bore.
+            TurnToward(spine, goal, .40f, 38f);
+            var thoraxTurn = TurnToward(chest, goal, .62f, 42f);
+            var collarTurn = TurnToward(clavicleRight, goal, .45f, 18f);
+            if (clavicleLeft != null) clavicleLeft.rotation = collarTurn * clavicleLeft.rotation;
+            TurnToward(upperRight, goal, 1f, 76f);
+            ShortenHold(goal, active, dt);
             float kick = ZSRUpperBodyAim.RecoilPitch(recoil);
-            breathPhase = Mathf.Repeat(breathPhase+dt*(moving?2.4f:1.43f),Mathf.PI*2f);
-            float breath = Mathf.Sin(breathPhase)*(moving?.10f:.28f);
-            Vector3 right = reference * Vector3.right;
-            spine.rotation = Quaternion.AngleAxis(angles.x,transform.up) *
-                Quaternion.AngleAxis(angles.y+kick+breath,right) * spine.rotation;
+            breathPhase = Mathf.Repeat(breathPhase + dt * (moving ? 2.4f : 1.43f), Mathf.PI * 2f);
+            float breath = shotPending ? 0f : Mathf.Sin(breathPhase) * (moving ? .10f : .28f);
+            Vector3 right = weaponSocket.rotation * Vector3.right;
+            spine.rotation = Quaternion.AngleAxis(kick + breath, right) * spine.rotation;
+            // The tracer and flash share the first rendered pose. Absorb the
+            // initial stock impulse with the arm while the trunk still recoils.
+            if (shotPending && active) TurnToward(upperRight, goal, 1f, 12f);
             if (head != null)
-                head.rotation = Quaternion.AngleAxis(-angles.x*.40f,transform.up) *
-                    Quaternion.AngleAxis(-(angles.y+kick)*.60f,right) * head.rotation;
+                head.rotation = Quaternion.AngleAxis(-kick * .60f, right) *
+                    Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(thoraxTurn), .24f) * head.rotation;
         }
 
         void Sample()
@@ -592,11 +723,16 @@ namespace ZombieSurvivalRun
             if (legMask != null)
             {
                 legRun.SetTime((Starts[(int)Motion.Move] + gaitPhase * Durations[(int)Motion.Move]) / Fps);
-                Motion walk = hasWalkClips ? Motion.Walk : Motion.Move;
-                legWalk.SetTime((Starts[(int)walk] + gaitPhase * Durations[(int)walk]) / Fps);
-                lowerBody.SetInputWeight(0, 1f - walkBlend);
-                lowerBody.SetInputWeight(1, walkBlend);
-                heroLayers.SetInputWeight(1, legWeight);
+                if (hero)
+                {
+                    Motion walk = hasWalkClips ? Motion.Walk : Motion.Move;
+                    legWalk.SetTime((Starts[(int)walk] + gaitPhase * Durations[(int)walk]) / Fps);
+                    lowerBody.SetInputWeight(0, 1f - walkBlend);
+                    lowerBody.SetInputWeight(1, walkBlend);
+                }
+                bool retainInfectedStride = motion == Motion.Attack || motion == Motion.Hit ||
+                    (motion == Motion.Move && blend > 0f);
+                heroLayers.SetInputWeight(1, hero || retainInfectedStride ? legWeight : 0f);
             }
             RestoreSupportPose();
             RestoreSampledPose();
@@ -612,6 +748,15 @@ namespace ZombieSurvivalRun
             {
                 sampledSpine = spine.localRotation;
                 sampledHead = head.localRotation;
+                if (chest != null) sampledChest = chest.localRotation;
+                if (clavicleLeft != null) sampledClavicleLeft = clavicleLeft.localRotation;
+                if (clavicleRight != null) sampledClavicleRight = clavicleRight.localRotation;
+                if (upperRight != null) sampledUpperRight = upperRight.localRotation;
+                if (forearmRight != null && weaponSocket != null)
+                {
+                    sampledForearmRight = forearmRight.localRotation;
+                    sampledRightHand = weaponSocket.parent.localRotation;
+                }
                 sampledUpperBody = true;
             }
         }
@@ -623,7 +768,13 @@ namespace ZombieSurvivalRun
             if (muzzleFlash != null) muzzleFlash.gameObject.SetActive(false);
         }
 
-        void OnDisable() { RestoreSupportPose(); RestoreSampledPose(); HideFlash(); }
+        void OnDisable()
+        {
+            strideContacts?.Reset();
+            RestoreSupportPose();
+            RestoreSampledPose();
+            HideFlash();
+        }
 
         void OnDestroy()
         {

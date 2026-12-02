@@ -14,7 +14,7 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gait import eased_keys, foot_target, carry_pose
 from makehuman_body import Body, SIDES
-from character_atlas import uv as atlas_uv, SIZE, SLOTS
+from character_atlas import uv as atlas_uv, SIZE, SLOTS, PAD
 
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -220,26 +220,10 @@ class Character:
             append_infected_details(self,CLOTHING)
 
     def hero_kit(self):
-        from tactical_wardrobe import append_field_gear
+        from tactical_wardrobe import append_field_gear, append_field_boots
         append_field_gear(self)
-        for side,sign in SIDES:
-            ankle=self.bones["Foot"+side][0]
-            # A close fitting ankle boot, not a rigid mid-calf bucket. Blend
-            # the lower collar into the same ankle bend as the shoe upper.
-            rings=[]
-            for height,rx,ry,shin in ((.025,.061,.066,.52),(.064,.063,.067,.82),
-                                      (.115,.062,.061,1.),(.158,.061,.059,1.),
-                                      (.171,.062,.060,1.),(.177,.059,.057,1.)):
-                rings.append((ankle+v(0,-.006,height),rx,ry,
-                              {"Shin"+side:shin,"Foot"+side:1-shin}))
-            self.loft(rings,[3]*5,16,.006)
-            for stitch in range(4):
-                height=.069+stitch*.024
-                front=.071-height*.10
-                for sign in (-1,1):
-                    a=ankle+v(-.024,front,height+(.017 if sign<0 else 0))
-                    b=ankle+v(.024,front-.001,height+(.017 if sign>0 else 0))
-                    self.surface(a,b,[(0,.0022,.0022),(1,.0022,.0022)],8,'Shin'+side,5)
+        append_field_boots(self)
+
     def fabric_flap(self, top, low, tile, bone):
         """A double-sided irregular fabric edge draped off the skinned cloth."""
         points = tuple(top)+tuple(low)
@@ -698,7 +682,7 @@ class Character:
             uv=reduced.uv_layers.active
             for polygon in reduced.polygons:
                 tile=slots[polygon.material_index]
-                x,y,width,height=SLOTS[tile];pad=2 if tile<24 else 3
+                x,y,width,height=SLOTS[tile];pad=PAD
                 low_u,high_u=(x+pad)/SIZE,(x+width-pad)/SIZE
                 low_v,high_v=1-(y+height-pad)/SIZE,1-(y+pad)/SIZE
                 for index in polygon.loop_indices:

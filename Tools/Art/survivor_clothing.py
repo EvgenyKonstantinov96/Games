@@ -1,5 +1,5 @@
 """Fit the CC0 MakeHuman garments to the game's morphed bodies and existing rig."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import re
 import math
 
@@ -18,11 +18,22 @@ TORN = {'Walker':((-.095,.747,.047,.069),),
         'Runner':((.145,.772,.043,.058),),
         'Toxic':((-.075,.754,.055,.080),),
         'Crawler':((.075,.724,.046,.073),)}
+SLEEVES={'Max':(.70,.70),'Eva':(1.12,1.12),'Walker':(.92,.72),
+         'Runner':(1.25,1.12),'Toxic':(.85,.58),'Crawler':(.55,.75)}
+
+
+def sleeve_cutoff(actor,side):
+    return SLEEVES.get(actor.name,(1.08,1.08))[0 if side=='L' else 1]
 
 
 def torn_opening(actor,point,margin=1.):
     if point.y < .055:return False
-    for x,z,rx,rz in TORN.get(actor.name,()):
+    openings=list(TORN.get(actor.name,()))
+    if actor.name in ('Walker','Crawler'):
+        side='L' if actor.name=='Walker' else 'R'
+        knee=actor.bones['Shin'+side][0]
+        openings.append((knee.x,knee.z/actor.h,.038,.055))
+    for x,z,rx,rz in openings:
         u,v=(point.x-x)/rx,(point.z-z*actor.h)/rz
         jagged=1+.12*math.sin(math.atan2(v,u)*7)
         if u*u+v*v < (margin*jagged)**2:return True
@@ -38,7 +49,7 @@ def scout_opening(actor,point,margin=1.):
 
 
 def exposed_arm(actor, point, weights, overlap=0.):
-    if not actor.hero:
+    if actor.name not in SLEEVES:
         return False
     side = "L" if point.x < 0 else "R"
     arm_weight=sum(weights.get(part+side,0.) for part in
@@ -47,7 +58,7 @@ def exposed_arm(actor, point, weights, overlap=0.):
     elbow=actor.bones["Forearm"+side][0]
     axis=elbow-shoulder
     reach=(point-shoulder).dot(axis)/axis.length_squared
-    return arm_weight>.52 and reach > ( .70 if actor.name=="Max" else 1.12 )-overlap
+    return arm_weight>.52 and reach>sleeve_cutoff(actor,side)-overlap
 
 
 def read_proxy(pack, name, family="clothes"):
@@ -94,11 +105,11 @@ def hidden_body(actor, pack):
         point=actor.body.geometry.get(index)
         if point is not None and (torn_opening(actor,point,1.45) or scout_opening(actor,point,1.65)):
             hidden.remove(index)
-    if actor.hero:
+    if actor.name in SLEEVES:
         for index in tuple(hidden):
             point=actor.body.geometry.get(index)
-            if point is not None and (exposed_arm(actor,point,actor.body.bind_weights[index],.13) or
-               actor.h*.54 < point.z < actor.h*.615):
+            if point is not None and (exposed_arm(actor,point,actor.body.bind_weights[index],.20) or
+               (actor.hero and actor.h*.54<point.z<actor.h*.615)):
                 hidden.remove(index)
     if actor.name in ("Runner","Toxic","Crawler"):
         for index in tuple(hidden):
@@ -222,6 +233,39 @@ def append_garment(actor, pack):
             radial=offset-axis.normalized()*along
             if radial.length>.02:
                 p+=radial.normalized()*(.004*math.exp(-(along/.075)**2)*(1+math.cos(along*105)))
+    if actor.hero:
+        # Gather the final sleeve section around the real arm before tracing
+        # its cuff. The casual proxies otherwise leave a wide empty bell even
+        # when a perfectly fitted rolled edge is added to that same opening.
+        actor.sleeve_ease={}
+        for side in ('L','R'):
+            shoulder=actor.bones['UpperArm'+side][0]
+            elbow=actor.bones['Forearm'+side][0]
+            wrist=actor.bones['Hand'+side][0]
+            upper=elbow-shoulder;cut=sleeve_cutoff(actor,side)
+            axis=(upper if cut<1 else wrist-elbow).normalized()
+            origin=shoulder if cut<1 else elbow
+            anatomy=[point for index,point in body.geometry.items()
+                     if sum(body.bind_weights[index].get(part+side,0.)
+                            for part in ('UpperArm','Forearm','Hand'))>.65]
+            maximum=0.
+            for p,entries in zip(positions,weights):
+                if sum(entries.get(part+side,0.) for part in ('UpperArm','Forearm','Hand'))<.60:
+                    continue
+                reach=(p-shoulder).dot(upper)/upper.length_squared
+                if reach>cut+.18:continue
+                blend=max(0,min(1,(reach-(cut-.28))/.265))
+                if blend==0:continue
+                center=origin+axis*(p-origin).dot(axis)
+                radial=p-center
+                if radial.length<.015:continue
+                direction=radial.normalized()
+                nearby=sorted(anatomy,key=lambda q:abs((q-center).dot(axis)))[:32]
+                radius=max((q-center).dot(direction) for q in nearby)+.007
+                radius=max(.025,min(.078,radius))
+                adjustment=max(0,radial.length-radius)*blend
+                p-=direction*adjustment;maximum=max(maximum,adjustment)
+            actor.sleeve_ease[side]=maximum
     # Proxy fitting can assign adjacent armpit or crotch vertices to dissimilar
     # base-body triangles. Smooth that transition before reducing the garment.
     neighbors=[set() for _ in positions]
@@ -269,39 +313,62 @@ def append_garment(actor, pack):
             if actor.name in ("Toxic", "Runner") and center.x > .02 and center.z < .44:
                 continue
         accepted.append((tuple(i for i, _ in face), tuple(uv[j] for _, j in face)))
-    append_reduced(actor, actor.name+" fitted garment", positions, accepted,
-                   [slot]*len(accepted), weights, .62 if actor.hero else .43)
+    garment_base,garment_face=append_reduced(actor, actor.name+" fitted garment", positions, accepted,
+                                           [slot]*len(accepted), weights, .62 if actor.hero else .43)
     if actor.hero:
-        append_tailoring(actor)
+        append_tailoring(actor,garment_base,garment_face)
 
 
-def append_tailoring(actor):
+def append_tailoring(actor,garment_base,garment_face):
     """Rolled cuffs and shaped jacket facings, on the existing garment/rig."""
     from mathutils import Vector
     h=actor.h
     cloth=0 if actor.name=='Max' else 1
-    # A continuous cuff with a shallow compression crease has a much softer
-    # silhouette than another solid plate attached to the upper arm.
+    # Trace the actual reduced sleeve cut, including its fitted shape and
+    # blended weights. A separately guessed ellipse leaves a black open ring
+    # and separates from the cloth when the elbow bends.
+    edge_count=Counter(tuple(sorted((a,b))) for face in actor.faces[garment_face:]
+                       for a,b in zip(face,face[1:]+face[:1]))
+    boundary=[edge for edge,count in edge_count.items() if count==1]
+    actor.cuff_fit={}
     for side in ('L','R'):
         shoulder=actor.bones['UpperArm'+side][0]
         elbow=actor.bones['Forearm'+side][0]
         axis=(elbow-shoulder).normalized()
-        center=shoulder.lerp(elbow,.675 if actor.name=='Max' else 1.075)
-        samples=[]
-        for point,weights in zip(actor.vertices,actor.weights):
-            if sum(weights.get(part+side,0.) for part in ('UpperArm','Forearm'))<.65:
-                continue
-            offset=Vector(point)-center
-            if abs(offset.dot(axis))<.025:
-                samples.append((offset-axis*offset.dot(axis)).length)
-        radius=sorted(samples)[int(len(samples)*.82)] if samples else .060
-        radius=min(.084,max(.047,radius))
-        rings=[]
-        for distance,scale in ((-.013,.98),(0,1.035),(.012,.99)):
-            point=center+axis*distance
-            bone='UpperArm'+side if actor.name=='Max' else 'Forearm'+side
-            rings.append((point,radius*scale,radius*.88*scale,{bone:1.}))
-        actor.loft(rings,[cloth,cloth],12,0,Vector((0,1,0)))
+        target=sleeve_cutoff(actor,side)
+        def matches(index):
+            point=Vector(actor.vertices[index]);weights=actor.weights[index]
+            reach=(point-shoulder).dot(axis)/(elbow-shoulder).length
+            arm=sum(weights.get(part+side,0.) for part in ('UpperArm','Forearm','Hand'))
+            return arm>.52 and abs(reach-target)<.24
+        edges=[(a,b) for a,b in boundary if matches(a) and matches(b)]
+        ids=sorted({index for edge in edges for index in edge})
+        assert len(ids)>=6,(actor.name,side,'missing sleeve cut loop',len(ids))
+        center=sum((Vector(actor.vertices[i]) for i in ids),Vector())/len(ids)
+        width=Vector((0,1,0));width=(width-axis*width.dot(axis)).normalized()
+        depth=axis.cross(width)
+        ids.sort(key=lambda i:math.atan2((Vector(actor.vertices[i])-center).dot(depth),
+                                        (Vector(actor.vertices[i])-center).dot(width)))
+        # Use every existing edge vertex: the seam is exact, with no resampling
+        # error or independent rigid weights. The inner return closes the fold.
+        first=len(actor.vertices);count=len(ids)
+        for along,radial in ((0,.0007),(.008,.0030),(.010,-.0035),(0,-.0035)):
+            for index in ids:
+                point=Vector(actor.vertices[index]);offset=point-center
+                normal=(offset-axis*offset.dot(axis)).normalized()
+                actor.vertices.append(tuple(point+axis*along+normal*radial))
+                actor.weights.append(dict(actor.weights[index]))
+        for ring in range(4):
+            following=(ring+1)%4
+            for j in range(count):
+                next_j=(j+1)%count
+                a=first+ring*count+j;b=first+ring*count+next_j
+                c=first+following*count+next_j;d=first+following*count+j
+                actor.faces.append((a,b,c,d))
+                actor.tiles.append((cloth,((j/count,ring/4),(next_j/count,ring/4),
+                                          (next_j/count,(ring+1)/4),(j/count,(ring+1)/4))))
+        actor.cuff_fit[side]={'boundary':ids,'vertices':(first,len(actor.vertices)),
+                              'maximum_seam_gap':.0007}
     # Front collar/facing edges frame the neck; the scout's open red jacket
     # remains separate from her pale undershirt. Surface sampling prevents
     # the facings from floating over a generic fixed-depth chest.
@@ -370,19 +437,21 @@ def append_hair(actor, pack):
     append_reduced(actor,actor.name+" swept hair",points,geometry,[tile]*len(geometry),weights,.58)
     if actor.name=='Eva':
         append_groomed_locks(actor)
+    if actor.hero:
+        append_crown_locks(actor,points,geometry)
 
 
 def append_groomed_locks(actor):
-    """One flat side-swept forelock, tucked into the native ponytail groom."""
+    """Tapered solid forelocks fitted over the forehead, with no flat band."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     h=actor.h
-    path=((.055,.981,.003),(.021,.977,.008),(-.025,.966,.009),
-          (-.062,.951,.006),(-.080,.936,.0008))
+    paths=(((.055,.982,.0015),(.024,.980,.0045),(-.018,.972,.0050),
+            (-.052,.960,.0035),(-.073,.948,.0004)),
+           ((.062,.976,.0015),(.040,.969,.0030),(.010,.963,.0034),
+            (-.017,.955,.0023),(-.037,.949,.0003)))
     # Keep the authored outline, but follow the forehead's curvature between
     # its long spans; projecting five rows alone leaves their chords inside skin.
-    rows=[tuple(a+(b-a)*step/3 for a,b in zip(start,end))
-          for start,end in zip(path,path[1:]) for step in range(3)]+[path[-1]]
     # Project each corner onto its actual head triangle. The torso helper's
     # wide maximum-depth window picks the nose for temple points, pushing a
     # narrow forelock several centimetres away from the face.
@@ -393,22 +462,95 @@ def append_groomed_locks(actor):
     skin=BVHTree.FromPolygons([actor.body.geometry[index] for index in used],
                              [tuple(lookup[index] for index in face) for face in head_faces],
                              all_triangles=False)
-    first=len(actor.vertices)
-    for x,z,width in rows:
-        for sign in (-1,1):
-            height=z*h+sign*width
-            hit,_,_,_=skin.ray_cast(Vector((x,h*.4,height)),Vector((0,-1,0)),h*.8)
-            if hit is None:
-                raise ValueError(f"{actor.name} forelock misses head at {(x,height)}")
-            y=hit.y+.003
-            actor.vertices.append((x,y,height))
-            actor.weights.append({'Head':1.})
-    for i in range(len(rows)-1):
-        a=first+i*2
-        actor.faces.append((a+2,a+3,a+1,a))
-        # Follow the same warm directional strand island as the scalp.
-        u=.15+i/(len(rows)-1)*.14;next_u=.15+(i+1)/(len(rows)-1)*.14
-        actor.tiles.append((35,((next_u,.62),(next_u,.73),(u,.73),(u,.62))))
+    for path in paths:
+        rows=[tuple(a+(b-a)*step/5 for a,b in zip(start,end))
+              for start,end in zip(path,path[1:]) for step in range(5)]+[path[-1]]
+        first=len(actor.vertices)
+        for i,(x,z,width) in enumerate(rows):
+            previous=rows[max(0,i-1)];following=rows[min(len(rows)-1,i+1)]
+            tangent=Vector((following[0]-previous[0],0,(following[1]-previous[1])*h)).normalized()
+            lateral=Vector((-tangent.z,0,tangent.x))
+            for across,lift in ((-1,.00325),(0,.00525),(1,.00325),(1,.00225),(0,.00225),(-1,.00225)):
+                px=x+lateral.x*width*across;height=z*h+lateral.z*width*across
+                hit,_,_,_=skin.ray_cast(Vector((px,h*.4,height)),Vector((0,-1,0)),h*.8)
+                if hit is None:
+                    raise ValueError(f"{actor.name} forelock misses head at {(px,height)}")
+                actor.vertices.append((px,hit.y+lift,height));actor.weights.append({'Head':1.})
+        for i in range(len(rows)-1):
+            for j in range(6):
+                a=first+i*6+j;b=first+i*6+(j+1)%6
+                c=b+6;d=a+6
+                actor.faces.append((a,b,c,d))
+                u=.15+i/(len(rows)-1)*.14;next_u=.15+(i+1)/(len(rows)-1)*.14
+                v=.62+(j/5)*.11;next_v=.62+((j+1)/5)*.11
+                actor.tiles.append((35,((u,v),(next_u,v),(next_u,next_v),(u,next_v))))
+        actor.faces.append(tuple(first+i for i in reversed(range(6))))
+        actor.tiles.append((35,tuple((.17+.008*math.cos(math.tau*i/6),
+                                      .68+.018*math.sin(math.tau*i/6)) for i in reversed(range(6)))))
+        end=first+(len(rows)-1)*6
+        actor.faces.append(tuple(end+i for i in range(6)))
+        actor.tiles.append((35,tuple((.29+.008*math.cos(math.tau*i/6),
+                                      .68+.018*math.sin(math.tau*i/6)) for i in range(6))))
+
+
+def append_crown_locks(actor,points,geometry):
+    """Low sculpted strand groups on the native groom, not raised tubes."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    h=actor.h;center=Vector((0,.035,h*.946))
+    cap=[face for face,_ in geometry if all(points[i].z>h*.90 for i in face)]
+    groom=BVHTree.FromPolygons(points,cap,all_triangles=False)
+    body_faces=[tuple(index for index,_ in face) for face in actor.body.faces
+                if all(actor.body.geometry[index].z>h*.88 for index,_ in face)]
+    used=sorted({index for face in body_faces for index in face});lookup={index:i for i,index in enumerate(used)}
+    scalp=BVHTree.FromPolygons([actor.body.geometry[index] for index in used],
+                              [tuple(lookup[index] for index in face) for face in body_faces],all_triangles=False)
+    if actor.name=='Max':
+        paths=(((.070,-.005,.982),(.045,.035,1.003),(.008,.077,1.002),(-.044,.104,.975)),
+               ((.044,-.052,.989),(.017,-.007,1.006),(-.026,.049,1.003),(-.061,.088,.978)),
+               ((-.005,-.062,.990),(-.026,-.014,1.005),(-.057,.036,.991),(-.081,.064,.963)))
+        widths=(.008,.007,.006);tile=34
+    else:
+        paths=(((.025,.090,.986),(-.018,.055,1.001),(-.061,-.002,.984),(-.060,-.068,.956)),
+               ((.065,.070,.975),(.062,.026,.993),(.063,-.033,.975),(.037,-.090,.944)),
+               ((-.030,.078,.981),(-.064,.043,.984),(-.083,-.012,.961),(-.057,-.070,.943)))
+        widths=(.009,.008,.007);tile=35
+    for path,width in zip(paths,widths):
+        guides=[Vector((x,y,z*h)) for x,y,z in path]
+        rows=[start.lerp(end,step/3) for start,end in zip(guides,guides[1:])
+              for step in range(3)]+[guides[-1]]
+        first=len(actor.vertices)
+        for i,point in enumerate(rows):
+            direction=(point-center).normalized()
+            tangent=rows[min(len(rows)-1,i+1)]-rows[max(0,i-1)]
+            lateral=direction.cross(tangent).normalized()
+            taper=.12+.88*math.sin(math.pi*i/(len(rows)-1))**.55
+            for across,lift in ((-1,.0005),(-.4,.0028),(.4,.0028),(1,.0005),(.5,-.0008),(-.5,-.0008)):
+                ray=(point+lateral*width*taper*across-center).normalized()
+                hit,normal,_,_=groom.ray_cast(center+ray*.38,-ray,.55)
+                if hit is None:
+                    # Follow the anatomical scalp beyond an open card edge;
+                    # nearest-point clamping collapses an entire tapered ring.
+                    hit,normal,_,_=scalp.ray_cast(center+ray*.38,-ray,.55)
+                    assert hit is not None,(actor.name,'crown guide misses scalp',tuple(point))
+                    if normal.dot(ray)<0:normal=-normal
+                    hit+=normal*.006
+                if normal.dot(ray)<0:normal=-normal
+                actor.vertices.append(tuple(hit+normal*lift));actor.weights.append({'Head':1.})
+        for i in range(len(rows)-1):
+            for j in range(6):
+                a=first+i*6+j;b=first+i*6+(j+1)%6
+                actor.faces.append((a,a+6,b+6,b))
+                u=.16+i/(len(rows)-1)*.17;next_u=.16+(i+1)/(len(rows)-1)*.17
+                v=.61+j/6*.13;next_v=.61+(j+1)/6*.13
+                actor.tiles.append((tile,((u,v),(u,next_v),(next_u,next_v),(next_u,v))))
+        actor.faces.append(tuple(first+i for i in reversed(range(6))))
+        actor.tiles.append((tile,tuple((.18+.008*math.cos(math.tau*i/6),
+                                        .68+.018*math.sin(math.tau*i/6)) for i in reversed(range(6)))))
+        end=first+(len(rows)-1)*6
+        actor.faces.append(tuple(end+i for i in range(6)))
+        actor.tiles.append((tile,tuple((.31+.008*math.cos(math.tau*i/6),
+                                        .68+.018*math.sin(math.tau*i/6)) for i in range(6))))
 
 
 def append_fitted_head_part(actor,pack,family,name,tile,ratio):

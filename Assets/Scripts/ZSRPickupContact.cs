@@ -25,6 +25,13 @@ namespace ZombieSurvivalRun
             return contact;
         }
 
+        internal static bool Rectangle(float x0, float x1, float z0, float z1, float halfX, float halfZ)
+        {
+            float enter = 0f, leave = 1f;
+            return Clip(x0, x1, -halfX, halfX, ref enter, ref leave) &&
+                Clip(z0, z1, -halfZ, halfZ, ref enter, ref leave);
+        }
+
         static bool Clip(float start, float end, float low, float high, ref float enter, ref float leave)
         {
             float delta = end - start;
@@ -35,4 +42,44 @@ namespace ZombieSurvivalRun
             return enter <= leave;
         }
     }
+
+    /// <summary>Sweeps the runner's circular footprint against the solid in its yawed local axes.</summary>
+    internal readonly struct ZSRHazardFootprint
+    {
+        readonly float cos, sin, centerX, centerZ, halfX, halfZ;
+
+        internal ZSRHazardFootprint(float angle, float minX, float maxX, float minZ, float maxZ)
+        {
+            cos = System.MathF.Cos(angle);
+            sin = System.MathF.Sin(angle);
+            centerX = (minX + maxX) * .5f;
+            centerZ = (minZ + maxZ) * .5f;
+            halfX = (maxX - minX) * .5f;
+            halfZ = (maxZ - minZ) * .5f;
+        }
+
+        internal bool Hit(float startX, float endX, float startDepth, float endDepth, float radius)
+        {
+            // startDepth/endDepth are the obstacle centre relative to the runner.
+            float x0 = cos * startX + sin * startDepth - centerX;
+            float x1 = cos * endX + sin * endDepth - centerX;
+            float z0 = sin * startX - cos * startDepth - centerZ;
+            float z1 = sin * endX - cos * endDepth - centerZ;
+            if (!ZSRPickupContact.Rectangle(x0, x1, z0, z1, halfX + radius, halfZ + radius)) return false;
+            if (ZSRPickupContact.Rectangle(x0, x1, z0, z1, halfX, halfZ + radius) ||
+                ZSRPickupContact.Rectangle(x0, x1, z0, z1, halfX + radius, halfZ)) return true;
+            float dx = x1 - x0, dz = z1 - z0, length2 = dx * dx + dz * dz;
+            for (int u = -1; u <= 1; u += 2)
+            for (int v = -1; v <= 1; v += 2)
+            {
+                float a = x0 - u * halfX, b = z0 - v * halfZ;
+                float t = length2 > 0f ? System.Math.Clamp(-(a * dx + b * dz) / length2, 0f, 1f) : 0f;
+                a += t * dx;
+                b += t * dz;
+                if (a * a + b * b <= radius * radius) return true;
+            }
+            return false;
+        }
+    }
+
 }

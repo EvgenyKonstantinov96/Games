@@ -1,5 +1,7 @@
 """One 2048 atlas: skin resolution is reserved before cloth and small equipment."""
 SIZE = 2048
+# Cell origins are multiples of 32. At mip 5, each UV edge lands on an inside texel centre.
+PAD = 16
 # Pixel rectangles use the image's top-left origin. Blender UVs use bottom-left.
 SLOTS = {i:(512+i%8*64,1536+i//8*64,64,64) for i in range(24)}
 SLOTS.update({24:(0,0,768,768),25:(768,0,768,768),
@@ -17,8 +19,7 @@ SLOTS.update({24:(0,0,768,768),25:(768,0,768,768),
 
 def uv(slot,u,v):
     x,y,w,h=SLOTS[slot]
-    pad=2 if slot<24 else 3
-    return ((x+pad+u*(w-pad*2))/SIZE,1-(y+pad+(1-v)*(h-pad*2))/SIZE)
+    return ((x+PAD+u*(w-PAD*2))/SIZE,1-(y+PAD+(1-v)*(h-PAD*2))/SIZE)
 
 
 def box(slot):

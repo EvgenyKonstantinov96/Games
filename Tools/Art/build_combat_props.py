@@ -3,7 +3,8 @@ from math import sin,cos,tau
 from uuid import NAMESPACE_URL,uuid5
 import numpy as np
 from PIL import Image,ImageDraw
-from build_track_props import Prop as TrackProp,MESHES,ART
+from build_track_props import Prop as TrackProp,MESHES,ART,ATLAS_PAD
+from character_surface_detail import inset
 
 RED,WHITE,RUBBER,STEEL,OLIVE,DARK,LENS,AMBER,SHELL,FABRIC=range(10)
 
@@ -68,6 +69,12 @@ def atlas():
         gloss=180 if slot==LENS else 135 if slot==STEEL else 78 if slot==RUBBER else 110
         ImageDraw.Draw(surface).rectangle((slot%4*128,slot//4*128,slot%4*128+127,slot//4*128+127),fill=(metal,0,0,gloss))
     for suffix,im in (('',image),('_normal',normal),('_surface',surface)):
+        fitted=Image.new(im.mode,im.size)
+        for row in range(4):
+            for col in range(4):
+                box=(col*128,row*128,(col+1)*128,(row+1)*128)
+                fitted.paste(inset(im.crop(box),ATLAS_PAD),box[:2])
+        im=fitted
         dest=ART/('CombatAtlas'+suffix+'.png');im.save(dest,optimize=True)
         meta=dest.with_suffix('.png.meta')
         if not meta.exists():

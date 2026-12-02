@@ -1,0 +1,34 @@
+"""Run shipped foot-plant and stride math on lower-body poses exported from the FBXs."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from check_toxic import block
+
+ROOT = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser()
+parser.add_argument("--unity-data", type=Path, required=True)
+parser.add_argument("--poses", type=Path, required=True)
+args = parser.parse_args()
+editor = args.unity_data.resolve()
+rt = editor / "NetCoreRuntime"
+shared = max((rt / "shared/Microsoft.NETCore.App").iterdir(), key=lambda p: tuple(map(int, p.name.split("."))))
+shim_src = (ROOT / "Tools/QA/UpperRigProbe.cs").read_text()
+with tempfile.TemporaryDirectory() as temp:
+    tmp = Path(temp)
+    exe = tmp / "Steps.dll"
+    exe.with_suffix(".runtimeconfig.json").write_text(json.dumps({"runtimeOptions":{"framework":{
+        "name":"Microsoft.NETCore.App","version":shared.name}}}))
+    core = Path(shutil.copy(editor / "Managed/UnityEngine/UnityEngine.CoreModule.dll", tmp))
+    shutil.copy(editor / "Managed/UnityEngine/UnityEngine.SharedInternalsModule.dll", tmp)
+    shim = tmp / "Rig.cs"
+    shim.write_text(shim_src[:shim_src.index("namespace UnityEngine")] + "namespace UnityEngine {\n" +
+                    block(shim_src,"public struct Quaternion") + "\n" + block(shim_src,"public sealed class Transform") + "\n}")
+    scripts = ROOT / "Assets/Scripts"
+    subprocess.run([rt/"dotnet",editor/"DotNetSdkRoslyn/csc.dll","-nologo","-noconfig","-nostdlib",
+                    "-langversion:10",f"-out:{exe}",f"-r:engine={core}",*[f"-r:{p}" for p in shared.glob("*.dll")],
+                    shim, ROOT/"Tools/QA/StepContactProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
+                    scripts/"ZSRUpperBodyAim.cs"],check=True)
+    subprocess.run([rt/"dotnet",exe,args.poses.resolve()],check=True)

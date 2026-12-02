@@ -8,8 +8,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 TILE = 256
-PADDING = 10
+PADDING = 16
 SURFACE = TILE - 2 * PADDING
+BRICK, CONCRETE, METAL, GLASS, RECESS, TIMBER, ROOF = range(7)
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[2] / "Assets/Resources/Textures"
 
 # Each envelope has a different floor rhythm and mullion profile.
@@ -57,13 +58,15 @@ def brickwork(draw, rng, color):
     draw.line((0, 0, 0, SURFACE - 1), shade(color, -12), width=2)
 
 
-def glazing(draw, emission, rng, box, active, fractured):
+def glazing(draw, emission, finish, rng, box, active, fractured):
     left, top, right, bottom = box
     glass = (43, 56, 70)
     glow = (184, 112, 60) if rng.random() < .86 else (89, 137, 161)
     if active:
         glass = shade(glow, -18)
     draw.rectangle(box, shade(glass, -18))
+    finish.rectangle(box, fill=METAL)
+    finish.rectangle((left+1, top+1, right-1, bottom-1), fill=GLASS)
     if right - left > 5 and bottom - top > 5:
         for y in range(top + 1, bottom):
             amount = int((bottom - y) * (22 if active else 13) / (bottom - top))
@@ -87,27 +90,32 @@ def glazing(draw, emission, rng, box, active, fractured):
         emission.line((left+1,bottom-1,right-1,bottom-1),(0,0,0))
     elif fractured:
         # Glazed splinters stay against the frame, while the recess reads as a dark hole.
-        draw.polygon(((left + 2, top + 1), (right - 1, top + 1), (right - 1, bottom - 2),
-                      (right - 5, (top + bottom) // 2)), (31, 38, 46))
+        hole = ((left + 2, top + 1), (right - 1, top + 1), (right - 1, bottom - 2),
+                (right - 5, (top + bottom) // 2))
+        draw.polygon(hole, (31, 38, 46))
+        finish.polygon(hole, fill=RECESS)
         draw.line((left + 3, top + 2, left + 6, (top + bottom) // 2, right - 2, bottom - 3),
                   (82, 100, 115))
         if right-left>12 and bottom-top>10 and rng.random()<.42:
             # A few boarded openings distinguish abandoned floors without
             # changing the building's geometry or hiding the street silhouette.
             draw.line((left+2,bottom-3,right-2,top+3),(71,62,51),width=3)
+            finish.line((left+2,bottom-3,right-2,top+3), fill=TIMBER, width=3)
             draw.line((left+3,bottom-4,right-3,top+2),(102,87,68))
     else:
         draw.line((left + 2, top + 2, right - 2, top + 2), shade(glass, 19))
     if right - left > 17:
         center = (left + right) // 2
         draw.line((center, top, center, bottom), (31, 37, 42))
+        finish.line((center, top, center, bottom), fill=METAL)
         emission.line((center, top, center, bottom), (0, 0, 0))
 
 
 def facade_tile(rng, color, columns, floors, kind):
     albedo = photograph_grain(rng, color)
     mask = Image.new("RGB", albedo.size)
-    draw, emit = ImageDraw.Draw(albedo), ImageDraw.Draw(mask)
+    material = Image.new("L", albedo.size, BRICK if kind == "brick" else CONCRETE)
+    draw, emit, finish = ImageDraw.Draw(albedo), ImageDraw.Draw(mask), ImageDraw.Draw(material)
     if kind == "brick":
         brickwork(draw, rng, color)
 
@@ -127,7 +135,7 @@ def facade_tile(rng, color, columns, floors, kind):
             pane = (left + inset, head, right - inset, sill)
             draw.rectangle((pane[0] - 2, head - 1, pane[2] + 2, sill + 2), shade(color, -27))
             active = rng.random() < .17
-            glazing(draw, emit, rng, pane, active, rng.random() < .24)
+            glazing(draw, emit, finish, rng, pane, active, rng.random() < .24)
             if kind in ("brick", "concrete"):
                 draw.line((pane[0] - 2, sill + 2, pane[2] + 2, sill + 2), shade(color, 18), width=2)
                 # Recessed reveal and a small runoff shadow stay attached to
@@ -142,16 +150,21 @@ def facade_tile(rng, color, columns, floors, kind):
             draw.line((x-1,top_trim,x-1,SURFACE-top_trim),shade(color,-24))
             draw.line((x+1,top_trim,x+1,SURFACE-top_trim),shade(color,10))
             emit.line((x-1,top_trim,x-1,SURFACE-top_trim),(0,0,0),width=2)
+            finish.rectangle((x-1,top_trim,x+1,SURFACE-top_trim), fill=METAL)
 
     draw.rectangle((0, 0, SURFACE - 1, top_trim - 2), shade(color, -7))
     draw.line((0, 2, SURFACE - 1, 2), shade(color, 16), width=2)
     draw.rectangle((0, SURFACE - top_trim + 1, SURFACE - 1, SURFACE - 1), shade(color, -15))
-    return albedo, mask
+    finish.rectangle((0, 0, SURFACE-1, top_trim-2), fill=CONCRETE)
+    finish.rectangle((0, SURFACE-top_trim+1, SURFACE-1, SURFACE-1), fill=CONCRETE)
+    return albedo, mask, material
 
 
 def solid_tile(rng, color, kind):
     albedo = photograph_grain(rng, color)
-    draw = ImageDraw.Draw(albedo)
+    material = Image.new("L", albedo.size, METAL if kind in ("vent","shutters","skylight") else
+                         ROOF if kind == "roof" else CONCRETE)
+    draw, finish = ImageDraw.Draw(albedo), ImageDraw.Draw(material)
     if kind in ("roof", "vent"):
         for x in range(10, SURFACE, 28):
             draw.line((x, 0, x, SURFACE - 1), shade(color, -23), width=2)
@@ -165,12 +178,14 @@ def solid_tile(rng, color, kind):
             left = 9 + col * 76
             draw.rectangle((left, 24, left + 62, SURFACE - 20), shade(color, -23),
                            outline=shade(color, -32), width=3)
+            if kind == "skylight":
+                finish.rectangle((left+3, 27, left+59, SURFACE-23), fill=GLASS)
             for y in range(32, SURFACE - 22, 16):
                 draw.line((left + 4, y, left + 58, y + 3), shade(color, -9))
     if kind == "concrete":
         for y in (60, 119, 178):
             draw.line((0, y, SURFACE - 1, y), shade(color, -17))
-    return albedo, Image.new("RGB", albedo.size)
+    return albedo, Image.new("RGB", albedo.size), material
 
 
 def weather_tile(albedo, rng):
@@ -192,21 +207,52 @@ def with_padding(tile):
     return Image.fromarray(pixels)
 
 
+def relief_and_finish(color, material):
+    # Material IDs come from the exact strokes that drew the wall, glass, cracked
+    # openings and mullions. Window lighting is independent of the pane surface.
+    ids = np.asarray(material)
+    gray = np.asarray(color.convert("L"), dtype=float) / 255
+    low = np.asarray(color.convert("L").filter(ImageFilter.GaussianBlur(1.8)), dtype=float) / 255
+    detail = gray - low
+    # Heights in bake-space texels, not a displacement of the building.
+    height = np.choose(ids, [.08, .13, .46, -.29, -.61, .19, .10])
+    bevel = Image.fromarray(np.uint8(np.clip((height+.65)*178, 0, 255))).filter(ImageFilter.GaussianBlur(.6))
+    height = np.asarray(bevel, dtype=float)/178 + detail*np.choose(ids, [1.2, .73, .52, .035, .03, 1.1, .65])
+    dy, dx = np.gradient(height)
+    normal = np.stack((-dx*1.85, dy*1.85, np.ones_like(dx)), axis=-1)
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    # Glass is a polished dielectric. Oxidized metal profiles have a lower gloss.
+    metal = np.choose(ids, [0, 0, 156, 0, 0, 0, 14])
+    gloss = np.choose(ids, [38, 49, 114, 208, 22, 57, 64]) + np.clip(detail*41, -10, 10)
+    packed = np.zeros((*ids.shape,4), dtype=np.uint8)
+    packed[...,0] = metal
+    packed[...,3] = np.uint8(gloss)
+    return Image.fromarray(np.uint8(normal*127.5+127.5)), Image.fromarray(packed)
+
+
 def save_atlases(output):
     albedo = Image.new("RGB", (TILE * 4, TILE * 4))
     emission = Image.new("RGB", albedo.size)
+    normals = Image.new("RGB", albedo.size)
+    finish = Image.new("RGBA", albedo.size)
     for index in range(16):
         rng = np.random.default_rng(1027 + index * 11)
         if index < len(FACADES):
-            color, mask = facade_tile(rng, *FACADES[index])
+            color, mask, material = facade_tile(rng, *FACADES[index])
         else:
-            color, mask = solid_tile(rng, *SOLIDS[index - len(FACADES)])
+            color, mask, material = solid_tile(rng, *SOLIDS[index - len(FACADES)])
         origin = index % 4 * TILE, index // 4 * TILE
-        albedo.paste(with_padding(weather_tile(color, rng)), origin)
+        colored = weather_tile(color, rng)
+        normal, packed = relief_and_finish(colored, material)
+        albedo.paste(with_padding(colored), origin)
+        normals.paste(with_padding(normal), origin)
+        finish.paste(with_padding(packed), origin)
         emission.paste(with_padding(mask), origin)
     output.mkdir(parents=True, exist_ok=True)
     albedo.save(output / "city_facades.png", optimize=True)
     emission.save(output / "city_facades_emission.png", optimize=True)
+    normals.save(output / "city_facades_normal.png", optimize=True)
+    finish.save(output / "city_facades_surface.png", optimize=True)
 
 
 if __name__ == "__main__":

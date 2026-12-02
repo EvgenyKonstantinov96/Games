@@ -25,6 +25,12 @@ namespace UnityEngine
             set => localRotation = parent == null ? value : new Quaternion
             { value = N.Quaternion.Inverse(parent.rotation.value) * value.value };
         }
+        public bool IsChildOf(Transform ancestor)
+        {
+            for (var node = this; node != null; node = node.parent)
+                if (node == ancestor) return true;
+            return false;
+        }
         public N.Vector3 up => N.Vector3.UnitY;
         public N.Vector3 forward => N.Vector3.UnitZ;
     }
@@ -43,7 +49,8 @@ namespace PoseCheck
     {
         const float Fps = 30f;
         readonly Transform spine = new(), head, transform = new();
-        Quaternion sampledSpine, sampledHead;
+        Quaternion sampledSpine, sampledHead, sampledChest, sampledClavicleLeft, sampledClavicleRight, sampledUpperRight, sampledForearmRight, sampledRightHand;
+        Transform chest, clavicleLeft, clavicleRight, upperRight, forearmRight, weaponSocket;
         Transform supportUpper, supportLower, supportHand;
         Quaternion sampledSupportUpper, sampledSupportLower, sampledSupportHand;
         bool sampledSupport;
@@ -58,9 +65,14 @@ namespace PoseCheck
         readonly Mixer mixer = new(), lowerBody = new(), heroLayers = new();
         readonly Clip currentPose = new(), previousPose = new(), legRun = new(), legWalk = new();
         object legMask = null;
+        bool hero = true;
         readonly Quaternion restHead = Quaternion.AngleAxis(7f, N.Vector3.UnitX);
         class Clip { public void SetTime(double t) {} }
-        class Mixer { public void SetInputWeight(int index, float weight) {} }
+        class Mixer
+        {
+            public float layerOne;
+            public void SetInputWeight(int index, float weight) { if (index == 1) layerOne = weight; }
+        }
         class Graph
         {
             public Action evaluate;
@@ -74,6 +86,37 @@ namespace PoseCheck
                 spine.localRotation = Quaternion.AngleAxis(MathF.Sin(gaitPhase)*3f, N.Vector3.UnitZ);
                 if (keyedHead) head.localRotation = restHead;
             }};
+        }
+        public void CheckInfectedLayer()
+        {
+            hero = false;
+            legMask = new object();
+            legWeight = 1f;
+            foreach (var clip in new[] {
+                (Motion.Attack, 0f, 1f), (Motion.Hit, .07f, 1f),
+                (Motion.Move, .08f, 1f), (Motion.Move, 0f, 0f),
+                (Motion.Death, .09f, 0f), (Motion.Idle, 0f, 0f) })
+            {
+                (motion, blend) = (clip.Item1, clip.Item2);
+                Sample();
+                Assert(heroLayers.layerOne == clip.Item3, "Infected action gait layer " + motion);
+            }
+            var root = new Transform();
+            var pelvis = new Transform { parent = root };
+            var foot = new Transform { parent = new Transform { parent = pelvis } };
+            var back = new Transform { parent = pelvis };
+            var chest = new Transform { parent = back };
+            var skull = new Transform { parent = chest };
+            var left = new Transform { parent = chest };
+            var frontPaw = new Transform { parent = new Transform { parent = left } };
+            var attackPaw = new Transform { parent = new Transform { parent = chest } };
+            foreach (Transform support in new[] { null, left })
+            {
+                bool crawl = support != null;
+                foreach (var sample in new[] { (root,false), (pelvis,true), (foot,true), (back,crawl),
+                    (chest,crawl), (skull,false), (left,crawl), (frontPaw,crawl), (attackPaw,false) })
+                    Assert(IsStrideBone(sample.Item1, pelvis, back, support) == sample.Item2, "Infected support chain");
+            }
         }
         public void Check()
         {
@@ -184,6 +227,8 @@ class ReviewProbe
     {
         new PoseCheck.Actor(false).Check();
         new PoseCheck.Actor(true).Check();
+        new PoseCheck.Actor(false).CheckInfectedLayer();
+        Console.WriteLine("INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.");
         ZombieSurvivalRun.ZSRGame.Check();
         Console.WriteLine("POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.");
         Console.WriteLine("BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.");

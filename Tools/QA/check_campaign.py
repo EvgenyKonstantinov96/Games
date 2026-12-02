@@ -20,7 +20,7 @@ def main():
     dotnet = runtime / "dotnet"
     if not dotnet.exists():
         dotnet = runtime / "dotnet.exe"
-    sources = [SCRIPTS / (name + ".cs") for name in ("ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRRunPace", "ZSRPickupContact")]
+    sources = [SCRIPTS / (name + ".cs") for name in ("ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRRunPace", "ZSRDepthMap", "ZSRPickupContact")]
     enums = []
     for symbol in ("ZombieType", "WeaponType"):
         for path in SCRIPTS.glob("*.cs"):
@@ -47,7 +47,7 @@ def main():
         subprocess.run([dotnet, editor / "DotNetSdkRoslyn/csc.dll", "-nologo", "-noconfig", "-nostdlib",
                         "-langversion:9.0", f"-out:{exe}", *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
                         *sources, extracted, ROOT / "Tools/QA/CampaignProbe.cs"], check=True)
-        subprocess.run([dotnet, exe], check=True)
+        subprocess.run([dotnet, exe, ROOT / "Assets/Resources/Meshes"], check=True)
         # The infected use managed UnityEngine vector math. Load those exact
         # assemblies here so steering and recoil are exercised without stubs.
         motion = folder / "InfectedMotionProbe.dll"

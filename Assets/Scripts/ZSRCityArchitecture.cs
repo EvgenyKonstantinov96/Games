@@ -29,6 +29,14 @@ namespace ZombieSurvivalRun
             };
             material = ZSRVisuals.MatWithTexture(tint, "Textures/city_facades", .21f,
                 missingTextureColor: new Color(.18f, .21f, .26f));
+            var finish = Resources.Load<Texture2D>("Textures/city_facades_surface");
+            if (finish != null && material.HasProperty("_MetallicGlossMap"))
+            {
+                material.SetTexture("_MetallicGlossMap", finish);
+                material.SetFloat("_Smoothness", 1f);
+                material.EnableKeyword("_METALLICSPECGLOSSMAP");
+                material.EnableKeyword("_METALLICGLOSSMAP");
+            }
             material.name = "Weathered city facades " + (chapter + 1);
             var emissive = Resources.Load<Texture2D>("Textures/city_facades_emission");
             if (emissive != null && material.HasProperty("_EmissionMap"))

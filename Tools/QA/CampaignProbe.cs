@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Globalization;
 using UnityEngine;
 using ZombieSurvivalRun;
 
@@ -91,7 +93,48 @@ static class CampaignProbe
             (profile.Magazine * profile.ShotInterval(0) + profile.Reload);
     }
 
-    static void CheckHeroSteering()
+    static float CheckHazardFootprints(string meshDirectory)
+    {
+        float widest = 0f;
+        int poses = 0;
+        foreach (var mesh in new[] { ("wreck",1.14f), ("barrier",1.18f), ("spikes",1.13f), ("rubble",1.19f) })
+        {
+            var points = File.ReadLines(Path.Combine(meshDirectory,"track_" + mesh.Item1 + ".obj"))
+                .Where(line => line.StartsWith("v ",StringComparison.Ordinal)).Select(line =>
+                {
+                    var fields = line.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+                    return (x:float.Parse(fields[1],CultureInfo.InvariantCulture)*mesh.Item2,
+                            z:float.Parse(fields[3],CultureInfo.InvariantCulture)*mesh.Item2);
+                }).ToArray();
+            float minX=points.Min(p=>p.x), maxX=points.Max(p=>p.x), minZ=points.Min(p=>p.z), maxZ=points.Max(p=>p.z);
+            foreach (int yaw in new[] { -12,-6,0,6,12 })
+            {
+                float angle = yaw * MathF.PI / 180f, c = MathF.Cos(angle), s = MathF.Sin(angle);
+                var shape = new ZSRHazardFootprint(angle,minX,maxX,minZ,maxZ);
+                // Runner-relative X, and obstacle-relative +Z as consumed by the scene sweep.
+                (float x,float depth) Place(float x,float z) => (c*x+s*z,s*x-c*z);
+                bool Sweep((float x,float depth) a,(float x,float depth) b) => shape.Hit(a.x,b.x,a.depth,b.depth,.2f);
+                foreach (float side in new[] {-1f,1f})
+                foreach (float end in new[] {-1f,1f})
+                {
+                    float edge=side<0 ? minX : maxX, tip=end<0 ? minZ : maxZ;
+                    var graze=Place(edge+side*.16f,(minZ+maxZ)*.5f);
+                    var clear=Place(edge+side*.25f,(minZ+maxZ)*.5f);
+                    var diagonal=Place(edge+side*.16f,tip+end*.16f);
+                    var corner=Place(edge+side*.12f,tip+end*.12f);
+                    Require(Sweep(graze,graze) && !Sweep(clear,clear) && Sweep(clear,graze),"Yawed swept side");
+                    Require(!Sweep(diagonal,diagonal) && Sweep(corner,corner),"Rounded corner clearance");
+                    Require(!shape.Hit(side*2.9f,side*2.9f,-20f,20f,.2f),"Adjacent lane remains open");
+                    widest=Math.Max(widest,Math.Abs(Place(edge,tip).x)+.20f);
+                }
+                poses++;
+            }
+        }
+        Console.WriteLine($"HAZARD PASS: four shipped mesh bounds, {poses} yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach {widest:F3}m.");
+        return widest;
+    }
+
+    static void CheckHeroSteering(float widest)
     {
         foreach(int hz in new[]{20,30,60,120})
         {
@@ -111,8 +154,8 @@ static class CampaignProbe
             float straight = ZSRHeroGait.Cadence(hero, road, 1f, 0f, false);
             foreach (float sideways in new[] { 0f, 2f, 8f, 21f })
             {
-                float heading = ZSRHeroGait.Heading(sideways, road);
-                Require(heading >= 0 && heading <= 32f && heading == -ZSRHeroGait.Heading(-sideways, road),
+                float heading = ZSRHeroGait.Heading(sideways, ZSRHeroGait.SurfaceSpeed(road));
+                Require(heading >= 0 && heading <= 75f && heading == -ZSRHeroGait.Heading(-sideways, ZSRHeroGait.SurfaceSpeed(road)),
                     "Symmetric leg heading");
                 float turning = ZSRHeroGait.Cadence(hero, road, 1f, sideways, false);
                 Require(turning >= straight && turning <= 1.75f, "Diagonal stride frequency");
@@ -124,10 +167,60 @@ static class CampaignProbe
         Require(ZSRHeroGait.Bank(4f, 60f) < ZSRHeroGait.Bank(4f, 0f) &&
                 ZSRHeroGait.Bank(4f, -60f) > 0f && ZSRHeroGait.Bank(0f, 0f) == 0f,
                 "Push, brace and recover balance");
-        Console.WriteLine("HERO PASS: heading, banking and walk/run/sprint cadence for both heroes at five campaign speeds.");
+        float latestClear = 0f, maxError = 0f;
+        int cases = 0;
+        foreach (int level in Enumerable.Range(1, ZSRLevelPlan.Count))
+        {
+            var plan = new ZSRLevelPlan(level);
+            var road = ZSRDepthMap.Surface(plan.Speed);
+            foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
+            {
+                float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
+                Require(Math.Abs(road.Travel(plan.Speed * pace) - surface) < .00001f, "Consistent pavement speed");
+                foreach (var kind in Enum.GetValues<ZombieType>())
+                {
+                    float chase = ZSRDepthMap.CoursePursuit(kind, plan.EnemySpeedScale);
+                    bool boss = kind == ZombieType.Boss;
+                    float anchor = boss ? 12f : kind == ZombieType.Brute ? .86f : .62f;
+                    var map = ZSRDepthMap.Infected(plan.Speed, kind, chase, plan.EnemySpeedScale, anchor, boss ? 8f : anchor);
+                    float speed = boss ? 2.5f : plan.Speed * pace + chase;
+                    float gap = 43f - anchor;
+                    float contactSeconds = (map.ToMeters(43f) - map.ToMeters(anchor)) / map.Travel(speed);
+                    maxError = Math.Max(maxError, Math.Abs(contactSeconds - gap / speed));
+                    Require(Math.Abs(map.ToCourse(map.ToMeters(43f)) - 43f) < .00002f &&
+                        contactSeconds > 0 && maxError < .00001f, "Course/physical contact and round trip");
+                    float pursuit = map.Travel(speed) - surface;
+                    float cadence = ZSRHeroGait.InfectedCadence(kind, pursuit, 0f);
+                    Require(Math.Sign(pursuit) == Math.Sign(cadence), "Signed pavement-relative stride");
+                    if (boss) Require(ZSRHeroGait.InfectedCadence(kind, -surface, 0f) < 0 && map.ToMeters(12f)==8f, "Boss backpedal");
+                    cases++;
+                }
+                foreach (int hero in new[] { 0, 1 })
+                {
+                    float lateral = ZSRHeroGait.LateralLimit(hero, surface);
+                    Require(lateral >= 1.8f && lateral <= 3.1f, "Attainable lane speed");
+                    // Keyboard moves the target toward a neighbouring lane; the same braking as gameplay moves the root.
+                    // See the full managed input replay for a sequence including drag and reversals.
+                    foreach (int hz in new[] { 30, 60 })
+                    {
+                        float x = 2.9f, velocity = 0f, target = x;
+                        int ticks = 0;
+                        while (x >= 2.9f - widest && ticks++ < 2 * hz)
+                        {
+                            target = Math.Max(0f, target - 8f / hz);
+                            x = ZSRHeroGait.MoveLaterally(x,target,ref velocity,lateral,1f/hz);
+                        }
+                        latestClear = Math.Max(latestClear,(float)ticks/hz);
+                    }
+                }
+            }
+        }
+        Require(latestClear < 1.3f, "A single lane dodge clears the widest shipped hazard");
+        Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s; widest obstacle cleared in {latestClear:F3}s or less.");
+        Console.WriteLine("HERO PASS: physical heading, braking and walk/run/sprint cadence for both heroes.");
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         Require(new[]{WeaponType.Pistol,WeaponType.Rifle,WeaponType.Shotgun,WeaponType.Minigun}
             .Select(w=>ZSRWeaponProfile.For(w).UnlockLevel).SequenceEqual(new[]{1,25,150,500}),
@@ -141,7 +234,8 @@ static class CampaignProbe
                 $"Legacy equipped weapon at {unlocked}/{weapon}/{owned}");
         }
         Console.WriteLine("ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.");
-        CheckHeroSteering();
+        float widest = CheckHazardFootprints(args[0]);
+        CheckHeroSteering(widest);
         CheckPickupContact();
         Require(ZSRLevelPlan.RestoreProgress(1, -1) == (1, 0), "New player");
         Require(ZSRLevelPlan.RestoreProgress(12, -1) == (12, 11), "Save before the story key");
@@ -237,7 +331,7 @@ static class CampaignProbe
                         Require(plan.HazardDelay(obstacle) >= 6f, "Obstacle recovery");
                         if (plan.SplitHazard(obstacle))
                         {
-                            Require(2.9f - 1.61f > 1.2f, "Central gap in split hazards");
+                            Require(2.9f - widest > .75f, "Split hazards leave 1.5m of clear runner-centre paths");
                             occupied.Add(placed);
                         }
                         hazardCount++;

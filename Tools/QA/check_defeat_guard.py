@@ -1,0 +1,35 @@
+"""Execute real UI action callbacks for defeated, playing and paused survivors."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from check_toxic import block
+
+ROOT=Path(__file__).resolve().parents[2]
+parser=argparse.ArgumentParser()
+parser.add_argument('--unity-data',type=Path,required=True)
+parser.add_argument('--source',type=Path,default=ROOT/'Assets/Scripts/ZSRGame.cs')
+args=parser.parse_args()
+data=args.unity_data;runtime=data/'NetCoreRuntime'
+shared=max((runtime/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
+source=args.source.read_text()
+medical_start=source.index('internal static int MedkitHealth(')
+medical_member=source[medical_start:source.index(';',medical_start)+1]
+with tempfile.TemporaryDirectory() as temp:
+    folder=Path(temp);exe=folder/'Medical.dll'
+    core=Path(shutil.copy(data/'Managed/UnityEngine/UnityEngine.CoreModule.dll',folder))
+    shutil.copy(data/'Managed/UnityEngine/UnityEngine.SharedInternalsModule.dll',folder)
+    extracted=folder/'Extracted.cs'
+    extracted.write_text('using UnityEngine; namespace ZombieSurvivalRun {'+
+        block(source,'public enum ItemType')+block(source,'public enum ZSRState')+' partial class MedicalGame {'+
+        ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(',
+            'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
+        medical_member+'}}')
+    exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{
+        'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
+    subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig',
+        '-nostdlib','-langversion:10',f'-out:{exe}',f'-r:{core}',
+        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
+    subprocess.run([runtime/'dotnet',exe],check=True)

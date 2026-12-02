@@ -404,6 +404,7 @@ namespace ZombieSurvivalRun
         {
             if (dead) return;
             if (bundled != null) { bundled.Tick(running, speed, walking); return; }
+            speed = Mathf.Abs(speed);
             if (walking) speed *= .60f;
             if (animator != null && animator.runtimeAnimatorController != null)
                 animator.speed = Mathf.Clamp(speed, .6f, 1.8f);
@@ -443,6 +444,11 @@ namespace ZombieSurvivalRun
             muzzle.SetActive(true);
             CancelInvoke(nameof(HideMuzzle));
             Invoke(nameof(HideMuzzle), .06f);
+        }
+
+        public void TrackAim(Vector3 target)
+        {
+            if (!dead && bundled != null) bundled.TrackAim(target);
         }
 
         public void UseItem(bool medkit)

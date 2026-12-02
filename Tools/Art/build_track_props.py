@@ -8,6 +8,7 @@ import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from character_surface_detail import inset, normalize_normal
 
 ROOT = Path(__file__).resolve().parents[2]
 MESHES = ROOT / "Assets/Resources/Meshes"
@@ -15,6 +16,7 @@ ART = ROOT / "Assets/Resources/ProductionArt"
 SOURCE_MESHES = MESHES
 SOURCE_ART = ART
 ATLAS_TILE = 128
+ATLAS_PAD = 16
 ATLAS_COLUMNS = 4
 PALETTE = (
     (117, 119, 116), (143, 145, 138), (56, 68, 78), (104, 115, 121),
@@ -92,14 +94,15 @@ def build_atlas():
         layer[grains < .012] *= .58
         cell = Image.fromarray(np.uint8(np.clip(layer, 0, 255)), "RGB")
         origin=(index % ATLAS_COLUMNS * ATLAS_TILE, index // ATLAS_COLUMNS * ATLAS_TILE)
-        material_atlas.paste(cell, origin)
+        material_atlas.paste(inset(cell, ATLAS_PAD), origin)
         dy,dx=np.gradient(relief)
         vectors=np.stack((-dx*5,dy*5,np.ones_like(dx)),axis=-1)
         vectors/=np.linalg.norm(vectors,axis=-1,keepdims=True)
-        normal_atlas.paste(Image.fromarray(np.uint8(np.clip(vectors*127.5+127.5,0,255))),origin)
+        normal = Image.fromarray(np.uint8(np.clip(vectors*127.5+127.5,0,255)))
+        normal_atlas.paste(normalize_normal(inset(normal, ATLAS_PAD)), origin)
         surface=np.zeros((*x.shape,4),dtype=np.uint8)
         surface[:,:,0]=np.uint8(metallic*255);surface[:,:,3]=np.uint8(smooth*255)
-        surface_atlas.paste(Image.fromarray(surface),origin)
+        surface_atlas.paste(inset(Image.fromarray(surface), ATLAS_PAD), origin)
     material_atlas.save(ART / "TrackPropAtlas.png", optimize=True)
     normal_atlas.save(ART / "TrackPropAtlas_normal.png", optimize=True)
     surface_atlas.save(ART / "TrackPropAtlas_surface.png", optimize=True)
@@ -174,7 +177,10 @@ class Prop:
             axes = [(2, 1), (0, 2), (0, 1)][axis]
             local = (face-lo) / span
             col, row = slot % ATLAS_COLUMNS, slot // ATLAS_COLUMNS
-            uv = [((col*128 + 5 + u*118)/512, 1-(row*128 + 123 - v*118)/512)
+            span_px = ATLAS_TILE - 2 * ATLAS_PAD
+            size_px = ATLAS_TILE * ATLAS_COLUMNS
+            uv = [((col * ATLAS_TILE + ATLAS_PAD + u * span_px) / size_px,
+                   1 - (row * ATLAS_TILE + ATLAS_PAD + (1 - v) * span_px) / size_px)
                   for u, v in local[:, axes]]
             self.faces.append(([i+start for i in f], uv))
 
