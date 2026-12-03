@@ -2,11 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Xml;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -21,6 +24,11 @@ namespace ZombieSurvivalRun.EditorTools
         static IEnumerator flow;
         static double started;
         static int frame = -1;
+        static Keyboard smokeKeyboard;
+        static InputSettings.EditorInputBehaviorInPlayMode previousInputRouting;
+        static bool changedInputRouting;
+        static ZSRGame controlledGame;
+        static readonly Dictionary<FieldInfo, float> spawnTimers = new();
 
         // Invoked only by the isolated batch launcher. SessionState survives
         // the domain reload when entering Play Mode.
@@ -111,6 +119,8 @@ namespace ZombieSurvivalRun.EditorTools
             }
             Require(game.IsRunning && game.Hero != null && game.Hero.Health > 0, "Hero did not enter run.");
             while (game.Elapsed < .15f) yield return null;
+            var controls = ExerciseKeyboard(game);
+            while (controls.MoveNext()) yield return null;
             while (!Click("Ⅱ")) yield return null;
             Require(game.State == ZSRState.Paused, "Pause button did not pause.");
             float elapsed = game.Elapsed;
@@ -120,7 +130,15 @@ namespace ZombieSurvivalRun.EditorTools
             Require(game.IsRunning, "Resume button did not resume.");
             while (game.Elapsed <= elapsed) yield return null;
             steps.Add("playing, pause, resume");
-            game.HurtPlayer(10000);
+            float lethalDeadline = game.Elapsed + 2f;
+            while (game.IsRunning && game.Hero.Health > 0)
+            {
+                // A contact during the longer input checks can leave the normal
+                // hit-recovery gate active. Wait through it via the real method.
+                game.HurtPlayer(10000);
+                yield return null;
+                Require(game.Elapsed < lethalDeadline, "Lethal damage did not pass the normal recovery gate.");
+            }
             while (game.State == ZSRState.Playing) yield return null;
             Require(game.State == ZSRState.Defeat && game.Hero.Health == 0 &&
                     PlayerPrefs.GetInt("zsr40_coins", -1) == game.Coins, "Defeat or saved payout missing.");
@@ -133,6 +151,113 @@ namespace ZombieSurvivalRun.EditorTools
             Require(game.IsRunning, "Retry did not advance.");
             steps.Add("lethal gameplay damage, defeat, saved payout, level-one retry running");
             yield return null;
+        }
+
+        // Drive the real Input System event queue and normal player frames.
+        // Calling Steer/RequestPace directly would miss the keyboard integration.
+        static IEnumerator ExerciseKeyboard(ZSRGame game)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+            // Hold the fresh scene's natural encounters while testing input.
+            // A separate, explicit encounter below exercises actual shooting.
+            controlledGame = game;
+            foreach (string name in new[] { "waveTimer", "coinTimer", "gateTimer", "carTimer" })
+            {
+                var field = typeof(ZSRGame).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                Require(field != null && field.FieldType == typeof(float), "Missing smoke fixture timer: " + name);
+                spawnTimers.Add(field, (float)field.GetValue(game));
+                field.SetValue(game, float.PositiveInfinity);
+            }
+            // Batch mode has no foreground Game View. This setting is confined
+            // to the isolated copy and restored on every completion path.
+            previousInputRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+            changedInputRouting = true;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            smokeKeyboard = InputSystem.AddDevice<Keyboard>("ZSR isolated smoke keyboard");
+            foreach (Key key in new[] { Key.D, Key.LeftArrow })
+            {
+                float before = game.Hero.PositionX;
+                float until = game.Elapsed + .15f;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(key));
+                while (game.Elapsed < until) yield return null;
+                Require(Keyboard.current == smokeKeyboard && smokeKeyboard[key].isPressed,
+                    "Synthetic keyboard event did not reach the actual Input System.");
+                float signedTravel = (game.Hero.PositionX - before) * (key == Key.D ? 1f : -1f);
+                Require(signedTravel > .15f, "Short keyboard hold did not move the real hero: " + key);
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                do { yield return null; } while (smokeKeyboard[key].isPressed);
+                float stopped = game.Hero.PositionX;
+                for (int i = 0; i < 5; i++)
+                {
+                    yield return null;
+                    Require(Mathf.Abs(game.Hero.PositionX - stopped) < .00001f,
+                        "Real hero drifted after processed keyboard release.");
+                }
+            }
+            steps.Add("real queued D/left-arrow holds, both directions, exact stop after release");
+
+            float normal = game.PavementSpeed;
+            foreach (Key key in new[] { Key.W, Key.S })
+            {
+                float pressed = game.Elapsed;
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(key));
+                bool reached = false;
+                while (game.Elapsed < pressed + .7f)
+                {
+                    yield return null;
+                    reached |= key == Key.W ? game.PavementSpeed > normal * 1.10f :
+                        game.PavementSpeed < normal * .35f;
+                }
+                InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                Require(reached, "Queued keyboard pace command did not change actual pavement speed: " + key);
+                while (game.Elapsed < pressed + 2.6f) yield return null;
+                Require(Mathf.Abs(game.PavementSpeed - normal) < .001f,
+                    "Pace did not return to ordinary running after the action.");
+                // Let the actual common cooldown finish before testing the other action.
+                while (game.Elapsed < pressed + 4.5f) yield return null;
+            }
+            steps.Add("real queued W/S, actual pavement speed, two-second expiry/recovery and common cooldown");
+
+            var spawn = typeof(ZSRGame).GetMethod("SpawnEnemy", BindingFlags.Instance | BindingFlags.NonPublic);
+            Require(spawn != null, "Cannot prepare the isolated shooting encounter.");
+            int ammoBefore = game.Ammo;
+            spawn.Invoke(game, new object[] { ZombieType.Armored, game.Hero.PositionX, 18f });
+            float deadline = game.Elapsed + 3f;
+            bool framedTrace = false;
+            while (game.Elapsed < deadline && !framedTrace)
+            {
+                yield return null;
+                // Contact slashes share the effect pool. An actual magazine
+                // decrement ties this observation to a weapon shot.
+                if (game.Ammo >= ammoBefore) continue;
+                foreach (var line in UnityEngine.Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None))
+                {
+                    if (line.name != "Pooled bullet tracer" || !line.enabled ||
+                        !line.gameObject.activeInHierarchy || line.positionCount != 2) continue;
+                    var camera = Camera.main;
+                    Require(camera != null, "Gameplay camera is missing.");
+                    Vector3 a = camera.WorldToViewportPoint(line.GetPosition(0));
+                    Vector3 b = camera.WorldToViewportPoint(line.GetPosition(1));
+                    framedTrace = a.z > camera.nearClipPlane && b.z > camera.nearClipPlane &&
+                        b.x > 0f && b.x < 1f && b.y > 0f && b.y < 1f &&
+                        line.endWidth > 0f && line.endColor.a > .1f;
+                    if (framedTrace) break;
+                }
+            }
+            Require(framedTrace, "No enabled, camera-framed tracer was observed during a real shooting encounter.");
+            steps.Add("actual shooting encounter, enabled tracer geometry inside gameplay camera; not pixel/occlusion acceptance");
+            InputSystem.RemoveDevice(smokeKeyboard);
+            smokeKeyboard = null;
+            RestoreSpawnTimers();
+        }
+
+        static void RestoreSpawnTimers()
+        {
+            if (controlledGame != null)
+                foreach (var pair in spawnTimers) pair.Key.SetValue(controlledGame, pair.Value);
+            spawnTimers.Clear();
+            controlledGame = null;
         }
 
         static bool Click(string label)
@@ -151,6 +276,12 @@ namespace ZombieSurvivalRun.EditorTools
 
         static void Complete(string failure)
         {
+            RestoreSpawnTimers();
+            if (smokeKeyboard != null && smokeKeyboard.added) InputSystem.RemoveDevice(smokeKeyboard);
+            smokeKeyboard = null;
+            if (changedInputRouting)
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousInputRouting;
+            changedInputRouting = false;
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= RecordError;
             SessionState.SetBool(Active, false);
@@ -164,7 +295,7 @@ namespace ZombieSurvivalRun.EditorTools
                 xml.WriteAttributeString("tests", "1");
                 xml.WriteAttributeString("failures", code.ToString());
                 xml.WriteStartElement("testcase");
-                xml.WriteAttributeString("name", "MainScene_DefeatAndRetry");
+                xml.WriteAttributeString("name", "MainScene_KeyboardPaceTraceDefeatAndRetry");
                 if (failure != null) xml.WriteElementString("failure", failure);
                 xml.WriteElementString("system-out", Application.unityVersion + Environment.NewLine + string.Join(Environment.NewLine, steps));
                 xml.WriteEndElement();

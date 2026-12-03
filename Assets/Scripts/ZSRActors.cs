@@ -165,7 +165,9 @@ namespace ZombieSurvivalRun
             float dt=g.FrameStep;
             bool running=g.IsRunning;
             if (running && itemTime > 0f) itemTime = Mathf.Max(0f, itemTime - dt);
-            bool walking = running && g.Pace == ZSRPace.Walk;
+            // Keep the walking blend during the physical recovery too: Mode
+            // returns to Run before the road has accelerated back to running.
+            bool walking = running && (g.Pace == ZSRPace.Walk || g.PaceScale < .999f);
             float previousVelocity = velocityX;
             if (running && dt > 0f)
             {

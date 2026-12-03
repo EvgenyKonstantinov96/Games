@@ -32,6 +32,7 @@ namespace UnityEngine
         public void SetActive(bool active) => activeInHierarchy=active;
     }
     public class Material {}
+    public class Camera { public readonly Transform transform=new GameObject().transform;public float fieldOfView=56f; }
     public class LineRenderer
     {
         public readonly GameObject gameObject = new();

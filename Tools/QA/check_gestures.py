@@ -6,11 +6,15 @@ from check_toxic import block, expression
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('--unity-data',type=Path,required=True)
-data=parser.parse_args().unity_data.resolve()
+parser.add_argument('--editor',action='store_true',help='Exercise the UNITY_EDITOR focus branch')
+parser.add_argument('--pace-source',type=Path,default=ROOT/'Assets/Scripts/ZSRRunPace.cs',help='Optional previous source for before/after regression replay')
+parser.add_argument('--actor-source',type=Path,default=ROOT/'Assets/Scripts/ZSRActors.cs',help='Optional previous actor source for walk-pose regression replay')
+args=parser.parse_args()
+data=args.unity_data.resolve()
 rt=data/'NetCoreRuntime'
 shared=max((rt/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
 game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
-actor=(ROOT/'Assets/Scripts/ZSRActors.cs').read_text()
+actor=args.actor_source.read_text()
 with tempfile.TemporaryDirectory() as temp:
     tmp=Path(temp);exe=tmp/'Gestures.dll'
     core=Path(shutil.copy(data/'Managed/UnityEngine/UnityEngine.CoreModule.dll',tmp))
@@ -20,12 +24,16 @@ with tempfile.TemporaryDirectory() as temp:
         block(game,'public enum ZSRState')+' partial class InputGame {'+
         expression(game,'internal const float RunLaneLimit')+
         block(game,'enum RunPointer')+expression(game,'static RunPointer ActivePointer')+
-        ''.join(block(game,s) for s in ('void HandleInput(', 'void CancelGesture()',
+        ''.join(block(game,s) for s in ('void HandleInput(', 'void RequestPace(', 'void CancelGesture()',
             'public void TogglePause()', 'void OnApplicationPause(', 'void OnApplicationFocus('))+
-        'partial class Runner {'+block(actor,'internal void Steer(')+'}}}')
+        'partial class Runner {'+block(actor,'internal void Steer(')+
+        'internal float WalkingBlend(InputGame g) { bool running=g.IsRunning; '+
+        next(line.strip() for line in actor.splitlines() if line.strip().startswith('bool walking = running'))+
+        'return ZSRHeroGait.WalkBlend(g.Pavement,LateralSpeed,walking); }'+'}}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{
         'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([rt/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-langversion:10',f'-out:{exe}',f'-r:engine={core}',*[f'-r:{p}' for p in shared.glob('*.dll')],
-        source,ROOT/'Tools/QA/GestureProbe.cs',ROOT/'Assets/Scripts/ZSRRunPace.cs'],check=True)
+        *(['-define:UNITY_EDITOR'] if args.editor else []),
+        source,ROOT/'Tools/QA/GestureProbe.cs',args.pace_source],check=True)
     subprocess.run([rt/'dotnet',exe],check=True)

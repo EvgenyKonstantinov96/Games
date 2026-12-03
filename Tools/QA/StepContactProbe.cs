@@ -146,7 +146,7 @@ class StepContactProbe
             float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
             if (Math.Abs(yaw)>5.001f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
             walkBlend=Mathf.MoveTowards(walkBlend,ZSRHeroGait.WalkBlend(pavement,lateral,
-                slowMode || steering && pace.Mode==ZSRPace.Walk),dt/.14f);
+                slowMode || steering && (pace.Mode==ZSRPace.Walk || pace.Scale<.999f)),dt/.14f);
             float phaseTravel=ZSRHeroGait.PhaseAdvance(hero,pavement,lateral,walkBlend,dt);
             phase=Mathf.Repeat(phase+phaseTravel,1f);
             contacts.Restore();

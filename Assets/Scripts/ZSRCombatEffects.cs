@@ -10,9 +10,10 @@ namespace ZombieSurvivalRun
     {
         const int TraceCount = 24;
         // Hits are resolved by the shot, this is only its brief optical streak.
-        // Keep the segment short in metres: a whole-lane glowing beam reads as a toy projectile.
-        const float TraceSeconds = .055f;
-        const float TraceLength = .95f;
+        // Keep a short optical segment, but retain it across several mobile frames.
+        const float TraceSeconds = .11f;
+        const float TraceLength = 2.2f;
+        const float TracePixelFraction = 3f / 844f;
         static readonly Vector3[] Circle = BuildCircle();
         readonly TraceSlot[] traces = new TraceSlot[TraceCount];
         readonly List<BlastRing> blasts = new();
@@ -27,6 +28,7 @@ namespace ZombieSurvivalRun
         }
         int nextTrace;
         Material lineMaterial, particleMaterial;
+        Camera viewCamera;
         ParticleSystem particles;
         GameObject medkit;
         float medkitLeft;
@@ -47,7 +49,10 @@ namespace ZombieSurvivalRun
             public Transform Muzzle;
             public Color Color;
             public float Age, Width;
+            public Camera View;
         }
+
+        internal void BindCamera(Camera camera) => viewCamera = camera;
 
         sealed class BlastRing
         {
@@ -104,6 +109,7 @@ namespace ZombieSurvivalRun
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
             line.alignment = LineAlignment.View;
+            line.useWorldSpace = true;
             return line;
         }
 
@@ -115,8 +121,9 @@ namespace ZombieSurvivalRun
             if (slot.Line == null)
             {
                 slot.Line = MakeLine("Pooled bullet tracer", 2);
-                // The shared radial alpha provides soft edges without an extra glow mesh/material.
-                slot.Line.sharedMaterial = particleMaterial != null ? particleMaterial : lineMaterial;
+                // A radial particle sprite attenuated both ends of an already
+                // subpixel segment. The untextured line retains its full core.
+                slot.Line.sharedMaterial = lineMaterial;
             }
             slot.Start = from;
             slot.Muzzle = muzzle;
@@ -124,6 +131,7 @@ namespace ZombieSurvivalRun
             slot.Width = Mathf.Clamp(width, .004f, .016f);
             slot.Color = color;
             slot.Age = 0;
+            slot.View = viewCamera;
             slot.Line.enabled = true;
             UpdateTrace(ref slot);
         }
@@ -135,14 +143,27 @@ namespace ZombieSurvivalRun
             Vector3 delta = slot.End - slot.Start;
             float distance = delta.magnitude;
             Vector3 direction = delta / Mathf.Max(distance, .0001f);
-            float head = Mathf.Lerp(Mathf.Min(.75f, distance * .35f), distance, t);
-            float tail = Mathf.Max(0f, head - Mathf.Min(TraceLength, distance * .35f));
+            float head = Mathf.Lerp(Mathf.Min(TraceLength, distance * .4f), distance, t);
+            float tail = Mathf.Max(0f, head - Mathf.Min(TraceLength, distance * .55f));
             slot.Line.SetPosition(0, slot.Start + direction * tail);
             slot.Line.SetPosition(1, slot.Start + direction * head);
-            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .035f * (1f - t));
-            slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .76f * (1f - t));
-            slot.Line.startWidth = slot.Width * .24f;
-            slot.Line.endWidth = slot.Width;
+            float fade = 1f - Mathf.Clamp01((t - .55f) / .45f);
+            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .52f * fade);
+            slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .94f * fade);
+            float width = slot.Width;
+            if (slot.View != null)
+            {
+                Vector3 center = slot.Start + direction * ((tail + head) * .5f);
+                float depth = Vector3.Dot(center - slot.View.transform.position, slot.View.transform.forward);
+                // This is an optical effect. Guarantee a small readable width
+                // at the reference portrait size instead of shrinking below one
+                // pixel at the same depths at which the game actually fires.
+                float minimum = 2f * Mathf.Max(.1f, depth) *
+                    Mathf.Tan(slot.View.fieldOfView * Mathf.Deg2Rad * .5f) * TracePixelFraction;
+                width = Mathf.Max(width, minimum);
+            }
+            slot.Line.startWidth = width * .72f;
+            slot.Line.endWidth = width;
         }
 
         public void Hit(Vector3 point, bool armored)

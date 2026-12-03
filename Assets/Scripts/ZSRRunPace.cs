@@ -76,7 +76,10 @@ namespace ZombieSurvivalRun
         internal static float LateralLimit(int hero, float physicalPavementSpeed)
         {
             float top = RunStride(hero) * 2.1f;
-            return Math.Min(3.1f, MathF.Sqrt(Math.Max(0f, top * top - physicalPavementSpeed * physicalPavementSpeed)));
+            // A deliberate walking window uses a shorter lateral step too;
+            // a running-speed side cut on a walking pose crossed the shins.
+            float sideways = Math.Clamp(physicalPavementSpeed * 1.3f, 1.8f, 2.8f);
+            return Math.Min(sideways, MathF.Sqrt(Math.Max(0f, top * top - physicalPavementSpeed * physicalPavementSpeed)));
         }
 
         internal static float MoveHeldLaterally(float position, float direction, ref float velocity, float limit, float dt,
@@ -87,10 +90,11 @@ namespace ZombieSurvivalRun
             // airborne leg may settle visually, but never move the root further.
             if (direction == 0f) { velocity = 0f; return position; }
             if (dt <= 0f) return position;
+            // A brief key press needs an immediate useful sidestep, while a
+            // very short push-off keeps rapid reversals within the foot rig's
+            // reach. The former 12 m/s² ramp swallowed normal 50–150 ms taps.
             if (velocity * direction < 0f) velocity = 0f;
-            const float acceleration = 12f;
-            float desired = direction * limit;
-            float next = Mathf.MoveTowards(velocity, desired, acceleration * dt);
+            float next = Mathf.MoveTowards(velocity, direction * limit, limit / .04f * dt);
             float travel = (velocity + next) * .5f * dt;
             velocity = next;
             float result = Math.Clamp(position + travel, -boundary, boundary);

@@ -351,6 +351,7 @@ namespace ZombieSurvivalRun
             camera3D.backgroundColor = new Color(.14f, .18f, .25f);
             FrameRunCamera(0f);
             if (camera3D.GetComponent<AudioListener>() == null) camera3D.gameObject.AddComponent<AudioListener>();
+            combatEffects.BindCamera(camera3D);
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -679,14 +680,17 @@ namespace ZombieSurvivalRun
         void HandleInput(float dt)
         {
             float lateral = 0f;
+            bool keyboardSteering = false;
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) lateral -= 1f;
-                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) lateral += 1f;
+                bool left = keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed;
+                bool right = keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed;
+                keyboardSteering = left || right;
+                lateral = (right ? 1f : 0f) - (left ? 1f : 0f);
                 bool surge = keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame;
                 bool walk = keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame;
-                if (surge != walk) pace.TryChange(surge ? ZSRPace.Surge : ZSRPace.Walk);
+                if (surge != walk) RequestPace(surge ? ZSRPace.Surge : ZSRPace.Walk);
                 if (keyboard.spaceKey.wasPressedThisFrame) ThrowGrenade();
                 if (keyboard.hKey.wasPressedThisFrame) UseMedkit();
             }
@@ -708,10 +712,19 @@ namespace ZombieSurvivalRun
                 };
                 bool inPlayfield = point.y > Screen.height * .22f && point.y < Screen.height * .80f;
                 var input = gesture.Read(source != RunPointer.None, inPlayfield, point / Mathf.Max(1f, Screen.width));
-                if (input.lateral != 0f) lateral = input.lateral;
-                pace.TryChange(input.request);
+                if (!keyboardSteering && input.lateral != 0f) lateral = input.lateral;
+                RequestPace(input.request);
             }
             Hero.Steer(lateral);
+        }
+
+        void RequestPace(ZSRPace request)
+        {
+            if (request == ZSRPace.Run) return;
+            if (pace.TryChange(request))
+                Notify(request == ZSRPace.Surge ? "РЫВОК +18%" : "ЗАМЕДЛЕНИЕ", .8f);
+            else if (pace.Recharge > 0f)
+                Notify("РЫВОК / ШАГ: " + Mathf.CeilToInt(pace.Recharge) + " С", .8f);
         }
 
         ZSRZombie FindTarget() => FindTarget(Hero.PositionX, .6f);
@@ -1208,7 +1221,17 @@ namespace ZombieSurvivalRun
 
         public void Notify(string t, float seconds) { notice = t; noticeTimer = seconds; }
         void OnApplicationPause(bool paused) { if (paused && IsRunning) TogglePause(); }
-        void OnApplicationFocus(bool focused) { if (!focused) OnApplicationPause(true); }
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused) return;
+#if UNITY_EDITOR
+            // Selecting an Inspector or Scene tab must not put a Game View
+            // keyboard test into a persistent gameplay pause.
+            CancelGesture();
+#else
+            OnApplicationPause(true);
+#endif
+        }
         public void TogglePause()
         {
             if (State != ZSRState.Playing && State != ZSRState.Paused) return;

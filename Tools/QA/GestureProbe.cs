@@ -34,11 +34,11 @@ namespace ZombieSurvivalRun
             public int Health=112;
             public float Input => lateralInput;
             public float Velocity => velocityX;
-            public void Advance(float dt)
+            public void Advance(float dt,float pavement)
             {
                 float previous=X;
                 X=ZSRHeroGait.MoveHeldLaterally(X,lateralInput,ref velocityX,
-                    ZSRHeroGait.LateralLimit(1,ZSRHeroGait.SurfaceSpeed(11.7f)),dt,RunLaneLimit);
+                    ZSRHeroGait.LateralLimit(1,pavement),dt,RunLaneLimit);
                 LateralSpeed=(X-previous)/dt;
             }
         }
@@ -58,8 +58,14 @@ namespace ZombieSurvivalRun
         internal float Input => Hero.Input;
         internal float Velocity => Hero.Velocity;
         internal ZSRPace Pace => pace.Mode;
+        internal float PaceScale => pace.Scale;
+        internal float Pavement => ZSRHeroGait.SurfaceSpeed(11.7f)*pace.Scale;
+        internal float WalkBlend => Hero.WalkingBlend(this);
+        internal float Recharge => pace.Recharge;
+        internal string Notice {get;private set;}="";
+        void Notify(string message,float seconds) => Notice=message;
         internal bool Running => IsRunning;
-        internal void Step(float dt=1f/60f) { if(IsRunning) {HandleInput(dt);Hero.Advance(dt);} }
+        internal void Step(float dt=1f/60f) { if(IsRunning) {HandleInput(dt);pace.Advance(dt);Hero.Advance(dt,Pavement);} }
         internal void Pause() => TogglePause();
         internal void Background() => OnApplicationPause(true);
         internal void LoseFocus() => OnApplicationFocus(false);
@@ -111,8 +117,19 @@ static class GestureProbe
             foreach(int interruption in new[]{0,1,2})
             {
                 var g=new InputGame();Point(touch,true,x,y);g.Step();
-                if(interruption==1)g.Background();else if(interruption==2)g.LoseFocus();else g.Pause();Need(!g.Running,"Pause entered");
-                Point(touch,true,x+w*.3f,y+w*.3f);g.Pause();g.Step();
+                if(interruption==1)g.Background();else if(interruption==2)g.LoseFocus();else g.Pause();
+#if UNITY_EDITOR
+                if(interruption==2)
+                {
+                    Need(g.Running&&g.Velocity==0,"Editor focus changes cancel steering without persistent game pause");
+                    Point(touch,true,x+w*.3f,y+w*.3f);g.Step();
+                }
+                else
+#endif
+                {
+                    Need(!g.Running,"Pause entered");
+                    Point(touch,true,x+w*.3f,y+w*.3f);g.Pause();g.Step();
+                }
                 Need(g.Running&&g.X==0&&g.Pace==ZSRPace.Run,"Held pointer must not replay after pause");
                 Point(touch,false,x,y);g.Step();Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.08f,y);g.Step();Need(g.X>0,"Fresh gesture works after release");scenarios++;
@@ -169,6 +186,74 @@ static class GestureProbe
             transitionCases++;
         }
         UnityEngine.InputSystem.Keyboard.current=null;
+        int shortPresses=0,priorityCases=0,paceCases=0;
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            float dt=1f/hz;
+            UnityEngine.Screen.width=390;UnityEngine.Screen.height=844;
+            foreach(int direction in new[]{-1,1})
+            foreach(float seconds in new[]{.05f,.10f,.15f,.25f})
+            {
+                Point(false,false,195,422);var g=new InputGame();
+                var key=UnityEngine.InputSystem.Keyboard.current=new();
+                key.aKey.isPressed=direction<0;key.dKey.isPressed=direction>0;
+                int frames=(int)Math.Ceiling(seconds/dt-.0001f);
+                for(int i=0;i<frames;i++)g.Step(dt);
+                float ideal=2.8f*frames*dt;
+                Need(g.X*direction>=ideal*.45f && ideal-g.X*direction<=2.8f*.05f,
+                    $"Short keyboard press must visibly respond within50ms instead of disappearing into acceleration: {hz}Hz/{seconds*1000:F0}ms actual{g.X*direction:F4}m ideal{ideal:F4}m");
+                if(hz==60&&direction==1)Console.WriteLine($"KEYBOARD TAP {seconds*1000:F0}ms: {g.X:F4}m during{frames} held frames, no queued release travel.");
+                key.aKey.isPressed=key.dKey.isPressed=false;float released=g.X;
+                g.Step(dt);Need(g.X==released&&g.Velocity==0,"Short key release must not queue another movement frame");
+                shortPresses++;
+            }
+            foreach(bool touch in new[]{true,false})
+            {
+                Point(touch,false,195,422);var g=new InputGame();
+                var key=UnityEngine.InputSystem.Keyboard.current=new();
+                Point(touch,true,195,422);g.Step(dt);
+                Point(touch,true,265,422);g.Step(dt);Need(g.Velocity>0,"Pointer points right");
+                key.aKey.isPressed=true;g.Step(dt);Need(g.Velocity<0,"Held keyboard wins over an opposite stale mouse/touch drag");
+                key.dKey.isPressed=true;float before=g.X;g.Step(dt);
+                Need(g.X==before&&g.Velocity==0,"Opposed keyboard keys cancel even while a pointer points right");
+                priorityCases++;
+            }
+            foreach(bool slow in new[]{false,true})
+            {
+                Point(false,false,195,422);var g=new InputGame();
+                var key=UnityEngine.InputSystem.Keyboard.current=new();
+                key.aKey.isPressed=true;
+                key.sKey.isPressed=key.sKey.wasPressedThisFrame=slow;
+                key.wKey.isPressed=key.wKey.wasPressedThisFrame=!slow;
+                g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
+                Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Notice.Length>0,"Keyboard starts one pace action and acknowledges it");
+                for(int i=1;i<(int)(hz*.75f);i++)g.Step(dt);
+                Need(Math.Abs(g.PaceScale-(slow?ZSRRunPace.WalkScale:ZSRRunPace.SurgeScale))<.00001f,
+                    "Keyboard action must change actual pavement speed after Advance, not only Mode");
+                Need(g.X<-.2f&&g.Velocity<0,"Lateral control remains available during both pace actions");
+                key.aKey.isPressed=false;g.Step(dt);
+                if(slow)Need(g.WalkBlend>.7f,"The slow action must request an actual walking pose");
+                float oldScale=g.PaceScale;
+                key.sKey.wasPressedThisFrame=!slow;key.wKey.wasPressedThisFrame=slow;
+                g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
+                Need(g.PaceScale==oldScale&&g.Notice.StartsWith("РЫВОК / ШАГ:"),
+                    "Unavailable opposite pace must acknowledge cooldown without silently discarding or changing speed");
+                bool recoverySeen=false;
+                for(int i=0;i<hz*2;i++)
+                {
+                    g.Step(dt);
+                    if(slow&&g.Pace==ZSRPace.Run&&g.Pavement<2f)
+                    { Need(g.WalkBlend>0f,"Walk pose must persist while pavement is still walking during recovery");recoverySeen=true; }
+                }
+                Need(!slow||recoverySeen,"Slow recovery interval observed");
+                Need(g.Pace==ZSRPace.Run&&g.PaceScale==1f,"Two-second pace ends and physically returns to normal");
+                key.aKey.isPressed=false;key.sKey.isPressed=key.wKey.isPressed=false;
+                float stopped=g.X;g.Step(dt);Need(g.X==stopped,"Release also stops while pace cooldown continues");
+                paceCases++;
+            }
+        }
+        UnityEngine.InputSystem.Keyboard.current=null;
         Console.WriteLine($"GESTURE PASS: {scenarios} actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added {releaseCases} keyboard/touch/mouse hold/release replays and {transitionCases} keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.");
+        Console.WriteLine($"KEYBOARD RESPONSE PASS: {shortPresses} presses of50/100/150/250ms, {priorityCases} keyboard-over-pointer cases, {paceCases} coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.");
     }
 }
