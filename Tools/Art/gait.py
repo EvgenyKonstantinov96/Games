@@ -5,8 +5,11 @@ from mathutils import Vector,Quaternion
 
 # Forward reach, rear reach, stance share, swing clearance, right foot phase.
 PROFILES = {
-    "Max": (.31, .40, .32, .225, .50),
-    "Eva": (.29, .37, .31, .205, .50),
+    # A shorter ground phase and a longer rear push/recovery describe an
+    # athletic run. Retiming the former short jog alone at the new road speed
+    # required implausibly fast shuffling. The walk take is authored below.
+    "Max": (.36, .46, .26, .285, .50),
+    "Eva": (.34, .43, .25, .270, .50),
     "Walker": (.29, .27, .65, .095, .53),
     "Runner": (.40, .44, .42, .22, .48),
     "Armored": (.29, .28, .64, .095, .52),

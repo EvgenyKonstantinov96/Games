@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun.EditorTools
     {
         const string Folder = "Assets/Resources/ProductionArt/";
 
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         void OnPreprocessModel()
         {
@@ -41,11 +41,11 @@ namespace ZombieSurvivalRun.EditorTools
             importer.mipmapEnabled = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.isReadable = false;
-            importer.anisoLevel = name.StartsWith("Highway") ? 4 : 1;
+            importer.anisoLevel = name.StartsWith("Highway") ? 8 : 1;
             var android = importer.GetPlatformTextureSettings("Android");
             android.overridden = true;
-            android.maxTextureSize = name.StartsWith("CharacterAtlas") ? 2048 :
-                name.StartsWith("Horizon") || name == "Highway" ? 1024 : 512;
+            android.maxTextureSize = name.StartsWith("CharacterAtlas") || name == "Highway" ? 2048 :
+                name.StartsWith("Horizon") || name.StartsWith("Highway_") ? 1024 : 512;
             android.format = name == "Highway_normal" ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(android);
         }

@@ -1,6 +1,7 @@
 """Build the four street profiles in both wear variants for the facade atlas."""
 
 from pathlib import Path
+from build_city_facades import FACADES
 
 
 MESHES = Path(__file__).resolve().parents[2] / "Assets" / "Resources" / "Meshes"
@@ -69,6 +70,64 @@ class Building:
         out.write_text("\n".join(lines) + "\n", encoding="ascii")
         return len(self.faces)
 
+    def window_relief(self, x, front_z, bottom, top, width):
+        """Shallow wall reveals follow the existing atlas's exact window rhythm.
+
+        These are joined into the single building mesh. They give a grazing-light
+        edge to spandrels/pilasters without adding a renderer per window.
+        """
+        _, columns, floors, kind = FACADES[self.front]
+        trim = 9 if kind in ("brick", "concrete") else 6
+        usable = 224 - 2 * trim
+        for floor in range(1, floors):
+            v = (trim + floor * usable / floors) / 224
+            y = top - (top - bottom) * v
+            self.wing(x, front_z - .003, y - .0015, y + .0015,
+                      width, .009, 8, .001)
+        for column in range(1, columns):
+            u = (8 + column * 208 / columns) / 224
+            px = x - width / 2 + width * u
+            self.wing(px, front_z - .002, bottom + .018, top - .015,
+                      .005, .008, 8, .001)
+
+    def street_entrance(self, wear):
+        # A recessed shutter, jambs and stone threshold make a legible ground
+        # floor instead of repeating upper-floor windows down to the pavement.
+        x = -.16 if self.profile in (0, 3) else .16
+        z = -.488
+        self.wing(x, z, .018, .112, .155, .012, 12, .002)
+        for side in (-1, 1):
+            self.wing(x + side * .086, z - .007, .012, .120, .014, .022, 8, .002)
+        self.wing(x, z - .009, .112, .123, .185, .031, 8, .003)
+        self.wing(x, z - .018, .004, .019, .19, .077, 8, .004)
+        # Narrow cantilevered canopy: the far side is deliberately bent on the
+        # abandoned variant; no loose debris intrudes into the gameplay road.
+        left, right = x - .118, x + .118
+        depth = .071 if wear == 0 else .058
+        self.face([(left, .128, z), (right, .128, z),
+                   (right, .127 if wear == 0 else .119, z-depth), (left, .127, z-depth)], 9)
+        self.face([(left, .127, z-depth), (right, .127 if wear == 0 else .119, z-depth),
+                   (right, .119 if wear == 0 else .111, z-depth), (left, .119, z-depth)], 8)
+
+    def roof_services(self, wear):
+        # Louvered HVAC housings, curb flashings and low service rails stay
+        # below the existing crown/antenna silhouette envelope.
+        x, z, y = ((-.12, .15, .985), (.18, .05, .95),
+                   (-.20, .10, .985), (-.17, .12, 1.112))[self.profile]
+        self.wing(x, z, y, y + .011, .21, .19, 8, .009)
+        self.wing(x, z, y + .010, y + .041, .17, .15, 14, .012)
+        self.wing(x, z, y + .039, y + .045, .18, .16, 9, .009)
+        if wear:
+            # Boarded openings use shallow planks over a single upper window.
+            # These quads differ by wear, avoiding eight identical silhouettes.
+            front = -.365 if self.profile == 0 else -.39 if self.profile == 1 else -.385 if self.profile == 2 else -.356
+            cx, cy = (-.22, .58) if self.profile in (0, 2) else (.12, .52)
+            for slope in (-1, 1):
+                self.face([(cx-.035, cy-.026*slope-.004, front-.011),
+                           (cx+.035, cy+.026*slope-.004, front-.011),
+                           (cx+.035, cy+.026*slope+.004, front-.011),
+                           (cx-.035, cy-.026*slope+.004, front-.011)][::-1], 11)
+
 
 def build(profile, wear):
     b = Building(profile, wear)
@@ -119,11 +178,17 @@ def build(profile, wear):
                 x=side*.32
                 b.wing(x,-.43,y,y+.012,.21,.12,8,.008)
                 b.wing(x,-.478,y+.012,y+.044,.21,.016,9,.004)
-    for unit in range(2):
-        x=-.17+unit*.24
-        b.wing(x,.04,.98,1.035,.15,.17,11,.015)
-        b.wing(x,-.049,1.005,1.023,.11,.018,8,.006)
     b.wing(.36,.26,.14,.84,.024,.025,9,.005)
+    if profile == 0:
+        b.window_relief(-.05, -.36, .12, .89, .76)
+    elif profile == 1:
+        b.window_relief(.105, -.375, .12, .80, .666)
+    elif profile == 2:
+        b.window_relief(-.075, -.385, .12, .70, .78)
+    else:
+        b.window_relief(-.045, -.356, .12, .84, .616)
+    b.street_entrance(wear)
+    b.roof_services(wear)
     return b.save(wear)
 
 

@@ -6,9 +6,9 @@ namespace ZombieSurvivalRun
     /// <summary>One shared material for the UV-mapped road hazards and gate pylons.</summary>
     public static class ZSRTrackArt
     {
-        // The road texture spans the carriageway exactly once across and repeats every 11.5 m.
+        // The road texture spans the carriageway exactly once across and repeats every 23 m.
         // Paint, drains and cracks share UVs and therefore stay in contact under grazing light.
-        public const float SurfaceRepeatLength = 11.5f;
+        public const float SurfaceRepeatLength = 23f;
         static Mesh movingDeck, distantDeck;
         static Material paintedMetal;
         static Material shoulderGlow;

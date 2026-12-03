@@ -406,7 +406,7 @@ namespace ZombieSurvivalRun
             speed = Mathf.Abs(speed);
             if (walking) speed *= .60f;
             if (animator != null && animator.runtimeAnimatorController != null)
-                animator.speed = Mathf.Clamp(speed, .6f, 1.8f);
+                animator.speed = Mathf.Clamp(speed, .6f, 2.1f);
             if (Time.time >= hitUntil)
             {
                 bool shooting = running && Time.time < shootUntil;

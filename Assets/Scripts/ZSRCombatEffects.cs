@@ -9,6 +9,10 @@ namespace ZombieSurvivalRun
     sealed class ZSRCombatEffects : MonoBehaviour
     {
         const int TraceCount = 24;
+        // Hits are resolved by the shot, this is only its brief optical streak.
+        // Keep the segment short in metres: a whole-lane glowing beam reads as a toy projectile.
+        const float TraceSeconds = .055f;
+        const float TraceLength = .95f;
         static readonly Vector3[] Circle = BuildCircle();
         readonly TraceSlot[] traces = new TraceSlot[TraceCount];
         readonly List<BlastRing> blasts = new();
@@ -108,11 +112,16 @@ namespace ZombieSurvivalRun
             if (lineMaterial == null || (to - from).sqrMagnitude < .001f) return;
             ref var slot = ref traces[nextTrace];
             nextTrace = (nextTrace + 1) % traces.Length;
-            if (slot.Line == null) slot.Line = MakeLine("Pooled bullet tracer", 2);
+            if (slot.Line == null)
+            {
+                slot.Line = MakeLine("Pooled bullet tracer", 2);
+                // The shared radial alpha provides soft edges without an extra glow mesh/material.
+                slot.Line.sharedMaterial = particleMaterial != null ? particleMaterial : lineMaterial;
+            }
             slot.Start = from;
             slot.Muzzle = muzzle;
             slot.End = to;
-            slot.Width = width;
+            slot.Width = Mathf.Clamp(width, .004f, .016f);
             slot.Color = color;
             slot.Age = 0;
             slot.Line.enabled = true;
@@ -121,20 +130,26 @@ namespace ZombieSurvivalRun
 
         static void UpdateTrace(ref TraceSlot slot)
         {
-            float t = slot.Age / .095f;
+            float t = slot.Age / TraceSeconds;
             if (t >= 1f) { slot.Line.enabled = false; return; }
-            slot.Line.SetPosition(0, Vector3.Lerp(slot.Start, slot.End, t * .88f));
-            slot.Line.SetPosition(1, Vector3.Lerp(slot.Start, slot.End, .36f + t * .69f));
-            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .1f * (1f - t));
-            slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, 1f - t);
-            slot.Line.startWidth = slot.Width * .38f;
+            Vector3 delta = slot.End - slot.Start;
+            float distance = delta.magnitude;
+            Vector3 direction = delta / Mathf.Max(distance, .0001f);
+            float head = Mathf.Lerp(Mathf.Min(.75f, distance * .35f), distance, t);
+            float tail = Mathf.Max(0f, head - Mathf.Min(TraceLength, distance * .35f));
+            slot.Line.SetPosition(0, slot.Start + direction * tail);
+            slot.Line.SetPosition(1, slot.Start + direction * head);
+            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .035f * (1f - t));
+            slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .76f * (1f - t));
+            slot.Line.startWidth = slot.Width * .24f;
             slot.Line.endWidth = slot.Width;
         }
 
         public void Hit(Vector3 point, bool armored)
         {
-            Burst(point, armored ? new Color(.45f, .92f, 1f, .91f) : new Color(1f, .26f, .095f, .90f),
-                armored ? 6 : 3, .035f, 2.2f, .24f);
+            // Warm metal sparks and subdued fabric/organic debris instead of blue/orange energy pellets.
+            Burst(point, armored ? new Color(1f, .83f, .51f, .88f) : new Color(.43f, .15f, .10f, .58f),
+                armored ? 6 : 4, armored ? .018f : .032f, armored ? 2.8f : .9f, armored ? .16f : .21f);
         }
 
         public void CoinPickup(Vector3 at)

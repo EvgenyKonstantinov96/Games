@@ -169,7 +169,7 @@ def append_garment(actor, pack):
                 continue
             shirt.update(entries)
             hem=min(positions[i].z for i in entries)
-            desired=actor.h*(.584 if actor.name=="Eva" else .568)
+            desired=actor.h*(.607 if actor.name=="Eva" else .568)
             if hem>=desired:continue
             for i in entries:
                 p=positions[i]

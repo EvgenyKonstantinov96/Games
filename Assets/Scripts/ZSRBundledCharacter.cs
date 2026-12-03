@@ -323,11 +323,7 @@ namespace ZombieSurvivalRun
             }
             Muzzle = ZSRVisuals.Pivot("Muzzle", socket, muzzle);
             muzzleFlash = ZSRVisuals.Pivot("Muzzle flash", Muzzle, Vector3.zero);
-            ZSRVisuals.Sphere("Hot muzzle core", muzzleFlash, new Vector3(0, 0, .055f),
-                new Vector3(.09f, .09f, .22f), ZSRVisuals.GoldGlow);
-            ZSRVisuals.Box("Muzzle flare", muzzleFlash, new Vector3(0, 0, .035f),
-                new Vector3(.21f, .026f, .095f), ZSRVisuals.OrangeGlow);
-            muzzleFlash.localScale = Vector3.one * (weapon == WeaponType.Shotgun ? 1.6f : 1f);
+            ZSRCombatArt.MuzzlePlume(muzzleFlash, weapon);
             muzzleFlash.gameObject.SetActive(false);
         }
 
@@ -421,7 +417,7 @@ namespace ZombieSurvivalRun
             moving = run;
             walking = run && walk && hasWalkClips;
             if (walk && !hasWalkClips) speed *= .59f;
-            desiredRate = Mathf.Clamp(speed, hero ? .55f : -1.75f, 1.75f);
+            desiredRate = Mathf.Clamp(speed, hero ? .55f : -1.75f, hero ? 2.1f : 1.75f);
             if (IsShooting(motion) && run && aimTime > 0f)
                 Change(Shooting);
             else if (motion == Motion.Idle || IsGait(motion))
@@ -543,7 +539,7 @@ namespace ZombieSurvivalRun
             Sample();
             if (playerStride && striding)
             {
-                float stance = Mathf.Lerp(ZSRHeroGait.RunStance(game.Hero.Selection), .65f, walkBlend);
+                float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend);
                 strideContacts?.Apply(gaitPhase, stance, pavement, sideways, phaseTravel, dt);
             }
             else strideContacts?.Reset();

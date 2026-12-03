@@ -26,7 +26,22 @@ namespace ZombieSurvivalRun
 {
     partial class InputGame
     {
-        sealed class Runner { public float TargetX; public int Health=112; }
+        sealed partial class Runner
+        {
+            float lateralInput,velocityX;
+            public float LateralSpeed;
+            public float X;
+            public int Health=112;
+            public float Input => lateralInput;
+            public float Velocity => velocityX;
+            public void Advance(float dt)
+            {
+                float previous=X;
+                X=ZSRHeroGait.MoveHeldLaterally(X,lateralInput,ref velocityX,
+                    ZSRHeroGait.LateralLimit(1,ZSRHeroGait.SurfaceSpeed(11.7f)),dt,RunLaneLimit);
+                LateralSpeed=(X-previous)/dt;
+            }
+        }
         sealed class Effects { public void SetPaused(bool value) {} }
         sealed class Air { public void Pause() {} public void Play() {} }
         readonly Runner Hero=new();
@@ -34,18 +49,20 @@ namespace ZombieSurvivalRun
         readonly Air chapterAir=new();
         readonly ZSRRunPace pace=new();
         readonly ZSRStrideGesture gesture=new();
-        const float RunLaneLimit=2.9f;
         ZSRState State=ZSRState.Playing;
         bool IsRunning => State==ZSRState.Playing;
         RunPointer pointerSource;
         bool waitForPointerRelease;
         void ThrowGrenade() {} void UseMedkit() {}
-        internal float X => Hero.TargetX;
+        internal float X => Hero.X;
+        internal float Input => Hero.Input;
+        internal float Velocity => Hero.Velocity;
         internal ZSRPace Pace => pace.Mode;
         internal bool Running => IsRunning;
-        internal void Step() { if(IsRunning) HandleInput(1f/60f); }
+        internal void Step(float dt=1f/60f) { if(IsRunning) {HandleInput(dt);Hero.Advance(dt);} }
         internal void Pause() => TogglePause();
         internal void Background() => OnApplicationPause(true);
+        internal void LoseFocus() => OnApplicationFocus(false);
     }
 }
 static class GestureProbe
@@ -84,23 +101,74 @@ static class GestureProbe
             {
                 var g=new InputGame();Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.05f,y+w*.01f);g.Step();Need(g.X>0&&g.Pace==ZSRPace.Run,"Horizontal gesture");
-                Point(touch,true,x-w*.05f,y+w*.01f);g.Step();Need(g.X<0,"Immediate reverse drag");
+                Point(touch,true,x-w*.05f,y+w*.01f);g.Step();Need(g.Input<0&&g.Velocity<0,"Immediate reverse drag");
                 Point(touch,true,x-w*.05f,y+w*.30f);g.Step();Need(g.Pace==ZSRPace.Run,"Drag must not become a second vertical action");scenarios++;
             }
             {
                 var g=new InputGame();Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.13f,y+w*.14f);g.Step();Need(g.X==0&&g.Pace==ZSRPace.Run,"Ambiguous diagonal waits for dominance");scenarios++;
             }
-            foreach(bool background in new[]{false,true})
+            foreach(int interruption in new[]{0,1,2})
             {
                 var g=new InputGame();Point(touch,true,x,y);g.Step();
-                if(background)g.Background();else g.Pause();Need(!g.Running,"Pause entered");
+                if(interruption==1)g.Background();else if(interruption==2)g.LoseFocus();else g.Pause();Need(!g.Running,"Pause entered");
                 Point(touch,true,x+w*.3f,y+w*.3f);g.Pause();g.Step();
                 Need(g.Running&&g.X==0&&g.Pace==ZSRPace.Run,"Held pointer must not replay after pause");
                 Point(touch,false,x,y);g.Step();Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.08f,y);g.Step();Need(g.X>0,"Fresh gesture works after release");scenarios++;
             }
         }
-        Console.WriteLine($"GESTURE PASS: {scenarios} actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. No native touch/EventSystem/device claim.");
+        int releaseCases=0;
+        foreach(int hz in new[]{20,30,60,120})
+        foreach(int direction in new[]{-1,1})
+        foreach(int input in new[]{0,1,2})
+        {
+            float dt=1f/hz;
+            UnityEngine.Screen.width=390;UnityEngine.Screen.height=844;
+            float x=195,y=422;
+            Point(true,false,x,y);
+            var g=new InputGame();
+            var key=UnityEngine.InputSystem.Keyboard.current=new();
+            if(input==0) {key.aKey.isPressed=direction<0;key.dKey.isPressed=direction>0;}
+            else {Point(input==1,true,x,y);g.Step(dt);Point(input==1,true,x+direction*70,y);}
+            for(int i=0;i<hz/2;i++)g.Step(dt);
+            Need(g.X*direction>.2f&&g.Velocity*direction>0,"Held input must continuously move the root");
+            key.aKey.isPressed=key.dKey.isPressed=false;
+            Point(input==1,false,x,y);
+            float released=g.X;
+            for(int i=0;i<hz;i++)
+            {
+                g.Step(dt);
+                Need(g.X==released&&g.Velocity==0&&g.Input==0,"Release must stop in the same simulated input frame, without queued target or drift");
+            }
+            releaseCases++;
+        }
+        UnityEngine.InputSystem.Keyboard.current=null;
+        int transitionCases=0;
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            float dt=1f/hz;
+            Point(true,false,195,422);
+            var g=new InputGame();
+            var key=UnityEngine.InputSystem.Keyboard.current=new();
+            key.dKey.isPressed=true;
+            for(int i=0;i<hz/2;i++)g.Step(dt);
+            key.dKey.isPressed=false;key.aKey.isPressed=true;g.Step(dt);
+            Need(g.Velocity<0,"Opposite keyboard input changes direction immediately, without old-direction drift");
+            key.dKey.isPressed=true;float stopped=g.X;g.Step(dt);
+            Need(g.X==stopped&&g.Velocity==0,"Opposed keyboard inputs cancel without residual travel");
+            key.aKey.isPressed=key.dKey.isPressed=false;
+            Point(false,true,195,422);g.Step(dt);
+            Point(false,true,265,422);g.Step(dt);Need(g.Velocity>0,"Mouse drag started");
+            Point(true,true,195,422);stopped=g.X;g.Step(dt);
+            Need(g.X==stopped&&g.Velocity==0,"New pointer source consumes its initial press and stops old source");
+            Point(true,true,125,422);g.Step(dt);Need(g.Velocity<0,"New touch source can reverse on its own gesture");
+            g.Pause();stopped=g.X;Need(g.Velocity==0,"Pause cancels actual steering velocity");
+            g.Pause();g.Step(dt);Need(g.X==stopped,"Held touch stays consumed after resume");
+            Point(true,false,125,422);g.Step(dt);Need(g.X==stopped,"Fresh release remains stopped");
+            transitionCases++;
+        }
+        UnityEngine.InputSystem.Keyboard.current=null;
+        Console.WriteLine($"GESTURE PASS: {scenarios} actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added {releaseCases} keyboard/touch/mouse hold/release replays and {transitionCases} keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.");
     }
 }

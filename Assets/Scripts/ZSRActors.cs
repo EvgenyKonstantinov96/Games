@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun
     [DefaultExecutionOrder(-70)]
     public sealed class ZSRHero : MonoBehaviour
     {
-        public float TargetX;
+        float lateralInput;
         internal float PreviousX { get; private set; }
         public float PositionX => transform.position.x;
         public int MaxHealth { get; private set; } = 132;
@@ -132,7 +132,12 @@ namespace ZombieSurvivalRun
         {
             Build(selection,weaponType);
             MaxHealth=selection==0?132:112;Health=MaxHealth;
-            TargetX=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;stride=0;recoil=0;hitT=0;itemTime=0;
+            lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;LateralSpeed=0;stride=0;recoil=0;hitT=0;itemTime=0;
+        }
+        internal void Steer(float direction)
+        {
+            lateralInput = Mathf.Clamp(direction, -1f, 1f);
+            if (lateralInput == 0f) { velocityX = 0f; LateralSpeed = 0f; }
         }
         public void Fire(Vector3 aim)
         {
@@ -166,7 +171,8 @@ namespace ZombieSurvivalRun
             {
                 Vector3 position = transform.position;
                 float limit = ZSRHeroGait.LateralLimit(Selection, g.PavementSpeed);
-                position.x = ZSRHeroGait.MoveLaterally(position.x, TargetX, ref velocityX, limit, dt);
+                position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, dt,
+                    ZSRGame.RunLaneLimit);
                 transform.position = position;
             }
             float sideways = running && dt > 0f ? (PositionX - PreviousX) / dt : 0f;

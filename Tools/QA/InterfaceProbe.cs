@@ -59,6 +59,26 @@ static class Program
   Dump(Path.Combine(Output,"home.json"));
   Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("132 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("112 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
   Tap("ОТКРЫТЬ АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal,"Hero loadout shortcut");
+  int walletBeforeInspection=game.Coins;var equippedBeforeInspection=game.Weapon;
+  int inspectionIndex=0;
+  foreach(string weapon in new[]{"ПИСТОЛЕТ","АВТОМАТ","ДРОБОВИК","ПУЛЕМЁТ"}){
+   Tap(weapon);
+   var portraits=Active(host.transform).Select(o=>o.GetComponent<RawImage>())
+      .Where(i=>i?.texture?.path.StartsWith("UI/Arsenal/")==true).ToArray();
+   Assert(portraits.Length==5,"One studio showcase and four distinct inventory selectors");
+   foreach(var image in portraits){
+    var rect=(RectTransform)image.transform;
+    Assert(image.uvRect.x==0&&image.uvRect.y==0&&image.uvRect.width==1&&image.uvRect.height==1,
+           "Full weapon silhouette: no inventory image crop");
+    Assert(Math.Abs(rect.sizeDelta.x/rect.sizeDelta.y-image.texture.width/(float)image.texture.height)<.001,
+           "Inventory portrait aspect is preserved");
+   }
+   Assert(Find(weapon).transform is RectTransform slot&&slot.sizeDelta.x==176&&slot.sizeDelta.y==66,
+          "Wide two-column selectors keep names and availability beside the image");
+   Dump(Path.Combine(Output,"arsenal-inspection-"+(inspectionIndex++)+".json"));
+  }
+  Assert(game.Coins==walletBeforeInspection&&game.Weapon==equippedBeforeInspection,
+         "Inspecting locked or owned portraits does not spend coins or change equipped weapon");
   Tap("ПУЛЕМЁТ");Assert(HasText("ОТ УР. 500")&&!Find("ОТКРОЕТСЯ НА УРОВНЕ 500").interactable,"Minigun milestone in arsenal");
   Dump(Path.Combine(Output,"arsenal-locked.json"));
   var shotgun=Find("ДРОБОВИК");UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(shotgun.gameObject);
@@ -88,6 +108,8 @@ static class Program
   Assert(HasText("УРОВЕНЬ 1000 / 1000")&&!game.HasStoryBeat,"Final boss HUD and no out-of-cadence story");
   foreach(string item in new[]{"medkit","grenade","drone"})
     Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/kit_"+item),"Rendered field-kit image "+item);
+  Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="Artwork/Weapons/pistol"),
+         "HUD keeps the accepted compact weapon icon rather than a dark studio portrait");
   game.Hero.Health=80;Draw();
   Assert(Find("АПТЕЧКА").interactable&&Find("ГРАНАТА").interactable&&Find("ДРОН").interactable,"Available items accept input");
   Find("АПТЕЧКА").onClick.Invoke();Find("ГРАНАТА").onClick.Invoke();Find("ДРОН").onClick.Invoke();
@@ -152,6 +174,7 @@ static class Program
   }
   Assert(dialoguePages==92, "Opening plus 45 scheduled scenes");
   Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");
+  Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 176x66 selectors, unchanged wallet/equipment on inspection, legacy HUD icon preserved. Managed UI observers, not native Unity rendering.");
   Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
   Console.WriteLine("UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
  }

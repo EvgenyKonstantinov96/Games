@@ -1,6 +1,7 @@
-"""Compose the original ZSR score and effects. Requires NumPy and ffmpeg."""
+"""Build the original ZSR score/effects and edited CC0 gun reports. Requires NumPy and ffmpeg."""
 
 from pathlib import Path
+import hashlib
 import subprocess
 from uuid import NAMESPACE_URL, uuid5
 
@@ -14,6 +15,32 @@ OUT.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(2305)
 
 
+def canonical_ogg(path, name):
+    """Use a stable logical stream serial and recompute each Ogg page CRC (offline only)."""
+    data = bytearray(path.read_bytes())
+    serial = hashlib.sha256(("ZSR/Audio/" + name).encode()).digest()[:4]
+    table = []
+    for value in range(256):
+        crc = value << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ (0x04c11db7 if crc & 0x80000000 else 0)) & 0xffffffff
+        table.append(crc)
+    cursor = 0
+    while cursor < len(data):
+        assert data[cursor:cursor+4] == b"OggS"
+        segments = data[cursor+26]
+        end = cursor + 27 + segments + sum(data[cursor+27:cursor+27+segments])
+        assert end <= len(data)
+        data[cursor+14:cursor+18] = serial
+        data[cursor+22:cursor+26] = bytes(4)
+        crc = 0
+        for value in data[cursor:end]:
+            crc = ((crc << 8) ^ table[((crc >> 24) ^ value) & 255]) & 0xffffffff
+        data[cursor+22:cursor+26] = crc.to_bytes(4, "little")
+        cursor = end
+    path.write_bytes(data)
+
+
 def ogg(name, data, stream=False):
     path = OUT / (name + ".ogg")
     peak = np.max(np.abs(data))
@@ -21,9 +48,10 @@ def ogg(name, data, stream=False):
     data = data * min(1, .70 / max(peak, .001))
     pcm = np.rint(data * 32767).astype("<i2")
     channels = 1 if pcm.ndim == 1 else pcm.shape[1]
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(RATE),
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-fflags", "+bitexact", "-f", "s16le", "-ar", str(RATE),
                     "-ac", str(channels), "-i", "-", "-c:a", "libvorbis", "-q:a",
-                    "4" if stream else "5", str(path)], input=pcm.tobytes(), check=True)
+                    "4" if stream else "5", "-flags:a", "+bitexact", "-map_metadata", "-1", str(path)], input=pcm.tobytes(), check=True)
+    canonical_ogg(path, name)
     guid = uuid5(NAMESPACE_URL, "ZSR/Audio/" + name).hex
     (OUT / (path.name + ".meta")).write_text(f"""fileFormatVersion: 2
 guid: {guid}
@@ -123,9 +151,7 @@ def burst(name, duration, body, tail, amount):
 if __name__ == "__main__":
     loop("Menu", 75, False)
     loop("Run", 100, True)
-    burst("Pistol", .19, 111, .068, 1.14)
-    burst("Rifle", .24, 84, .081, 1.48)
-    burst("Shotgun", .36, 65, .098, 1.62)
-    burst("Minigun", .11, 148, .044, .92)
-    burst("Drone", .13, 219, .042, .69)
+    # Firearms use genuine CC0 recordings; keep rebuilding the complete library consistent.
+    from build_weapon_audio import main as weapons
+    weapons()
     burst("Blast", .62, 38, .104, 1.53)

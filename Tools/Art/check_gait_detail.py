@@ -35,16 +35,29 @@ def measure(folder,name):
         articulated=0
         for side in ('L','R'):
             for digit in range(1,6):
-                bends=[]
+                bends=[];changes=[];roll_angles=[]
                 for part in ('Middle','Tip'):
                     bone=rig.pose.bones[f'Finger{digit}{part}{side}']
                     relative=(bone.parent.matrix.inverted()@bone.matrix).to_quaternion()
                     rest=(bone.parent.bone.matrix_local.inverted()@bone.bone.matrix_local).to_quaternion()
-                    bends.append(math.degrees(relative.rotation_difference(rest).angle))
-                if min(bends)>1:articulated+=1
+                    roll_angles.append(math.degrees(relative.rotation_difference(rest).angle))
+                    # A local quaternion includes roll around the phalanx.
+                    # That was mislabeled as flexion (135.5 deg in both the
+                    # old and new Max while the actual joint bend was 67.7).
+                    # Measure the two physical segment axes instead, retaining
+                    # the original 100-degree joint-bend limit. A rest-axis
+                    # comparison still proves independent articulation.
+                    parent=bone.parent
+                    bend=math.degrees((parent.tail-parent.head).angle(bone.tail-bone.head))
+                    rest_bend=math.degrees((parent.bone.tail_local-parent.bone.head_local).angle(
+                        bone.bone.tail_local-bone.bone.head_local))
+                    bends.append(bend);changes.append(abs(bend-rest_bend))
+                if min(changes)>1:articulated+=1
                 assert max(bends)<100,(name,side,digit,'overfolded phalanx',bends)
+                print(f'PHALANX {name}/{side}/{digit}: physical bends {bends}, '
+                      f'change from rest {changes}, local rotation including roll {roll_angles}',flush=True)
         assert articulated>=8,(name,'rigid finger segments',articulated)
-        print(f'FINGERS {name}: {articulated}/10 digits have independently flexed middle and tip joints in the holding pose; no segment exceeds 100 degrees.',flush=True)
+        print(f'FINGERS {name}: {articulated}/10 digits have independently flexed middle and tip joints in the holding pose; no physical joint bend exceeds 100 degrees.',flush=True)
     return maxima
 
 for name in ('Max','Eva'):

@@ -95,9 +95,24 @@ def proxy_fields(pack, garment, size):
         elif words[0] == "f":
             face = [tuple(int(x)-1 for x in word.split("/")[:2]) for word in words[1:]]
             faces.extend((face[0], face[i], face[i+1]) for i in range(1, len(face)-1))
+    # Identify genuinely separate trouser components before rasterizing. The
+    # scout's source has a red waist facing above the old height cutoff; a
+    # global higher cutoff would also recolor the overlapping jacket hem.
+    parents=list(range(len(points)))
+    def root(index):
+        while parents[index]!=index:
+            parents[index]=parents[parents[index]];index=parents[index]
+        return index
+    for triangle in faces:
+        first=root(triangle[0][0])
+        for index,_ in triangle[1:]:parents[root(index)]=first
+    tops={}
+    for index,point in enumerate(points):tops[root(index)]=max(tops.get(root(index),-100),point[1])
+    lower={index for index in range(len(points)) if tops[root(index)]<2.5}
     points, uvs = np.array(points), np.array(uvs)
     xyz = np.zeros((size[1], size[0], 3), dtype=np.float32)
     covered = np.zeros((size[1], size[0]), dtype=bool)
+    trousers = np.zeros((size[1], size[0]), dtype=bool)
     for triangle in faces:
         ids, indices = zip(*triangle)
         coords = uvs[list(indices)] * np.array([size[0]-1, -(size[1]-1)])
@@ -119,7 +134,8 @@ def proxy_fields(pack, garment, size):
                      wc[:, :, None]*points[ids[2]])
         xyz[top:bottom+1, left:right+1][mask] = positions[mask]
         covered[top:bottom+1, left:right+1] |= mask
-    return xyz, covered
+        if ids[0] in lower:trousers[top:bottom+1,left:right+1] |= mask
+    return xyz, covered, trousers
 
 
 def garment_maps(pack, garment, size, color, infected, seed):
@@ -130,7 +146,7 @@ def garment_maps(pack, garment, size, color, infected, seed):
     ao = pixels(read_image(pack, path+"_ao.png", size, "L"))/255
     normal = normalize_normal(read_image(pack, path+"_normal.png", size))
     normal_vectors = pixels(normal)/127.5-1
-    xyz, coverage = proxy_fields(pack, garment, size)
+    xyz, coverage, trouser_component = proxy_fields(pack, garment, size)
     # Native +Y is up. Values are measured on the CC0 base's helper joints.
     height = xyz[:, :, 1]
     front = np.clip((xyz[:, :, 2]-.05)*1.4, 0, 1)
@@ -142,6 +158,11 @@ def garment_maps(pack, garment, size, color, infected, seed):
     # shading is preserved instead of replacing it with a flat silhouette tint.
     denim = ((source_pixels[:, :, 2] > source_pixels[:, :, 0]*1.12) &
              (source_pixels[:, :, 2] > source_pixels[:, :, 1]*1.03) & (height < 1.2))
+    if not infected:
+        # Native source trousers include a red/olive waist facing which did
+        # not pass the blue-denim test. Keep their actual seams/folds, but use
+        # one charcoal trouser fabric up to the waistband on both survivors.
+        denim |= (height < 1.2) | trouser_component
     fabric_color = np.where(denim[:, :, None], np.array([43, 49, 51]), np.array(color))
     paint = gray[:, :, None]*fabric_color*2.18
     source_chroma = source_pixels-gray[:, :, None]

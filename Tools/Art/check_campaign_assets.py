@@ -58,7 +58,8 @@ def inspect_highway():
     color = np.asarray(Image.open(art/'Highway.png'), dtype=float)
     normal = np.asarray(Image.open(art/'Highway_normal.png'), dtype=float) / 127.5 - 1
     packed = np.asarray(Image.open(art/'Highway_surface.png'), dtype=float)
-    assert color.shape == (1024,1024,3) and normal.shape == (512,512,3) and packed.shape == (512,512,4)
+    assert color.shape == (2048,1024,3) and normal.shape == (1024,512,3) and packed.shape == (1024,512,4)
+    assert repeat == 23 and abs(width/color.shape[1] - repeat/color.shape[0]) < .002
     assert np.max(np.abs(np.linalg.norm(normal, axis=2) - 1)) < .012
     # Abraded paint must resolve on both outside edges and alternate at both lane boundaries.
     lightness = color.mean(axis=2)
@@ -70,10 +71,10 @@ def inspect_highway():
             assert bright > .91, (metres, bright)
         else:
             assert .35 < bright < .48, (metres, bright)
-            # Count whole dashes in a 64-row mip, allowing small chips up close.
+            # Count whole dashes in a 128-row mip, allowing small chips up close.
             adjacent_asphalt = lightness[:,column+16:column+20].mean(axis=1)
-            filtered = (paint-adjacent_asphalt).reshape(64,16).mean(axis=1) > 32
-            assert np.count_nonzero(filtered & ~np.roll(filtered, 1)) == 3
+            filtered = (paint-adjacent_asphalt).reshape(128,16).mean(axis=1) > 32
+            assert np.count_nonzero(filtered & ~np.roll(filtered, 1)) == 6
     metal_x = np.where(packed[...,0] > 20)[1]
     assert .37 * 512 < np.abs(metal_x - 255.5).min()
     for channel in (color, packed[...,3:]):
@@ -83,8 +84,8 @@ def inspect_highway():
     spill = np.asarray(Image.open(art/'RoadReflection.png'))[...,3]
     assert not any((spill[0].any(), spill[-1].any(), spill[:,0].any(), spill[:,-1].any()))
     assert spill.max() > 212 and .06 < spill.mean() / 255 < .20
-    print(f'BRIDGE SURFACE PASS: {length:g} m module, {length/repeat:g} seamless repeats, three dashes per repeat, '
-          'PBR maps registered, two shoulder drains and feathered lamp mask.')
+    print(f'BRIDGE SURFACE PASS: {length:g} m module, {length/repeat:g} seamless repeats, six dashes per repeat, '
+          'physical texel density retained, PBR maps registered, shoulder drains and feathered lamp mask.')
 
 
 def inspect_street_meshes():
@@ -127,7 +128,7 @@ def inspect_chapter_textures():
     assert warm[0] > warm[1]+12 and cool[2] > cool[0]+12 and cool[2] > cool[1]
     with Image.open(RESOURCES/'ProductionArt/Highway_surface.png') as road:
         alpha=np.asarray(road.getchannel('A'))
-        assert road.size == (512,512) and alpha.min() < 70 and alpha.max() > 220
+        assert road.size == (512,1024) and alpha.min() < 70 and alpha.max() > 220
         assert np.abs(alpha[0,:].astype(int)-alpha[-1,:]).mean() < 6
         assert np.abs(alpha[:,0].astype(int)-alpha[:,-1]).mean() < 6
     for name in ('eva','max'):

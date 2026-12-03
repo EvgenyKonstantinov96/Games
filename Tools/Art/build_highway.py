@@ -6,15 +6,17 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ART = Path(__file__).resolve().parents[2] / "Assets/Resources/ProductionArt"
 SIZE = 1024
+HEIGHT = 2048
 WIDTH = 9.7
-LENGTH = 11.5
+LENGTH = 23.0
+DASH_PERIOD = 11.5 / 3
 
 
 def periodic_noise(rng, grid_x, grid_y):
     """Smoothly interpolate the last lattice point back to the first on either axis."""
     lattice = rng.normal(0, 1, (grid_y, grid_x))
     x = np.arange(SIZE) * grid_x / SIZE
-    y = np.arange(SIZE) * grid_y / SIZE
+    y = np.arange(HEIGHT) * grid_y / HEIGHT
     ix, iy = x.astype(int), y.astype(int)
     fx, fy = x - ix, y - iy
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
@@ -26,11 +28,11 @@ def periodic_noise(rng, grid_x, grid_y):
 def fractures():
     """Hand-position main fissures; midpoint displacement and tapered branches erode their edges."""
     rng = np.random.default_rng(371)
-    canvas = Image.new("L", (SIZE, SIZE))
+    canvas = Image.new("L", (SIZE, HEIGHT))
     draw = ImageDraw.Draw(canvas)
 
     def stroke(start, end, width, intensity):
-        points = [np.array(start) * SIZE, np.array(end) * SIZE]
+        points = [np.array(start) * (SIZE, HEIGHT), np.array(end) * (SIZE, HEIGHT)]
         for _ in range(6):
             refined = [points[0]]
             for p, q in zip(points, points[1:]):
@@ -38,7 +40,7 @@ def fractures():
                 mid = (p + q) * .5 + direction * rng.uniform(-.25, .25)
                 refined.extend((mid, q))
             points = refined
-        for shift in (-SIZE, 0, SIZE):
+        for shift in (-HEIGHT, 0, HEIGHT):
             path = [(p[0], p[1] + shift) for p in points]
             draw.line(path, fill=intensity, width=width)
         return points
@@ -50,7 +52,7 @@ def fractures():
     ]:
         points = stroke(start, end, width, 240)
         for i in (16, 34, 50):
-            p = points[i] / SIZE
+            p = points[i] / (SIZE, HEIGHT)
             q = p + (np.array(end) - start)[::-1] * rng.uniform(.13, .30) * [-1, 1]
             stroke(p, q, 1, 170)
     return np.asarray(canvas.filter(ImageFilter.GaussianBlur(.5)), dtype=float) / 255
@@ -58,11 +60,11 @@ def fractures():
 
 def build():
     rng = np.random.default_rng(5489)
-    v, u = (np.mgrid[:SIZE, :SIZE] + .5) / SIZE
+    v, u = (np.mgrid[:HEIGHT, :SIZE] + .5) / np.array([HEIGHT, SIZE])[:, None, None]
     x, z = (u - .5) * WIDTH, v * LENGTH
-    broad = periodic_noise(rng, 8, 9)
-    stones = periodic_noise(rng, 182, 197)
-    grain = rng.normal(size=(SIZE, SIZE))
+    broad = periodic_noise(rng, 8, 18)
+    stones = periodic_noise(rng, 182, 394)
+    grain = rng.normal(size=(HEIGHT, SIZE))
     freckle = np.maximum(grain - .72, 0)
     cracks = fractures()
     # Sealer darkens the ragged lip around an open fissure.
@@ -74,7 +76,7 @@ def build():
         wheel_tracks += np.exp(-((x - wheel + wander) / .20) ** 2)
     shoulder = np.clip((abs(x) - 3.7) / .9, 0, 1)
     # Damp shallow depressions get darker aggregate, flatter normals and higher smoothness.
-    basin = periodic_noise(rng, 9, 4) + .28 * periodic_noise(rng, 28, 18)
+    basin = periodic_noise(rng, 9, 8) + .28 * periodic_noise(rng, 28, 36)
     damp = np.clip((basin + .5 * wheel_tracks + shoulder * .26 - .11) * .94, 0, 1)
     water = damp * damp * (3 - 2 * damp)
     grit = 6.3 * stones + 3.2 * grain + 5.8 * freckle
@@ -84,10 +86,21 @@ def build():
     rough_height = (stones * .14 + grain * .058) * (1 - .77 * water) - .66 * cracks
     gloss = .19 + .08 * np.clip(stones, 0, 1) + .65 * water + .12 * seal
 
-    # Road markings share the surface relief and lighting. Three dashes per 11.5 m tile.
-    wear = periodic_noise(rng, 112, 95) + .36 * grain + .22 * broad
-    jitter = periodic_noise(rng, 9, 99) * .006
-    dashed = (abs(abs(x) - 1.80 + jitter) < .052) & (np.abs((z + LENGTH / 6) % (LENGTH / 3) - LENGTH / 6) < .79)
+    # A long shallow resurfacing repair breaks up the aggregate without a black
+    # rectangular decal. Ragged feathered lips, mineral colour and relief stay
+    # registered in all three maps; lane paint is applied afterwards.
+    patch_edge = np.maximum(abs(x + .18) / .76, abs(z - 12.35) / 2.26)
+    patch_edge += .036 * periodic_noise(rng, 44, 71)
+    repair = np.clip((1.02 - patch_edge) * 17, 0, 1)
+    repair_colour = np.stack((base - 6, base - 4, base - 1), axis=-1)
+    road += repair[..., None] * .64 * (repair_colour - road)
+    rough_height += repair * (.08 + .027 * stones)
+    gloss += repair * (.23 + .20 * water - gloss) * .52
+
+    # Six dashes in the longer tile: physical paint widths and spacing stay fixed.
+    wear = periodic_noise(rng, 112, 190) + .36 * grain + .22 * broad
+    jitter = periodic_noise(rng, 9, 198) * .006
+    dashed = (abs(abs(x) - 1.80 + jitter) < .052) & (np.abs((z + DASH_PERIOD / 2) % DASH_PERIOD - DASH_PERIOD / 2) < .79)
     edges = abs(abs(x) - 4.65 + jitter) < .044
     opacity = (dashed | edges) * np.clip(1.06 + .36 * wear, .20, 1) * (1 - .84 * cracks)
     paint = np.clip((180 + 15 * stones + 10 * grain - 28 * water)[..., None] * np.array([1., .965, .86]), 0, 245)
@@ -98,7 +111,7 @@ def build():
     metallic = np.zeros_like(gloss)
     # Cast-iron drainage pockets stay outside the wheel paths. Bent oxidation and wet
     # sediment collect in each recess, with reflected cool metal on the slat edges.
-    for side, center in ((-1, 3.15), (1, 8.85)):
+    for side, center in ((-1, 3.15), (1, 8.85), (-1, 15.6), (1, 20.4)):
         dx, dz = x - side * 4.35, z - center
         edge = np.maximum(abs(dx) - .165, abs(dz) - .398)
         frame = edge < 0
@@ -116,10 +129,10 @@ def build():
     ny = (np.roll(rough_height, -1, 0) - np.roll(rough_height, 1, 0)) * .97
     # Filter slopes before normalizing and encoding the half-resolution map.
     def half(a):
-        return a.reshape(SIZE // 2, 2, SIZE // 2, 2).mean(axis=(1, 3))
-    normals = np.stack((half(nx), half(ny), np.ones((SIZE // 2, SIZE // 2))), axis=-1)
+        return a.reshape(HEIGHT // 2, 2, SIZE // 2, 2).mean(axis=(1, 3))
+    normals = np.stack((half(nx), half(ny), np.ones((HEIGHT // 2, SIZE // 2))), axis=-1)
     normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
-    packed = np.zeros((SIZE // 2, SIZE // 2, 4), dtype=np.uint8)
+    packed = np.zeros((HEIGHT // 2, SIZE // 2, 4), dtype=np.uint8)
     packed[:, :, 0] = np.uint8(half(metallic) * 255)
     packed[:, :, 3] = np.uint8(half(np.clip(gloss, .12, .94)) * 255)
     Image.fromarray(np.uint8(np.clip(road, 0, 255))).save(ART / "Highway.png", optimize=True)

@@ -259,9 +259,19 @@ static class ToxicSpitProbe
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.ImpactShake > 0f) == (expected < 200), "Hit feedback only on successful contact");
         float flightTime = game.Elapsed - releaseTime;
-        for (int i = 0; i < 2 * hz; i++) Step();
+        // The slow action now retains walking speed while normal running is
+        // 2.5x faster. A fixed two-second post-impact wait no longer covers the
+        // full retreat on every level. Bound cleanup by the remaining physical
+        // distance to the actual recycle plane and the slowest pavement speed;
+        // the toxic's own forward pursuit can only shorten this bound.
+        float minimumPavement = ZSRHeroGait.SurfaceSpeed(game.Plan.Speed) * ZSRRunPace.WalkScale;
+        int recycleFrames = (int)Math.Ceiling(Math.Max(0f, actor.transform.position.z + 2.2f) /
+            minimumPavement / dt) + 2;
+        for (int i = 0; i < recycleFrames && actor.gameObject.active; i++) Step();
         Require(fx.Active == 0 && actor.Attacks == 1 && !actor.gameObject.active &&
-            game.Live == 0 && game.Hero.Health == expected, "Single attack and clean recycle after passing");
+            game.Live == 0 && game.Hero.Health == expected,
+            $"Single attack and clean recycle after passing: {hz}Hz level{level} lateral{lateralDodge} pace{paceDodge}; " +
+            $"active{actor.gameObject.active} live{game.Live} z{actor.transform.position.z:F3} attacks{actor.Attacks} hp{game.Hero.Health}/{expected}");
         return (releaseTime - chargeTime, flightTime);
     }
 

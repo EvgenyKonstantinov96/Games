@@ -32,6 +32,7 @@ namespace ZombieSurvivalRun
         readonly Texture2D[] heroCovers = new Texture2D[2];
         readonly Texture2D[] chapterSkies = new Texture2D[3];
         readonly Texture2D[] weaponArts = new Texture2D[4];
+        readonly Texture2D[] arsenalPortraits = new Texture2D[4];
         readonly Texture2D[] itemArts = new Texture2D[3];
         readonly UnityEngine.UI.Button[] itemButtons = new UnityEngine.UI.Button[3];
         static readonly string[] WeaponNames = { "ПИСТОЛЕТ", "АВТОМАТ", "ДРОБОВИК", "ПУЛЕМЁТ" };
@@ -72,7 +73,12 @@ namespace ZombieSurvivalRun
             artRifle = Resources.Load<Texture2D>("Artwork/rifle");
             string[] weaponFiles = { "pistol", "rifle", "shotgun", "minigun" };
             for (int i=0; i<weaponFiles.Length; i++)
+            {
                 weaponArts[i] = Resources.Load<Texture2D>("Artwork/Weapons/" + weaponFiles[i]);
+                // Studio portraits share one camera/material treatment and retain their
+                // complete silhouette. Keep the four accepted illustrations as fallback.
+                arsenalPortraits[i] = Resources.Load<Texture2D>("UI/Arsenal/" + weaponFiles[i]) ?? weaponArts[i];
+            }
             sectionWallpaper = Resources.Load<Texture2D>("UI/section_wallpaper");
             symbolAtlas = Resources.Load<Texture2D>("UI/menu_symbols");
             primarySprite = MakeSlicedSprite("UI/btn_primary");
@@ -557,20 +563,22 @@ namespace ZombieSurvivalRun
             Label("● " + g.Coins.ToString("N0", Russian), 255, 105, 117, 23, 14, Gold);
             for (int i = 0; i < WeaponNames.Length; i++)
             {
-                float x = 14 + i * 93;
+                float x = 14 + (i % 2) * 186;
+                float y = 334 + (i / 2) * 74;
                 var chosen = (WeaponType)i;
                 bool equipped = g.Weapon == chosen;
                 bool open = g.WeaponLevelUnlocked(chosen);
                 Color tint = Color.Lerp(Cyan, Orange, i / 3f);
                 bool inspecting = inspectedWeapon == chosen;
-                var slot = ButtonSurface(WeaponNames[i], x, 348, 83, 115, Cyan, () => inspectedWeapon = chosen,
-                    skinTint: Color.Lerp(Panel, tint, inspecting ? .32f : .10f));
-                Image(weaponArts[i], 4, 9, 75, 49, false, slot.transform, open ? 1f : .54f);
-                ButtonCaption(WeaponNames[i], 2, 61, 79, 23, 10, Color.white, TextAnchor.MiddleCenter, slot.transform);
+                var slot = ButtonSurface(WeaponNames[i], x, y, 176, 66, Cyan, () => inspectedWeapon = chosen,
+                    skinTint: Color.Lerp(Panel, tint, inspecting ? .22f : .035f));
+                Image(arsenalPortraits[i], 7, 9, 95, 45, false, slot.transform, open ? 1f : .72f);
+                ButtonCaption(WeaponNames[i], 106, 8, 65, 23, 11, Color.white, TextAnchor.MiddleLeft, slot.transform);
                 string availability = !open ? "ОТ УР. " + g.WeaponUnlockLevel(chosen) : equipped ? "ВЫБРАНО" :
                     g.WeaponOwned(chosen) ? "В НАЛИЧИИ" : "● " + Money(g.WeaponPrice(chosen));
-                Label(availability, 2, 87, 79, 22, 10, equipped ? Gold : TextMuted, parent: slot.transform);
-                if (inspecting) Block("selected weapon", 24, 110, 35, 3, tint, slot.transform);
+                Label(availability, 106, 33, 65, 22, 10, equipped ? Gold : TextMuted,
+                    TextAnchor.MiddleLeft, parent: slot.transform);
+                if (inspecting) Block("selected weapon", 3, 14, 3, 38, tint, slot.transform);
             }
 
             var weapon = inspectedWeapon;
@@ -582,11 +590,15 @@ namespace ZombieSurvivalRun
             int cost = g.WeaponUpgradeCost(weapon);
             int price = g.WeaponPrice(weapon);
             Color accent = Color.Lerp(Cyan, Orange, (int)weapon / 3f);
-            Block("weapon showcase", 13, 139, 364, 194, Color.Lerp(Panel, accent, .19f));
-            Accent(13, 139, 364, accent);
-            Image(weaponArts[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null), 25, 166, 340, 122, false);
-            Label(WeaponNames[(int)weapon], 23, 146, 343, 29, 20, Color.white);
-            Label(data.Role, 23, 301, 343, 22, 13, accent, TextAnchor.MiddleCenter, false);
+            // A neutral recessed surface keeps graphite steel readable; a large orange
+            // wash made the old dark weapon disappear into its card.
+            Block("weapon showcase", 13, 139, 364, 184, new Color(.038f, .058f, .080f, .98f));
+            Block("weapon showcase rim", 26, 139, 338, 1, new Color(.24f, .35f, .43f, .75f));
+            Label(WeaponNames[(int)weapon], 25, 148, 203, 26, 20, Color.white, TextAnchor.MiddleLeft);
+            string badge = !unlocked ? "УР. " + data.UnlockLevel : g.Weapon == weapon ? "В ЗАБЕГЕ" : owned ? "В НАЛИЧИИ" : "НОВОЕ ОРУЖИЕ";
+            Label(badge, 230, 151, 132, 20, 10, g.Weapon == weapon ? Gold : accent, TextAnchor.MiddleRight);
+            Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null), 25, 172, 340, 128, false);
+            Label(data.Role, 25, 300, 337, 18, 12, TextMuted, TextAnchor.MiddleLeft, false);
 
             Block("gun stats card", 13, 474, 364, 130, Panel);
             Label("РАНГ " + level + " / " + ZSRGame.MaxUpgradeLevel +

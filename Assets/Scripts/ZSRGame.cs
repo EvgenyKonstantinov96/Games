@@ -30,7 +30,7 @@ namespace ZombieSurvivalRun
         const float RunCameraLead = .33f;
         const float RunCameraFov = 56f;
         const float RunCameraReferenceAspect = .45f;
-        const float RunLaneLimit = 4.3f;
+        internal const float RunLaneLimit = 4.3f;
 
         public static ZSRGame Instance { get; private set; }
         public ZSRState State { get; private set; } = ZSRState.Menu;
@@ -148,6 +148,7 @@ namespace ZombieSurvivalRun
         void CancelGesture()
         {
             gesture.Reset();
+            if (Hero != null) Hero.Steer(0f);
             waitForPointerRelease = ActivePointer != RunPointer.None;
         }
 
@@ -677,11 +678,12 @@ namespace ZombieSurvivalRun
 
         void HandleInput(float dt)
         {
+            float lateral = 0f;
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) Hero.TargetX -= dt * 8f;
-                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) Hero.TargetX += dt * 8f;
+                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) lateral -= 1f;
+                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) lateral += 1f;
                 bool surge = keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame;
                 bool walk = keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame;
                 if (surge != walk) pace.TryChange(surge ? ZSRPace.Surge : ZSRPace.Walk);
@@ -706,10 +708,10 @@ namespace ZombieSurvivalRun
                 };
                 bool inPlayfield = point.y > Screen.height * .22f && point.y < Screen.height * .80f;
                 var input = gesture.Read(source != RunPointer.None, inPlayfield, point / Mathf.Max(1f, Screen.width));
-                Hero.TargetX += input.lateral * 11f;
+                if (input.lateral != 0f) lateral = input.lateral;
                 pace.TryChange(input.request);
             }
-            Hero.TargetX = Mathf.Clamp(Hero.TargetX, -RunLaneLimit, RunLaneLimit);
+            Hero.Steer(lateral);
         }
 
         ZSRZombie FindTarget() => FindTarget(Hero.PositionX, .6f);
@@ -743,7 +745,12 @@ namespace ZombieSurvivalRun
             Hero.Fire(aim);
             Vector3 muzzle = Hero.Muzzle;
             shake = Mathf.Max(shake, Weapon == WeaponType.Shotgun ? .29f : .15f);
-            audioSource.PlayOneShot(weaponAudio[(int)Weapon], Weapon == WeaponType.Minigun ? .38f : .68f);
+            // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
+            audioSource.PlayOneShot(weaponAudio[(int)Weapon], Weapon switch
+            {
+                WeaponType.Pistol => .58f, WeaponType.Rifle => .50f,
+                WeaponType.Shotgun => .70f, _ => .26f
+            });
             Ammo--;
             int damage = profile.Damage(WeaponLevel) * damageMultiplier;
             if (Weapon == WeaponType.Shotgun)
@@ -762,8 +769,8 @@ namespace ZombieSurvivalRun
                 Vector3 right = Vector3.Cross(Vector3.up, ray).normalized;
                 if (right.sqrMagnitude < .001f) right = Vector3.right;
                 Vector3 up = Vector3.Cross(ray, right).normalized;
-                combatEffects.Streak(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), tracerColor, .043f, Hero.MuzzleAnchor);
-                combatEffects.Streak(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), tracerColor, .043f, Hero.MuzzleAnchor);
+                combatEffects.Streak(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), tracerColor, .006f, Hero.MuzzleAnchor);
+                combatEffects.Streak(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), tracerColor, .006f, Hero.MuzzleAnchor);
             }
             if (Ammo <= 0)
             {
@@ -1109,7 +1116,7 @@ namespace ZombieSurvivalRun
             droneShotTimer = Mathf.Max(.35f, .90f - itemLevel * .1f);
             Vector3 origin = drone.Muzzle;
             drone.Fire();
-            combatEffects.Streak(origin, aim, new Color(.24f, 1f, .88f), .073f);
+            combatEffects.Streak(origin, aim, new Color(.65f, .91f, 1f), .010f);
             audioSource.PlayOneShot(droneAudio, .41f);
             target.TakeHit(DroneDamage(itemLevel), origin);
         }
@@ -1201,6 +1208,7 @@ namespace ZombieSurvivalRun
 
         public void Notify(string t, float seconds) { notice = t; noticeTimer = seconds; }
         void OnApplicationPause(bool paused) { if (paused && IsRunning) TogglePause(); }
+        void OnApplicationFocus(bool focused) { if (!focused) OnApplicationPause(true); }
         public void TogglePause()
         {
             if (State != ZSRState.Playing && State != ZSRState.Paused) return;

@@ -115,3 +115,12 @@ if (args.layout/'hud.json').exists():
 
 if (args.layout/'arsenal-locked.json').exists():
     render('arsenal-locked').save(args.layout/'arsenal-locked-layout.jpg',quality=93,optimize=True)
+
+if (args.layout/'arsenal-inspection-0.json').exists():
+    sheet=Image.new('RGB',(830,1824),'#111b29')
+    ImageDraw.Draw(sheet).text((12,6),'C# LAYOUT OBSERVER / BLENDER ART - NOT UNITY GAME VIEW',
+        font=ImageFont.truetype(str(ROOT/'UI/ZSRMenuFont.ttf'),14),fill='#b9ccdc')
+    for i in range(4):
+        page=render('arsenal-inspection-'+str(i))
+        sheet.paste(page.resize((415,898),Image.Resampling.LANCZOS),((i%2)*415,28+(i//2)*898))
+    sheet.save(args.layout/'arsenal-studio-layout.jpg',quality=93,optimize=True)

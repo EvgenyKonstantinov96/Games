@@ -156,8 +156,41 @@ def append_field_gear(actor):
         actor.panel((side*width*.30,y-.084,z),(.021,.014,height*.87),3,'Chest')
         actor.panel((side*width*.30,y-.096,z-.095),(.030,.008,.035),4,'Chest')
     for row in range(3):
-        actor.panel((0,y-.086,z-.055+row*.047),(width*.70,.009,.015),8,'Chest')
-    actor.panel((0,y-.090,z+height*.31),(width*.62,.008,.013),3,'Chest')
+        for column in (-1,0,1):
+            actor.panel((column*width*.235,y-.086,z-.055+row*.047),
+                        (width*.198,.006,.013),3,'Chest')
+    # A zip channel and a small hanging pull replace the broad decorative
+    # bar. Low raised seams follow the actual pouch face and remain attached
+    # to Pack along with the rest of the equipment after the weight remap.
+    zip_z=z+height*.31
+    actor.panel((0,y-.087,zip_z),(width*.62,.005,.009),3,'Chest')
+    for tooth in range(15):
+        x=(tooth/14-.5)*width*.56
+        # These tiny teeth lie on the zip tape. A surface quad has the same
+        # visible outline as a rounded solid at this size, avoiding needless
+        # hidden faces/skin vertices in the mobile mesh.
+        first=len(actor.vertices)
+        actor.vertices.extend((x+dx,y-.091,zip_z+dz)
+                              for dx,dz in ((-.0015,-.003),(.0015,-.003),(.0015,.003),(-.0015,.003)))
+        actor.weights.extend({'Chest':1.} for _ in range(4))
+        actor.faces.append(tuple(first+i for i in range(4)))
+        actor.tiles.append((4,((0,0),(1,0),(1,1),(0,1))))
+    actor.panel((width*.23,y-.094,zip_z-.014),(.011,.005,.026),4,'Chest')
+    piping=[]
+    for sx,sz,angle in ((1,-1,-90),(1,1,0),(-1,1,90),(-1,-1,180)):
+        for step in range(4):
+            turn=math.radians(angle+step*30)
+            px=sx*(width*.43-.018)+.018*math.cos(turn)
+            pz=sz*(height*.43-.018)+.018*math.sin(turn)
+            piping.append(Vector((px,y-.081,z+pz)))
+    piping.append(piping[0])
+    actor.loft([(p,.0017,.0017,{'Chest':1.}) for p in piping],
+               [8]*(len(piping)-1),4,0)
+    # The handle rises above the lid, with short sewn ends, rather than a
+    # new ornament floating beside the silhouette.
+    handle=[Vector((x,y-.018,z+height*.48+rise)) for x,rise in
+            ((-.043,0),(-.040,.018),(-.020,.030),(.020,.030),(.040,.018),(.043,0))]
+    actor.loft([(p,.007,.003,{'Chest':1.}) for p in handle],[3]*5,6,0)
     if actor.name=='Max':
         actor.surface((-.147,y,z+.10),(-.157,y-.008,z+.282),
                       [(0,.009,.009),(.85,.006,.006),(1,.003,.003)],4,'Chest',8)

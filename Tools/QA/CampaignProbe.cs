@@ -140,7 +140,7 @@ static class CampaignProbe
         foreach (var requested in new[] {ZSRPace.Walk,ZSRPace.Surge})
         {
             float dt = 1f/frequency;
-            float target = requested == ZSRPace.Walk ? .62f : 1.18f;
+            float target = requested == ZSRPace.Walk ? .248f : 1.18f;
             float duration = 2f;
             var pace = new ZSRRunPace();
             Require(pace.TryChange(requested) && !pace.TryChange(requested), "Start once and honour cooldown");
@@ -152,14 +152,15 @@ static class CampaignProbe
                 float before = pace.Scale;
                 pace.Advance(dt);
                 ticks++;
-                Require(Math.Abs(pace.Scale-before) <= 4.701f*dt,"Bounded pace entry");
-                if (pace.Mode == requested && ticks*dt >= .15f)
+                float entryRate=requested==ZSRPace.Walk?2.2f:2.8f;
+                Require(Math.Abs(pace.Scale-before) <= Math.Max(entryRate,2.4f)*dt+.00001f,"Bounded pace entry");
+                if (pace.Mode == requested && ticks*dt >= .40f)
                     Require(Math.Abs(pace.Scale-target)<.00001f,"Steady pace duration");
             }
             Require(Math.Abs(ticks*dt-duration)<=dt+.00001f && pace.Mode==ZSRPace.Run,"Timed pace exit");
             float first = pace.Scale;
             pace.Advance(dt);
-            Require(Math.Abs(pace.Scale-first)<=3.901f*dt &&
+            Require(Math.Abs(pace.Scale-first)<=2.401f*dt &&
                 (first==1f ? pace.Scale==1f : Math.Abs(pace.Scale-1f)<Math.Abs(first-1f)),
                 "Smooth return");
             for (int i=0; i<frequency; i++) pace.Advance(dt);
@@ -196,17 +197,17 @@ static class CampaignProbe
                 Require(heading >= 0 && heading <= 5f && heading == -ZSRHeroGait.Heading(-sideways, ZSRHeroGait.SurfaceSpeed(road)),
                     "Subtle symmetric whole-body heading");
                 float turning = ZSRHeroGait.Cadence(hero, road, 1f, sideways, false);
-                Require(turning >= straight && turning <= 1.75f, "Diagonal stride frequency");
+                Require(turning >= straight && turning <= 2.1f, "Diagonal stride frequency");
             }
             float surge = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.SurgeScale, 0f, false);
             float surface = ZSRHeroGait.SurfaceSpeed(road), slow = surface * ZSRRunPace.WalkScale;
             float weight = ZSRHeroGait.WalkBlend(slow, 0f, true);
             float slowSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, slow, 0f, weight, 1f);
             float runSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surface, 0f, 0f, 1f);
-            // Walking has a shorter stride and may take more steps per minute
-            // than the requested gentle jog; its physical speed must be lower.
+            // Walking keeps the former physical speed. The new authored running
+            // stride covers more ground per cycle without 300-step/min playback.
             Require(surge > straight && weight > 0f && weight < 1f && slow < surface &&
-                slow / slowSteps < surface / runSteps && runSteps >= 100f && runSteps < 130f,
+                slow / slowSteps < surface / runSteps && runSteps >= 180f && runSteps < 225f,
                 "Distinct shorter walking stride at the requested running speed");
         }
         Require(ZSRHeroGait.Bank(4f, 60f) < ZSRHeroGait.Bank(4f, 0f) &&
@@ -220,10 +221,11 @@ static class CampaignProbe
             var plan = new ZSRLevelPlan(level);
             var road = ZSRDepthMap.Surface(plan.Speed);
             float normal = road.Travel(plan.Speed), slow = normal * ZSRRunPace.WalkScale;
-            Require(normal * 3.6f >= 6.9999f && normal * 3.6f <= 8.0001f &&
-                Math.Abs(slow / normal - .62f) < .00001f &&
+            Require(normal * 3.6f >= 17.4999f && normal * 3.6f <= 20.0001f &&
+                slow * 3.6f >= 4.3399f && slow * 3.6f <= 4.9601f &&
+                Math.Abs(slow / normal - .248f) < .00001f &&
                 Math.Abs(ZSRRunPace.SurgeScale - 1.18f) < .00001f,
-                "Requested 7-8 km/h, unchanged slowdown and 18% surge throughout the campaign");
+                "Requested 2.5x normal run, retained physical walk and 18% surge throughout the campaign");
             foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             {
                 float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
@@ -250,18 +252,20 @@ static class CampaignProbe
                 {
                     float lateral = ZSRHeroGait.LateralLimit(hero, surface);
                     Require(lateral >= 1.8f && lateral <= 3.1f, "Attainable lane speed");
-                    // Keyboard moves the target toward a neighbouring lane; the same braking as gameplay moves the root.
-                    // See the full managed input replay for a sequence including drag and reversals.
+                    // Same held-direction integrator as the hero, including the
+                    // immediate stop when that input is released.
                     foreach (int hz in new[] { 20, 30, 60, 120 })
                     {
-                        float x = 2.9f, velocity = 0f, target = x;
+                        float x = 2.9f, velocity = 0f;
                         int ticks = 0;
                         while (x >= 2.9f - widest && ticks++ < 2 * hz)
                         {
-                            target = Math.Max(0f, target - 8f / hz);
-                            x = ZSRHeroGait.MoveLaterally(x,target,ref velocity,lateral,1f/hz);
+                            x = ZSRHeroGait.MoveHeldLaterally(x,-1f,ref velocity,lateral,1f/hz,4.3f);
                         }
                         latestClear = Math.Max(latestClear,(float)ticks/hz);
+                        float released=x;
+                        x=ZSRHeroGait.MoveHeldLaterally(x,0f,ref velocity,lateral,1f/hz,4.3f);
+                        Require(x==released&&velocity==0f,"No residual movement on release across every level/pace/hero/frequency");
                     }
                 }
             }

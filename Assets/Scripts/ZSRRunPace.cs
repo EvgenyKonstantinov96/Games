@@ -8,7 +8,9 @@ namespace ZombieSurvivalRun
     internal sealed class ZSRRunPace
     {
         internal const float SurgeScale = 1.18f;
-        internal const float WalkScale = .62f;
+        // Keep the deliberate two-second walking window at its former physical
+        // speed while the normal run is now 2.5 times faster.
+        internal const float WalkScale = .248f;
         internal const float SurgeSeconds = 2f;
         internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
@@ -32,12 +34,15 @@ namespace ZombieSurvivalRun
             Recharge = Mathf.Max(0f, Recharge - step);
             float active = Mathf.Min(remaining, step);
             float target = Mode == ZSRPace.Surge ? SurgeScale : Mode == ZSRPace.Walk ? WalkScale : 1f;
-            Scale = Mathf.MoveTowards(Scale, target, active * 4.7f);
+            // The new run-to-walk gap is much larger. Give it a short braking
+            // transition instead of snapping from a sprint to a stroll.
+            float entryRate = Mode == ZSRPace.Walk ? 2.2f : 2.8f;
+            Scale = Mathf.MoveTowards(Scale, target, active * entryRate);
             remaining -= active;
             if (remaining <= 0f)
             {
                 Mode = ZSRPace.Run;
-                Scale = Mathf.MoveTowards(Scale, 1f, (step - active) * 3.9f);
+                Scale = Mathf.MoveTowards(Scale, 1f, (step - active) * 2.4f);
             }
         }
 
@@ -52,39 +57,45 @@ namespace ZombieSurvivalRun
     internal static partial class ZSRHeroGait
     {
         internal static float SettleCadence(float current,float desired,float dt) =>
-            current+(Math.Clamp(desired,.55f,1.75f)-current)*(1f-MathF.Exp(-Math.Clamp(dt,0f,.05f)*9f));
+            current+(Math.Clamp(desired,.55f,2.1f)-current)*(1f-MathF.Exp(-Math.Clamp(dt,0f,.05f)*9f));
 
         // Mean sole velocity measured on the aligned, unit-rate FBX takes, in scene metres/s.
-        static float RunStride(int hero) => hero == 1 ? 2.64654f : 2.76386f;
-        internal static float RunStance(int hero) => hero == 1 ? .31f : .32f;
+        static float RunStride(int hero) => hero == 1 ? 3.84432f : 3.92272f;
+        internal static float RunStance(int hero) => hero == 1 ? .25f : .26f;
+        internal static float ContactStance(int hero, float walkBlend)
+        {
+            float blend = Math.Clamp(walkBlend, 0f, 1f);
+            return RunStance(hero) + (.65f - RunStance(hero)) * blend;
+        }
         const float WalkStride = .80831f;
-        // Map the existing campaign's course speeds to 7..8 km/h, then convert
+        // Map the existing campaign's course speeds to 17.5..20 km/h, then convert
         // to scene metres/s shared by the road, encounters and foot contact.
         internal static float SurfaceSpeed(float courseBaseSpeed) =>
-            (7f + Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
+            (17.5f + 2.5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
         internal static float LateralLimit(int hero, float physicalPavementSpeed)
         {
-            float top = RunStride(hero) * 1.75f;
+            float top = RunStride(hero) * 2.1f;
             return Math.Min(3.1f, MathF.Sqrt(Math.Max(0f, top * top - physicalPavementSpeed * physicalPavementSpeed)));
         }
 
-        internal static float MoveLaterally(float position, float target, ref float velocity, float limit, float dt)
+        internal static float MoveHeldLaterally(float position, float direction, ref float velocity, float limit, float dt,
+            float boundary)
         {
+            direction = Math.Clamp(direction, -1f, 1f);
+            // Input release is an immediate positional stop. Body lean and the
+            // airborne leg may settle visually, but never move the root further.
+            if (direction == 0f) { velocity = 0f; return position; }
             if (dt <= 0f) return position;
-            const float acceleration = 7f;
-            float remaining = target - position;
-            float stopSpeed = MathF.Sqrt(2f * acceleration * Math.Abs(remaining));
-            float desired = Math.Sign(remaining) * Math.Min(limit, stopSpeed);
+            if (velocity * direction < 0f) velocity = 0f;
+            const float acceleration = 12f;
+            float desired = direction * limit;
             float next = Mathf.MoveTowards(velocity, desired, acceleration * dt);
             float travel = (velocity + next) * .5f * dt;
             velocity = next;
-            if (remaining * travel > 0f && Math.Abs(travel) >= Math.Abs(remaining))
-            {
-                velocity = 0f;
-                return target;
-            }
-            return position + travel;
+            float result = Math.Clamp(position + travel, -boundary, boundary);
+            if (result != position + travel) velocity = 0f;
+            return result;
         }
 
         static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
@@ -108,7 +119,7 @@ namespace ZombieSurvivalRun
         {
             float speed = SurfaceSpeed(courseBaseSpeed) * paceScale;
             float blend = WalkBlend(speed, sideways, walking);
-            return Math.Clamp(PhaseAdvance(hero, speed, sideways, blend, 1f) * (24f + 10f * blend) / 30f, .55f, 1.75f);
+            return Math.Clamp(PhaseAdvance(hero, speed, sideways, blend, 1f) * (24f + 10f * blend) / 30f, .55f, 2.1f);
         }
 
         internal static float Heading(float sideways, float forward) =>
@@ -124,7 +135,13 @@ namespace ZombieSurvivalRun
     {
         enum Phase { Released, Pending, Drag, Used }
         Phase phase;
-        Vector2 origin, previous;
+        Vector2 origin;
+
+        static float Lateral(float offset)
+        {
+            const float deadZone = .016f;
+            return MathF.Sign(offset) * Math.Clamp((MathF.Abs(offset) - deadZone) / .065f, 0f, 1f);
+        }
 
         internal (float lateral, ZSRPace request) Read(bool held, bool beganInPlayfield, Vector2 position)
         {
@@ -132,16 +149,14 @@ namespace ZombieSurvivalRun
             if (phase == Phase.Released)
             {
                 phase = beganInPlayfield ? Phase.Pending : Phase.Used;
-                origin = previous = position;
+                origin = position;
                 return default;
             }
             if (phase == Phase.Used) return default;
             Vector2 offset = position - origin;
             if (phase == Phase.Drag)
             {
-                float delta = position.x - previous.x;
-                previous = position;
-                return (delta, ZSRPace.Run);
+                return (Lateral(offset.x), ZSRPace.Run);
             }
             if (Mathf.Abs(offset.y) >= .105f && Mathf.Abs(offset.y) > Mathf.Abs(offset.x) * 1.23f)
             {
@@ -151,8 +166,7 @@ namespace ZombieSurvivalRun
             if (Mathf.Abs(offset.x) >= .016f && Mathf.Abs(offset.x) >= Mathf.Abs(offset.y) * .98f)
             {
                 phase = Phase.Drag;
-                previous = position;
-                return (offset.x, ZSRPace.Run);
+                return (Lateral(offset.x), ZSRPace.Run);
             }
             return default;
         }

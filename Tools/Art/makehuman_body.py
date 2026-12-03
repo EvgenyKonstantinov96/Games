@@ -341,7 +341,14 @@ class Body:
             if region == "trousers":
                 tile = actor.trousers if not actor.hero else 2
             elif region == "shirt":
-                tile = 16 if actor.name=="Eva" else actor.cloth
+                # The scout wears a cropped jacket/undershirt in the concept.
+                # The old broad cream strip wrapped around the full waist,
+                # reading as a disconnected belt. Use the existing registered
+                # body skin UVs for the small exposed midriff, not a new shell.
+                arm=sum(value for index,_ in face for bone,value in self.bind_weights[index].items()
+                        if bone.startswith(('UpperArm','Forearm','Hand','Finger')))/len(face)
+                tile = (self.skin_slot if actor.name=="Eva" and arm<.25
+                        and p.z<self.height*.605 else 16 if actor.name=="Eva" else actor.cloth)
             elif region == "glove":
                 tile = 3
             else:

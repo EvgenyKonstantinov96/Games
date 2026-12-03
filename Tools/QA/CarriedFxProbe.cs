@@ -38,6 +38,7 @@ namespace UnityEngine
         public Transform transform => gameObject.transform;
         public bool enabled, loop, useWorldSpace;
         public float startWidth, endWidth, widthMultiplier;
+        public Material sharedMaterial;
         public Color startColor, endColor;
         public Vector3[] points;
         public LineRenderer(int count) { points=new Vector3[count]; }
@@ -163,7 +164,14 @@ namespace ZombieSurvivalRun
             fx.RenderPose();
             muzzle.position+=Vector3.right*2;
             fx.Tick(dt,3.2f,hand.position);fx.RenderPose();
-            bool detached=Vector3.Distance(fx.traces[0].Line.points[0],Vector3.Lerp(finalMuzzle,end,dt/.095f*.88f))<.0001f;
+            // The optical segment changed shape; test the anchor contract, not the old .095s beam formula.
+            // Moving the live barrel after release must not move this shot's frozen origin.
+            var fired=fx.traces[0];
+            var ray=(end-finalMuzzle).normalized;
+            bool detached=fired.Muzzle==null && Vector3.Distance(fired.Start,finalMuzzle)<.0001f &&
+                Vector3.Cross(fired.Line.points[0]-finalMuzzle,ray).magnitude<.0001f &&
+                Vector3.Dot(fired.Line.points[0]-finalMuzzle,ray)>=-.0001f &&
+                Vector3.Dot(fired.Line.points[1]-finalMuzzle,ray)<=Vector3.Distance(finalMuzzle,end)+.0001f;
             var ring=fx.blasts[0].Line.transform;
             blastError=Mathf.Max(blastError,Mathf.Abs(ring.localScale.z/ring.localScale.x-.42f));
             bool scroll=Mathf.Abs(ring.position.z+3.2f*dt)<.00001f && fx.particles.velocityOverLifetime.z==-3.2f;
