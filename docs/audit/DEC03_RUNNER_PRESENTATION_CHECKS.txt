@@ -3,6 +3,7 @@ Base a8954b2de20ebe856f732f5fb171a7dbfaeec078
 Implementation 5ea89da3bc8a3086a096802eddb80552543b4fd7
 All PASS sections below are limited to their described source/Blender/API scope.
 They do not close native Unity/Android matrix tests.
+Embedded readable log text has trailing whitespace stripped; section SHA values refer to the original unmodified log files. The native gzip preserves every original byte.
 Unity data: /workspace/zsr-unity/Editor/Data; Blender 4.3.2 CPU.
 FK export: blender -b -t 1 -P Tools/QA/export_grip_samples.py -- --assets Assets/Resources/ProductionArt --out /tmp/zsr-dec3-runner-grip-poses.json
 Step FK export: blender -b -t 1 -P Tools/Art/export_step_samples.py -- --assets Assets/Resources/ProductionArt --out /tmp/zsr-dec3-runner-step-poses.json
@@ -28,13 +29,13 @@ PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb /tmp/zs
 PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe /tmp/zsr-package-check/Unity.Collections.dll Android Editor
 PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 /tmp/zsr-package-check/Unity.InputSystem.dll Android Editor
 PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 /tmp/zsr-package-check/Unity.Mathematics.dll Android Editor
-PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 /tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android 
-PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll Android 
-PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll Android 
-PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e /tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll Android 
-PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll Android 
-PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll Android 
-PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 /tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll Android 
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 /tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e /tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 /tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll Android
 PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 /tmp/zsr-package-check/UnityEngine.UI.dll Android Editor
 PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 /tmp/zsr-package-check/editor/Unity.PathTracing.Runtime.dll  Editor
 PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 /tmp/zsr-package-check/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
@@ -388,7 +389,7 @@ COMMAND python -B Tools/QA/check_interface.py --unity-data /workspace/zsr-unity/
 SCOPE Actual C# interface with managed UI/layout observers.
 LOG /tmp/zsr-dec3-runner-final-interface.log
 SHA256 b2c11ee64e01671a72f1de0d5d0c5c24523b4956ba75c8ebca59ca2e0fa1e0fc
-Tools/QA/InterfaceProbeShims.cs(85,70): warning CS0649: Field 'ZSRGame.Pace' is never assigned to, and will always have its default value 
+Tools/QA/InterfaceProbeShims.cs(85,70): warning CS0649: Field 'ZSRGame.Pace' is never assigned to, and will always have its default value
 DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
 ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 176x66 selectors, unchanged wallet/equipment on inspection, legacy HUD icon preserved. Managed UI observers, not native Unity rendering.
 FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
