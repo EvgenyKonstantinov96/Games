@@ -1,0 +1,501 @@
+DEC03 AUDIT AND MOVEMENT — 03 Dec 2026
+Gameplay dad5ea0639934bc5ba1ba39040865476e48fe055
+Implementation including native tools 49dfc524576d0aedfefdcaea8dccbd3a4b5e2113
+Baseline 58b307bdbcfe28a508dd811e3c04649274c25d04
+C# input digest c1af5b765342834efd45f7dbd5244630fa2c62590267c6ed72c46339944ddc81
+
+PASS is limited to each stated standalone/Blender scope. No native Game View, PlayMode, APK, physical touch or device profiling PASS.
+Temporary paths describe actual execution; reusable probes are shipped in Tools. Trailing whitespace is normalized; hashes refer to original logs.
+
+
+=== Final real-package API compiler; not native Unity compilation ===
+Command/method: python /tmp/zsr-package-check/verify.py
+Original evidence SHA256: d1381cb87df755e78667d65c41653f73172a1c86ed6015de7c20bec9927b06e9
+Git HEAD 58b307bdbcfe28a508dd811e3c04649274c25d04
+Package version evidence from package.json
+com.unity.ugui 2.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.ugui
+com.unity.render-pipelines.core 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.core
+com.unity.render-pipelines.universal 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
+com.unity.render-pipelines.universal-config 17.0.3 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal-config
+com.unity.path-tracing 1.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.path-tracing
+com.unity.inputsystem 1.16.0 /tmp/zsr-package-check/input
+com.unity.mathematics 1.3.3 /tmp/zsr-package-check/com.unity.mathematics
+com.unity.collections 2.7.1 /tmp/zsr-package-check/com.unity.collections
+com.unity.burst 1.8.31 /tmp/zsr-package-check/com.unity.burst
+Package inputs used by the game compiler; ordered per-target paths listed below
+PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb /tmp/zsr-package-check/Unity.Burst.dll Android Editor
+PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe /tmp/zsr-package-check/Unity.Collections.dll Android Editor
+PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 /tmp/zsr-package-check/Unity.InputSystem.dll Android Editor
+PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 /tmp/zsr-package-check/Unity.Mathematics.dll Android Editor
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 /tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e /tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 /tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll Android
+PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 /tmp/zsr-package-check/UnityEngine.UI.dll Android Editor
+PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 /tmp/zsr-package-check/editor/Unity.PathTracing.Runtime.dll  Editor
+PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 /tmp/zsr-package-check/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
+PACKAGE d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll  Editor
+PACKAGE 78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.dll  Editor
+PACKAGE 63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb /tmp/zsr-package-check/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll  Editor
+PACKAGE 1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll  Editor
+PACKAGE c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Runtime.dll  Editor
+PACKAGE cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728 /tmp/zsr-package-check/editor/Unity.UnifiedRayTracing.Runtime.dll  Editor
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 /tmp/zsr-priorities-api-package-inputs.sha256
+Source counts 31 runtime, 20 editor
+Source digest before c1af5b765342834efd45f7dbd5244630fa2c62590267c6ed72c46339944ddc81
+TARGET Android managed runtime
+Assembly-CSharp 31 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 246272 8994aef137545c08b104478a3a79e07c9bbbd92f3dc8675aaac4e213d9a5ebe6 /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 31 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 246272 ae0001bb3340651c4909d87bc7df74e397d972f4e802e359d24420a1b2dc49cc /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 107008 fed2a161168b3a46d75260cdd96b201d1e2deb41333ba8a849863f48b0ccfde3 /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after c1af5b765342834efd45f7dbd5244630fa2c62590267c6ed72c46339944ddc81 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+
+=== 9 final FBX / 27 LOD, Blender ===
+Command/method: blender -b -t 1 --python-exit-code 1 -P Tools/Art/check_characters.py -- Assets/Resources/ProductionArt
+Original evidence SHA256: a9e81c5a313492ed15a07b0a9c2fd67eb1b6d76b4af8d5ce3576aa25da36fb95
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Armored LOD0: atlas 38, left/right faces 74/72
+EYES Armored LOD1: atlas 38, left/right faces 28/30
+EYES Armored LOD2: atlas 38, left/right faces 9/8
+LOD Armored: [14455, 6938, 3310] triangles, one skeleton and atlas
+ANATOMY Armored 4495 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.36x, forefoot flexion 20.0/13.4 degrees
+FALL Armored: 22 poses, pavement error 0.000 m, head 1.66 to 0.35 m
+PASS Armored 51 bones, 7762 verts, 14455 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Boss LOD0: atlas 38, left/right faces 74/72
+EYES Boss LOD1: atlas 38, left/right faces 28/28
+EYES Boss LOD2: atlas 38, left/right faces 10/8
+LOD Boss: [15778, 7573, 3628] triangles, one skeleton and atlas
+ANATOMY Boss    3973 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.53x, forefoot flexion 20.2/15.0 degrees
+FALL Boss: 22 poses, pavement error 0.000 m, head 1.82 to 0.64 m
+BOSS attack reach L/R 0.769/0.769 m, ankle drift L/R 0.000/0.000 m
+PASS Boss    51 bones, 10899 verts, 15778 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Brute LOD0: atlas 38, left/right faces 74/72
+EYES Brute LOD1: atlas 38, left/right faces 26/28
+EYES Brute LOD2: atlas 38, left/right faces 10/11
+LOD Brute: [13119, 6296, 3012] triangles, one skeleton and atlas
+ANATOMY Brute   3864 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.46x, forefoot flexion 20.3/13.9 degrees
+FALL Brute: 22 poses, pavement error 0.000 m, head 1.78 to 0.47 m
+PASS Brute   51 bones, 9135 verts, 13119 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Crawler LOD0: atlas 38, left/right faces 72/74
+EYES Crawler LOD1: atlas 38, left/right faces 29/31
+EYES Crawler LOD2: atlas 38, left/right faces 8/8
+LOD Crawler: [15553, 7465, 3577] triangles, one skeleton and atlas
+ANATOMY Crawler 1611 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.32x, forefoot flexion 14.4/12.1 degrees
+FALL Crawler: 22 poses, pavement error 0.000 m, head 0.57 to 0.26 m
+PASS Crawler 51 bones, 10544 verts, 15553 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Eva LOD0: atlas 37, left/right faces 74/72
+EYES Eva LOD1: atlas 37, left/right faces 32/32
+EYES Eva LOD2: atlas 37, left/right faces 13/10
+LOD Eva: [20276, 9732, 4627] triangles, one skeleton and atlas
+ANATOMY Eva     2249 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.38x, forefoot flexion 28.1/23.0 degrees
+GAIT Eva     L ankle-roll 56.9 degrees, support 0.006..0.006 m, toe-off 0.011 m, swing 0.211 m, rearward travel 0.575 m, loop error 0.0000 m
+WALK Eva     L reach 0.550 m vs 0.735 m running, 27/34 frames near the ground, match with firing variant
+GAIT Eva     R ankle-roll 56.9 degrees, support 0.006..0.006 m, toe-off 0.011 m, swing 0.211 m, rearward travel 0.575 m, loop error 0.0000 m
+WALK Eva     R reach 0.550 m vs 0.735 m running, 27/34 frames near the ground, match with firing variant
+PASS Eva     58 bones, 12257 verts, 20276 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Max LOD0: atlas 36, left/right faces 72/74
+EYES Max LOD1: atlas 36, left/right faces 30/30
+EYES Max LOD2: atlas 36, left/right faces 13/13
+LOD Max: [23404, 11233, 5331] triangles, one skeleton and atlas
+ANATOMY Max     3880 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.56x, forefoot flexion 28.3/22.5 degrees
+GAIT Max     L ankle-roll 56.6 degrees, support 0.006..0.006 m, toe-off 0.009 m, swing 0.231 m, rearward travel 0.628 m, loop error 0.0000 m
+WALK Max     L reach 0.549 m vs 0.785 m running, 27/34 frames near the ground, match with firing variant
+GAIT Max     R ankle-roll 56.6 degrees, support 0.006..0.006 m, toe-off 0.009 m, swing 0.231 m, rearward travel 0.628 m, loop error 0.0000 m
+WALK Max     R reach 0.549 m vs 0.785 m running, 27/34 frames near the ground, match with firing variant
+PASS Max     56 bones, 15589 verts, 23404 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Runner LOD0: atlas 38, left/right faces 74/72
+EYES Runner LOD1: atlas 38, left/right faces 30/32
+EYES Runner LOD2: atlas 38, left/right faces 9/9
+LOD Runner: [11852, 5688, 2725] triangles, one skeleton and atlas
+ANATOMY Runner  1681 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.27x, forefoot flexion 20.3/16.7 degrees
+FALL Runner: 22 poses, pavement error 0.000 m, head 1.55 to 0.32 m
+GAIT Runner  ankle travel L/R 0.882/0.892 m, ankle lift L/R 0.253/0.258 m
+PASS Runner  51 bones, 7140 verts, 11852 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Toxic LOD0: atlas 38, left/right faces 72/74
+EYES Toxic LOD1: atlas 38, left/right faces 32/32
+EYES Toxic LOD2: atlas 38, left/right faces 9/8
+LOD Toxic: [14779, 7092, 3399] triangles, one skeleton and atlas
+ANATOMY Toxic   1808 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.34x, forefoot flexion 20.3/13.6 degrees
+FALL Toxic: 22 poses, pavement error 0.000 m, head 1.54 to 0.32 m
+GAIT Toxic   ankle travel L/R 0.528/0.427 m, ankle lift L/R 0.140/0.085 m
+PASS Toxic   51 bones, 9609 verts, 14779 triangles, 1–168 frames, smooth custom normals
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+EYES Walker LOD0: atlas 38, left/right faces 74/72
+EYES Walker LOD1: atlas 38, left/right faces 28/30
+EYES Walker LOD2: atlas 38, left/right faces 8/10
+LOD Walker: [12854, 6169, 2955] triangles, one skeleton and atlas
+ANATOMY Walker  1809 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.30x, forefoot flexion 19.4/19.9 degrees
+FALL Walker: 22 poses, pavement error 0.000 m, head 1.59 to 0.29 m
+GAIT Walker  ankle travel L/R 0.510/0.402 m, ankle lift L/R 0.131/0.085 m
+PASS Walker  51 bones, 9342 verts, 12854 triangles, 1–168 frames, smooth custom normals
+Blender 4.3.2
+
+Blender quit
+
+
+=== Final footwork and spacing, actual C# with final FBX and scene/rotation observers ===
+Command/method: python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-final-step-poses.json
+Original evidence SHA256: f457999e78d22265a1754df25808c3850e2ccab26106526e53a1341f6053796a
+SOLE REPLAY Max run: 120 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Max run: ankle width 0.224..0.225m, knee width ≥0.265m, sole/shin axes ≥0.266/0.227m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max walk: 149 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Max walk: ankle width 0.241..0.244m, knee width ≥0.262m, sole/shin axes ≥0.255/0.243m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surge: 140 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Max surge: ankle width 0.224..0.225m, knee width ≥0.265m, sole/shin axes ≥0.266/0.227m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max changes: 1498 plant entries; max accumulated horizontal slip 0.003 mm; support height 6.0..6.0 mm; dodge 0.950s; hip lowering up to 93.0 mm (peak 1.15 m/s); fixed bone lengths.
+FOOTWORK Max changes: ankle width 0.156..0.397m, knee width ≥0.131m, sole/shin axes ≥0.173/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surgeCut: 1542 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.950s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.150m, sole/shin axes ≥0.197/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max steadyCut: 1610 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.950s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.145m, sole/shin axes ≥0.197/0.141m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva run: 128 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Eva run: ankle width 0.186..0.188m, knee width ≥0.222m, sole/shin axes ≥0.229/0.189m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva walk: 149 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Eva walk: ankle width 0.201..0.203m, knee width ≥0.215m, sole/shin axes ≥0.215/0.202m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surge: 144 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+FOOTWORK Eva surge: ankle width 0.186..0.188m, knee width ≥0.222m, sole/shin axes ≥0.228/0.189m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva changes: 1551 plant entries; max accumulated horizontal slip 27.112 mm; support height 6.0..17.8 mm; dodge 0.950s; hip lowering up to 119.2 mm (peak 1.15 m/s); fixed bone lengths.
+FOOTWORK Eva changes: ankle width 0.120..0.320m, knee width ≥0.088m, sole/shin axes ≥0.140/0.094m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surgeCut: 1611 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.950s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.119m, sole/shin axes ≥0.164/0.101m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva steadyCut: 1673 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.950s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.116m, sole/shin axes ≥0.164/0.096m, maximum crossing 0.000s, core overlap 0.000s.
+
+
+=== 1000 levels, 21000 maps, timed pace, hazard sweep; managed math ===
+Command/method: python -B Tools/QA/check_campaign.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: 47aa91641c2cce688621dd616860c1f5d2d358860f6dce80be6b355d83af0c52
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 2.121m.
+PACE PASS: timed slow/surge, pause, recovery and cooldown at 20/30/60/120 Hz.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s; widest obstacle cleared in 0.950s or less.
+HERO PASS: physical heading, braking and walk/run/sprint cadence for both heroes.
+PICKUPS PASS: 180 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+ECONOMY lv 40: 3 replay(s) with sample wallet 1500 and payout 1911.
+ECONOMY lv 280: 5 replay(s) with sample wallet 4000 and payout 3255.
+ECONOMY lv 880: 5 replay(s) with sample wallet 16000 and payout 6615.
+CAMPAIGN PASS: 1000 distinct openings, 246184 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 7.45 s at level 215. Math model at 57% firing uptime.
+PRESSURE: 16=1.26×, 65=1.10×, 250=1.30×, 500=1.28×, 750=1.52×, 999=1.60× enemy HP/s vs. best unlocked sustained single-target DPS.
+TRAFFIC PASS: 7240 obstacle windows, 1796 moves, 1.300 s minimum clearance at sprint speed.
+7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation 0.0001 m.
+Lateral hit travel Walker 0.457 m, Brute 0.192 m. Boss held its anchor.
+Verified mirror response, bounded impulses, flinch recovery, reset and ground lock.
+
+
+=== Actual runtime yaw/bank range aim/grip; final FBX scene/rotation observers ===
+Command/method: python -B Tools/QA/check_upper_aim.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-final-grip-poses.json
+Original evidence SHA256: cfd21f9da373980ae617d35d2d86c1c2bd92ba3bf5e2dc1f323ff826b181cf06
+ARM REACH PASS: 4000 moving/reachable/unreachable targets, fixed segment lengths, sampled elbow side and degenerate arm guard. Actual production vector math.
+ARM SCALE PASS: 60 transformed solves at .01–10x, 2 mm equal/unequal segments, reachable/overreaching/near-shoulder targets, full fold, straight sample, finite lengths and invalid guards. Actual production vector math.
+UPPER AIM PASS 20 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 30 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 60 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 120 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER RIG PASS 20 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 20 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 20 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.377/2.377 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.147/3.147 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.787/5.787 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.386/1.386 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 30 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 30 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 30 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.373/2.373 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.143/3.143 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.783/5.783 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.382/1.382 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 60 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 60 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 60 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.369/2.369 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.139/3.139 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.779/5.779 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.378/1.378 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 120 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 120 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 120 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.367/2.367 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.137/3.137 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.777/5.777 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.376/1.376 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+FBX AIM Max: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0003 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Max: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 f24176639ae277a750f7677df6c8d3c264517952788cfc1310b9cb57cf04e4a0. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+FBX AIM Eva: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0004 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Eva: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 3a79a25b717bc35327a2205155565b7cd8d30ff52c66045028b21ffb295eb35b. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+
+
+=== Shot timing and last-round controls; pose/graph observers ===
+Command/method: python -B Tools/QA/check_shot_timing.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: 03a847847e1d781ef4b1ac3f7030af8ab6122840530b7c1b0fdc524462940487
+Tools/QA/ShotTimingProbe.cs(47,31): warning CS0169: The field 'ShotActor.spine' is never used
+Tools/QA/ShotTimingProbe.cs(59,28): warning CS0169: The field 'ShotActor.steeringHeading' is never used
+Tools/QA/ShotTimingProbe.cs(47,37): warning CS0169: The field 'ShotActor.head' is never used
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+
+=== Pose restoration and briefing; scene observers ===
+Command/method: python -B Tools/QA/check_review.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: a92d5f0f22b3a7a39bf7cc329dc2b3e8ce602b306e33e090e64d0a63741e660c
+Tools/QA/ReviewProbe.cs(57,32): warning CS0169: The field 'Actor.walking' is never used
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+
+=== Gesture audit; actual input/pause methods, pointer observers ===
+Command/method: python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: f50b7c3dbcd32694fd00e943ff4726e1538cf06d23566e913d2249e9313719ea
+GESTURE PASS: 60 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. No native touch/EventSystem/device claim.
+
+
+=== Carried item and tracer; scene observers ===
+Command/method: python -B Tools/QA/check_carried_fx.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-final-grip-poses.json
+Original evidence SHA256: 3af197d9c74873e0e45b79fcd8c10abe242b948a413eb5ea18d3e58c00823b24
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+
+
+=== Melee/spit/pause/pools; scene observers ===
+Command/method: python -B Tools/QA/check_toxic.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: d53c32f22fda0c1ea40d6ee6203ba9cab2a0f79242a01c981fc96c8c000d2990
+MELEE PASS 20 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 20 Hz: wind-up 0.450s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 30 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 30 Hz: wind-up 0.433s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 60 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 120 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+
+=== Final-frame order; actual methods and scheduler observers ===
+Command/method: python -B Tools/QA/check_frame_completion.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: ed78ee613694fdc09878832b14df9c7733e474e5722b71e9fb8e24a95041ecf4
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+
+=== Shotgun/explosion/physical traffic geometry ===
+Command/method: python -B Tools/QA/check_combat_space.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: 5dca770725169554c061b42f5ef0adcf7dc5894ca85cdcb0d3e86a6df3fecf3a
+COMBAT SPACE PASS: 1,000 level ratios, target-oriented shotgun spread, crossed actor maps, muzzle half-space, 3,000 randomized combined traffic layouts in both orders against an independent interval oracle, and 26,016 ellipse-boundary samples with rank 0–20 endpoint checks. Unity managed Vector3/Mathf, no scene execution.
+
+
+=== Interface layout/dialogue; scene/UI observers, not Game View ===
+Command/method: python -B Tools/QA/check_interface.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: dbecd156f5101c7efbace855c6366348530c6396dd7b4722278b5d76fe03e85d
+Tools/QA/InterfaceProbeShims.cs(85,70): warning CS0649: Field 'ZSRGame.Pace' is never assigned to, and will always have its default value
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+
+=== Weapon transactions; in-memory persistence only ===
+Command/method: python -B Tools/QA/check_arsenal.py --unity-data /workspace/zsr-unity/Editor/Data
+Original evidence SHA256: f8f20f02247777fb6e77843f9fa5e525349ed03834748813248a2060a229805f
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+
+
+=== Eva source anatomy, garments and equipment; source geometry ===
+Command/method: Measured fitted source profile before final export
+Original evidence SHA256: 3a25b24d739614355c4ca918dfabe71883208f6da79d51bf0cf0628526f08b02
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+EVA_SOURCE_PROFILE after {"Max": {"geometry_sha256": "86ce7d01c9da51e8554de89f7df28acda6585906189f6c5d6a02fd0052d45320"}, "Eva": {"geometry_sha256": "b5e3565007eea02026ebf5f229ec08340721e912778bad8b7906fd98215e3801", "vertices": 12257, "triangles": 20276, "anatomy_hips": {"width": 0.38174161314964294, "depth": 0.253985732793808}, "cloth_hips": {"width": 0.39880791306495667, "depth": 0.2678968608379364}, "cloth_waist": {"width": 0.40136849880218506, "depth": 0.27235453203320503}, "outfit_hips": {"width": 0.4155484795179826, "depth": 0.3708511542677879}, "outfit_thigh": {"width": 0.4322580498456955, "depth": 0.3598731558918953}}, "Walker": {"geometry_sha256": "3074becef4c87519d1fa8f664e62d7865cb34fc892e2cf390b950bfca55bc97f"}, "Runner": {"geometry_sha256": "1484e422721e21d8416281d18830c5ffe7274ac64c7443d4f4891529f35f8fa5"}, "Armored": {"geometry_sha256": "fe3ae03fe614d5bd8baa1160e03a8cc160edc1731285112ddd8c9c21aecf6748"}, "Brute": {"geometry_sha256": "b4d820d680eb4ab1f9ff9b50eb8fb38c9d44c4797d47c5b9fc3e3c147d84cd29"}, "Toxic": {"geometry_sha256": "a2f593546a5988471a6a0a884f6433d6a7dd9eade4a4ca2131682c1c8be29d64"}, "Crawler": {"geometry_sha256": "0b1dc7496296ad2022be65af197684e0df814addac4a68f68895484e73010c77"}, "Boss": {"geometry_sha256": "4e6deee4d0f2238933f6aa32079f412889cb54d86c2c30a220a5d5c40e67791c"}}
+Blender 4.3.2
+
+Blender quit
+
+
+=== Belt and medical pouch surface fit ===
+Command/method: 16464 source attachment probes; no native collision claim
+Original evidence SHA256: 8e069563ad72fba0e7318dea21fdd965c066a7bc2ef81faaef42bda2bec3016a
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+BELT_EXTREME {'gap': 0.9840322600211948, 'point': [-0.10237368196249008, 0.1757594347000122, 1.005857229232788], 'hit': [-0.10166385769844055, 0.1750779151916504, 1.005857229232788]} {'gap': 9.237544611096382, 'point': [-0.12374426424503326, 0.1705351173877716, 1.011086106300354], 'hit': [-0.11630213260650635, 0.16506274044513702, 1.011086106300354]}
+EVA_ATTACHMENT_FIT {"unfitted_belt_gap_mm_minmax": [-63.9098584651947, 63.035957515239716], "belt_surface_probes": 16464, "belt_vertices": 336, "belt_radial_gap_mm_minmax": [0.9840322600211948, 9.237544611096382], "medical_rear_to_cargo_front_mm": 1.3866126537322998}
+Blender 4.3.2
+
+Blender quit
+
+
+=== Protected geometry; other cast preservation ===
+Command/method: Source protected vertices and rest-point comparisons
+Original evidence SHA256: 928ea95b1887b58a4835ff18247f95e96e81b84a474c3eb4b3fe1904fa4b0e4e
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+EVA_PROTECTED_GEOMETRY {"protected_vertices": 12536, "maximum_change_mm": 0.0, "triangles": 20276, "zero_area_triangles": 0}
+Blender 4.3.2
+
+Blender quit
+
+
+=== Rendered pale waistband inspection; Blender camera rays and UV slots ===
+Command/method: Frame1/39: slot16 undershirt, not belt UV mismatch
+Original evidence SHA256: 4e0d9ca6694410cb50f5d30d4b6e835553a03058fecd20b43986c8d4471117dd
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender/4.3/extensions').
+FBX version: 7400
+BELT_PIXELS 1 {"slots_in_band": {"41": 903, "16": 378, "3": 874, "2": 318}, "white_pixels": 378, "white_with_belt_behind": 29, "overlap_depth_mm_range": [124.83596801757812, 177.91342735290527], "samples": [{"pixel": [340, 352], "slot": 3}, {"pixel": [376, 366], "slot": 16}, {"pixel": [326, 368], "slot": 16}, {"pixel": [426, 368], "slot": 41}, {"pixel": [282, 370], "slot": 16}], "examples": [{"pixel": [456, 364], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 130.4333209991455}, {"pixel": [454, 366], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 144.4568634033203}, {"pixel": [456, 366], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 133.6822509765625}, {"pixel": [452, 368], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 158.15043449401855}, {"pixel": [454, 368], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 147.67909049987793}, {"pixel": [456, 368], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 136.92998886108398}, {"pixel": [458, 368], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 126.01900100708008}, {"pixel": [450, 370], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 171.68474197387695}, {"pixel": [452, 370], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 161.49616241455078}, {"pixel": [454, 370], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 150.89178085327148}]}
+BELT_PIXELS 39 {"slots_in_band": {"41": 726, "16": 504, "3": 960, "2": 278}, "white_pixels": 504, "white_with_belt_behind": 6, "overlap_depth_mm_range": [136.0175609588623, 159.5139503479004], "samples": [{"pixel": [340, 352], "slot": 3}, {"pixel": [376, 366], "slot": 16}, {"pixel": [326, 368], "slot": 3}, {"pixel": [426, 368], "slot": 2}, {"pixel": [282, 370], "slot": 3}], "examples": [{"pixel": [470, 382], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 136.0175609588623}, {"pixel": [468, 384], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 147.99189567565918}, {"pixel": [470, 384], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 138.3507251739502}, {"pixel": [466, 386], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 159.5139503479004}, {"pixel": [468, 386], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 149.8861312866211}, {"pixel": [470, 386], "slot": 16, "belt_on_ray": true, "belt_behind_white_mm": 140.18821716308594}]}
+Blender 4.3.2
+
+Blender quit
+
+
+=== Android helper standalone API; not a build ===
+Command/method: Roslyn against actual base Editor/BCL without Android.Extensions module
+Original evidence SHA256: aea99cb423a86a46f390778f7650ee32684a9114ce63f5867cbe12f51a423f06
+PASS: ZSRAndroidDevelopmentBuild.cs compiled against 137 actual 6000.3.28f1 managed references; optional Android extension absent; fresh output 14848 bytes, compiler exit 0.
+
+
+=== Build launcher controlled fixtures; not real APK builds ===
+Command/method: Four controlled executable/output/checksum outcomes
+Original evidence SHA256: 816fd6a371ec2305cd404750bc5a16d51b7cf3b63ee88236f604a702e637f344
+PASS refused: launcher exit=37, distinct attempt directory and logging retained
+PASS empty: launcher exit=1, distinct attempt directory and logging retained
+PASS bad_digest: launcher exit=1, distinct attempt directory and logging retained
+PASS digest: launcher exit=0, distinct attempt directory and logging retained
+Launcher-only fixture tests; these do not start Unity, build an APK or install an app.
+
+
+=== Integrity and untouched gameplay controls ===
+Command/method: AST, GUID uniqueness, byte comparison against 58b307b, C# digest
+Original evidence SHA256: 6c888f63b61d7c1687cbba753ea33af14a267f397a965a36a2749f94eb04300f
+INTEGRITY PASS: 280 unique asset GUIDs; 26 unchanged controls; Python syntax; 51 C# inputs match final compiler digest.
+C# SHA256: c1af5b765342834efd45f7dbd5244630fa2c62590267c6ed72c46339944ddc81
+CONTROL FILES: Assets/Scripts/ZSRGame.cs, Assets/Scripts/ZSRLevelPlan.cs, Assets/Scripts/ZSRStory.cs, Assets/Scripts/ZSRWeaponProfile.cs, Assets/Scripts/ZSRInterface.cs, Assets/Scripts/ZSRWorld.cs, Assets/Scripts/ZSRCityArchitecture.cs, Assets/Resources/Artwork/Weapons/rifle.png, Assets/Resources/Artwork/Weapons/pistol.png, Assets/Resources/Artwork/Weapons/minigun.png, Assets/Resources/Artwork/Weapons/shotgun.png, Assets/Resources/ProductionArt/CharacterAtlas_surface.png, Assets/Resources/ProductionArt/CharacterAtlas.png, Assets/Resources/ProductionArt/CharacterAtlas_normal.png, Assets/Resources/ProductionArt/CharacterAtlas_emission.png, Assets/Resources/ProductionArt/Runner.fbx, Assets/Resources/ProductionArt/Toxic.fbx, Assets/Resources/ProductionArt/Armored.fbx, Assets/Resources/ProductionArt/Walker.fbx, Assets/Resources/ProductionArt/Brute.fbx, Assets/Resources/ProductionArt/Max.fbx, Assets/Resources/ProductionArt/Boss.fbx, Assets/Resources/ProductionArt/Crawler.fbx, Packages/manifest.json, Packages/packages-lock.json, ProjectSettings/ProjectSettings.asset
+
+
+=== Reproduced pre-fix footwork failure ===
+SHA256 77b2b3da149a25c71f28343f5cfa54f59665bc3ceef4678536e081821dd796a9
+SOLE REPLAY Max run: 120 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+SOLE REPLAY Max walk: 149 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+SOLE REPLAY Max surge: 140 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+SOLE REPLAY Max changes: 1486 plant entries; max accumulated horizontal slip 143.654 mm; support height 6.0..6.9 mm; dodge 0.950s; hip lowering up to 157.8 mm (peak 1.15 m/s); fixed bone lengths.
+Unhandled exception. System.Exception: Foot replay bounds
+   at StepContactProbe.Main(String[] args)
+Traceback (most recent call last):
+  File "/workspace/Games/Tools/QA/check_step_contact.py", line 34, in <module>
+    subprocess.run([rt/"dotnet",exe,args.poses.resolve()],check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/workspace/zsr-unity/Editor/Data/NetCoreRuntime/dotnet'), PosixPath('/tmp/tmpw3ksgbbe/Steps.dll'), PosixPath('/tmp/zsr-pace-step-poses.json')]' died with <Signals.SIGABRT: 6>.
+
+
+=== Earlier fixture issues ===
+The previous timed return check required a strictly closer value even if it had already settled at exactly 1 during the exit frame. It now also accepts a completed return while retaining the maximum per-step rate.
+The old synthetic +/-32 degree yaw did not model the new production +/-5 degree root. Without the former torso counter-turn its Shotgun support grip missed by 6.283mm. That stress failure is not relabelled PASS; the final actual-range 90720 releases retain strict ray/grip checks.
+
+
+=== Actual native smoke, sandbox attempt ===
+python -B Tools/QA/run_native_smoke.py --unity /workspace/zsr-unity/Editor/Unity --output /tmp/zsr-p0-dec3-playmode-native --nographics
+Unity exit1, wrapper exit2, no XML. Original Editor.log is DEC03_NATIVE_SMOKE_SANDBOX.log.gz. Licensing initialization and Package Manager IPC failed before Play Mode.
+
+
+=== Actual final-input native smoke outside IPC isolation ===
+python -B Tools/QA/run_native_smoke.py --unity /workspace/zsr-unity/Editor/Unity --output /tmp/zsr-p0-dec3-native-host-final --nographics --timeout 120
+No native Play Mode result (Unity exit 198). See /tmp/zsr-p0-dec3-native-host-final/Editor.log
+
+Original Editor.log is DEC03_NATIVE_SMOKE_HOST.log.gz. Unity exit198; wrapper exit2; no successful XML.
+
+
+=== Actual Android development attempt ===
+In an isolated working copy, python -B Tools/QA/build_android.py --unity /workspace/zsr-unity/Editor/Unity --output /tmp/zsr-dec3-android-native-results
+Unity/launcher exit1; licensing/UPM prevented the executeMethod. AndroidPlayer directory is absent from the installed Editor/Data/PlaybackEngines. No APK or real APK SHA was produced; no device installation attempted. Original Editor.log is DEC03_ANDROID_SANDBOX.log.gz.
+
+docs/audit/DEC03_NATIVE_SMOKE_SANDBOX.log.gz uncompressed SHA256 578b3d6f23bf0119986c42310c174fac6b5467fbf76b376f731ebc45b61b0eb4
+
+docs/audit/DEC03_NATIVE_SMOKE_HOST.log.gz uncompressed SHA256 9362e246d5b0942d157a20a76c6f504b440dd4576e59e77739aa7a02df548119
+
+docs/audit/DEC03_ANDROID_SANDBOX.log.gz uncompressed SHA256 8799bed2a806b21fe742a8b5d161e3fe8abf35c34d8129d8f3494552174cceff
+
+
+=== Acceptance matrix ===
+T001/T003/T007/T008/T009 evidence updated; every status preserved: 2 PASS / 98 BLOCKED / 0 FAIL. Other95 historical rows unchanged. Prepared native commands and API compilation do not satisfy the blocked native criteria.
+
+The three committed .log.gz files preserve complete original native Editor.log bytes. Uncompressed hashes are recorded above/in METRICS.json; gzip hashes are in METRICS.json.
+
+Native excerpt /tmp/zsr-p0-dec3-playmode-native/Editor.log
+Unity Editor version:    6000.3.28f1 (8f082d2fe476)
+Date:                    2026-12-03T12:01:21Z
+[Licensing::Module] Error: Licensing initialization failed after 0.00s
+SystemError [ERR_SYSTEM_ERROR]: A system error occurred: uv_interface_addresses returned Unknown system error 1 (Unknown system error 1)
+[Package Manager] Failed to start the Unity Package Manager local server process. Make sure the process [/workspace/zsr-unity/Editor/Data/Resources/PackageManager/Server/UnityPackageManager] is not blocked by your anti-virus configuration.
+
+Native excerpt /tmp/zsr-p0-dec3-native-host-final/Editor.log
+Unity Editor version:    6000.3.28f1 (8f082d2fe476)
+Date:                    2026-12-03T12:08:44Z
+No valid Unity Editor license found. Please activate your license.
+
+Native excerpt /tmp/zsr-dec3-android-native-results/20261203-120301Z-6bbc8c02/Editor.log
+Unity Editor version:    6000.3.28f1 (8f082d2fe476)
+Date:                    2026-12-03T12:03:01Z
+[Licensing::Module] Error: Licensing initialization failed after 0.00s
+SystemError [ERR_SYSTEM_ERROR]: A system error occurred: uv_interface_addresses returned Unknown system error 1 (Unknown system error 1)
+[Package Manager] Failed to start the Unity Package Manager local server process. Make sure the process [/workspace/zsr-unity/Editor/Data/Resources/PackageManager/Server/UnityPackageManager] is not blocked by your anti-virus configuration.
+docs/audit/DEC03_NATIVE_SMOKE_SANDBOX.log.gz gzip SHA256 2db9fc46efe9d99f4ea9dcf44a94837c0597b7ec8aa600a24e7e2c93b199fd03
+docs/audit/DEC03_NATIVE_SMOKE_HOST.log.gz gzip SHA256 e690b0bf755e6725b268a99bbe31b9d9bdce4c0523e89d4ad05263590116138e
+docs/audit/DEC03_ANDROID_SANDBOX.log.gz gzip SHA256 d05cb9eaa79435babaa5663abf60ead1eb16078d51c7d4e539970356c2fd5a60
