@@ -1,0 +1,643 @@
+{
+  "base": "a8954b2de20ebe856f732f5fb171a7dbfaeec078",
+  "implementation": "5ea89da3bc8a3086a096802eddb80552543b4fd7",
+  "verified_main": "a24787217afc7ef72893e52d2fba753ca382c031",
+  "scope": "Managed/API/Blender checks; native Unity and Android blocked",
+  "source_digest": "d14b95cb0c4114931fc4d93904e06d0bd766a71b2efabf6bf293dd375f90194c",
+  "implementation_file_sha256": {
+    "Assets/Editor/ZSRProductionArtImporter.cs": "ba07c4810e63c67db8affb6b5e77d2d5c5c9fb3dfb1871422ca7a4292e32d4b9",
+    "Assets/Resources/Audio/Drone.ogg": "e878b47d72cb72a4a7dc18f08424b7fa1558ac89f4b7ce78fcb366d285ce38c5",
+    "Assets/Resources/Audio/Minigun.ogg": "b3e27ff7fad81a3531247a6cc131b57f9c91dda484b1d5ed150d50fe4904b8a6",
+    "Assets/Resources/Audio/Pistol.ogg": "5b1df5e8c32e25c650d3f6d0c5a63e64cf1d9ce6f2988c44c24d31eeaded05cd",
+    "Assets/Resources/Audio/Rifle.ogg": "3c2f35a64ca01f1f44b659f2e3ddbad7c7070ff86906a55db63c5436aba8a61e",
+    "Assets/Resources/Audio/Shotgun.ogg": "516776281f028a15059d450949e596cc6c617558724408dabf9bbdd42af89f7f",
+    "Assets/Resources/Meshes/combat_muzzle.obj": "dd62de7cc6a9270937839c76e44326a9a32d5fe074de7ceaa78e42aba01b0808",
+    "Assets/Resources/Meshes/combat_muzzle.obj.meta": "1998384e22dd7e43feb95e3d6e96ea879f6248c6424aab6f37ef98bd347936c9",
+    "Assets/Resources/Meshes/zsr_city_0_0.obj": "f42594824786b31ef83d782dfdb1550dc8692a2ad766ecaf7a0003ff8e0a1c07",
+    "Assets/Resources/Meshes/zsr_city_0_1.obj": "09a258b29731168e0a067064f69d101ef84a7ee4b6e312fd4b219e481a67cd29",
+    "Assets/Resources/Meshes/zsr_city_1_0.obj": "d6ced394db8152047b5d0f404ff1c6a2197f8a0fdb21453cf852488cd4b9520d",
+    "Assets/Resources/Meshes/zsr_city_1_1.obj": "094b2c513a7b9608025182bc896a772cb09d4d9881dabd81fc9d000558e0620a",
+    "Assets/Resources/Meshes/zsr_city_2_0.obj": "4babeba71a2d526911310d9cd68fcd613a9acad50d67e688ea2a49fcc24f7c20",
+    "Assets/Resources/Meshes/zsr_city_2_1.obj": "6e01e5864f28f1063fcfefe6c51de7792edafea8cf00586697624e5b170881a7",
+    "Assets/Resources/Meshes/zsr_city_3_0.obj": "1b9e04545321b2b6d66050725373cb531540ed63a30506e5069d2150177bb8ea",
+    "Assets/Resources/Meshes/zsr_city_3_1.obj": "081049680317ec0be90e2dc9f1ac9a70b5a8aca395473a6c0a8c004a24aaa38a",
+    "Assets/Resources/ProductionArt/CharacterAtlas.png": "e44c4d708c48e08baa5c0174210b7ec64e1946359b090e11789d0ab617edf4b5",
+    "Assets/Resources/ProductionArt/Eva.fbx": "1c9fe8bd5f8fc036ccb510ea09e57b67d8044a842a059dc02aa5e50038be966d",
+    "Assets/Resources/ProductionArt/Highway.png": "23a7a003ab78ff9b37d67ab11de5b1e5a9c03a9c902c084cfb12b29e40218ffd",
+    "Assets/Resources/ProductionArt/Highway.png.meta": "cce03ee26377a3caed01dc53abb07c215ed22bab1906a4df503aa9c9f21f4505",
+    "Assets/Resources/ProductionArt/Highway_normal.png": "1f39d3c39b99d1e29789e70b66967985605c7bb7bbbcb765420acf9e13beca5f",
+    "Assets/Resources/ProductionArt/Highway_normal.png.meta": "8cd386be22b34c6e36d39225700d1f5276937d0ac85795a9d9740109c1f686c6",
+    "Assets/Resources/ProductionArt/Highway_surface.png": "f63067911b5f986bf8439ffb777621628fbc494587858e5b80d7a1b0abae73cd",
+    "Assets/Resources/ProductionArt/Highway_surface.png.meta": "6a8c54686d083ad035a19301ffe5997ac5431e496450294d69635267e0ac50e0",
+    "Assets/Resources/ProductionArt/Max.fbx": "3415d72e605dbc86985ed19358d5d44cf32263c14c38222b1eecc0e211355157",
+    "Assets/Resources/UI/Arsenal.meta": "a813fd9afe7902d7a388bdde2fe33816e262711500d58da2473f8f0e88d232bf",
+    "Assets/Resources/UI/Arsenal/minigun.png": "10f7d6a1221bfd6f36919015686d02a697e54ce2541dd4eb3376de779dba3889",
+    "Assets/Resources/UI/Arsenal/minigun.png.meta": "ac0337c2a35660a4f37b89860d25fd7adadf79489bfd6330d64800e59e76e348",
+    "Assets/Resources/UI/Arsenal/pistol.png": "d42c70f45263ef6de98596b94c8e4e7ee85b2c966f6a2a7596ec0b4911c069c9",
+    "Assets/Resources/UI/Arsenal/pistol.png.meta": "da182bc32ee8af4b432d527bb074935174615e6bb6c1caa320f0c1e0dcb74230",
+    "Assets/Resources/UI/Arsenal/rifle.png": "352f03e889a4498bf5d01d9b3a7b00322ea5d9b6a776348104b085ed0251158c",
+    "Assets/Resources/UI/Arsenal/rifle.png.meta": "f4c1dfd1632724a096d7a1583287ad4bd44b551bdae920ed07e59944482b0010",
+    "Assets/Resources/UI/Arsenal/shotgun.png": "032dbffb73e67932a2ad7a9f315b4467b13dbcd994ff2356bb4fe2a8d331b924",
+    "Assets/Resources/UI/Arsenal/shotgun.png.meta": "87fadb6994ae303cc6bf6d90fd4a120d0d0a3ee7e9402f24232ecf6f98033b12",
+    "Assets/Scripts/ZSRActors.cs": "6f20eca6b4e9152d6215d352d2b6a22df0a942aec8e9385a6fcae28813c677ab",
+    "Assets/Scripts/ZSRBundledCharacter.cs": "4158027e9a32499a96f3b4fbc3c08ea7a62aeb5bd155f396061ca7d391323890",
+    "Assets/Scripts/ZSRCombatArt.cs": "7a89a412b46210b5ba56ab90340d98b47d13687b68c8744974e34f14e692b91f",
+    "Assets/Scripts/ZSRCombatEffects.cs": "cff14f8742af2d0876b9718235181ea2dcd22370fe9a76e4290c98a101e1b08b",
+    "Assets/Scripts/ZSRFootPlant.cs": "2f5e5f433735b1d258b6ca83dc5fb6b81e45d4db9187b1a44f55b45f49c23fce",
+    "Assets/Scripts/ZSRGame.cs": "7b247e03792b499ecaa0a4e05b05ee93ace54f7cdb49b5f952a3a3764a123cd8",
+    "Assets/Scripts/ZSRInterface.cs": "e002df38001c829b39674dd42201f15551e76b8e17b551945561345092995d17",
+    "Assets/Scripts/ZSRProductionArt.cs": "653205ea7856d6a39a858c4493c5bfe17a1469c96f273fcef44d963c8bd000ba",
+    "Assets/Scripts/ZSRRunPace.cs": "bb9a5d26a1ac67bc38f4453ceb0933794d9861158ef48dbd856caeb9e8514445",
+    "Assets/Scripts/ZSRTrackArt.cs": "da97b4c4025e8e86a2a1223a9d545e93936d8c940b1026bfe1f885f43f48e3ca",
+    "Assets/Scripts/ZSRWeaponProfile.cs": "0248ee3661cf19a023d92e96875cd020fa9afddb6960d98519053e3dae60ab26",
+    "LICENSES_ASSETS.md": "8ae9ccf6fbbca7cc72a510701b924a98d0f259bcf3ae3f224aea33f972d14a81",
+    "Tools/Art/SourceAudio/Firearms/CC0-1.0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "Tools/Art/SourceAudio/Firearms/MachineGun.flac": "bd72178f56b7a6fe3cd99e775312280e2f0c232a94260e4b3507496cc8ab5050",
+    "Tools/Art/SourceAudio/Firearms/PROVENANCE.json": "6d46f3122217f257db58770816075fa5d545b7888ced269e8e9a431d8576c1d5",
+    "Tools/Art/SourceAudio/Firearms/Pistol.flac": "b9b8bad2c68e2867541cbc3fa293da35d4d008fa57707ca6dcf2a968d25878e7",
+    "Tools/Art/SourceAudio/Firearms/Rifle.flac": "864533bb3d7196e0826308c24d877b375758945c9be8342ac5698417f20fccc0",
+    "Tools/Art/SourceAudio/Firearms/Shotgun.flac": "f7dec65f51266b1665e355e4d01bb45f1eb4cff7074576971fb3b12b41fb0d49",
+    "Tools/Art/build_audio.py": "3ff7d0962e6916719b7046ec694a8cca53e80088b8634fb3e81c69cbf42415aa",
+    "Tools/Art/build_city_meshes.py": "a41844f2a0b0f3a562a87f31f58319af1f4c9b6ee6ada18feb7f737efb02bfb6",
+    "Tools/Art/build_highway.py": "9f7a3922fd6b2561a79233acb87de56acc0d6bd62b4bfef2597d74fbf673b7b4",
+    "Tools/Art/build_muzzle_flash.py": "cebd8f11f036968aaa5e6abcc3933e33501a2735aa08f4f3ac0ae4bae8ea8659",
+    "Tools/Art/build_textures.py": "25f9b0e8ae40ef79d28b824efb19aacfcd7dcd4015636b7345029266d793adde",
+    "Tools/Art/build_weapon_audio.py": "b54571508e56cb4bbd69545b37c74fde5d4fe8d4f2ae423d07583d4c4953def3",
+    "Tools/Art/character_surface_detail.py": "f2e464b60938eb39912ac55695be73ae72d27b36f466d5f8e7610b7022d65dfb",
+    "Tools/Art/check_campaign_assets.py": "894325a159704019498e9a856793d81e4a5ad3de22ea61e08644df0bbcdfd00e",
+    "Tools/Art/check_environment_detail.py": "023b293f39ebb096dc053a5f8b09fd0157d1881024b4350cb59ac2e3f956c9d6",
+    "Tools/Art/check_gait_detail.py": "00f1fb078232088cf1c0123a5ef2faa3786604a3058a26afece2b7d01e92c658",
+    "Tools/Art/check_survivor_refinement.py": "db784a42ca78f41f4236333df40ecef8b9a51e58597c915cd7d72a130ff9fa37",
+    "Tools/Art/gait.py": "547caee1a57374ecd719263718b1f93d1111a2bce42cc67a0f6f1fb7b2238972",
+    "Tools/Art/makehuman_body.py": "e5abd3fbf3120a760f9bc919ab438b05c9720763a915a77f40600928472d62bb",
+    "Tools/Art/preview_environment_review.py": "d179c1b5b36b080425c1bad782708551dcb0bb3009d1c68322d0722a8a144e0f",
+    "Tools/Art/preview_gait.py": "99d19b81c2bd9a9917dad6efa50ab06c7c23f47b79be0ba88ee7a39fcbaef973",
+    "Tools/Art/preview_interface.py": "fb37ba149aeb045c95560f7f5e52b4ac0f4beaa74483dae4294ee1f1fd3829af",
+    "Tools/Art/render_arsenal_cards.py": "4fd38529ac10c6bd3cb01938ea349554673a51b2fb8c3b2fc42c7ceb41034ff5",
+    "Tools/Art/survivor_clothing.py": "7db8edb54712df7bd5a4beefcde4d58e182ccc57c11b897cc32e59a1e4765c00",
+    "Tools/Art/tactical_wardrobe.py": "0a810d7a125d5cd30c6bea91092678108201c32d486cdbef57aa3c6f12f86e8e",
+    "Tools/QA/CampaignProbe.cs": "d6b5baa3fdc4e2d7814ef07b76673ab2b3f257f9d048752aa40be230da7e2df9",
+    "Tools/QA/CarriedFxProbe.cs": "b152b0eb615b34eeb643740d64427a52ab7814e22123e746ec1b6c51ef68f532",
+    "Tools/QA/GestureProbe.cs": "0155346dbeb6ca8794fa299a42acab70c29f8874fcea8dffd4be841a28ceaf45",
+    "Tools/QA/InterfaceProbe.cs": "c902e2b6f6f35e2d82906ca609accaceae04ae7fabd3a126c43f05aba209bc98",
+    "Tools/QA/StepContactProbe.cs": "e78debdfbb65cd1aee891f5c41d6e0e426657e96cb39948f970a584b47efa9dd",
+    "Tools/QA/ToxicSpitProbe.cs": "477422228f631590dcfab8ba2131d40beca81ccb0ec7a20d4d2847d575a818a4",
+    "Tools/QA/TracerProbe.cs": "07f5e5de74c208676d74896c28f72f377a897e999742999fca3d76e4a47968da",
+    "Tools/QA/check_arsenal_portraits.py": "095a9cec7f9b707518e1ab029284083b7edd4d2451449b4075481155f5135b0c",
+    "Tools/QA/check_gestures.py": "364741b233c9ab3764e476c21f3efcc44ce8ab68d45086f2201ec607d74dfe8f",
+    "Tools/QA/check_tracers.py": "07206917ae4188572c48afbe999a93a7d1fc5c8844b39a1dfbd96497140eb4fe",
+    "Tools/QA/check_weapon_audio.py": "7b323335154d76c2484ac0785c2e802faab0c1b396cad0324e9a0c3e5f94201f",
+    "Tools/QA/export_runtime_cadence.py": "7793f2c5cfb52767488be38b517c5ab079397245dfe72d1a4518ec34c9026b4f",
+    "docs/design/arsenal-studio-dec03-layout-observer.jpg": "b36115dcfb5b1d244e15e40cf7c90f6d5bf542f666f215bac2c4669623c5f886",
+    "docs/design/runner-motion-dec03-blender.gif": "222e3c5d1d1d671446ea5c4105595c9b63a3a1e5733e8571412d7bc5afdfdadf",
+    "docs/design/runner-road-city-dec03-blender.jpg": "cfe3ceddcd750f69a4a79e83b57c2638917ea2646d6edeee05a74e598c6f7b59",
+    "docs/design/runner-survivors-dec03-comparison-blender.jpg": "4f5b8a727874d4f8a9e482094a6d4ef24da4db59ae19857b69006b3a4acd720d"
+  },
+  "evidence": [
+    {
+      "title": "API compilation",
+      "status": "PASS",
+      "command": "python /tmp/zsr-package-check/verify.py",
+      "scope": "Real Unity/package APIs, managed Roslyn; not native import/IL2CPP.",
+      "original_log": "/tmp/zsr-dec3-runner-final-api.log",
+      "sha256": "46d202d4f8340d04c0e6423f7c71f27c5a75a0a69ce45121c8d5d20187e8caf0",
+      "bytes": 5468
+    },
+    {
+      "title": "Gestures",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual extracted methods; pointer/lifecycle observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-gestures.log",
+      "sha256": "8e1b42234499e7409c0546a10f79b58ccb6f7516a8e80f29d71bfea019772a88",
+      "bytes": 504
+    },
+    {
+      "title": "Campaign",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_campaign.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Managed campaign, course/scene mapping and in-memory saves.",
+      "original_log": "/tmp/zsr-dec3-runner-final-campaign.log",
+      "sha256": "0c148577fe0a425775c9dfd454a5763702722912a41f2a5f43f51d63f321135c",
+      "bytes": 1618
+    },
+    {
+      "title": "Feet",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json",
+      "scope": "Final Blender FK and CPU scene/bone stand-ins; not native skinned vertices.",
+      "original_log": "/tmp/zsr-dec3-runner-final-feet.log",
+      "sha256": "9e32e177d1066567284995178e24ba11e458b880eea7695f190f54e433c8feab",
+      "bytes": 8083
+    },
+    {
+      "title": "Aim and grip",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_upper_aim.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-runner-grip-poses.json",
+      "scope": "Final shipped FBX poses, managed rotation/scene observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-aim.log",
+      "sha256": "539b08dc5c4b3195d9cf8609f27c8c0f810b5cab1e8d0f0f2f3ff64498b33b7e",
+      "bytes": 8579
+    },
+    {
+      "title": "Secondary motion",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_secondary_motion.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual motion helper; CPU math.",
+      "original_log": "/tmp/zsr-dec3-runner-final-secondary.log",
+      "sha256": "62dea3a8103840c3ec994437d20707f6df88472c7f324c394399bd72e91d1173",
+      "bytes": 137
+    },
+    {
+      "title": "Carried effects",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_carried_fx.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-runner-grip-poses.json",
+      "scope": "Final hand/muzzle FK with scene observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-carried.log",
+      "sha256": "3af197d9c74873e0e45b79fcd8c10abe242b948a413eb5ea18d3e58c00823b24",
+      "bytes": 3380
+    },
+    {
+      "title": "Shot scheduling",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_shot_timing.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual scheduling/control flow, graph/scene observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-shots.log",
+      "sha256": "c6f81cd4886a1d1202208bafd7aafcf4d05361f932c89f27a3e9d5d4db4d91a9",
+      "bytes": 3915
+    },
+    {
+      "title": "Toxic and melee",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_toxic.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual attacks/contact/lifecycle with scene observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-toxic.log",
+      "sha256": "d53c32f22fda0c1ea40d6ee6203ba9cab2a0f79242a01c981fc96c8c000d2990",
+      "bytes": 858
+    },
+    {
+      "title": "Combat geometry",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_combat_space.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Managed geometry and distance checks.",
+      "original_log": "/tmp/zsr-dec3-runner-final-space.log",
+      "sha256": "5dca770725169554c061b42f5ef0adcf7dc5894ca85cdcb0d3e86a6df3fecf3a",
+      "bytes": 326
+    },
+    {
+      "title": "Frame completion",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_frame_completion.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual frame/grenade/spit order; scene observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-frame.log",
+      "sha256": "ed78ee613694fdc09878832b14df9c7733e474e5722b71e9fb8e24a95041ecf4",
+      "bytes": 556
+    },
+    {
+      "title": "Tracers",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_tracers.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "420 actual-method cases and 1000 pooled releases; CPU renderer observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-tracers.log",
+      "sha256": "93c39e819823b5de5c794f4c93e4f71c3a97d4f9de979e8c05e4ee1635e91b00",
+      "bytes": 281
+    },
+    {
+      "title": "Audio",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_weapon_audio.py",
+      "scope": "Decode files, license/SHA and gun-only mix; not listener/full-game audio.",
+      "original_log": "/tmp/zsr-dec3-runner-final-audio.log",
+      "sha256": "b736ef41f0590936bd81721a2f3519e343b0b339f0351d5451e050a7e6dbc1ca",
+      "bytes": 2786
+    },
+    {
+      "title": "Portrait assets",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_arsenal_portraits.py",
+      "scope": "PNG bounds, import data and old accepted icon bytes.",
+      "original_log": "/tmp/zsr-dec3-runner-final-portraits.log",
+      "sha256": "cbf2408c31ed6e034e4132c34d82ba3098749eaec2cfa1bebd2e5f8b73ac9689",
+      "bytes": 688
+    },
+    {
+      "title": "Interface",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_interface.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual C# interface with managed UI/layout observers.",
+      "original_log": "/tmp/zsr-dec3-runner-final-interface.log",
+      "sha256": "b2c11ee64e01671a72f1de0d5d0c5c24523b4956ba75c8ebca59ca2e0fa1e0fc",
+      "bytes": 753
+    },
+    {
+      "title": "Arsenal transactions",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_arsenal.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual purchase methods, isolated in-memory prefs.",
+      "original_log": "/tmp/zsr-arsenal-studio-transactions.log",
+      "sha256": "f8f20f02247777fb6e77843f9fa5e525349ed03834748813248a2060a229805f",
+      "bytes": 203
+    },
+    {
+      "title": "Nine FBXs",
+      "status": "PASS",
+      "command": "blender -b -t 1 -P Tools/Art/check_characters.py -- Assets/Resources/ProductionArt",
+      "scope": "Blender FBX import, geometry, skeleton, weights, UV, LOD and sampled deformation.",
+      "original_log": "/tmp/zsr-dec3-runner-characters-final2.log",
+      "sha256": "df253d370fce67abe420f59161092bb1b075618f8e6bd5a87566ba5d822f74a2",
+      "bytes": 7024
+    },
+    {
+      "title": "Hero preservation",
+      "status": "PASS",
+      "command": "blender -b -t 1 -P Tools/Art/check_survivor_refinement.py -- --before /tmp/zsr-dec3-runner-heroes-before --assets Assets/Resources/ProductionArt",
+      "scope": "Rest skeleton and unchanged original idle/walk poses.",
+      "original_log": "/tmp/zsr-dec3-runner-hero-preservation-final.log",
+      "sha256": "fd9fcfd69d62336d8ddc895bd90061ad0ee15fc8336447c35651527492e2e393",
+      "bytes": 1405
+    },
+    {
+      "title": "Atlas scope",
+      "status": "PASS",
+      "command": "Decoded PNG pixel comparison against a8954b2; garment rectangles 40/41; compare all seven infected FBX bytes.",
+      "scope": "Pixel and byte preservation, not a Unity material render.",
+      "original_log": "/tmp/zsr-dec3-runner-hero-atlas-scope.log",
+      "sha256": "da6f7cdb591074e50178f839090b31b5a5b8cbe1e292b1e0df5c4d0d764c555e",
+      "bytes": 685
+    },
+    {
+      "title": "Hero layers",
+      "status": "PASS",
+      "command": "blender -b -t 1 -P Tools/Art/check_hero_layers.py -- Assets/Resources/ProductionArt",
+      "scope": "Actual imported FBX action/locomotion pose composition.",
+      "original_log": "/tmp/zsr-dec3-runner-hero-layers.log",
+      "sha256": "e102e2509227fc7187190e13a8d368db06ae32fd183bc31e697012b719be8aa6",
+      "bytes": 1034
+    },
+    {
+      "title": "Gait anatomy",
+      "status": "PASS",
+      "command": "blender -b -t 1 -P Tools/Art/check_gait_detail.py -- --assets Assets/Resources/ProductionArt --compare /tmp/zsr-dec3-runner-heroes-before",
+      "scope": "Physical phalanx axes, articulation, knees and cycle seams; includes old/new measurement.",
+      "original_log": "/tmp/zsr-dec3-runner-hero-gait-detail-corrected.log",
+      "sha256": "712246c0be5f6aec8464db6c41f3c6552c491a1b76d83b028250cd264d03d776",
+      "bytes": 5931
+    },
+    {
+      "title": "Road and campaign assets",
+      "status": "PASS",
+      "command": "python -B Tools/Art/check_campaign_assets.py",
+      "scope": "Mesh/road markings, seams and authored clearances.",
+      "original_log": "/tmp/zsr-dec3-road-city-campaign.log",
+      "sha256": "0b20dba591b5acb6898de709c86128b42868c64bf0e1b96a9c5fb00669c0c36d",
+      "bytes": 639
+    },
+    {
+      "title": "Environment geometry",
+      "status": "PASS",
+      "command": "python -B Tools/Art/check_environment_detail.py --baseline /tmp/zsr-road-city-before",
+      "scope": "Finite geometry, UV gutters, budgets, road variance and import declarations; baseline city OBJ bytes verified against a8954b2.",
+      "original_log": "/tmp/zsr-dec3-environment-detail.log",
+      "sha256": "1106e0afb220cf095e0e9d2b161bbccd7196826b140c6a6b4f2e35e18ce9b16d",
+      "bytes": 1598
+    },
+    {
+      "title": "Track finish",
+      "status": "PASS",
+      "command": "python -B Tools/Art/check_track_finish.py --baseline /tmp/zsr-dec3-runner-track-baseline",
+      "scope": "Material channels and prop/rail envelopes; six baseline OBJ extracted directly with git show a8954b2:<path>.",
+      "original_log": "/tmp/zsr-dec3-road-city-track-finish.log",
+      "sha256": "6d8b17c905f78969dc1b1b8a1e80aad842d20840061291dcb31477730ada7e10",
+      "bytes": 831
+    },
+    {
+      "title": "Shared art",
+      "status": "PASS",
+      "command": "python -B Tools/Art/check_premium_assets.py",
+      "scope": "Bridge loop, atlas and UI data; not premium visual acceptance.",
+      "original_log": "/tmp/zsr-dec3-road-premium-check.log",
+      "sha256": "3120748949771a586c944d8191d6d82408f84d6862b70db221117ef9416cf48d",
+      "bytes": 579
+    },
+    {
+      "title": "Material mips",
+      "status": "PASS",
+      "command": "python -B Tools/Art/check_material_mips.py",
+      "scope": "CPU uncompressed mip isolation, authored material IDs.",
+      "original_log": "/tmp/zsr-dec3-environment-material-mips.log",
+      "sha256": "f981b47719fd5343b4bf2e5e49e0d564b0eeee57b7c03fe7a62cac5fe2d878c4",
+      "bytes": 705
+    },
+    {
+      "title": "Integrity",
+      "status": "PASS",
+      "command": "Python GUID/orphan/scene checks; git show a8954b2:<path> byte comparison for 50 protected files; AST parse; final FK SHA comparison.",
+      "scope": "Static integrity only.",
+      "original_log": "/tmp/zsr-dec3-runner-integrity.log",
+      "sha256": "75473dc6b30796605a774c78665cb36f0ddc2f80a89738e65a07697b71e9604b",
+      "bytes": 603
+    },
+    {
+      "title": "Independent gestures",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Independent final repeat, same managed scope.",
+      "original_log": "/tmp/zsr-dec3-runner-independent-gestures.log",
+      "sha256": "8e1b42234499e7409c0546a10f79b58ccb6f7516a8e80f29d71bfea019772a88",
+      "bytes": 504
+    },
+    {
+      "title": "Independent campaign",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_campaign.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Independent final repeat, same managed scope.",
+      "original_log": "/tmp/zsr-dec3-runner-independent-campaign.log",
+      "sha256": "0c148577fe0a425775c9dfd454a5763702722912a41f2a5f43f51d63f321135c",
+      "bytes": 1618
+    },
+    {
+      "title": "Independent feet",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json",
+      "scope": "Independent final repeat, same managed/FK scope.",
+      "original_log": "/tmp/zsr-dec3-runner-independent-feet.log",
+      "sha256": "9e32e177d1066567284995178e24ba11e458b880eea7695f190f54e433c8feab",
+      "bytes": 8083
+    }
+  ],
+  "obsolete_failure_evidence": [
+    {
+      "title": "Old FK data rejected after new hero export",
+      "path": "/tmp/zsr-dec3-runner-feet-preassets.log",
+      "sha256": "c12c38a00ebc45d421276b7b490c2b605e55702ad9f4342c0c4de0810321ade2"
+    },
+    {
+      "title": "Foot stress before correct hold-controller and release ordering",
+      "path": "/tmp/zsr-dec3-runner-feet-before-release-probe-fix.log",
+      "sha256": "43dd04298763e4696be71f3991bf9e258823983b8126e7d2d18a8e59221bbabd"
+    },
+    {
+      "title": "Genuine mixed-gait support slip 133.7mm",
+      "path": "/tmp/zsr-dec3-runner-feet-before-diagonal-compression.log",
+      "sha256": "757fe405f80761fa8232ea08eaa23c754c1a3bef29ce40cdeaec98eaa90fe457"
+    },
+    {
+      "title": "Intermediate contact experiment still failed",
+      "path": "/tmp/zsr-dec3-runner-feet-before-mixed-contact-fix.log",
+      "sha256": "4c19aead7aebfc3ae8a3c1ba31894e8a4bb2fdb44d4e9c33cb1c86d920da79fe"
+    },
+    {
+      "title": "Intermediate anchor correction: excessive 249mm crouch; rejected despite loose prior drop bound",
+      "path": "/tmp/zsr-dec3-runner-feet-with-249mm-crouch.log",
+      "sha256": "be50ca80e14513b73c859ae38714cf16353c1a4374a91805875057d74d4764de"
+    },
+    {
+      "title": "Stronger all-phase floor check exposed a free-foot dip",
+      "path": "/tmp/zsr-dec3-runner-feet-before-swing-floor-fix.log",
+      "sha256": "6abaea3ebb550a5bc690254dfec987206ff59a089a152fec8b14a9701466e85e"
+    },
+    {
+      "title": "Stale fixed two-second Toxic cleanup observer",
+      "path": "/tmp/zsr-dec3-runner-toxic-diagnostic.log",
+      "sha256": "33a926988ead5c16d1d166981e7e43e4b8f6ffd0e33976c8a0672514c7dc6198"
+    }
+  ],
+  "native": {
+    "status": "BLOCKED",
+    "unity_exit": 198,
+    "launcher_exit": 2,
+    "reason": "No valid Unity Editor license found",
+    "successful_xml": false,
+    "apk_created": false,
+    "android_module_present": false,
+    "raw_log_sha256": "12e8383354691ec394a1c9812471f54b46329e4c8168ac2eea1dcc4fa375db31",
+    "gzip_sha256": "d6ffedd0627f1c050b2ba58bef2d9b95aa2eb1adab2fe5b9a0d5a8bfa767adbe",
+    "raw_bytes": 6145
+  },
+  "pace": {
+    "normal_kmh": [
+      17.5,
+      20
+    ],
+    "surge_multiplier": 1.18,
+    "surge_seconds": 2,
+    "walk_multiplier": 0.248,
+    "walk_kmh": [
+      4.34,
+      4.96
+    ],
+    "walk_seconds": 2,
+    "recharge_seconds": 4.2
+  },
+  "foot_scope": {
+    "groups": 20,
+    "hertz": [
+      20,
+      30,
+      60,
+      120
+    ],
+    "maximum_virtual_support_slip_mm": 0.003,
+    "support_height_mm": [
+      5.9,
+      6.1
+    ],
+    "maximum_additional_pelvis_drop_mm": 90,
+    "unchanged_slip_threshold_mm": 50,
+    "unchanged_support_height_limit_mm": 20,
+    "added_all_phase_control_sole_floor_mm": -10,
+    "not_native_skinned_vertex_validation": true
+  },
+  "cast": {
+    "Max": {
+      "vertices_lod0": 15865,
+      "triangles_lod0": 23818,
+      "sha256": "3415d72e605dbc86985ed19358d5d44cf32263c14c38222b1eecc0e211355157"
+    },
+    "Eva": {
+      "vertices_lod0": 12536,
+      "triangles_lod0": 20682,
+      "sha256": "1c9fe8bd5f8fc036ccb510ea09e57b67d8044a842a059dc02aa5e50038be966d"
+    },
+    "unchanged_infected_fbx": 7,
+    "changed_albedo_pixels_in_hero_garment_slots_only": 89869
+  },
+  "original_reference_sha256": "02d5477339c8fb45cc3ca2c36f93a2177797826f6d9e332ab24c5c2ff35021a6",
+  "visual_evidence_kind": "Blender asset renders and managed layout observer; not Game View",
+  "audio_source_manifest": {
+    "repository": "buddingmonkey/FreeFirearmsSFXLibrary",
+    "commit": "beb2f4041f3d6740fa0aeaf0e71159bd65a78c1b",
+    "files": [
+      {
+        "name": "Pistol",
+        "path": "Prepared SFX/1911/A_42P.wav",
+        "url": "https://raw.githubusercontent.com/buddingmonkey/FreeFirearmsSFXLibrary/beb2f4041f3d6740fa0aeaf0e71159bd65a78c1b/Prepared%20SFX/1911/A_42P.wav",
+        "bytes": 5489450,
+        "sha256": "8e84438e771c157155a6a1ff47a6a7a7d81b6f39b185d41e426c57337a82254a",
+        "excerpt": "Pistol.flac",
+        "start_seconds": 0.938,
+        "duration_seconds": 1.2,
+        "excerpt_sha256": "b9b8bad2c68e2867541cbc3fa293da35d4d008fa57707ca6dcf2a968d25878e7",
+        "extraction_command": [
+          "ffmpeg",
+          "-v",
+          "error",
+          "-y",
+          "-i",
+          "ORIGINAL/Pistol.wav",
+          "-ss",
+          "0.938",
+          "-t",
+          "1.2",
+          "-af",
+          "volume=0.5",
+          "-ac",
+          "1",
+          "-ar",
+          "32000",
+          "-sample_fmt",
+          "s16",
+          "-map_metadata",
+          "-1",
+          "-fflags",
+          "+bitexact",
+          "-flags:a",
+          "+bitexact",
+          "Tools/Art/SourceAudio/Firearms/Pistol.flac"
+        ]
+      },
+      {
+        "name": "Rifle",
+        "path": "Prepared SFX/AR-15/D_32P.wav",
+        "url": "https://raw.githubusercontent.com/buddingmonkey/FreeFirearmsSFXLibrary/beb2f4041f3d6740fa0aeaf0e71159bd65a78c1b/Prepared%20SFX/AR-15/D_32P.wav",
+        "bytes": 5889684,
+        "sha256": "acee9d2106b68fe5956225a19d7aedf943d97793817f9bda9d486a2b74b0a812",
+        "excerpt": "Rifle.flac",
+        "start_seconds": 0.7,
+        "duration_seconds": 1.2,
+        "excerpt_sha256": "864533bb3d7196e0826308c24d877b375758945c9be8342ac5698417f20fccc0",
+        "extraction_command": [
+          "ffmpeg",
+          "-v",
+          "error",
+          "-y",
+          "-i",
+          "ORIGINAL/Rifle.wav",
+          "-ss",
+          "0.7",
+          "-t",
+          "1.2",
+          "-af",
+          "volume=0.5",
+          "-ac",
+          "1",
+          "-ar",
+          "32000",
+          "-sample_fmt",
+          "s16",
+          "-map_metadata",
+          "-1",
+          "-fflags",
+          "+bitexact",
+          "-flags:a",
+          "+bitexact",
+          "Tools/Art/SourceAudio/Firearms/Rifle.flac"
+        ]
+      },
+      {
+        "name": "Shotgun",
+        "path": "Prepared SFX/Mossberg/N_30P.wav",
+        "url": "https://raw.githubusercontent.com/buddingmonkey/FreeFirearmsSFXLibrary/beb2f4041f3d6740fa0aeaf0e71159bd65a78c1b/Prepared%20SFX/Mossberg/N_30P.wav",
+        "bytes": 4940968,
+        "sha256": "b5a28243e16f8cb10adfc5225d96e90f108d24393fcfffcaa6dcf203af03634a",
+        "excerpt": "Shotgun.flac",
+        "start_seconds": 1.693,
+        "duration_seconds": 1.2,
+        "excerpt_sha256": "f7dec65f51266b1665e355e4d01bb45f1eb4cff7074576971fb3b12b41fb0d49",
+        "extraction_command": [
+          "ffmpeg",
+          "-v",
+          "error",
+          "-y",
+          "-i",
+          "ORIGINAL/Shotgun.wav",
+          "-ss",
+          "1.693",
+          "-t",
+          "1.2",
+          "-af",
+          "volume=0.5",
+          "-ac",
+          "1",
+          "-ar",
+          "32000",
+          "-sample_fmt",
+          "s16",
+          "-map_metadata",
+          "-1",
+          "-fflags",
+          "+bitexact",
+          "-flags:a",
+          "+bitexact",
+          "Tools/Art/SourceAudio/Firearms/Shotgun.flac"
+        ]
+      },
+      {
+        "name": "MachineGun",
+        "path": "Prepared SFX/PPSh/P_30P.wav",
+        "url": "https://raw.githubusercontent.com/buddingmonkey/FreeFirearmsSFXLibrary/beb2f4041f3d6740fa0aeaf0e71159bd65a78c1b/Prepared%20SFX/PPSh/P_30P.wav",
+        "bytes": 10529940,
+        "sha256": "75621034e31c390edc44c963e00d44c995fb62ebcb11bec36ad7a752fafd4346",
+        "excerpt": "MachineGun.flac",
+        "start_seconds": 0.965,
+        "duration_seconds": 1.2,
+        "excerpt_sha256": "bd72178f56b7a6fe3cd99e775312280e2f0c232a94260e4b3507496cc8ab5050",
+        "extraction_command": [
+          "ffmpeg",
+          "-v",
+          "error",
+          "-y",
+          "-i",
+          "ORIGINAL/MachineGun.wav",
+          "-ss",
+          "0.965",
+          "-t",
+          "1.2",
+          "-af",
+          "volume=0.5",
+          "-ac",
+          "1",
+          "-ar",
+          "32000",
+          "-sample_fmt",
+          "s16",
+          "-map_metadata",
+          "-1",
+          "-fflags",
+          "+bitexact",
+          "-flags:a",
+          "+bitexact",
+          "Tools/Art/SourceAudio/Firearms/MachineGun.flac"
+        ]
+      }
+    ],
+    "title": "The Free Firearm Sound Library",
+    "authors": [
+      "Ben Jaszczak",
+      "Brian Nelson",
+      "Kevin Heras",
+      "Matthew Nanney"
+    ],
+    "license": "CC0-1.0",
+    "source_page": "https://opengameart.org/content/the-free-firearm-sound-library",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "One near-field shot from each prepared recording; mono average, 32000 Hz, gain 0.5 to leave resampling headroom; 1.2s lossless FLAC retained as offline source. Runtime gun reports are edited separately by build_weapon_audio.py. Minigun is designed from a PPSh report, not represented as a recorded rotary gun.",
+    "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+  },
+  "journal_sha256": "fdf035afb017d6509110f030ebd879cd1eb3d5682ea643d6c6c7f7b18b26a670",
+  "matrix": {
+    "PASS": 2,
+    "BLOCKED": 98,
+    "FAIL": 0
+  }
+}
