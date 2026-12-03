@@ -128,6 +128,7 @@ namespace PoseCheck
                 Sample();
                 Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head must recover sampled pose");
                 Steer();
+                Assert(Quaternion.Angle(spine.localRotation, sampledSpine) < .08f, "Lane change leaves torso aligned with hips");
                 Assert(Quaternion.Angle(head.localRotation, restHead) < 4.1f, "bounded neck compensation");
             }
             steeringRoll = steeringHeading = 0f;

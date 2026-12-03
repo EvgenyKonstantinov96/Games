@@ -41,7 +41,7 @@ namespace ZombieSurvivalRun
     sealed class HeroObserver { public int Selection; public float LateralSpeed; }
     partial class ShotActor
     {
-        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateral, float dt) {} }
+        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateral, float phaseTravel, float dt) {} }
         SoleObserver strideContacts;
         readonly Transform transform=new(),weaponSocket=new(),muzzleFlash=new(),footLeft=new(),footRight=new();
         Transform barrelRotor,spine,head;

@@ -394,10 +394,9 @@ namespace ZombieSurvivalRun
             float settle = 1f - Mathf.Exp(-dt * 12f);
             lateralLean = Mathf.Lerp(lateralLean, ZSRHeroGait.Bank(sideways, acceleration), settle);
             strideHeading = Mathf.Lerp(strideHeading, ZSRHeroGait.Heading(sideways, forward), settle);
-            if (bundled != null && bundled.TrySetSteering(lateralLean, strideHeading))
-                transform.localRotation = Quaternion.Euler(0f, strideHeading, 0f);
-            else
-                transform.localRotation = Quaternion.Euler(Mathf.Abs(lateralLean) * .15f, strideHeading, lateralLean);
+            transform.localRotation = Quaternion.AngleAxis(strideHeading, Vector3.up) *
+                Quaternion.AngleAxis(lateralLean, Vector3.forward);
+            if (bundled != null) bundled.SetSteering(lateralLean);
         }
 
         public void Tick(bool running, float speed, bool walking = false)

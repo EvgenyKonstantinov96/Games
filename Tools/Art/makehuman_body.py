@@ -213,7 +213,25 @@ class Body:
         if self.actor.tank:
             depth_scale+=(.14 if self.actor.name=='Brute' else .22)*smooth(.50,.75,z/height)*(1-smooth(.86,.93,z/height))
         point=Vector((x*self.horizontal*width,(depth-self.depth_origin)*self.horizontal*depth_scale+.04,z))
-        return self.head_form(point)
+        return self.head_form(self.pelvis_form(point))
+
+    def pelvis_form(self,point):
+        """Eva's local athletic hip fit, shared by body, proxies and rest joints.
+
+        The source female hips were almost as wide as Max's despite narrower
+        shoulders. Taper only the seat/upper-thigh region, with a smooth return
+        through the waist and mid-thigh. The lateral gate excludes the hands
+        and forearms that share these heights in the source bind pose.
+        """
+        if self.actor.name!='Eva':
+            return point
+        t=point.z/self.height
+        band=smooth(.40,.49,t)*(1-smooth(.57,.66,t))
+        band*=1-smooth(.23,.29,abs(point.x))
+        point.x*=1-.08*band
+        if point.y<.04:
+            point.y+=(.04-point.y)*.05*band
+        return point
 
     def head_form(self,point):
         """Local facial planes shared by anatomy, fitted eyes and every proxy.

@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun
     {
         internal const float SurgeScale = 1.18f;
         internal const float WalkScale = .62f;
-        internal const float SurgeSeconds = .90f;
+        internal const float SurgeSeconds = 2f;
         internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
 
@@ -58,7 +58,10 @@ namespace ZombieSurvivalRun
         static float RunStride(int hero) => hero == 1 ? 2.64654f : 2.76386f;
         internal static float RunStance(int hero) => hero == 1 ? .31f : .32f;
         const float WalkStride = .80831f;
-        internal static float SurfaceSpeed(float courseBaseSpeed) => 3.2f + .03f * (courseBaseSpeed - 11.7f);
+        // Map the existing campaign's course speeds to 7..8 km/h, then convert
+        // to scene metres/s shared by the road, encounters and foot contact.
+        internal static float SurfaceSpeed(float courseBaseSpeed) =>
+            (7f + Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
         internal static float LateralLimit(int hero, float physicalPavementSpeed)
         {
@@ -109,11 +112,11 @@ namespace ZombieSurvivalRun
         }
 
         internal static float Heading(float sideways, float forward) =>
-            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI), -75f, 75f);
+            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .085f, -5f, 5f);
 
         // Bank into the push, then brace in the opposite direction when braking.
         internal static float Bank(float sideways, float acceleration) =>
-            Math.Clamp(-sideways * .58f - Math.Clamp(acceleration, -65f, 65f) * .13f, -13f, 13f);
+            Math.Clamp(-sideways * .67f - Math.Clamp(acceleration, -10f, 10f) * .16f, -3.5f, 3.5f);
     }
 
     /// <summary>Classifies each press once. Deltas are expressed as fractions of screen width.</summary>

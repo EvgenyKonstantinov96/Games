@@ -266,6 +266,31 @@ def append_garment(actor, pack):
                 adjustment=max(0,radial.length-radius)*blend
                 p-=direction*adjustment;maximum=max(maximum,adjustment)
             actor.sleeve_ease[side]=maximum
+    if actor.name=='Eva':
+        from mathutils.bvhtree import BVHTree
+        from makehuman_body import smooth
+        # The casual trousers' loose upper rim has an uneven stand-off from
+        # the waist. Fit that narrow band before building the tactical belt;
+        # leave the jacket and the main hip/leg silhouette untouched here.
+        trunk=('Pelvis','Spine','Chest','ThighL','ThighR')
+        body_faces=[tuple(index for index,_ in face) for face in body.faces
+                    if all(sum(body.bind_weights[index].get(bone,0.) for bone in trunk)>.60
+                           for index,_ in face)]
+        used=sorted({index for face in body_faces for index in face})
+        lookup={index:i for i,index in enumerate(used)}
+        waist=BVHTree.FromPolygons([body.geometry[index] for index in used],
+                                  [tuple(lookup[index] for index in face) for face in body_faces],all_triangles=False)
+        for i,point in enumerate(positions):
+            t=point.z/actor.h
+            blend=smooth(.535,.553,t)*(1-smooth(.584,.612,t))
+            if i in shirt or blend==0:continue
+            front,_,_,_=waist.ray_cast(Vector((0,.5,point.z)),Vector((0,-1,0)),1.)
+            back,_,_,_=waist.ray_cast(Vector((0,-.5,point.z)),Vector((0,1,0)),1.)
+            assert front is not None and back is not None,(actor.name,'missing trouser waist section')
+            center=Vector((0,(front.y+back.y)*.5,point.z));direction=(point-center).normalized()
+            hit,_,_,_=waist.ray_cast(center+direction*.5,-direction,1.)
+            assert hit is not None,(actor.name,'trouser waist misses torso')
+            point+=((hit+direction*.004)-point)*blend
     # Proxy fitting can assign adjacent armpit or crotch vertices to dissimilar
     # base-body triangles. Smooth that transition before reducing the garment.
     neighbors=[set() for _ in positions]

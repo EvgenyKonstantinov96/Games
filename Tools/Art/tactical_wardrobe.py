@@ -7,6 +7,7 @@ from makehuman_body import smooth
 def append_field_gear(actor):
     h,w=actor.h,actor.shoulder
     body=[Vector(p) for p in actor.vertices]
+    fitted_faces=list(actor.faces)
     actor.knee_mounts={}
 
     def surface(x,z,back=False):
@@ -165,22 +166,54 @@ def append_field_gear(actor):
 
     # Belt, cargo pockets, leg straps and kneepads are weighted to their actual
     # leg chains; the knee pad blends across the joint rather than floating.
+    belt_start=len(actor.vertices)
     rings=[]
-    for z in (h*.555,h*.568,h*.581):
+    belt_levels=tuple(h*(.555+.026*i/6) for i in range(7)) if actor.name=='Eva' else (h*.555,h*.568,h*.581)
+    for z in belt_levels:
         rings.append((Vector((0,.025,z)),.171,.116,{'Pelvis':1.}))
-    actor.loft(rings,[3,3],24,0)
+    actor.loft(rings,[3]*(len(rings)-1),48 if actor.name=='Eva' else 24,0)
+    belt_end=len(actor.vertices)
     actor.panel((0,.152,h*.568),(.052,.023,.036),4,'Pelvis')
+    if actor.name=='Eva':
+        from mathutils.bvhtree import BVHTree
+        # Unlike proxy clothing, the original belt used a generic ellipse
+        # centered behind this waist. Fit its rings to the actual clothed torso
+        # so the rear cannot float while the front disappears into the body.
+        torso=('Pelvis','Spine','Chest','ThighL','ThighR')
+        faces=[face for face in fitted_faces
+               if all(sum(actor.weights[i].get(bone,0.) for bone in torso)>.60 for i in face)]
+        waist=BVHTree.FromPolygons(actor.vertices,faces,all_triangles=False)
+        centers={}
+        for index in range(belt_start,belt_end):
+            point=actor.body.pelvis_form(Vector(actor.vertices[index]))
+            if point.z not in centers:
+                front,_,_,_=waist.ray_cast(Vector((0,.5,point.z)),Vector((0,-1,0)),1.)
+                back,_,_,_=waist.ray_cast(Vector((0,-.5,point.z)),Vector((0,1,0)),1.)
+                assert front is not None and back is not None,(actor.name,'missing waist section',point.z)
+                centers[point.z]=Vector((0,(front.y+back.y)*.5,point.z))
+            direction=(point-Vector((0,.025,point.z))).normalized()
+            center=centers[point.z]
+            hit,_,_,_=waist.ray_cast(center+direction*.5,-direction,1.)
+            assert hit is not None,(actor.name,'belt misses waist',tuple(point))
+            actor.vertices[index]=tuple(hit+direction*.006)
+        front,_,_,_=waist.ray_cast(Vector((0,.5,h*.568)),Vector((0,-1,0)),1.)
+        assert front is not None,(actor.name,'buckle misses waist')
+        for index in range(belt_end,len(actor.vertices)):
+            point=actor.body.pelvis_form(Vector(actor.vertices[index]))
+            point.y+=front.y+.006+.0115+.001-.152
+            actor.vertices[index]=tuple(point)
     for side,sign in (('L',-1),('R',1)):
         hip=actor.bones['Thigh'+side][0]
         knee=actor.bones['Shin'+side][0]
-        x=hip.x+sign*.060
+        x=hip.x+sign*(.052 if actor.name=='Eva' else .060)
         z=h*.476
         y=surface(x,z)+.030
         pouch((x,y,z),(.103,.036,.137),0,'Thigh'+side)
         if actor.name=='Eva' and side=='L':
-            pouch((x+sign*.032,y+.042,z+.013),(.086,.042,.090),1,'Thigh'+side)
-            actor.panel((x+sign*.032,y+.068,z+.013),(.048,.004,.010),16,'Thigh'+side)
-            actor.panel((x+sign*.032,y+.069,z+.013),(.010,.004,.048),16,'Thigh'+side)
+            medical_x=x+sign*.025
+            pouch((medical_x,y+.042,z+.013),(.086,.042,.090),1,'Thigh'+side)
+            actor.panel((medical_x,y+.068,z+.013),(.048,.004,.010),16,'Thigh'+side)
+            actor.panel((medical_x,y+.069,z+.013),(.010,.004,.048),16,'Thigh'+side)
         first=len(actor.vertices)
         near=sorted(range(len(body)),key=lambda i:(body[i].x-knee.x)**2+(body[i].z-knee.z)**2)[:16]
         mount=sorted(near,key=lambda i:body[i].y)[-4:]

@@ -195,7 +195,8 @@ namespace ZombieSurvivalRun
             float rightLift=running?Mathf.Max(0,gait):0f;
             body.localPosition=new Vector3(0,running?(.022f+Mathf.Abs(gait)*.060f):0,0);
             float yaw=running?Mathf.Sin(stride*.5f)*2.6f:0f;
-            body.localEulerAngles=new Vector3(running?5.4f:0,yaw,Mathf.Clamp(-velocityX*2.5f,-13,13)+hitT*7f);
+            body.localEulerAngles=new Vector3(running?5.4f:0,Mathf.Clamp(yaw + ZSRHeroGait.Heading(sideways, g.PavementSpeed), -5f, 5f),
+                ZSRHeroGait.Bank(sideways, acceleration) + hitT*7f);
             hips.localEulerAngles=new Vector3(0,0,gait*3f);
             torso.localEulerAngles=new Vector3(-2+Mathf.Abs(gait)*2,0,-gait*2.8f);
             leftHip.localEulerAngles=new Vector3(gait*35f,0,0);

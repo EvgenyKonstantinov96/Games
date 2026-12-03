@@ -265,13 +265,14 @@ namespace ZombieSurvivalRun
             {
                 int frame=pose.GetProperty("frame").GetInt32();
                 if(frame>83&&frame<219) continue;
-                foreach(float heading in new[]{-32f,0f,32f})
+                foreach(float heading in new[]{-5f,0f,5f})
+                foreach(float wholeBodyBank in new[]{-3.5f,0f,3.5f})
                 foreach(float side in new[]{-7.3f,-2f,0f,2f,7.3f})
                 foreach(float depth in new[]{.61f,2f,10f,51.9f})
                 foreach(float elevation in new[]{.85f,1.55f,3.2f})
                 {
                     transform.localPosition=Vector3.zero;
-                    transform.localRotation=Quaternion.AngleAxis(heading,Vector3.up);
+                    transform.localRotation=Quaternion.AngleAxis(heading,Vector3.up) * Quaternion.AngleAxis(wholeBodyBank,Vector3.forward);
                     LoadPose(pose,bones,1);
                     sampledSpine=spine.localRotation;sampledChest=chest.localRotation;sampledHead=head.localRotation;
                     sampledClavicleLeft=clavicleLeft.localRotation;sampledClavicleRight=clavicleRight.localRotation;
@@ -279,7 +280,7 @@ namespace ZombieSurvivalRun
                     sampledRightHand=weaponSocket.parent.localRotation;sampledUpperBody=true;
                     sampledSupportUpper=supportUpper.localRotation;sampledSupportLower=supportLower.localRotation;
                     sampledSupportHand=supportHand.localRotation;sampledSupport=true;
-                    steeringHeading=heading;steeringRoll=heading*.32f;motion=Motion.Fire;
+                    steeringHeading=heading;steeringRoll=wholeBodyBank;motion=Motion.Fire;
                     moving=true;breathPhase=retractedDistance=0;upperAim.Reset();walking=frame>=219;supportWeight=1f;
                     Vector3 target=new(side,elevation,depth);
                     TrackAim(target);Fire(target);

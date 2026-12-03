@@ -22,7 +22,7 @@ namespace ZombieSurvivalRun
         AnimationMixerPlayable lowerBody;
         AnimationClipPlayable legRun, legWalk;
         AvatarMask legMask;
-        float walkBlend, legWeight, steeringHeading;
+        float walkBlend, legWeight;
         Motion motion;
         float age, gaitPhase, blend, blendDuration = .09f, rate = 1f, actionSpeed = 1f, steeringRoll;
         float desiredRate = 1f;
@@ -404,7 +404,7 @@ namespace ZombieSurvivalRun
             gaitPhase = Mathf.Repeat(stridePhase, 1f);
             walking = false;
             blend = 0f;
-            walkBlend = legWeight = steeringHeading = steeringRoll = 0f;
+            walkBlend = legWeight = steeringRoll = 0f;
             moving = false;
             strideContacts?.Reset();
             recoil = 0f;
@@ -428,13 +428,7 @@ namespace ZombieSurvivalRun
                 Change(run ? Locomotion : Motion.Idle);
         }
 
-        public bool TrySetSteering(float roll, float heading)
-        {
-            if (spine == null) return false;
-            steeringRoll = roll;
-            steeringHeading = heading;
-            return true;
-        }
+        public void SetSteering(float roll) => steeringRoll = roll;
 
         public void TrackAim(Vector3 target)
         {
@@ -523,10 +517,11 @@ namespace ZombieSurvivalRun
             float targetWalkBlend = playerStride ? ZSRHeroGait.WalkBlend(pavement, sideways, walking) : 0f;
             walkBlend = Mathf.MoveTowards(walkBlend, targetWalkBlend, dt / .14f);
             legWeight = Mathf.MoveTowards(legWeight, striding ? 1f : 0f, dt / .10f);
+            float phaseTravel = 0f;
             if (striding)
             {
                 rate = hero ? ZSRHeroGait.SettleCadence(rate, desiredRate, dt) : desiredRate;
-                float phaseTravel = playerStride
+                phaseTravel = playerStride
                     ? ZSRHeroGait.PhaseAdvance(game.Hero.Selection, pavement, sideways, walkBlend, dt)
                     : dt * rate * Fps / Durations[(int)Locomotion];
                 gaitPhase = Mathf.Repeat(gaitPhase + phaseTravel, 1f);
@@ -549,7 +544,7 @@ namespace ZombieSurvivalRun
             if (playerStride && striding)
             {
                 float stance = Mathf.Lerp(ZSRHeroGait.RunStance(game.Hero.Selection), .65f, walkBlend);
-                strideContacts?.Apply(gaitPhase, stance, pavement, sideways, dt);
+                strideContacts?.Apply(gaitPhase, stance, pavement, sideways, phaseTravel, dt);
             }
             else strideContacts?.Reset();
             ApplySteering();
@@ -641,16 +636,10 @@ namespace ZombieSurvivalRun
 
         void ApplySteering()
         {
-            if (spine != null && motion != Motion.Death &&
-                (Mathf.Abs(steeringRoll) > .01f || Mathf.Abs(steeringHeading) > .01f))
-            {
-                float lean = steeringRoll * (walking ? .72f : 1f);
-                float counterTurn = -steeringHeading * (aimTime > 0f ? .82f : .55f);
-                spine.rotation = Quaternion.AngleAxis(counterTurn, transform.up) *
-                    Quaternion.AngleAxis(lean, transform.forward) * spine.rotation;
-                if (head != null)
-                    head.rotation = Quaternion.AngleAxis(-lean * .36f, transform.forward) * head.rotation;
-            }
+            // The root carries the whole runner into the cut. Keep the gaze level
+            // without twisting the torso away from the hips.
+            if (head != null && motion != Motion.Death && Mathf.Abs(steeringRoll) > .01f)
+                head.rotation = Quaternion.AngleAxis(-steeringRoll * .30f, transform.forward) * head.rotation;
         }
 
         void ApplyAim()

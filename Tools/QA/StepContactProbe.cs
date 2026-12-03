@@ -6,6 +6,15 @@ using UnityEngine;
 using ZombieSurvivalRun;
 using N = System.Numerics;
 
+partial class BodySteering
+{
+    public Transform transform;
+    readonly bool dead = false;
+    float strideHeading, lateralLean;
+    readonly HeadObserver bundled = new();
+    sealed class HeadObserver { public void SetSteering(float roll) { } }
+}
+
 class StepContactProbe
 {
     class Model
@@ -74,7 +83,7 @@ class StepContactProbe
         }
     }
 
-    static (float drift,int contacts,float dodge,float low,float high,float drop,float dropSpeed) Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase)
+    static (float drift,int contacts,float dodge,float low,float high,float drop,float dropSpeed,FootSpacingProbe.Summary spacing) Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase)
     {
         var root = new Transform();
         var bones = new Transform[7];
@@ -84,32 +93,39 @@ class StepContactProbe
             bones[i] = new Transform {parent=parent[i]<0 ? root : bones[parent[i]]};
             new Pose(model.bind[i]).Set(bones[i]);
         }
+        var presentation = new BodySteering {transform=root};
+        var gap = new FootSpacingProbe(root,bones[2],bones[3],bones[5],bones[6]);
         var feet = new[]{new Foot(bones[3],root), new Foot(bones[6],root)};
         var contacts = new ZSRStrideContacts(bones[3],bones[6],bones[0],root);
         float dt = 1f/hz, walkBlend = scenario=="walk"
             ? ZSRHeroGait.WalkBlend(ZSRHeroGait.SurfaceSpeed(courseSpeed)*ZSRRunPace.WalkScale,0f,true) : 0f;
-        bool steering = scenario=="changes" || scenario=="surgeCut";
-        float heading = 0, velocity = 0, x = 0, dodge = 0;
+        bool steering = scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut";
+        float startX=scenario=="steadyCut" ? -2.9f : 0f;
+        float velocity = 0, x = startX, dodge = 0;
         float lowestHip = 0, priorDrop = 0, maxDropSpeed = 0;
         var pace = new ZSRRunPace();
         for (int tick=0; tick<hz*5; tick++)
         {
-            if (steering && tick==hz) pace.TryChange(scenario=="changes" ? ZSRPace.Walk : ZSRPace.Surge);
+            if (steering && scenario!="steadyCut" && tick==hz) pace.TryChange(scenario=="changes" ? ZSRPace.Walk : ZSRPace.Surge);
             pace.Advance(dt);
             float scale = scenario switch { "walk"=>ZSRRunPace.WalkScale, "surge"=>ZSRRunPace.SurgeScale,
                 "changes" or "surgeCut"=>pace.Scale,_=>1f };
             float pavement = ZSRHeroGait.SurfaceSpeed(courseSpeed)*scale;
-            float target = steering ? (tick<hz ? 0f : tick<5*hz/2 ? 2.9f : tick<4*hz ? -2.9f : 0f) : 0f;
-            float previousX=x;
+            float target = scenario=="steadyCut" ? (tick<hz ? startX : tick<13*hz/4 ? 2.9f : startX) :
+                steering ? (tick<hz ? 0f : tick<5*hz/2 ? 2.9f : tick<4*hz ? -2.9f : 0f) : 0f;
+            float previousX=x, previousVelocity=velocity;
             x = ZSRHeroGait.MoveLaterally(x,target,ref velocity,ZSRHeroGait.LateralLimit(hero,pavement),dt);
             float lateral = (x-previousX)/dt;
-            if (steering && tick>=hz && x>=2.121f && dodge==0f) dodge=(tick-hz+1)*dt;
-            heading = Mathf.Lerp(heading,ZSRHeroGait.Heading(lateral,pavement),1f-Mathf.Exp(-dt*12f));
-            root.localPosition=Vector3.right*x;
-            root.localRotation=Quaternion.AngleAxis(heading,Vector3.up);
+            if (steering && tick>=hz && x>=startX+2.121f && dodge==0f) dodge=(tick-hz+1)*dt;
+            root.localPosition = Vector3.right*x;
+            presentation.SetLateralLean(lateral,(lateral-previousVelocity)/dt,pavement,dt);
+            float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
+            float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
+            if (Math.Abs(yaw)>5.001f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
             walkBlend=Mathf.MoveTowards(walkBlend,ZSRHeroGait.WalkBlend(pavement,lateral,
                 scenario=="walk" || steering && pace.Mode==ZSRPace.Walk),dt/.14f);
-            phase=Mathf.Repeat(phase+ZSRHeroGait.PhaseAdvance(hero,pavement,lateral,walkBlend,dt),1f);
+            float phaseTravel=ZSRHeroGait.PhaseAdvance(hero,pavement,lateral,walkBlend,dt);
+            phase=Mathf.Repeat(phase+phaseTravel,1f);
             contacts.Restore();
             for(int i=0; i<bones.Length; i++)
                 Pose.Mix(Sample(model.run,phase,i),Sample(model.walk,phase,i),walkBlend).Set(bones[i]);
@@ -122,7 +138,8 @@ class StepContactProbe
                 length[side*2]=a; length[side*2+1]=b;
             }
             float sampledHip = bones[0].position.y;
-            contacts.Apply(phase,stance,pavement,lateral,dt);
+            contacts.Apply(phase,stance,pavement,lateral,phaseTravel,dt);
+            gap.Measure(dt);
             float drop = sampledHip - bones[0].position.y;
             lowestHip = Math.Max(lowestHip,drop);
             if (tick>0) maxDropSpeed = Math.Max(maxDropSpeed,Math.Abs(drop-priorDrop)*hz);
@@ -138,27 +155,33 @@ class StepContactProbe
                 foot.Measure(legPhase<contacts.Stance,pavement*dt);
             }
         }
-        return(feet.Max(f=>f.Worst),feet.Sum(f=>f.Contacts),dodge,feet.Min(f=>f.MinHeight),feet.Max(f=>f.MaxHeight),lowestHip,maxDropSpeed);
+        return(feet.Max(f=>f.Worst),feet.Sum(f=>f.Contacts),dodge,feet.Min(f=>f.MinHeight),feet.Max(f=>f.MaxHeight),lowestHip,maxDropSpeed,gap.Result);
     }
 
     static void Main(string[] args)
     {
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
         foreach(var model in models)
-        foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut"})
+        foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut"})
         {
+            var gap = new FootSpacingProbe.Summary();
             float worst=0, dodge=0, drop=0, dropSpeed=0, low=float.PositiveInfinity, high=float.NegativeInfinity; int contacts=0;
             foreach(float road in new[]{11.7f,17.08f,21.68f})
             foreach(int hz in new[]{20,30,60,120})
-            foreach(float phase in scenario=="changes" || scenario=="surgeCut" ? new[]{.02f,.14f,.26f,.38f,.50f,.62f,.74f,.86f,.98f} : new[]{.07f})
+            foreach(float phase in scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut" ? new[]{.02f,.14f,.26f,.38f,.50f,.62f,.74f,.86f,.98f} : new[]{.07f})
             {
                 var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase);
+                gap.Include(trace.spacing);
                 worst=Math.Max(worst,trace.drift);dodge=Math.Max(dodge,trace.dodge);contacts+=trace.contacts;
                 low=Math.Min(low,trace.low); high=Math.Max(high,trace.high);
                 drop=Math.Max(drop,trace.drop);dropSpeed=Math.Max(dropSpeed,trace.dropSpeed);
             }
             Console.WriteLine($"SOLE REPLAY {model.name} {scenario}: {contacts} plant entries; max accumulated horizontal slip {worst*1000:F3} mm; support height {low*1000:F1}..{high*1000:F1} mm; dodge {dodge:F3}s; hip lowering up to {drop*1000:F1} mm (peak {dropSpeed:F2} m/s); fixed bone lengths.");
-            if (!float.IsFinite(worst) || contacts==0 || ((scenario=="changes" || scenario=="surgeCut") && dodge<=0f) || dodge>1.3f || worst>.050f || low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f) throw new Exception("Foot replay bounds");
+            Console.WriteLine($"FOOTWORK {model.name} {scenario}: ankle width {gap.MinAnkleWidth:F3}..{gap.MaxAnkleWidth:F3}m, knee width ≥{gap.MinKneeWidth:F3}m, sole/shin axes ≥{gap.MinSoleDistance:F3}/{gap.MinShinDistance:F3}m, maximum crossing {gap.LongestCrossSeconds:F3}s, core overlap {gap.LongestCoreOverlapSeconds:F3}s.");
+            if (gap.LongestCrossSeconds > 0f || gap.LongestCoreOverlapSeconds > 0f ||
+                gap.MinShinDistance < .06f || gap.MaxWidthHipRatio > 1.82f)
+                throw new Exception("Crossing, overlapping, or excessively wide shuffle");
+            if (!float.IsFinite(worst) || contacts==0 || ((scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut") && dodge<=0f) || dodge>1.3f || worst>.050f || low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f) throw new Exception("Foot replay bounds");
         }
     }
 }

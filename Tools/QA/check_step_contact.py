@@ -1,5 +1,6 @@
 """Run shipped foot-plant and stride math on lower-body poses exported from the FBXs."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -12,6 +13,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--unity-data", type=Path, required=True)
 parser.add_argument("--poses", type=Path, required=True)
 args = parser.parse_args()
+models = json.loads(args.poses.read_text())
+if {model["name"] for model in models} != {"Max", "Eva"} or len(models) != 2:
+    raise ValueError("Expected both survivor FBX pose samples")
+for model in models:
+    fbx = ROOT / "Assets/Resources/ProductionArt" / (model["name"] + ".fbx")
+    if hashlib.sha256(fbx.read_bytes()).hexdigest() != model["sha256"]:
+        raise ValueError(f"{fbx.name} changed; rerun Tools/Art/export_step_samples.py")
 editor = args.unity_data.resolve()
 rt = editor / "NetCoreRuntime"
 shared = max((rt / "shared/Microsoft.NETCore.App").iterdir(), key=lambda p: tuple(map(int, p.name.split("."))))
@@ -27,8 +35,11 @@ with tempfile.TemporaryDirectory() as temp:
     shim.write_text(shim_src[:shim_src.index("namespace UnityEngine")] + "namespace UnityEngine {\n" +
                     block(shim_src,"public struct Quaternion") + "\n" + block(shim_src,"public sealed class Transform") + "\n}")
     scripts = ROOT / "Assets/Scripts"
+    steering = tmp / "ForwardSteering.cs"
+    steering.write_text("using UnityEngine; using ZombieSurvivalRun; partial class BodySteering {" +
+                        block((scripts/"ZSRProductionArt.cs").read_text(),"public void SetLateralLean(") + "}")
     subprocess.run([rt/"dotnet",editor/"DotNetSdkRoslyn/csc.dll","-nologo","-noconfig","-nostdlib",
                     "-langversion:10",f"-out:{exe}",f"-r:engine={core}",*[f"-r:{p}" for p in shared.glob("*.dll")],
-                    shim, ROOT/"Tools/QA/StepContactProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
+                    shim, steering, ROOT/"Tools/QA/StepContactProbe.cs", ROOT/"Tools/QA/FootSpacingProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
                     scripts/"ZSRUpperBodyAim.cs"],check=True)
     subprocess.run([rt/"dotnet",exe,args.poses.resolve()],check=True)
