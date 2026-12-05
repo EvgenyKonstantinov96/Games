@@ -241,7 +241,7 @@ class Body:
         its eyelids, eyeballs, mouth or rig from the same deformation.
         """
         actor=self.actor
-        if point.z<self.height*.88 or actor.name=='Eva':
+        if point.z<self.height*.88:
             return point
         x,y,z=point;scale=self.height/1.94;t=z/self.height
         front=smooth(.065*scale,.135*scale,y)
@@ -256,8 +256,13 @@ class Body:
         if actor.name=='Max':
             # A heavier supraorbital ridge, cheek plane and squared mandible;
             # preserve the young skin texture's registered eyelids and lips.
-            point.y+=scale*(.0065*brow+.0035*cheek-.0040*hollow+.0040*chin)
-            point.x+=math.copysign(scale*.0045*jaw,x)
+            point.y+=scale*(.0080*brow+.0050*cheek-.0055*hollow+.0045*chin)
+            point.x+=math.copysign(scale*.0060*jaw,x)
+        elif actor.name=='Eva':
+            # Higher cheek planes and a narrower forward jaw. Eye and teeth
+            # proxies pass through this same field when they are fitted.
+            point.y+=scale*(.0018*brow+.0048*cheek-.0025*hollow+.0015*chin)
+            point.x-=math.copysign(scale*.0034*jaw,x)
         elif actor.name in ('Walker','Runner','Toxic','Crawler','Boss','Brute'):
             bulk=actor.name in ('Boss','Brute')
             depth={'Walker':.0065,'Runner':.0045,'Toxic':.0060,'Crawler':.0055,

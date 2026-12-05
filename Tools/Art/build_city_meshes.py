@@ -110,17 +110,34 @@ class Building:
                    (right, .119 if wear == 0 else .111, z-depth), (left, .119, z-depth)], 8)
 
     def roof_services(self, wear):
-        # Louvered HVAC housings, curb flashings and low service rails stay
-        # below the existing crown/antenna silhouette envelope.
+        # Roof equipment tells the same story as the facade: ventilation for
+        # the office, a chimney on the hotel, exposed slab on the damaged
+        # apartments, glass over the landmark's mechanical floor.
         x, z, y = ((-.12, .15, .985), (.18, .05, .95),
                    (-.20, .10, .985), (-.17, .12, 1.112))[self.profile]
-        self.wing(x, z, y, y + .011, .21, .19, 8, .009)
-        self.wing(x, z, y + .010, y + .041, .17, .15, 14, .012)
-        self.wing(x, z, y + .039, y + .045, .18, .16, 9, .009)
+        if self.profile == 0:
+            self.wing(x + .060, z, y, y + .011, .29, .20, 8)
+            for dx in ((-.02, .13) if not wear else (.13,)):
+                self.wing(x + dx, z, y + .010, y + .042, .128, .15, 14, .008)
+                self.wing(x + dx, z, y + .041, y + .047, .134, .16, 9)
+        elif self.profile == 1:
+            self.wing(x + .064, z, y, y + .069, .084, .116, 11, .008)
+            self.wing(x + .064, z, y + .064, y + .074, .102, .128, 8)
+            if not wear:
+                self.wing(x - .080, z + .085, y, y + .036, .157, .125, 14, .008)
+        elif self.profile == 2:
+            # A broken parapet and an exposed beam silhouette on the worn roof.
+            for start, end, height in ((-.419, -.331, .032), (-.241, -.029, .023)) if wear else ((-.419, .031, .026),):
+                self.wing((start + end) / 2, -.042, y, y + height, end - start, .026, 8)
+            self.wing(x + .098, z + .056, y, y + .025, .134, .124, 9)
+        else:
+            self.wing(x - .092, z - .063, y, y + .055, .15, .15, 13, .012)
+            if not wear:
+                self.wing(x + .101, z - .063, y, y + .035, .12, .15, 13, .012)
         if wear:
             # Boarded openings use shallow planks over a single upper window.
             # These quads differ by wear, avoiding eight identical silhouettes.
-            front = -.365 if self.profile == 0 else -.39 if self.profile == 1 else -.385 if self.profile == 2 else -.356
+            front = (-.36, -.375, -.385, -.356)[self.profile]
             cx, cy = (-.22, .58) if self.profile in (0, 2) else (.12, .52)
             for slope in (-1, 1):
                 self.face([(cx-.035, cy-.026*slope-.004, front-.011),

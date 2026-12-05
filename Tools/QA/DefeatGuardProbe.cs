@@ -36,6 +36,7 @@ namespace ZombieSurvivalRun
     partial class MedicalGame
     {
         ZSRState State=ZSRState.Playing;
+        ZSRFrameClock frameClock;
         bool IsRunning => State==ZSRState.Playing;
         int Medkits=2, Grenades=2, Drones=2, droneLaunches, canceledGestures;
         readonly HeroState worldRoot=new();
@@ -82,13 +83,17 @@ namespace ZombieSurvivalRun
             Need(g.Drones==2 && g.droneLaunches==0,"Zero-HP runner deployed a drone");
             Need(g.IsRunning && g.canceledGestures==0 && g.combatEffects.PauseCalls==0 && !g.chapterAir.Paused,
                 "Pause intercepted the pending defeat");
-            g=new MedicalGame();g.TogglePause();
+            g=new MedicalGame();
+            g.frameClock.Advance(.14f);
+            g.TogglePause();
             Need(g.State==ZSRState.Paused && g.combatEffects.Paused && g.chapterAir.Paused && g.canceledGestures==1,
                 "Living runner cannot pause normally");
+            Need(g.frameClock.Step==0f,"Pause kept a stale simulation step");
             g.ThrowGrenade();g.UseDrone();
             Need(g.Grenades==2 && g.Drones==2 && g.droneLaunches==0 && g.grenadesInFlight.Count==0,
                 "Paused callbacks consumed equipment");
             g.TogglePause();g.ThrowGrenade();g.UseDrone();
+            Need(Math.Abs(g.frameClock.Advance(.02f)-.02f)<.00001f,"A pre-pause hitch still drives the resumed run");
             Need(g.IsRunning && !g.combatEffects.Paused && !g.chapterAir.Paused && g.canceledGestures==2,
                 "Resume failed to restore the running state");
             Need(g.Grenades==1 && g.grenadesInFlight.Count==1 && g.Hero.Uses==1 && g.Drones==1 && g.droneLaunches==1,

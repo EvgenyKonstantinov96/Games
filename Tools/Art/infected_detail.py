@@ -97,18 +97,48 @@ def _claws(actor):
                           19, key, 8)
 
 
-def _curve_spur(actor, start, normal, length, width, bone, lean=0):
-    """An irregular curved keratin tip rooted in the fitted carapace surface."""
-    normal = Vector(normal).normalized()
-    sideways = normal.cross(Vector((0, 0, 1)))
-    if sideways.length < .1:
-        sideways = Vector((1, 0, 0))
-    sideways.normalize()
-    rings = []
-    for t, scale in ((0, 1), (.15, .96), (.48, .68), (.76, .35), (1, .015)):
-        point = start + normal * length * t + Vector((lean * t * t, -.032 * t * t, .027 * t * t))
-        rings.append((point, width * scale, width * .72 * scale, {bone: 1.}))
-    actor.loft(rings, [14, 15, 19, 19], 9, .04, sideways)
+def _shape_infection(actor, regions):
+    """Displace continuous skin and existing cloth with the same local sculpt."""
+    regions = [(Vector(center), radii, Vector(lift)) for center, radii, lift in regions]
+
+    def deform(point):
+        source = Vector(point)
+        result = source.copy()
+        for center, radii, lift in regions:
+            delta = source - center
+            edge = sum((delta[i] / radii[i]) ** 2 for i in range(3))
+            if edge < 1:
+                result += lift * (1 - edge) ** 2
+        return result
+
+    actor.vertices[:] = [tuple(deform(point)) for point in actor.vertices]
+    actor.body.geometry = {index: deform(point) for index, point in actor.body.geometry.items()}
+
+
+def _restraint_strap(actor, path, width, front):
+    """Fitted torn webbing with folded edges and blended torso weights."""
+    field = surface(actor)
+    first = len(actor.vertices)
+    cross = (-1., -.80, .80, 1.)
+    for j, (x, z) in enumerate(path):
+        a = Vector(path[max(0, j - 1)])
+        b = Vector(path[min(len(path) - 1, j + 1)])
+        tangent = (b - a).normalized()
+        transverse = Vector((tangent.y, -tangent.x))
+        taper = .76 if j in (0, len(path) - 1) else 1.
+        for k, side in enumerate(cross):
+            q = Vector((x, z)) + transverse * (side * width * taper)
+            point, normal, weights = field.sample(q.x, q.y, front, torso=True)
+            lift = .013 if k in (0, 3) else .022
+            actor.vertices.append(tuple(point + normal * lift))
+            actor.weights.append(weights)
+    for j in range(len(path) - 1):
+        for k in range(3):
+            a = first + j * 4 + k
+            face = (a, a + 1, a + 5, a + 4)
+            uv = ((0, .1), (1, .1), (1, .9), (0, .9))
+            actor.faces.append(face[::-1] if front else face)
+            actor.tiles.append((20 if k == 1 else 23, uv[::-1] if front else uv))
 
 
 def append_fitted_helmet(actor):
@@ -184,6 +214,13 @@ def _security_kit(actor):
 
 def _mutated_boss(actor):
     h = actor.h
+    shoulder = actor.bones['UpperArmL'][0]
+    elbow, wrist = actor.bones['ForearmR'][0], actor.bones['HandR'][0]
+    _shape_infection(actor, (
+        (shoulder + Vector((-.095, -.025, .060)), (.235, .255, .225), (-.063, -.018, .080)),
+        (elbow.lerp(wrist, .43), (.182, .184, .222), (.050, .030, -.008)),
+        ((-.111, actor.body.back_at(h * .815), h * .815), (.188, .153, .187), (-.023, -.065, .030)),
+    ))
     _claws(actor)
     # Continuous anatomical relief covers the scapula, deltoids and pectorals;
     # asymmetry comes from patch contours and depth, not loose balls on skin.
@@ -211,26 +248,32 @@ def _mutated_boss(actor):
             point.x += sign * (.009 if i != 1 else .021)
             _anatomical_scute(actor, side + f' ulna scute {i}', point, axis,
                              width, length, height * (1.12 if sign < 0 else .88))
-        # Broad, rooted shoulder scales and curved dorsal spurs produce a
-        # threatening upper silhouette rather than a row of horizontal teeth.
-        for i, t in enumerate((.055, .25)):
-            point = shoulder.lerp(elbow, t)
-            _anatomical_scute(actor, side + f' deltoid carapace {i}', point,
-                             elbow - shoulder, .088 - .016 * i, .088 - .012 * i,
-                             .043 - .010 * i, front=(i == 1), tile=None)
-        for i, (t, length) in enumerate(((.015, .225), (.18, .159), (.38, .106))):
-            center = shoulder.lerp(elbow, t)
-            z = center.z + (.024 if i == 0 else -.008)
-            p, normal, _ = surface(actor).sample(center.x + sign * .026, z, front=(i == 1))
-            normal = (normal + Vector((sign * .55, -.22, 1.12))).normalized()
-            _curve_spur(actor, p + normal * .018, normal, length * (1.10 if sign < 0 else .86),
-                        (.050, .039, .029)[i], 'UpperArm' + side, sign * .028)
+        # Unequal ridges share the shoulder contour and retain skin at their roots.
+        count = 3 if sign < 0 else 2
+        for i in range(count):
+            point = shoulder.lerp(elbow, .06 + .15 * i)
+            point.z += .036 if sign < 0 else .010
+            _anatomical_scute(actor, side + f' deltoid ridge {i}', point,
+                             (elbow - shoulder) + Vector((sign * .13, 0, .12)),
+                             .061 - .009 * i, .115 - .019 * i, .048 - .009 * i,
+                             front=(i % 2 == 1), tile=15 if sign < 0 else None)
+    # Remnants of a restraint give the torso an asymmetric, industrial silhouette.
+    # Leave the sternum free so the hot fissures read against the darker gear.
+    for sign, top in ((-1, .844), (1, .816)):
+        front = [(sign * x, h * z) for x, z in ((.215, top), (.222, top - .041),
+                                                (.241, .734), (.229, .680), (.192, .611))]
+        _restraint_strap(actor, front, .024 if sign < 0 else .017, True)
+        back = [(sign * x, h * z) for x, z in ((.184, top - .008), (.181, .785),
+                                               (.150, .729), (.104, .669), (.057, .619))]
+        _restraint_strap(actor, back, .019, False)
+        spot, normal, _ = surface(actor).sample(sign * .225, h * .723, torso=True)
+        actor.panel(spot + normal * .030, (.054, .019, .040), 23, 'Chest', .14 * sign)
     # A restrained broken sternum/rib fissure follows the contours of the chest.
     core = h * .734
     for sign in (-1, 1):
         path = [(0, core), (sign * .044, core + .026), (sign * .082, core + .018),
                 (sign * .13, core + .065), (sign * .185, core + .088)]
-        projected_ribbon(actor, path, .0038, 22, offset=.006, on_details=True)
+        projected_ribbon(actor, path, .0054, 22, offset=.006, on_details=True)
         for j in range(3):
             z = core - .044 * j
             projected_ribbon(actor, [(sign * .018, z), (sign * .063, z - .022),
@@ -241,7 +284,7 @@ def _mutated_boss(actor):
 
 
 def _open_back(actor, tile, z_min, z_max, width):
-    """Remove real shirt faces around the rupture and expose matching anatomy."""
+    """Keep the crawler's wide opening and its exposed anatomical surface."""
     kept_faces, kept_tiles = [], []
     for face, entry in zip(actor.faces, actor.tiles):
         p = sum((Vector(actor.vertices[i]) for i in face), Vector()) / len(face)
@@ -260,29 +303,51 @@ def _open_back(actor, tile, z_min, z_max, width):
                 None, .006, .006, (0, -1, 0), .45, .10)
 
 
+def _open_toxic_back(actor, z_min, z_max, width):
+    """Open two organic seams, with a folded bridge of original cloth between them."""
+    kept_faces, kept_tiles = [], []
+    for face, entry in zip(actor.faces, actor.tiles):
+        p = sum((Vector(actor.vertices[i]) for i in face), Vector()) / len(face)
+        t = (p.z / actor.h - z_min) / (z_max - z_min)
+        edge = math.sin(math.pi * max(0, min(1, t))) ** .60
+        center = -.070 + .071 * t
+        span = width * edge * (1 + .11 * math.sin(p.z * 76 + p.x * 59))
+        bridge = abs(t - (.41 + p.x * 1.6)) < .082
+        cut = entry[0] == 44 and p.y < -.018 and abs(p.x - center) < span and not bridge
+        if not cut:
+            kept_faces.append(face)
+            kept_tiles.append(entry)
+    actor.faces, actor.tiles = kept_faces, kept_tiles
+    z = actor.h * (z_min + z_max) * .5
+    y = actor.body.back_at(z)
+    shell_patch(actor, 'Anatomical back beneath split fabric', (-.035, y + .024, z),
+                (width * 1.32, .20, actor.h * (z_max - z_min) * .63),
+                None, .003, .005, (0, -1, 0), .48, .10)
+
+
 def _toxic_growth(actor):
     h = actor.h
-    _open_back(actor, 44, .660, .838, .150)
-    center_z = h * .762
-    back = actor.body.back_at(center_z)
-    shell_patch(actor, 'Ruptured toxic scapular tissue', (-.035, back + .021, center_z),
-                (.216, .205, .197), None, .011, .025, (0, -1, .15), .38, .16)
-    # Three broad, differently shaped lobes share a base on the exposed back.
-    # Their perimeter returns to real shoulder skin rather than floating as beads.
-    for x, dz, rx, rz, height in ((-.111, .084, .107, .116, .071),
-                                 (.048, .021, .117, .100, .057),
-                                 (-.089, -.080, .089, .118, .047)):
+    center_z = h * .771
+    _shape_infection(actor, (
+        ((-.102, actor.body.back_at(center_z + .067), center_z + .067), (.123, .134, .157), (-.012, -.063, .021)),
+        ((.031, actor.body.back_at(center_z - .042), center_z - .042), (.103, .127, .131), (.013, -.038, .006)),
+    ))
+    _open_toxic_back(actor, .683, .842, .117)
+    # Narrow staggered channels leave fabric and native skin between them.
+    for x, dz, rx, rz, height in ((-.081, .071, .052, .083, .047),
+                                 (.050, -.017, .045, .078, .035),
+                                 (-.067, -.067, .039, .061, .031)):
         z = center_z + dz
         y = actor.body.back_at(z)
-        fitted_relief(actor, Vector((x, y, z)), Vector((.25 if x < 0 else -.35, 0, 1)),
-                      rx, rz, height, False, pigment=21, pigment_width=.15)
+        fitted_relief(actor, Vector((x, y, z)), Vector((.46 if x < 0 else -.32, 0, 1)),
+                      rx, rz, height, False, pigment=21, pigment_width=.18)
     # The back growth must also have a readable front silhouette. Rupture one
     # existing lapel, restore the matching anatomical skin, then raise an
     # asymmetric collarbone/neck fold from those real source faces.
     kept_faces, kept_tiles = [], []
     for face, entry in zip(actor.faces, actor.tiles):
         p = sum((Vector(actor.vertices[i]) for i in face), Vector()) / len(face)
-        opening = ((p.x + .095) / .106) ** 2 + ((p.z - h * .824) / .125) ** 2
+        opening = ((p.x + .095) / .079) ** 2 + ((p.z - h * .827) / .102) ** 2
         if entry[0] == 44 and p.y > .045 and opening < 1:
             continue
         kept_faces.append(face)
@@ -291,10 +356,10 @@ def _toxic_growth(actor):
     field = surface(actor)
     p, _, _ = field.sample(-.095, h * .820)
     shell_patch(actor, 'Exposed toxic clavicle beneath ruptured lapel', p,
-                (.153, .20, .154), None, .008, .014, (0, 1, .3), .43, .13)
+                (.117, .18, .121), None, .005, .012, (0, 1, .3), .43, .13)
     p, _, _ = field.sample(-.077, h * .846)
-    fitted_relief(actor, p, Vector((-.30, 0, 1)), .095, .105, .048,
-                  pigment=21, pigment_width=.12)
+    fitted_relief(actor, p, Vector((-.49, 0, 1)), .059, .091, .043,
+                  pigment=21, pigment_width=.14)
     p, _, _ = field.sample(-.145, h * .811)
     fitted_relief(actor, p, Vector((-.4, 0, 1)), .034, .059, .033,
                   pigment=21, pigment_width=.21)
@@ -405,8 +470,20 @@ def append_infection(actor):
     elif actor.name == 'Boss':
         _mutated_boss(actor)
     elif actor.name == 'Brute':
+        shoulder, elbow = actor.bones['UpperArmL'][0], actor.bones['ForearmL'][0]
+        wrist = actor.bones['HandL'][0]
+        _shape_infection(actor, (
+            (shoulder.lerp(elbow, .14) + Vector((-.065, -.011, .036)),
+             (.182, .177, .200), (-.045, -.017, .050)),
+            (elbow.lerp(wrist, .42), (.158, .150, .180), (-.030, .018, .006)),
+        ))
         _claws(actor)
         tank_harness(actor)
+        # Torn workwear wraps one forearm, leaving the other bare.
+        for t, extent in ((.40, .061), (.58, .048)):
+            shell_patch(actor, 'Rolled workwear forearm wrap', elbow.lerp(wrist, t),
+                        (.145, .15, extent), 20, .007, .011, (-.52, .86, .15),
+                        .63, .075, crest_axis=wrist - elbow, rim_tile=18)
         # Dense healed wounds sit on actual chest/forearm anatomy.
         z = actor.h * .789
         front = actor.body.chest_surface(-.144, z)

@@ -70,6 +70,29 @@ namespace ZombieSurvivalRun
     {
         readonly Transform transform = new GameObject().transform;
         static LineRenderer MakeLine(string name,int points) => new(points);
+
+        internal static void CheckBlastReuse()
+        {
+            var fx = new ProbeEffects { lineMaterial = new Material() };
+            fx.Explode(Vector3.zero, 4f, .4f);
+            var first = fx.blasts[0].Line;
+            fx.Tick(.5f, 4f, Vector3.zero);
+            if (first.enabled) throw new Exception("Expired blast is visible");
+            fx.Explode(Vector3.right, 2f, .8f);
+            if (fx.blasts[0].Line != first || !first.enabled || first.transform.position.x != 1f ||
+                fx.blasts[0].Age != 0f || fx.blasts[0].Radius != 2f)
+                throw new Exception("Reusable blast did not reset its state");
+            var lines = new HashSet<LineRenderer>();
+            for (int i = 0; i < 50; i++)
+            {
+                fx.Explode(Vector3.forward, 3f, .6f);
+                foreach (var blast in fx.blasts) lines.Add(blast.Line);
+            }
+            if (lines.Count != 4 || fx.blasts.Count != 4) throw new Exception("Blast pool did not cap live renderers");
+            fx.Clear();
+            if (fx.blasts.Count != 0 || lines.Any(line => line.enabled)) throw new Exception("Blast clear left a live ring");
+            Console.WriteLine("BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.");
+        }
         static void Burst(Vector3 pos, Color color, int count, float size, float speed, float life) {}
         static void UpdateShield(float dt,float seconds,Vector3 pos) {}
         static void ClearBossWarning() {}
@@ -209,6 +232,7 @@ class CarriedFxProbe
 {
     static int Main(string[] args)
     {
+        ProbeEffects.CheckBlastReuse();
         using var dataset=JsonDocument.Parse(File.ReadAllText(args[0]));
         bool ok=true;
         foreach(var model in dataset.RootElement.GetProperty("models").EnumerateArray())

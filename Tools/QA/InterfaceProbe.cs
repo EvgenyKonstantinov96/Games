@@ -143,7 +143,27 @@ static class Program
   Dump(Path.Combine(Output,"arsenal.json"));
   Assert(HasText("РАНГ 8 / 20")&&Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),"Rank and upgrade quote");
   game.UnlockedLevel=35;game.SetWeaponRank(WeaponType.Rifle,5);Draw();
-  Assert(!Find("РАНГ 6 С УР. 40").interactable,"Future rank shown but locked");
+  Assert(!Find("РАНГ 6 С УР. 40").interactable &&
+         !HasText(ZSRWeaponProfile.For(WeaponType.Rifle).Damage(5)+" → "+ZSRWeaponProfile.For(WeaponType.Rifle).Damage(6)),
+         "A future rank is shown as locked without advertising an available damage upgrade");
+  int shotgunPrice=game.WeaponPrice(WeaponType.Shotgun);
+  game.UnlockedLevel=150;game.Coins=shotgunPrice-1;Draw();Tap("ДРОБОВИК");
+  Assert(!Find("НЕ ХВАТАЕТ  ● 1").interactable&&HasText("НЕ ХВАТАЕТ МОНЕТ"),
+         "Opened but unaffordable weapon is inspectable and explicitly shows the remaining price");
+  Dump(Path.Combine(Output,"arsenal-insufficient.json"));
+  game.Coins=shotgunPrice+1000;Draw();
+  var purchase=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: КУПИТЬ И ВЗЯТЬ"));
+  Assert(purchase.interactable,"Opened weapon can be bought once the full price is available");
+  Dump(Path.Combine(Output,"arsenal-purchase.json"));
+  purchase.onClick.Invoke();Draw();
+  Assert(game.Weapon==WeaponType.Shotgun&&game.Coins==1000&&HasText("В ЗАБЕГЕ")&&
+         !Find("ОРУЖИЕ ВЫБРАНО").interactable,"Purchase spends the quoted price and refreshes the equipped state");
+  int shotgunUpgrade=game.WeaponUpgradeCost(WeaponType.Shotgun);
+  var upgradeButton=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ"));
+  Assert(upgradeButton.interactable,"Equipped weapon has an available upgrade with sufficient funds");
+  upgradeButton.onClick.Invoke();Draw();
+  Assert(HasText("РАНГ 2 / 20")&&game.Coins==1000-shotgunUpgrade,"Improvement refreshes the shown rank and wallet");
+  Dump(Path.Combine(Output,"arsenal-equipped.json"));
   foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
    Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
    foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing}){
@@ -175,6 +195,7 @@ static class Program
   Assert(dialoguePages==92, "Opening plus 45 scheduled scenes");
   Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");
   Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 176x66 selectors, unchanged wallet/equipment on inspection, legacy HUD icon preserved. Managed UI observers, not native Unity rendering.");
+  Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");
   Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
   Console.WriteLine("UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
  }

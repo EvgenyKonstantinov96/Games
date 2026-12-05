@@ -108,7 +108,7 @@ class StepContactProbe
             ? ZSRHeroGait.WalkBlend(ZSRHeroGait.SurfaceSpeed(courseSpeed)*ZSRRunPace.WalkScale,0f,true) : 0f;
         bool steering = scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut";
         float startX=scenario=="steadyCut" ? -2.9f : 0f;
-        float velocity = 0, x = startX, dodge = 0;
+        float velocity = 0, x = startX, dodge = 0, previousLateral = 0;
         float commandedTarget=startX, commandedDirection=0f;
         float lowestHip = 0, priorDrop = 0, maxDropSpeed = 0;
         var pace = new ZSRRunPace();
@@ -133,15 +133,12 @@ class StepContactProbe
                 commandedDirection=(beat%2==0?1f:-1f);
                 if(scenario=="releaseReverse"&&seconds-beat*.25f>=.20f)commandedDirection=0f;
             }
-            // HandleInput calls Hero.Steer(0) before Hero.Update samples the
-            // previous velocity. Its immediate stop must not invent a bank impulse.
-            if(commandedDirection==0f)velocity=0f;
-            float previousVelocity=velocity;
             x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(hero,pavement),dt,4.3f);
             float lateral = (x-previousX)/dt;
             if (steering && tick>=hz && x>=startX+2.121f && dodge==0f) dodge=(tick-hz+1)*dt;
             root.localPosition = Vector3.right*x;
-            presentation.SetLateralLean(lateral,(lateral-previousVelocity)/dt,pavement,dt);
+            presentation.SetLateralLean(lateral,(lateral-previousLateral)/dt,pavement,dt);
+            previousLateral=lateral;
             float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
             float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
             if (Math.Abs(yaw)>5.001f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
@@ -183,6 +180,36 @@ class StepContactProbe
 
     static void Main(string[] args)
     {
+        foreach (int hz in new[] {20, 30, 60, 120})
+        foreach (int direction in new[] {-1, 1})
+        foreach (float heldSeconds in new[] {.05f, .35f})
+        {
+            float dt = 1f / hz;
+            var steer = new BodySteering {transform=new Transform()};
+            const float pavement = 4.86f;
+            float x = 0f, lateral = 0f, velocity = 0f;
+            for (int i = 0; i < Math.Max(1, (int)MathF.Round(hz * heldSeconds)); i++)
+            {
+                float previous = x;
+                x = ZSRHeroGait.MoveHeldLaterally(x, direction, ref velocity, 2.8f, dt, 4.3f);
+                float stepVelocity = (x - previous) / dt;
+                steer.SetLateralLean(stepVelocity, (stepVelocity - lateral) / dt, pavement, dt);
+                lateral = stepVelocity;
+            }
+            float before = -direction * (steer.transform.rotation * Vector3.right).y;
+            steer.SetLateralLean(0f, -lateral / dt, pavement, dt);
+            for (int i = 0; i < hz; i++)
+            {
+                float after = -direction * (steer.transform.rotation * Vector3.right).y;
+                if (after < -1e-6f || after > before + 1e-6f)
+                    throw new Exception("Recovery after release banked away from the input or increased the tilt");
+                before = after;
+                steer.SetLateralLean(0f, 0f, pavement, dt);
+            }
+            if (Math.Abs((steer.transform.rotation * Vector3.right).y) > 1e-5f)
+                throw new Exception("Pose failed to settle upright");
+        }
+        Console.WriteLine("POSE PASS: sixteen mirrored short and long holds return upright after release without an opposite tilt.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
         foreach(var model in models)
         foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut","rapidCut","walkReverse","surgeReverse","releaseReverse"})

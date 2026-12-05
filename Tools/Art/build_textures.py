@@ -34,29 +34,38 @@ SKINS = [
     ("old_caucasian_female", (.68, .72, .69)),
     ("middleage_caucasian_male", (.59, .45, .42)),
 ]
-COLORS = {"Max": (74, 80, 58), "Eva": (117, 32, 29), "Walker": (98, 85, 70),
+COLORS = {"Max": (52, 65, 73), "Eva": (125, 39, 38), "Walker": (98, 85, 70),
           "Runner": (86, 43, 35), "Toxic": (57, 69, 43), "Crawler": (65, 66, 83)}
 
 
-def build_hero_garments(skin_pack, output_dir):
+def build_hero_garments(skin_pack, output_dir, include_skin=False):
     """Refresh only survivor UV islands, preserving every unrelated atlas texel.
 
-    Useful for incremental tailoring reviews: requires the shipped atlas as
-    input, keeps the infected/skin/gear maps and emission byte-for-byte, and
-    changes no texture dimensions or import settings.
+    Requires the shipped atlases as input. Keep infected and gear islands,
+    emission, texture dimensions and import settings intact.
     """
     from survivor_clothing import WARDROBE
     paths=[output_dir/("CharacterAtlas"+suffix+".png")
            for suffix in ("", "_normal", "_surface")]
     images=[Image.open(path).copy() for path in paths]
     assert all(image.size==(SIZE,SIZE) for image in images), "Unexpected atlas size"
+
+    def paste(slot, maps):
+        for channel,(target,image) in enumerate(zip(images,maps)):
+            fitted=inset(image)
+            target.paste(normalize_normal(fitted) if channel==1 else fitted,SLOTS[slot][:2])
+
     with ZipFile(skin_pack) as pack:
+        names = pack.namelist()
         for index,name in enumerate(("Max","Eva")):
             garment,slot=WARDROBE[name]
-            maps=garment_maps(pack,garment,SLOTS[slot][2:],COLORS[name],False,3200+index)
-            for channel,(target,image) in enumerate(zip(images,maps)):
-                fitted=inset(image)
-                target.paste(normalize_normal(fitted) if channel==1 else fitted,SLOTS[slot][:2])
+            paste(slot, garment_maps(pack,garment,SLOTS[slot][2:],COLORS[name],False,3200+index))
+            if include_skin:
+                folder, tint = SKINS[index]
+                slot = 24 + index
+                source_name, = (name for name in names if name.startswith("skins/"+folder+"/") and name.endswith(".png"))
+                source = Image.open(BytesIO(pack.read(source_name))).convert("RGB")
+                paste(slot, skin_maps(source, SLOTS[slot][2:], tint, slot))
     for path,image in zip(paths,images):image.save(path,optimize=True)
 
 
@@ -141,13 +150,15 @@ def main():
     parser.add_argument("--characters-only", action="store_true")
     parser.add_argument("--hero-garments-only", action="store_true",
                         help="Refresh only Max/Eva garment regions in existing output atlases")
-    parser.add_argument("--output-dir", type=Path, help="Isolated character-map destination; requires --characters-only")
+    parser.add_argument("--hero-surfaces-only", action="store_true",
+                        help="Refresh Max/Eva skin and garment regions in existing output atlases")
+    parser.add_argument("--output-dir", type=Path, help="Isolated map destination for character-only and hero-only runs")
     args = parser.parse_args()
-    if args.output_dir is not None and not (args.characters_only or args.hero_garments_only):
-        parser.error("--output-dir requires --characters-only; the separate highway builder owns its output paths")
+    if args.output_dir is not None and not (args.characters_only or args.hero_garments_only or args.hero_surfaces_only):
+        parser.error("--output-dir requires --characters-only or a hero-only option")
     output_dir = args.output_dir if args.output_dir is not None else OUT
-    if args.hero_garments_only:
-        build_hero_garments(args.skin_pack,output_dir)
+    if args.hero_garments_only or args.hero_surfaces_only:
+        build_hero_garments(args.skin_pack,output_dir,include_skin=args.hero_surfaces_only)
         return
     build_characters(args.skin_pack, output_dir)
     if args.characters_only:

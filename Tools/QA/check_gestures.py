@@ -14,14 +14,15 @@ data=args.unity_data.resolve()
 rt=data/'NetCoreRuntime'
 shared=max((rt/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
 game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
+clock=block((ROOT/'Assets/Scripts/ZSRRunFrame.cs').read_text(), 'internal struct ZSRFrameClock')
 actor=args.actor_source.read_text()
 with tempfile.TemporaryDirectory() as temp:
     tmp=Path(temp);exe=tmp/'Gestures.dll'
     core=Path(shutil.copy(data/'Managed/UnityEngine/UnityEngine.CoreModule.dll',tmp))
     shutil.copy(data/'Managed/UnityEngine/UnityEngine.SharedInternalsModule.dll',tmp)
     source=tmp/'Actual.cs'
-    source.write_text('using UnityEngine; using UnityEngine.InputSystem; namespace ZombieSurvivalRun {'+
-        block(game,'public enum ZSRState')+' partial class InputGame {'+
+    source.write_text('using System; using UnityEngine; using UnityEngine.InputSystem; namespace ZombieSurvivalRun {'+
+        clock+block(game,'public enum ZSRState')+' partial class InputGame {'+
         expression(game,'internal const float RunLaneLimit')+
         block(game,'enum RunPointer')+expression(game,'static RunPointer ActivePointer')+
         ''.join(block(game,s) for s in ('void HandleInput(', 'void RequestPace(', 'void CancelGesture()',

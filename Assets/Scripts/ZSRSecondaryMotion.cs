@@ -38,7 +38,7 @@ namespace ZombieSurvivalRun
                 previousVelocity = Vector3.zero;
                 return;
             }
-            float dt = Mathf.Min(Time.deltaTime, .05f);
+            float dt = game != null ? game.FrameStep : Mathf.Min(Time.deltaTime, .05f);
             if (dt <= 0f) return;
             Vector3 velocity = (neck.position - previous) / dt;
             Vector3 acceleration = (velocity - previousVelocity) / dt;

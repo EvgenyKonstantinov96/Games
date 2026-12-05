@@ -89,6 +89,7 @@ def obj(name, position, scale, mat, yaw=0):
 
 road = material("Registered23m highway", resources / "ProductionArt/Highway.png")
 facade = material("City facade", resources / "Textures/city_facades.png", city=True)
+rail = material("Bridge rail", resources / "ProductionArt/TrackPropAtlas.png")
 mesh = bpy.data.meshes.new("Road physical UV")
 mesh.from_pydata([(-4.85, -8, 0), (4.85, -8, 0), (4.85, 72, 0), (-4.85, 72, 0)], [], [(0, 1, 2, 3)])
 uv = mesh.uv_layers.new()
@@ -97,6 +98,10 @@ for index, point in enumerate(((0, 0), (1, 0), (1, 80 / repeat), (0, 80 / repeat
 mesh.materials.append(road)
 deck = bpy.data.objects.new("Road", mesh)
 bpy.context.collection.objects.link(deck)
+
+for side in (-1, 1):
+    for center in (0, 46):
+        obj("track_guardrail", (side * 4.98, center, 0), (1, 1, 1), rail)
 
 for side in (-1, 1):
     for index in range(5):

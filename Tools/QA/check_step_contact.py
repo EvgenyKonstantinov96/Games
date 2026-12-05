@@ -12,12 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("--unity-data", type=Path, required=True)
 parser.add_argument("--poses", type=Path, required=True)
+parser.add_argument("--assets", type=Path, default=ROOT / "Assets/Resources/ProductionArt",
+                    help="Validate pose hashes against this staged or packaged FBX directory")
 args = parser.parse_args()
 models = json.loads(args.poses.read_text())
 if {model["name"] for model in models} != {"Max", "Eva"} or len(models) != 2:
     raise ValueError("Expected both survivor FBX pose samples")
 for model in models:
-    fbx = ROOT / "Assets/Resources/ProductionArt" / (model["name"] + ".fbx")
+    fbx = args.assets / (model["name"] + ".fbx")
     if hashlib.sha256(fbx.read_bytes()).hexdigest() != model["sha256"]:
         raise ValueError(f"{fbx.name} changed; rerun Tools/Art/export_step_samples.py")
 editor = args.unity_data.resolve()

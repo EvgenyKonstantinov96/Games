@@ -21,6 +21,12 @@ namespace UnityEngine
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
     }
 
+    public readonly struct Vector3
+    {
+        public readonly float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+    }
+
     public static class Mathf
     {
         public static float Abs(float x) => Math.Abs(x);

@@ -490,7 +490,7 @@ namespace ZombieSurvivalRun
             if (!graph.IsValid()) return;
             var game = ZSRGame.Instance;
             if (game != null && game.State == ZSRState.Paused) return;
-            float dt = Mathf.Min(Time.deltaTime, .05f);
+            float dt = game != null && game.IsRunning ? game.FrameStep : Mathf.Min(Time.deltaTime, .05f);
             // Fire runs during Update. Keep its first flash until the frame can
             // render, even when this step is longer than the flash lifetime.
             if (firing && !shotPending && (flashTime -= dt) <= 0f) HideFlash();

@@ -35,6 +35,15 @@ SOLIDS = (
     ((72, 76, 77), "concrete"),
 )
 
+# Damage is grouped by floor and riser. A handful of contiguous damaged bays
+# reads at street distance more clearly than random cracks in every window.
+FAILED_BAYS = {
+    "office": {(0, 1), (0, 2), (1, 2), (1, 3), (0, 3)},
+    "brick": {(1, 3), (2, 3), (2, 4), (3, 4)},
+    "concrete": {(2, 1), (2, 2), (3, 2), (3, 3), (4, 3)},
+    "glass": {(3, 2), (4, 2), (3, 3), (4, 3), (4, 4), (3, 5)},
+}
+
 
 def photograph_grain(rng, color):
     broad = Image.fromarray(rng.integers(0, 255, (7, 8), dtype=np.uint8))
@@ -111,7 +120,34 @@ def glazing(draw, emission, finish, rng, box, active, fractured):
         emission.line((center, top, center, bottom), (0, 0, 0))
 
 
-def facade_tile(rng, color, columns, floors, kind):
+def failed_glazing(draw, emission, finish, rng, box, color, kind):
+    left, top, right, bottom = box
+    # Keep the frame geometry and the rough inside of the damaged opening in
+    # the same UV cell. Broken glass remains only on selected edges.
+    draw.rectangle(box, shade(color, -28))
+    finish.rectangle(box, METAL)
+    inner = (left + 1, top + 1, right - 1, bottom - 1)
+    draw.rectangle(inner, (24, 29, 34))
+    finish.rectangle(inner, RECESS)
+    emission.rectangle(box, (0, 0, 0))
+    middle = (left + right) // 2
+    sliver = ((left + 1, top + 1), (middle, top + 1),
+              (left + 3, top + (bottom - top) // 2), (left + 1, bottom - 1))
+    draw.polygon(sliver, (56, 73, 82))
+    finish.polygon(sliver, GLASS)
+    draw.line((left + 3, top + (bottom - top) // 2, middle, top + 1), (91, 109, 113))
+    if kind in ("brick", "concrete") and rng.random() < .62:
+        for offset in (0, 5):
+            y = min(bottom - 2, top + 6 + offset)
+            draw.line((left + 1, y + 2, right - 1, y - 1), (83, 71, 57), width=3)
+            finish.line((left + 1, y + 2, right - 1, y - 1), fill=TIMBER, width=3)
+    elif right - left > 12:
+        # A few damaged curtains block the void unevenly. Window borders are
+        # still dark enough to separate the lit rooms next to them.
+        draw.line((right - 3, top + 3, right - 3, bottom - 1), (47, 49, 45), width=2)
+
+
+def facade_tile(rng, color, columns, floors, kind, worn=False):
     albedo = photograph_grain(rng, color)
     mask = Image.new("RGB", albedo.size)
     material = Image.new("L", albedo.size, BRICK if kind == "brick" else CONCRETE)
@@ -135,14 +171,17 @@ def facade_tile(rng, color, columns, floors, kind):
             pane = (left + inset, head, right - inset, sill)
             draw.rectangle((pane[0] - 2, head - 1, pane[2] + 2, sill + 2), shade(color, -27))
             active = rng.random() < .17
-            glazing(draw, emit, finish, rng, pane, active, rng.random() < .24)
+            damaged = worn and (col, floor) in FAILED_BAYS[kind]
+            if damaged:
+                failed_glazing(draw, emit, finish, rng, pane, color, kind)
+            else:
+                glazing(draw, emit, finish, rng, pane, active, rng.random() < .24)
             if kind in ("brick", "concrete"):
                 draw.line((pane[0] - 2, sill + 2, pane[2] + 2, sill + 2), shade(color, 18), width=2)
-                # Recessed reveal and a small runoff shadow stay attached to
-                # each window, so the aging follows the architecture.
+                # Recessed reveal and runoff shadow follow the architecture.
                 draw.line((pane[0]-2,head,pane[0]-2,sill+1),shade(color,-36))
                 for x in (pane[0],pane[2]):
-                    draw.line((x,sill+4,x,min(bottom-1,sill+8)),shade(color,-13))
+                    draw.line((x,sill+4,x,min(bottom-1,sill+8)),shade(color,-21 if damaged else -13))
 
     if kind in ('office','glass'):
         for col in range(1,columns):
@@ -238,7 +277,7 @@ def save_atlases(output):
     for index in range(16):
         rng = np.random.default_rng(1027 + index * 11)
         if index < len(FACADES):
-            color, mask, material = facade_tile(rng, *FACADES[index])
+            color, mask, material = facade_tile(rng, *FACADES[index], worn=bool(index % 2))
         else:
             color, mask, material = solid_tile(rng, *SOLIDS[index - len(FACADES)])
         origin = index % 4 * TILE, index // 4 * TILE

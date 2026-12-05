@@ -90,6 +90,19 @@ namespace ZombieSurvivalRun
             if (!crossed && veilMaterial != null) veilMaterial.SetFloat("_Visibility", .25f);
         }
 
+        internal void ResetPassage()
+        {
+            resolved = selected = false;
+            passageStart = 0f;
+            contactU = .5f;
+            if (signMaterial != null) signMaterial.SetFloat("_Visibility", 1f);
+            if (veilMaterial != null)
+            {
+                veilMaterial.SetFloat("_Visibility", 1f);
+                veilMaterial.SetVector(Drive, new Vector4(0f, .5f, 0f, 0f));
+            }
+        }
+
         internal void Tick(float elapsed, float distance, float runnerOffset)
         {
             if (veilMaterial == null) return;

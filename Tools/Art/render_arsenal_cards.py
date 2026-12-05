@@ -17,7 +17,7 @@ DEST = ROOT / "Assets/Resources/UI/Arsenal"
 DEST.mkdir(parents=True, exist_ok=True)
 
 
-def material(name, color, metallic, roughness, grain=0.0):
+def material(name, color, metallic, roughness, grain=0.0, longitudinal=False):
     result = bpy.data.materials.new(name)
     result.use_nodes = True
     nodes = result.node_tree.nodes
@@ -26,14 +26,31 @@ def material(name, color, metallic, roughness, grain=0.0):
     shader.inputs["Metallic"].default_value = metallic
     shader.inputs["Roughness"].default_value = roughness
     if grain:
+        links = result.node_tree.links
+        coordinates = nodes.new("ShaderNodeTexCoord")
+        mapping = nodes.new("ShaderNodeVectorMath")
+        mapping.operation = "MULTIPLY"
+        mapping.inputs[1].default_value = (.20, 2.4, 3.8) if longitudinal else (1, 1, 1)
+        links.new(coordinates.outputs["Object"], mapping.inputs[0])
         noise = nodes.new("ShaderNodeTexNoise")
-        noise.inputs["Scale"].default_value = 240
-        noise.inputs["Detail"].default_value = 2
+        noise.inputs["Scale"].default_value = 95 if longitudinal else 150
+        noise.inputs["Detail"].default_value = 2.5
+        links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
         bump = nodes.new("ShaderNodeBump")
         bump.inputs["Strength"].default_value = grain
-        bump.inputs["Distance"].default_value = 0.002
-        result.node_tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-        result.node_tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+        bump.inputs["Distance"].default_value = .0015
+        links.new(noise.outputs["Fac"], bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+        # A mild surface variation reads as brushed metal, polymer or grain
+        # at menu scale without drawing speckles across the silhouette.
+        tone = nodes.new("ShaderNodeValToRGB")
+        tone.color_ramp.elements[0].position = .22
+        tone.color_ramp.elements[0].color = (*(c * (.63 if longitudinal else .83) for c in color), 1)
+        tone.color_ramp.elements[1].position = .80
+        tone.color_ramp.elements[1].color = (*(c * (1.38 if longitudinal else 1.16) for c in color), 1)
+        links.new(noise.outputs["Fac"], tone.inputs["Fac"])
+        links.new(tone.outputs["Color"], shader.inputs["Base Color"])
     return result
 
 
@@ -114,7 +131,7 @@ def portrait(key, housing, steel, rubber, detail):
                 (-.19,-.255),(-.17,-.278),(-.075,-.29),(-.045,-.265),(.015,-.045),
                 (.32,-.025),(.345,.045)], .038, housing)
         # A separate grip inset follows the swept grip, avoiding a rectangular stick.
-        inset=profile("Ergonomic rubber grip panel", [(-.125,-.055),(-.055,-.065),
+        profile("Ergonomic rubber grip panel", [(-.125,-.055),(-.055,-.065),
                 (-.10,-.248),(-.166,-.235)], .042, rubber)
         stroke("Trigger guard", [(-.01,-.035),(.14,-.035),(.145,-.113),
                (.12,-.14),(.015,-.143),(-.05,-.10)], .010, housing)
@@ -153,7 +170,7 @@ def portrait(key, housing, steel, rubber, detail):
             stroke("Trigger guard",[(-.075,-.055),(.035,-.055),(.024,-.128),(-.09,-.13),(-.125,-.09)],.009,housing)
             stroke("Trigger",[(-.017,-.06),(-.025,-.104),(-.004,-.11)],.005,steel)
         else:
-            wood=material("Oiled walnut stock",(.12,.043,.018),.02,.31,.16)
+            wood=material("Oiled walnut stock",(.18,.062,.025),.02,.37,.11, longitudinal=True)
             profile("Walnut shoulder stock",[(-.77,.105),(-.70,.126),(-.30,.071),
                    (-.23,.036),(-.31,-.025),(-.44,-.072),(-.76,-.14)],.047,wood)
             profile("Walnut grip neck",[(-.33,.04),(-.20,.025),(-.265,-.156),(-.35,-.135)],.034,wood)
@@ -210,8 +227,12 @@ for key in ("pistol", "rifle", "shotgun", "minigun"):
             if item.users == 0:
                 collection.remove(item)
 
-    housing = material("Matte graphite polymer", (.025, .035, .043), .38, .32, .14)
-    steel = material("Satin machined steel", (.11, .14, .16), .82, .25, .045)
+    housing_color = {
+        "pistol": (.034, .047, .054), "rifle": (.053, .067, .055),
+        "shotgun": (.044, .052, .063), "minigun": (.062, .069, .074),
+    }[key]
+    housing = material("Matte housing", housing_color, .30, .35, .10)
+    steel = material("Satin machined steel", (.16, .19, .23), .80, .28, .065, longitudinal=True)
     detail = material("Receiver fasteners", (.30, .34, .35), .86, .22)
     rubber = material("Black rubber inserts", (.010, .015, .020), .06, .48, .30)
     objects = portrait(key,housing,steel,rubber,detail)
@@ -235,18 +256,27 @@ for key in ("pistol", "rifle", "shotgun", "minigun"):
     scene.render.film_transparent = True
     scene.world.use_nodes = True
     scene.world.node_tree.nodes.get("Background").inputs["Color"].default_value = (.20, .25, .32, 1)
-    scene.world.node_tree.nodes.get("Background").inputs["Strength"].default_value = .35
+    scene.world.node_tree.nodes.get("Background").inputs["Strength"].default_value = .42
     scene.view_settings.view_transform = "AgX"
-    area("Soft cool studio key", target + Vector((-.5, -2.0, 2.8)), 180, (.73, .85, 1), 3.2, target)
-    area("Warm upper edge", target + Vector((.2, 1.5, 1.7)), 155, (1, .66, .35), 2.0, target)
-    area("Front shape fill", target + Vector((1.5, -1.6, .3)), 80, (.62, .77, 1), 2.5, target)
+    area("Soft neutral studio key", target + Vector((-.8, -2.2, 2.6)), 255, (.89, .94, 1), 2.8, target)
+    area("Warm upper edge", target + Vector((.6, 1.2, 1.8)), 225, (1, .72, .46), 1.75, target)
+    area("Front shape fill", target + Vector((1.5, -1.6, .6)), 150, (.61, .79, 1), 2.25, target)
+    area("Low soft bounce", target + Vector((0, -1.6, -1.2)), 26, (.75, .83, 1), 2.5, target)
     data = bpy.data.cameras.new("Arsenal product camera")
     camera = bpy.data.objects.new("Arsenal product camera", data)
     bpy.context.collection.objects.link(camera)
-    camera.location = target + Vector((width * .11, -4.5, 1.0))
+    camera.location = target + Vector((1.15, -4.5, 1.32))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     data.type = "ORTHO"
-    data.ortho_scale = max(width * 1.15, (high.z-low.z) * 2.65)
+    # Frame the full evaluated silhouette in camera space after yaw and tilt.
+    # The long silhouettes fill the card width. The compact pistol uses height.
+    right, up = (camera.rotation_euler.to_matrix() @ axis for axis in (Vector((1, 0, 0)), Vector((0, 1, 0))))
+    projected_x = [right.dot(v - target) for v in bounds]
+    projected_y = [up.dot(v - target) for v in bounds]
+    camera.location += right * ((max(projected_x) + min(projected_x)) * .5)
+    camera.location += up * ((max(projected_y) + min(projected_y)) * .5)
+    data.ortho_scale = 1.14 * max(max(projected_x) - min(projected_x),
+                                   (max(projected_y) - min(projected_y)) * 1200 / 520)
     scene.camera = camera
     scene.render.filepath = str(DEST / (key + ".png"))
     bpy.ops.render.render(write_still=True)

@@ -560,66 +560,71 @@ namespace ZombieSurvivalRun
         {
             TitleBar("АРСЕНАЛ", g);
             Label(g.SelectedHero == 0 ? "СНАРЯЖЕНИЕ МАКСА" : "СНАРЯЖЕНИЕ ЕВЫ", 18, 105, 235, 23, 12, Cyan, TextAnchor.MiddleLeft);
-            Label("● " + g.Coins.ToString("N0", Russian), 255, 105, 117, 23, 14, Gold);
-            for (int i = 0; i < WeaponNames.Length; i++)
-            {
-                float x = 14 + (i % 2) * 186;
-                float y = 334 + (i / 2) * 74;
-                var chosen = (WeaponType)i;
-                bool equipped = g.Weapon == chosen;
-                bool open = g.WeaponLevelUnlocked(chosen);
-                Color tint = Color.Lerp(Cyan, Orange, i / 3f);
-                bool inspecting = inspectedWeapon == chosen;
-                var slot = ButtonSurface(WeaponNames[i], x, y, 176, 66, Cyan, () => inspectedWeapon = chosen,
-                    skinTint: Color.Lerp(Panel, tint, inspecting ? .22f : .035f));
-                Image(arsenalPortraits[i], 7, 9, 95, 45, false, slot.transform, open ? 1f : .72f);
-                ButtonCaption(WeaponNames[i], 106, 8, 65, 23, 11, Color.white, TextAnchor.MiddleLeft, slot.transform);
-                string availability = !open ? "ОТ УР. " + g.WeaponUnlockLevel(chosen) : equipped ? "ВЫБРАНО" :
-                    g.WeaponOwned(chosen) ? "В НАЛИЧИИ" : "● " + Money(g.WeaponPrice(chosen));
-                Label(availability, 106, 33, 65, 22, 10, equipped ? Gold : TextMuted,
-                    TextAnchor.MiddleLeft, parent: slot.transform);
-                if (inspecting) Block("selected weapon", 3, 14, 3, 38, tint, slot.transform);
-            }
-
+            Block("wallet panel", 248, 101, 128, 31, PanelLight);
+            Icon(Symbol.Coin, 256, 107, 18, Gold, content);
+            ButtonCaption(Money(g.Coins), 278, 103, 89, 27, 14, Gold, TextAnchor.MiddleRight, content);
             var weapon = inspectedWeapon;
             var data = ZSRWeaponProfile.For(weapon);
             int level = g.WeaponLevelFor(weapon);
             bool unlocked = g.WeaponLevelUnlocked(weapon);
             bool owned = g.WeaponOwned(weapon);
+            bool equipped = unlocked && g.Weapon == weapon;
             bool max = level >= ZSRGame.MaxUpgradeLevel;
+            bool rankUnlocked = level < g.CampaignUpgradeCap;
             int cost = g.WeaponUpgradeCost(weapon);
             int price = g.WeaponPrice(weapon);
-            Color accent = Color.Lerp(Cyan, Orange, (int)weapon / 3f);
-            // A neutral recessed surface keeps graphite steel readable; a large orange
-            // wash made the old dark weapon disappear into its card.
-            Block("weapon showcase", 13, 139, 364, 184, new Color(.038f, .058f, .080f, .98f));
-            Block("weapon showcase rim", 26, 139, 338, 1, new Color(.24f, .35f, .43f, .75f));
-            Label(WeaponNames[(int)weapon], 25, 148, 203, 26, 20, Color.white, TextAnchor.MiddleLeft);
-            string badge = !unlocked ? "УР. " + data.UnlockLevel : g.Weapon == weapon ? "В ЗАБЕГЕ" : owned ? "В НАЛИЧИИ" : "НОВОЕ ОРУЖИЕ";
-            Label(badge, 230, 151, 132, 20, 10, g.Weapon == weapon ? Gold : accent, TextAnchor.MiddleRight);
-            Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null), 25, 172, 340, 128, false);
+            Color accent = equipped ? Gold : Cyan;
+
+            Block("weapon showcase", 13, 139, 364, 184, new Color(.060f, .095f, .126f, .99f));
+            Block("weapon showcase edge", 25, 140, 340, 1, new Color(.31f, .44f, .51f, .80f));
+            Block("weapon showcase light", 40, 191, 310, 93, new Color(.10f, .16f, .20f, .58f));
+            ButtonCaption(WeaponNames[(int)weapon], 25, 149, 178, 28, 22, Color.white, TextAnchor.MiddleLeft, content);
+            string badge = !unlocked ? "ЗАКРЫТО ДО УР. " + data.UnlockLevel : equipped ? "В ЗАБЕГЕ" :
+                owned ? "В ИНВЕНТАРЕ" : g.Coins < price ? "НЕ ХВАТАЕТ МОНЕТ" : "ДОСТУПНО К ПОКУПКЕ";
+            Color badgeColor = unlocked ? accent : TextMuted;
+            Block("weapon state panel", 204, 150, 159, 24, Color.Lerp(Dark, badgeColor, .18f));
+            ButtonCaption(badge, 209, 151, 149, 21, 10, badgeColor, TextAnchor.MiddleCenter, content);
+            Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
+                25, 176, 340, 122, false);
             Label(data.Role, 25, 300, 337, 18, 12, TextMuted, TextAnchor.MiddleLeft, false);
+
+            for (int i = 0; i < WeaponNames.Length; i++)
+            {
+                float x = 14 + (i % 2) * 186;
+                float y = 334 + (i / 2) * 74;
+                var chosen = (WeaponType)i;
+                bool open = g.WeaponLevelUnlocked(chosen);
+                bool active = open && g.Weapon == chosen;
+                bool inspecting = weapon == chosen;
+                var slot = ButtonSurface(WeaponNames[i], x, y, 176, 66, Cyan, () => inspectedWeapon = chosen,
+                    skinTint: Color.Lerp(Panel, Cyan, inspecting ? .24f : .055f));
+                Image(arsenalPortraits[i], 6, 8, 88, 49, false, slot.transform, open ? 1f : .78f);
+                ButtonCaption(WeaponNames[i], 98, 8, 73, 23, 12, Color.white, TextAnchor.MiddleLeft, slot.transform);
+                string availability = !open ? "ОТ УР. " + g.WeaponUnlockLevel(chosen) : active ? "В ЗАБЕГЕ" :
+                    g.WeaponOwned(chosen) ? "В ИНВЕНТАРЕ" : "● " + Money(g.WeaponPrice(chosen));
+                Label(availability, 98, 33, 73, 22, 10, active ? Gold : TextMuted,
+                    TextAnchor.MiddleLeft, parent: slot.transform);
+                if (inspecting) Block("inspected weapon", 4, 13, 3, 40, Cyan, slot.transform);
+            }
 
             Block("gun stats card", 13, 474, 364, 130, Panel);
             Label("РАНГ " + level + " / " + ZSRGame.MaxUpgradeLevel +
                 (owned && !unlocked ? "  •  СОХРАНЁН" : ""),25,478,340,25,13,Gold,TextAnchor.MiddleLeft);
             string damage = data.Damage(level).ToString();
-            if (!max && owned) damage += " → " + data.Damage(level + 1);
+            if (unlocked && owned && rankUnlocked && !max) damage += " → " + data.Damage(level + 1);
             WeaponStat("УРОН", damage, 25, 516, 103, accent);
             WeaponStat("ВЫСТР./С", (1f / data.ShotInterval(g.SelectedHero)).ToString("0.#", Russian), 137, 516, 103, accent);
             WeaponStat("МАГАЗИН", data.Magazine.ToString(), 249, 516, 113, accent);
             Label("Перезарядка  " + data.Reload.ToString("0.##", Russian) + " с", 25, 576, 340, 21, 12, TextMuted);
 
-            bool canEquip = unlocked && g.Weapon != weapon && (owned || g.Coins >= price);
+            bool canEquip = unlocked && !equipped && (owned || g.Coins >= price);
             string action = !unlocked ? "ОТКРОЕТСЯ НА УРОВНЕ " + data.UnlockLevel :
-                g.Weapon == weapon ? "ОРУЖИЕ ВЫБРАНО" : owned ? "ВЫБРАТЬ ОРУЖИЕ" :
-                g.Coins >= price ? "КУПИТЬ И ВЫБРАТЬ  ● " + price : "НЕ ХВАТАЕТ  ● " + (price - g.Coins);
-            Button(action, 16, 616, 358, 50, Cyan, () => g.SelectWeapon(weapon), 14, canEquip,
-                skinTint: Color.Lerp(Dark, accent, .29f));
-            bool rankUnlocked = level < g.CampaignUpgradeCap;
+                equipped ? "ОРУЖИЕ ВЫБРАНО" : owned ? "ВЗЯТЬ В ЗАБЕГ" :
+                g.Coins >= price ? "КУПИТЬ И ВЗЯТЬ  ● " + Money(price) : "НЕ ХВАТАЕТ  ● " + Money(price - g.Coins);
+            Button(action, 16, 616, 358, 50, Orange, () => g.SelectWeapon(weapon), 14, canEquip);
             string upgrade = max ? "МАКСИМАЛЬНЫЙ РАНГ" : !rankUnlocked ? RankUnlock(level + 1) :
                 g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ДО УЛУЧШЕНИЯ  ● " + Money(cost - g.Coins);
-            if (owned && unlocked) Button(upgrade, 16, 675, 358, 54, Orange, () => g.UpgradeWeapon(weapon), 15,
+            if (owned && unlocked) Button(upgrade, 16, 675, 358, 54, canEquip ? Cyan : Orange, () => g.UpgradeWeapon(weapon), 15,
                 !max && rankUnlocked && g.Coins >= cost);
         }
 

@@ -65,7 +65,8 @@ namespace ZombieSurvivalRun
         internal float PaceRecharge => pace.Recharge;
         internal float RunPaceMultiplier => Plan.SpawnDepthScale;
         // The road, enemies, pickups and obstacles must advance by the same capped step.
-        public float FrameStep => Mathf.Min(Time.deltaTime, .05f);
+        ZSRFrameClock frameClock;
+        public float FrameStep => IsRunning ? frameClock.Step : 0f;
         public float LevelLength => Plan.Duration;
         public float Elapsed { get; private set; }
         public float Progress => Mathf.Clamp01(Elapsed / LevelLength);
@@ -153,8 +154,13 @@ namespace ZombieSurvivalRun
         }
 
         readonly List<ZSRZombie> enemies = new List<ZSRZombie>();
+        const int EnemyLimit = 44;
+        readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd = new(EnemyLimit);
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
-        readonly List<GameObject> temporary = new List<GameObject>();
+        readonly ZSRRunPool<ZSRPickup> pickupPool = new(1, 18);
+        readonly ZSRRunPool<ZSRBonusGate> gatePool = new(6, 2);
+        readonly ZSRRunPool<ZSRObstacle> obstaclePool = new(4, 2);
+        List<ZSRObstacle> obstacles => obstaclePool.Active;
         readonly List<float> trafficDepths = new List<float>(8);
         readonly List<Vector2> trafficSpans = new List<Vector2>(8);
         readonly List<ZSRRoadChunk> road = new List<ZSRRoadChunk>();
@@ -540,15 +546,14 @@ namespace ZombieSurvivalRun
             Notify(LevelTitle, 2.5f);
         }
 
-        static bool ExpiredRunObject(GameObject obj) => obj == null;
-
         void ClearRun()
         {
-            foreach (var z in new List<ZSRZombie>(enemies)) RecycleZombie(z);
-            enemies.Clear();
+            frameClock = default;
+            while (enemies.Count > 0) RecycleZombie(enemies[enemies.Count - 1]);
             boss = null;
-            foreach (var o in temporary) if (o != null) Destroy(o);
-            temporary.Clear();
+            while (pickupPool.Active.Count > 0) RecyclePickup(pickupPool.Active[pickupPool.Active.Count - 1]);
+            while (gatePool.Active.Count > 0) RecycleGate(gatePool.Active[gatePool.Active.Count - 1]);
+            while (obstacles.Count > 0) RecycleObstacle(obstacles[obstacles.Count - 1]);
             ClearCombat();
         }
 
@@ -563,6 +568,7 @@ namespace ZombieSurvivalRun
 
         void Update()
         {
+            if (!IsRunning) frameClock = default;
             if ((State == ZSRState.Playing || State == ZSRState.Paused) &&
                 Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
@@ -574,10 +580,9 @@ namespace ZombieSurvivalRun
             // Finish before an input callback or an automatic shot can revive
             // or act with an already defeated survivor.
             if (Hero.Health <= 0) { Finish(false); return; }
-            temporary.RemoveAll(ExpiredRunObject);
-            float dt = FrameStep;
+            float dt = frameClock.Advance(Time.deltaTime);
             HandleInput(dt);
-            if (!IsRunning) return;
+            if (!IsRunning || dt <= 0f) return;
             pace.Advance(dt);
             Elapsed += dt;
             combatEffects.Tick(dt, PavementSpeed, Hero.ItemOrigin);
@@ -616,6 +621,7 @@ namespace ZombieSurvivalRun
                 if (bossSpawned) Notify("СУПЕР-БОСС НА ПОДХОДЕ!", 2.6f);
             }
 
+            PrepareCrowdSteering();
             var trackedTarget = FindTarget();
             if (trackedTarget != null) Hero.TrackAim(trackedTarget.AimPoint);
             if (!reloading && !Hero.IsUsingItem && shootTimer <= 0) Shoot(trackedTarget);
@@ -649,7 +655,7 @@ namespace ZombieSurvivalRun
         internal void LateRunFrame()
         {
             if (music != null) music.Mix(State, Time.unscaledDeltaTime);
-            if (IsRunning)
+            if (IsRunning && FrameStep > 0f)
             {
                 // World contacts and the final hand pose have now been sampled.
                 // Advance each grenade once against current scene positions.
@@ -729,6 +735,34 @@ namespace ZombieSurvivalRun
 
         ZSRZombie FindTarget() => FindTarget(Hero.PositionX, .6f);
 
+        // Compute pair forces before any zombie moves this frame. Iterating
+        // each unordered pair once avoids a bias from actor execution order.
+        void PrepareCrowdSteering()
+        {
+            crowd.Clear();
+            foreach (var enemy in enemies)
+            {
+                if (enemy == null) continue;
+                enemy.CrowdSteering = 0f;
+                if (enemy.Alive && enemy.gameObject.activeInHierarchy)
+                    crowd.Add((enemy, enemy.transform.position, enemy.CrowdRadius));
+            }
+            for (int i = 0; i < crowd.Count; i++)
+            {
+                var first = crowd[i];
+                for (int j = i + 1; j < crowd.Count; j++)
+                {
+                    var second = crowd[j];
+                    Vector3 delta = first.position - second.position;
+                    float steering = ZSRInfectedMotion.CrowdPush(delta.x, delta.z, first.radius + second.radius);
+                    if (steering == 0f) continue;
+                    if (first.actor.Kind != ZombieType.Boss) first.actor.CrowdSteering += steering;
+                    if (second.actor.Kind != ZombieType.Boss) second.actor.CrowdSteering -= steering;
+                }
+            }
+            crowd.Clear();
+        }
+
         ZSRZombie FindTarget(float lateralCenter, float minDepth, ZSRSupportDrone turret = null)
         {
             ZSRZombie best = null;
@@ -766,24 +800,31 @@ namespace ZombieSurvivalRun
             });
             Ammo--;
             int damage = profile.Damage(WeaponLevel) * damageMultiplier;
+            var hit = target.ShotSurface(muzzle);
+            bool blocked = TryShotBlock(muzzle, hit, out var end);
+            if (blocked) SpawnImpact(end, true);
+            else target.TakeHit(damage, muzzle, end);
             if (Weapon == WeaponType.Shotgun)
             {
-                target.TakeHit(damage, muzzle);
                 foreach (var z in enemies)
                     if (z != null && z != target && z.Alive && InShotgunSpread(muzzle, aim, z.AimPoint, DepthRatio))
-                        z.TakeHit(damage / 3, muzzle);
+                    {
+                        Vector3 pelletHit = z.ShotSurface(muzzle);
+                        if (!TryShotBlock(muzzle, pelletHit, out _)) z.TakeHit(damage / 3, muzzle, pelletHit);
+                    }
             }
-            else target.TakeHit(damage, muzzle);
             var tracerColor = profile.Tracer;
-            combatEffects.Streak(muzzle, aim, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
+            combatEffects.Streak(muzzle, end, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
             if (Weapon == WeaponType.Shotgun)
             {
                 Vector3 ray = (aim - muzzle).normalized;
                 Vector3 right = Vector3.Cross(Vector3.up, ray).normalized;
                 if (right.sqrMagnitude < .001f) right = Vector3.right;
                 Vector3 up = Vector3.Cross(ray, right).normalized;
-                combatEffects.Streak(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), tracerColor, .006f, Hero.MuzzleAnchor);
-                combatEffects.Streak(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), tracerColor, .006f, Hero.MuzzleAnchor);
+                TryShotBlock(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), out var rightEnd);
+                TryShotBlock(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), out var leftEnd);
+                combatEffects.Streak(muzzle, rightEnd, tracerColor, .006f, Hero.MuzzleAnchor);
+                combatEffects.Streak(muzzle, leftEnd, tracerColor, .006f, Hero.MuzzleAnchor);
             }
             if (Ammo <= 0)
             {
@@ -792,6 +833,21 @@ namespace ZombieSurvivalRun
                 Hero.Reload(reloadTimer);
                 Notify("ПЕРЕЗАРЯДКА", .9f);
             }
+        }
+
+        bool TryShotBlock(Vector3 from, Vector3 to, out Vector3 end)
+        {
+            float first = 1f;
+            bool blocked = false;
+            foreach (var obstacle in obstacles)
+            {
+                if (obstacle == null || !obstacle.gameObject.activeInHierarchy ||
+                    !obstacle.TraceShot(from, to, out float fraction) || fraction >= first) continue;
+                first = fraction;
+                blocked = true;
+            }
+            end = Vector3.LerpUnclamped(from, to, first);
+            return blocked;
         }
 
         internal static bool InShotgunSpread(Vector3 muzzle, Vector3 aim, Vector3 point, float depthRatio)
@@ -819,8 +875,7 @@ namespace ZombieSurvivalRun
 
         void SpawnEnemy(ZombieType type, float x, float z)
         {
-            const int enemyLimit = 44;
-            int limit = IsBossLevel && !bossSpawned && type != ZombieType.Boss ? enemyLimit - 1 : enemyLimit;
+            int limit = IsBossLevel && !bossSpawned && type != ZombieType.Boss ? EnemyLimit - 1 : EnemyLimit;
             if (enemies.Count >= limit) return;
             if (!pools.ContainsKey(type)) pools[type] = new Queue<ZSRZombie>();
             ZSRZombie enemy;
@@ -843,20 +898,14 @@ namespace ZombieSurvivalRun
             int amount = 5 + (StageInChapter >= 3 ? 1 : 0);
             for (int i = 0; i < amount; i++)
             {
-                var go = new GameObject("Gold coin");
-                go.transform.SetParent(worldRoot.transform, false);
-                go.AddComponent<ZSRPickup>().Build(x, (36 + i * 2.4f) * RunPaceMultiplier, Plan.PickupValue);
-                temporary.Add(go);
+                var pickup = pickupPool.Rent(0, worldRoot.transform, "Gold coin");
+                pickup.Build(x, (36 + i * 2.4f) * RunPaceMultiplier, Plan.PickupValue);
+                pickup.gameObject.SetActive(true);
             }
         }
 
         void SpawnGates()
         {
-            var a = new GameObject("Bonus gate / Left").AddComponent<ZSRBonusGate>();
-            var b = new GameObject("Bonus gate / Right").AddComponent<ZSRBonusGate>();
-            a.transform.SetParent(worldRoot.transform, false);
-            b.transform.SetParent(worldRoot.transform, false);
-            a.Sister = b; b.Sister = a;
             int sequence = gateIndex++;
             // Keep the two choices responsive to low health.
             BonusKind first = Hero.Health < Hero.MaxHealth * .64f ? BonusKind.Heal :
@@ -865,9 +914,14 @@ namespace ZombieSurvivalRun
             if (Level >= 5 && Plan.Roll(9, sequence) > .57f) second = BonusKind.Turret;
             if (second == first) second = first == BonusKind.Heal ? BonusKind.Shield : BonusKind.RapidFire;
             float depth = AvailableTrafficDepth(39f * RunPaceMultiplier);
+            var a = gatePool.Rent((int)first, worldRoot.transform, "Bonus gate");
+            var b = gatePool.Rent((int)second, worldRoot.transform, "Bonus gate");
+            a.Sister = b;
+            b.Sister = a;
             a.Build(first, -2.5f, depth);
             b.Build(second, 2.5f, depth);
-            temporary.Add(a.gameObject); temporary.Add(b.gameObject);
+            a.gameObject.SetActive(true);
+            b.gameObject.SetActive(true);
             Notify("ВЫБЕРИ УЛУЧШЕНИЕ", 2f);
         }
 
@@ -877,41 +931,50 @@ namespace ZombieSurvivalRun
             float side = Plan.Roll(10, sequence) < .5f ? -1f : 1f;
             float desiredDepth = 43f * RunPaceMultiplier;
             bool split = Plan.SplitHazard(sequence);
-            var first = AddObstacle(side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence), false);
-            var second = split ? AddObstacle(-side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence + 900), false) : null;
+            var first = RentObstacle(side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence));
+            var second = split ? RentObstacle(-side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence + 900)) : null;
             float depth = AvailableTrafficDepth(desiredDepth, first, second);
             first.MoveToCourseDepth(depth);
-            temporary.Add(first.gameObject);
+            first.gameObject.SetActive(true);
             if (second != null)
             {
                 second.MoveToCourseDepth(depth);
-                temporary.Add(second.gameObject);
+                second.gameObject.SetActive(true);
             }
         }
 
-        ZSRObstacle AddObstacle(float x, float depth, int kind, bool register = true)
+        ZSRObstacle RentObstacle(float x, float depth, int kind)
         {
-            var obstacle = new GameObject("Road hazard");
-            obstacle.transform.SetParent(worldRoot.transform, false);
-            var view = obstacle.AddComponent<ZSRObstacle>();
+            var view = obstaclePool.Rent(kind, worldRoot.transform, "Road hazard");
             view.Build(x, depth, Chapter, kind);
-            if (register) temporary.Add(obstacle);
             return view;
         }
+
+        internal void RecyclePickup(ZSRPickup pickup) => pickupPool.Return(pickup, 0);
+
+        internal void RecycleGate(ZSRBonusGate gate)
+        {
+            if (gate.Sister != null && gate.Sister.Sister == gate) gate.Sister.Sister = null;
+            gate.Sister = null;
+            gatePool.Return(gate, (int)gate.Kind);
+        }
+
+        internal void RecycleObstacle(ZSRObstacle obstacle) => obstaclePool.Return(obstacle, obstacle.ArtKind);
 
         float AvailableTrafficDepth(float desiredDepth, ZSRObstacle first = null, ZSRObstacle second = null)
         {
             trafficDepths.Clear();
             trafficSpans.Clear();
-            foreach (var item in temporary)
+            foreach (var gate in gatePool.Active)
             {
-                if (item == null) continue;
-                var gate = item.GetComponent<ZSRBonusGate>();
-                var obstacle = item.GetComponent<ZSRObstacle>();
-                float depth = gate != null ? gate.CourseZ : obstacle != null ? obstacle.CourseZ : -1f;
-                if (depth > 0f) trafficDepths.Add(depth);
-                Vector2 span = gate != null ? gate.SceneDepthBounds : obstacle != null ? obstacle.SceneDepthBounds : Vector2.zero;
-                if ((gate != null || obstacle != null) && span.y >= 0f) trafficSpans.Add(span);
+                if (gate.CourseZ > 0f) trafficDepths.Add(gate.CourseZ);
+                if (gate.SceneDepthBounds.y >= 0f) trafficSpans.Add(gate.SceneDepthBounds);
+            }
+            foreach (var obstacle in obstacles)
+            {
+                if (obstacle == first || obstacle == second) continue;
+                if (obstacle.CourseZ > 0f) trafficDepths.Add(obstacle.CourseZ);
+                if (obstacle.SceneDepthBounds.y >= 0f) trafficSpans.Add(obstacle.SceneDepthBounds);
             }
             float candidate = SpaceTraffic(desiredDepth, Plan.Speed * ZSRRunPace.SurgeScale * 1.30f, trafficDepths);
             Vector2 bounds;
@@ -1010,8 +1073,8 @@ namespace ZombieSurvivalRun
             Notify(appearance.title.ToUpperInvariant(), 1.65f);
         }
 
-        internal void WarnBossStrike(float x, float z, float halfWidth, float charge)
-            => combatEffects.WarnBossStrike(x, z, halfWidth, charge);
+        internal void WarnBossStrike(float x, float z, float halfWidth, float charge, bool aimed)
+            => combatEffects.WarnBossStrike(x, z, halfWidth, charge, aimed);
 
         internal void Footstep(Vector3 ankle)
             => combatEffects.Footstep(new Vector3(ankle.x, .035f, ankle.z));
@@ -1129,9 +1192,11 @@ namespace ZombieSurvivalRun
             droneShotTimer = Mathf.Max(.35f, .90f - itemLevel * .1f);
             Vector3 origin = drone.Muzzle;
             drone.Fire();
-            combatEffects.Streak(origin, aim, new Color(.65f, .91f, 1f), .010f);
+            bool blocked = TryShotBlock(origin, target.ShotSurface(origin), out var end);
+            combatEffects.Streak(origin, end, new Color(.65f, .91f, 1f), .010f);
             audioSource.PlayOneShot(droneAudio, .41f);
-            target.TakeHit(DroneDamage(itemLevel), origin);
+            if (blocked) SpawnImpact(end, true);
+            else target.TakeHit(DroneDamage(itemLevel), origin, end);
         }
 
         public void UseDrone()
@@ -1184,8 +1249,7 @@ namespace ZombieSurvivalRun
 
         public void RecycleZombie(ZSRZombie zombie)
         {
-            if (zombie == null) return;
-            enemies.Remove(zombie);
+            if (!enemies.Remove(zombie) || zombie == null) return;
             zombie.gameObject.SetActive(false);
             if (!pools.ContainsKey(zombie.Kind)) pools[zombie.Kind] = new Queue<ZSRZombie>();
             int keep = zombie.Kind == ZombieType.Boss ? 1 : 12;
@@ -1238,6 +1302,7 @@ namespace ZombieSurvivalRun
             bool pause = State == ZSRState.Playing;
             if (pause && Hero.Health <= 0) return;
             State = pause ? ZSRState.Paused : ZSRState.Playing;
+            frameClock = default;
             CancelGesture();
             combatEffects.SetPaused(pause);
             if (chapterAir != null)

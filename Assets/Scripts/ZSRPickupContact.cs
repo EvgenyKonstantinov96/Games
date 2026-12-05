@@ -32,7 +32,7 @@ namespace ZombieSurvivalRun
                 Clip(z0, z1, -halfZ, halfZ, ref enter, ref leave);
         }
 
-        static bool Clip(float start, float end, float low, float high, ref float enter, ref float leave)
+        internal static bool Clip(float start, float end, float low, float high, ref float enter, ref float leave)
         {
             float delta = end - start;
             if (Mathf.Abs(delta) < .00001f) return start >= low && start <= high;
@@ -56,6 +56,21 @@ namespace ZombieSurvivalRun
             centerZ = (minZ + maxZ) * .5f;
             halfX = (maxX - minX) * .5f;
             halfZ = (maxZ - minZ) * .5f;
+        }
+
+        // Shot coordinates are relative to the obstacle origin. Its yawed
+        // solid already defines the runner collision, while height prevents
+        // small road traps from shielding enemies above them.
+        internal bool Shot(Vector3 from, Vector3 to, float baseY, float roofY, out float fraction)
+        {
+            float enter = 0f, leave = 1f;
+            bool hit = ZSRPickupContact.Clip(cos * from.x - sin * from.z - centerX,
+                           cos * to.x - sin * to.z - centerX, -halfX, halfX, ref enter, ref leave) &&
+                       ZSRPickupContact.Clip(sin * from.x + cos * from.z - centerZ,
+                           sin * to.x + cos * to.z - centerZ, -halfZ, halfZ, ref enter, ref leave) &&
+                       ZSRPickupContact.Clip(from.y, to.y, baseY, roofY, ref enter, ref leave);
+            fraction = hit ? enter : 1f;
+            return hit;
         }
 
         internal bool Hit(float startX, float endX, float startDepth, float endDepth, float radius)

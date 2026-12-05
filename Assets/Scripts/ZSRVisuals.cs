@@ -413,7 +413,7 @@ namespace ZombieSurvivalRun
             renderer.sharedMaterial = wreckParticles;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            particles.Play();
+            if (particles.gameObject.activeInHierarchy) particles.Play();
         }
 
         public static GameObject Explosion(Vector3 position,float size,Material color,float lifetime=.30f)

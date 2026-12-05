@@ -27,6 +27,7 @@ namespace ZombieSurvivalRun
     {
         public static readonly ZSRGame Instance = new();
         public bool IsRunning = true;
+        public float FrameStep => Mathf.Min(Time.deltaTime, .05f);
     }
     partial class ZSRSecondaryMotion
     {

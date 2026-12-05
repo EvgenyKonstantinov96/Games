@@ -48,6 +48,7 @@ namespace ZombieSurvivalRun
         readonly Effects combatEffects=new();
         readonly Air chapterAir=new();
         readonly ZSRRunPace pace=new();
+        ZSRFrameClock frameClock;
         readonly ZSRStrideGesture gesture=new();
         ZSRState State=ZSRState.Playing;
         bool IsRunning => State==ZSRState.Playing;
@@ -65,7 +66,15 @@ namespace ZombieSurvivalRun
         internal string Notice {get;private set;}="";
         void Notify(string message,float seconds) => Notice=message;
         internal bool Running => IsRunning;
-        internal void Step(float dt=1f/60f) { if(IsRunning) {HandleInput(dt);pace.Advance(dt);Hero.Advance(dt,Pavement);} }
+        internal void Step(float dt=1f/60f)
+        {
+            if (!IsRunning) { frameClock = default; return; }
+            float step = frameClock.Advance(dt);
+            HandleInput(step);
+            if (step <= 0f) return;
+            pace.Advance(step);
+            Hero.Advance(step, Pavement);
+        }
         internal void Pause() => TogglePause();
         internal void Background() => OnApplicationPause(true);
         internal void LoseFocus() => OnApplicationFocus(false);
@@ -81,9 +90,61 @@ static class GestureProbe
         UnityEngine.InputSystem.Mouse.current.leftButton.isPressed=!touch&&held;
         UnityEngine.InputSystem.Mouse.current.position.value=new Vector2(x,y);
     }
+
+    static void CheckEqualTimedHolds()
+    {
+        UnityEngine.Screen.width=390;
+        UnityEngine.Screen.height=844;
+        foreach (bool touch in new[] {false, true})
+        {
+            float minimum = float.MaxValue, maximum = 0f;
+            foreach (int hz in new[] {20, 30, 60, 120})
+            {
+                const float x=195f, y=422f;
+                float dt = 1f / hz;
+                float touchOffset = UnityEngine.Screen.width * .0485f;
+                Point(touch, false, x, y);
+                var keyboard = UnityEngine.InputSystem.Keyboard.current = new();
+                var game = new InputGame();
+                if (touch)
+                {
+                    Point(true, true, x, y);
+                    game.Step(dt);
+                    Point(true, true, x + touchOffset, y);
+                }
+                else keyboard.rightArrowKey.isPressed = true;
+                for (int i = 0; i < hz / 10; i++) game.Step(dt);
+                float right = game.X;
+                minimum = Math.Min(minimum, right);
+                maximum = Math.Max(maximum, right);
+                if (touch) Point(true, true, x - touchOffset, y);
+                else
+                {
+                    keyboard.rightArrowKey.isPressed = false;
+                    keyboard.leftArrowKey.isPressed = true;
+                }
+                game.Step(dt);
+                Need(game.X < right, "Opposite key or touch must move left from its first frame");
+                for (int i = 1; i < hz / 10; i++) game.Step(dt);
+                Need(Math.Abs(game.X) < .00001f, "Mirror holds must cancel their displacements");
+                float released = game.X;
+                keyboard.leftArrowKey.isPressed = false;
+                Point(touch, false, x, y);
+                for (int i = 0; i < hz / 4; i++) game.Step(dt);
+                Need(game.X == released, "Mirror hold release drifted");
+            }
+            Console.WriteLine($"100 ms {(touch ? "half-touch" : "keyboard")} hold: {minimum:F6}–{maximum:F6} m at 20/30/60/120 Hz");
+            Need(maximum - minimum < .00001f, "Equal-duration keyboard or touch holds must move the same distance at each rate");
+        }
+        Need(ZSRHeroGait.Bank(0f, -60f) == 0f && ZSRHeroGait.Bank(.3f, -60f) <= 0f &&
+            ZSRHeroGait.Bank(-.3f, 60f) >= 0f, "Braking must not tilt the body into the uncommanded direction");
+        UnityEngine.InputSystem.Keyboard.current = null;
+        Console.WriteLine("STEERING PASS: eight timed mirror/release cases and no contradictory braking bank.");
+    }
     static void Main()
     {
         UnityEngine.InputSystem.Touchscreen.current=new();UnityEngine.InputSystem.Mouse.current=new();
+        CheckEqualTimedHolds();
         int scenarios=0;
         foreach(var size in new[]{(390,844),(1080,2400),(768,1024)})
         foreach(bool touch in new[]{true,false})

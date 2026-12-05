@@ -9,8 +9,8 @@ namespace ZombieSurvivalRun
         readonly Transform pelvis, actor;
         readonly float hipWidth, sideSign;
         readonly ZSRFootPlant left, right;
-        float previousSpeed, drop, cut;
-        bool lowered;
+        float previousSpeed, drop, cut, weightShift;
+        bool pelvisAdjusted;
         Vector3 sampledPelvis;
         internal float Stance { get; private set; }
         internal bool LeftSupported { get; private set; }
@@ -32,8 +32,8 @@ namespace ZombieSurvivalRun
         {
             left.Restore();
             right.Restore();
-            if (lowered) pelvis.localPosition = sampledPelvis;
-            lowered = false;
+            if (pelvisAdjusted) pelvis.localPosition = sampledPelvis;
+            pelvisAdjusted = false;
         }
 
         internal void Reset()
@@ -41,7 +41,7 @@ namespace ZombieSurvivalRun
             Restore();
             left.Reset();
             right.Reset();
-            previousSpeed = drop = cut = 0f;
+            previousSpeed = drop = cut = weightShift = 0f;
             LeftSupported = RightSupported = false;
         }
 
@@ -63,15 +63,26 @@ namespace ZombieSurvivalRun
             float rightPhase = Mathf.Repeat(phase + .5f, 1f);
             LeftSupported = left.BeginStep(phase, Stance);
             RightSupported = right.BeginStep(rightPhase, Stance);
+            Vector3 side = actor.rotation * Vector3.right;
+            side.y = 0f;
+            side = side.normalized * sideSign;
+            // Bring the pelvis over the supporting boot on a cut. Ease the
+            // transfer when both feet are in flight so a reversal never snaps
+            // the trunk, and leave the actual hero position input-controlled.
+            float supportSide = LeftSupported == RightSupported ? 0f : RightSupported ? 1f : -1f;
+            weightShift = Mathf.MoveTowards(weightShift, supportSide * load * .014f, dt * .20f);
+            sampledPelvis = pelvis.localPosition;
+            pelvisAdjusted = true;
+            pelvis.localPosition += pelvis.parent.InverseTransformVector(side * weightShift);
             float travel = pavement * dt;
             // Keep each supporting boot within reach of its hip on a diagonal cut.
             float requiredDrop = Mathf.Max(LeftSupported ? left.PrepareSupport(travel) : 0f,
                 RightSupported ? right.PrepareSupport(travel) : 0f);
-            float targetDrop = Mathf.Max(.090f * load, requiredDrop);
+            // Absorb the cut with the legs. Add only the drop needed to reach
+            // a planted sole when a step asks for more than the normal dip.
+            float targetDrop = Mathf.Max(.060f * load, requiredDrop);
             float settleSpeed = targetDrop < drop ? .26f : requiredDrop > drop ? 1.15f : .85f;
             drop = Mathf.MoveTowards(drop, targetDrop, dt * settleSpeed);
-            sampledPelvis = pelvis.localPosition;
-            lowered = true;
             pelvis.localPosition -= pelvis.parent.InverseTransformVector(Vector3.up * drop);
             bool leftSupport = LeftSupported, rightSupport = RightSupported;
             float leftLift = SwingLift(phase, authoredStance, left.StepStance);
@@ -80,9 +91,6 @@ namespace ZombieSurvivalRun
             Vector3 b = right.Target(rightPhase, right.StepStance, rightLift, landingLead);
             // Put the airborne shoe on its own side. During single support the
             // grounded target stays put; during flight the feet share the adjustment.
-            Vector3 side = actor.rotation * Vector3.right;
-            side.y = 0f;
-            side = side.normalized * sideSign;
             float width = Vector3.Dot(b-a, side);
             Vector3 correction = side * (Mathf.Clamp(width, .65f * hipWidth, 1.6f * hipWidth) - width);
             if (!leftSupport) a -= correction * (rightSupport ? 1f : .5f);

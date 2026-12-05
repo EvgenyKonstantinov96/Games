@@ -44,17 +44,19 @@ def mesh(path):
 limit = float(re.search(r"RunLaneLimit\s*=\s*([\d.]+)f", (ROOT/"Assets/Scripts/ZSRGame.cs").read_text())[1]) + .55
 worst_clearance = math.inf
 total = 0
-for path in sorted((resources/"Meshes").glob("zsr_city_*.obj")):
+baseline_total = 0
+buildings = sorted((resources/"Meshes").glob("zsr_city_*.obj"))
+assert len(buildings) == 8
+for path in buildings:
     points, triangles = mesh(path)
     assert triangles <= 1250, (path, triangles)
     total += triangles
     if args.baseline:
         old, old_triangles = mesh(args.baseline / "Meshes" / path.name)
-        # Roof equipment stays in the old crown/antenna height and curb frontage
-        # grows toward depth only: no sideways intrusion toward the road.
-        assert np.allclose(points.min(0)[:2], old.min(0)[:2], atol=1e-5), path
+        baseline_total += old_triangles
+        # Roof and entrance changes stay within the existing placed envelope.
+        assert np.allclose(points.min(0), old.min(0), atol=1e-5), path
         assert np.allclose(points.max(0), old.max(0), atol=1e-5), path
-        assert triangles > old_triangles, (path, triangles, old_triangles)
     for chapter in range(3):
         for segment in range(4):
             for side in (-1, 1):
@@ -66,7 +68,10 @@ for path in sorted((resources/"Meshes").glob("zsr_city_*.obj")):
                                   abs(position+points[:,0].max()*width))
                     worst_clearance = min(worst_clearance, nearest-limit)
                     assert nearest > limit, (path, nearest, limit)
-    print(f"CITY ASSET PASS {path.name}: {triangles} triangles; finite nondegenerate faces, padded UVs, protected width/height.")
+    print(f"CITY ASSET PASS {path.name}: {triangles} triangles, finite nondegenerate faces and padded UVs.")
+if args.baseline:
+    assert total <= baseline_total, (total, baseline_total)
+    print(f"CITY BASELINE PASS: identical measured envelopes; triangle total {baseline_total} -> {total}.")
 print(f"CITY BUDGET PASS: {total} triangles across 8 asset variants; minimum street-building lateral clearance {worst_clearance:.3f}m outside hero corridor. No extra runtime renderers.")
 
 road = np.asarray(Image.open(resources/"ProductionArt/Highway.png"), dtype=float)
@@ -77,6 +82,18 @@ asphalt = road[:,200:350]
 half_difference = abs(asphalt[:1024]-asphalt[1024:]).mean()
 assert half_difference > 5, half_difference
 print(f"ROAD VARIETY PASS: corresponding asphalt halves differ by {half_difference:.3f}/255 mean absolute RGB; not a repeated square resized to 2048.")
+
+# Inspect the encoded material, including half-resolution filtering. Standing
+# water should remain localized and favor the shoulders instead of broad
+# glossy regions across the driving surface. Exclude the metallic drains.
+finish = np.asarray(Image.open(resources/"ProductionArt/Highway_surface.png"))
+wet = (finish[..., 3] >= 200) & (finish[..., 0] < 20)
+side = np.abs((np.arange(wet.shape[1]) + .5) / wet.shape[1] - .5) * 9.7 > 3.2
+assert .02 < wet.mean() < .08, wet.mean()
+shoulder_share = wet[:, side].sum() / wet.sum()
+assert shoulder_share > .60, shoulder_share
+print(f"ROAD WATER PASS: {wet.mean():.1%} high-gloss coverage; {shoulder_share:.1%} of water pixels in shoulders.")
+
 for path in (resources/"ProductionArt").glob("Highway*.png.meta"):
     source = path.read_text()
     android = source.split("buildTarget: Android",1)[1].split("spriteSheet:",1)[0]

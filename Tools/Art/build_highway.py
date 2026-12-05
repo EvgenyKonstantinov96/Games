@@ -58,6 +58,30 @@ def fractures():
     return np.asarray(canvas.filter(ImageFilter.GaussianBlur(.5)), dtype=float) / 255
 
 
+def pooled_water(rng, x, z):
+    # Shallow hollows have a defined shoreline. Put most of them against the
+    # drains and shoulders, with a few small pockets in the wheel paths.
+    # The low-amplitude wet film continues across the road independently.
+    edge_noise = periodic_noise(rng, 27, 44) * .10 + periodic_noise(rng, 69, 96) * .065
+    edge_distance = np.full_like(x, 2.)
+    depressions = (
+        (-3.82, 2.90, .64, 1.21, -.18), (-3.46, 4.12, .32, .91, -.13),
+        (3.94, 8.53, .59, 1.30, .23), (3.44, 9.46, .32, .75, .10),
+        (-3.95, 15.38, .56, 1.39, .03), (3.82, 20.82, .64, 1.13, -.22),
+        (-.53, 5.78, .35, .91, .21), (.71, 13.72, .21, .64, -.12),
+        (2.54, 17.73, .37, .88, .18), (-2.77, 21.93, .26, .68, -.29),
+        (3.16, .08, .28, .76, .10),
+    )
+    for center_x, center_z, width, length, skew in depressions:
+        dz = (z - center_z + LENGTH / 2) % LENGTH - LENGTH / 2
+        dx = x - center_x - skew * dz
+        radius = np.hypot(dx / width, dz / length)
+        edge_distance = np.minimum(edge_distance, radius - 1 + edge_noise)
+    core = np.clip(-edge_distance / .095, 0, 1)
+    rim = np.clip(1 - np.abs(edge_distance - .018) / .16, 0, 1)
+    return core * core * (3 - 2 * core), rim
+
+
 def build():
     rng = np.random.default_rng(5489)
     v, u = (np.mgrid[:HEIGHT, :SIZE] + .5) / np.array([HEIGHT, SIZE])[:, None, None]
@@ -71,31 +95,41 @@ def build():
     expanded = Image.fromarray(np.uint8(cracks * 255)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.6))
     seal = np.asarray(expanded, dtype=float) / 255
     wheel_tracks = np.zeros_like(u)
+    wheel_sheen = np.zeros_like(u)
+    tyre_weather = periodic_noise(rng, 12, 41)
     for wheel in (-3.36, -2.13, -.64, .64, 2.13, 3.36):
-        wander = .052 * np.sin(v * np.pi * 2 + wheel) + .028 * np.cos(v * np.pi * 4)
-        wheel_tracks += np.exp(-((x - wheel + wander) / .20) ** 2)
+        wander = .050 * np.sin(v * np.pi * 2 + wheel) + .020 * np.cos(v * np.pi * 4)
+        distance = x - wheel + wander
+        wear = np.clip(.64 + .40 * tyre_weather, .10, 1)
+        wheel_tracks += wear * np.exp(-(distance / .205) ** 2)
+        wheel_sheen += wear * np.exp(-(distance / .087) ** 2)
     shoulder = np.clip((abs(x) - 3.7) / .9, 0, 1)
-    # Damp shallow depressions get darker aggregate, flatter normals and higher smoothness.
-    basin = periodic_noise(rng, 9, 8) + .28 * periodic_noise(rng, 28, 36)
-    damp = np.clip((basin + .5 * wheel_tracks + shoulder * .26 - .11) * .94, 0, 1)
-    water = damp * damp * (3 - 2 * damp)
+    water, shoreline = pooled_water(rng, x, z)
+    damp = np.clip(.27 + .16 * periodic_noise(rng, 11, 23) + .13 * shoulder, .035, .60)
+    compaction = 1 - .30 * wheel_tracks
+    # Preserve the road's aggregate under the damp film. Only standing water
+    # suppresses the macro relief, so wet/dry contrast is not a giant soft blob.
     grit = 6.3 * stones + 3.2 * grain + 5.8 * freckle
-    base = (69 + 4 * broad + grit * (1 - .45 * water) - 6 * wheel_tracks
-            - 11 * water - 13 * seal - 23 * cracks)
-    road = np.stack((base - 3 + 4 * shoulder, base, base + 5 + 3.5 * water), axis=-1)
-    rough_height = (stones * .14 + grain * .058) * (1 - .77 * water) - .66 * cracks
-    gloss = .19 + .08 * np.clip(stones, 0, 1) + .65 * water + .12 * seal
+    base = (71 + 6.6 * broad + grit * compaction * (1 - .62 * water) - 4.5 * wheel_tracks
+            - 7 * water - 4 * damp - 3 * shoreline - 13 * seal - 23 * cracks)
+    road = np.stack((base - 3 + 4 * shoulder, base, base + 5 + 2.5 * water), axis=-1)
+    rough_height = ((stones * .17 + grain * .061) * compaction - .66 * cracks) * (1 - .93 * water)
+    gloss = .16 + .085 * np.clip(stones, 0, 1) + .16 * damp + .09 * wheel_sheen + .12 * seal
+    gloss += water * (.895 - gloss)
+    gloss += .07 * shoreline * (1 - water)
 
     # A long shallow resurfacing repair breaks up the aggregate without a black
     # rectangular decal. Ragged feathered lips, mineral colour and relief stay
     # registered in all three maps; lane paint is applied afterwards.
-    patch_edge = np.maximum(abs(x + .18) / .76, abs(z - 12.35) / 2.26)
-    patch_edge += .036 * periodic_noise(rng, 44, 71)
-    repair = np.clip((1.02 - patch_edge) * 17, 0, 1)
-    repair_colour = np.stack((base - 6, base - 4, base - 1), axis=-1)
-    road += repair[..., None] * .64 * (repair_colour - road)
-    rough_height += repair * (.08 + .027 * stones)
-    gloss += repair * (.23 + .20 * water - gloss) * .52
+    patch_edge = (abs((x + .16 + (z - 12.35) * .065) / .63) ** 4 +
+                  abs((z - 12.35) / 2.06) ** 4) ** .25
+    patch_edge += .049 * periodic_noise(rng, 51, 91)
+    repair = np.clip((1.015 - patch_edge) * 25, 0, 1)
+    join = np.clip(1 - abs(patch_edge - .98) / .045, 0, 1)
+    repair_colour = np.stack((base - 5, base - 2, base + 1), axis=-1) + stones[..., None] * 1.4
+    road += repair[..., None] * .71 * (repair_colour - road) - join[..., None] * 5
+    rough_height += repair * (.055 + .036 * stones) - .15 * join
+    gloss += repair * (.24 + .57 * water - gloss) * .47
 
     # Six dashes in the longer tile: physical paint widths and spacing stay fixed.
     wear = periodic_noise(rng, 112, 190) + .36 * grain + .22 * broad

@@ -1,4 +1,4 @@
-"""Run Toxic attacks, pause and pooling outside PlayMode with entity/renderer stand-ins."""
+"""Replay combat decisions outside PlayMode with entity and renderer observers."""
 import argparse
 from pathlib import Path
 import shutil
@@ -32,35 +32,47 @@ def extract():
     zombie = actor[actor.index("public sealed class ZSRZombie"):]
     fx = (SCRIPTS / "ZSRCombatEffects.cs").read_text(encoding="utf-8")
     game = (SCRIPTS / "ZSRGame.cs").read_text(encoding="utf-8")
+    world = (SCRIPTS / "ZSRWorld.cs").read_text(encoding="utf-8")
+    clock = block((SCRIPTS / "ZSRRunFrame.cs").read_text(encoding="utf-8"), "internal struct ZSRFrameClock")
     late = block(game, "internal void LateRunFrame()")
     late = "\n".join(line for line in late.splitlines()
                      if "music." not in line and "jitter" not in line)
-    prefix = block(game, "void Update()").split("foreach (var chunk in road)", 1)[0] + "}"
+    game_update = block(game, "void Update()")
+    recovery = next(line.strip() for line in game_update.splitlines() if line.strip().startswith("hitRecovery = Mathf.Max"))
+    prefix = game_update.split("foreach (var chunk in road)", 1)[0] + recovery + "}"
     fx_tick = block(fx, "public void Tick(").split("for (int i = 0; i < traces.Length", 1)[0] + "}"
     return "\n".join((
-        "using System.Collections.Generic; using UnityEngine; using UnityEngine.InputSystem;",
+        "using System; using System.Collections.Generic; using UnityEngine; using UnityEngine.InputSystem;",
         "namespace ZombieSurvivalRun {",
+        clock,
         block(actor, "public enum ZombieType"),
         block(actor, "public enum WeaponType"),
         block(game, "public enum ZSRState"),
         block(game, "public enum ItemType"),
         block(game, "public enum ZSRDamageKind"),
+        block(world, "public enum BonusKind"),
+        "partial class ZSRObstacle : MonoBehaviour {", block(world, "internal bool TraceShot("), "}",
         "public sealed partial class ZSRZombie : MonoBehaviour {",
         zombie[zombie.index("public ZombieType Kind"):zombie.index("public void Construct")],
         *[block(zombie, member) for member in (
-            "internal void Activate", "void Fall()", "void FaceTravel()", "void Update()", "void TelegraphAttack")],
+            "internal void Activate", "void Fall()", "void FaceTravel()", "void Update()", "void TickBossStrike(",
+            "internal Vector3 ShotSurface(", "internal void TakeHit(")],
         "}",
         "sealed partial class ZSRCombatEffects {",
         fx[fx.index("readonly SpitSlot[] spits"):fx.index("int nextTrace")],
         *[block(fx, member) for member in ("public void LaunchSpit(", "static void SetSpitMark(", "public void TickSpits(", "public void SetPaused(")],
         fx_tick, "}",
         "sealed partial class ZSRGame {",
+        expression(game, "const int EnemyLimit"),
+        expression(game, "readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd"),
         *[expression(game, member) for member in (
             "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float PavementSpeed", "internal float DepthRatio", "public float FrameStep",
             "public float LevelLength", "public bool BossAlive", "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(")],
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
-        *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(")],
+        *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(",
+                                            "void PrepareCrowdSteering(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
+        expression(game, "internal const float RapidFireInterval"),
         "}",
         "}",
     ))
@@ -89,7 +101,7 @@ def main():
         subprocess.run([dotnet, editor / "DotNetSdkRoslyn/csc.dll", "-nologo", "-noconfig", "-nostdlib",
                         "-langversion:10", f"-out:{exe}", f"-r:engine={engine}",
                         *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
-                        *(SCRIPTS / (name + ".cs") for name in ("ZSRInfectedMotion", "ZSRRunPace", "ZSRDepthMap", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile")),
+                        *(SCRIPTS / (name + ".cs") for name in ("ZSRInfectedMotion", "ZSRRunPace", "ZSRDepthMap", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRPickupContact")),
                         extracted, ROOT / "Tools/QA/ToxicSpitProbe.cs"], check=True)
         subprocess.run([dotnet, exe], check=True)
 

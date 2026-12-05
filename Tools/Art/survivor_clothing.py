@@ -432,20 +432,23 @@ def append_hair(actor, pack):
             # Sculpt the existing groom instead of stacking tubular locks on
             # top of it. Its original cards supply the fine broken silhouette.
             crown=smooth(actor.h*.962,actor.h*.997,fitted.z)
-            fitted.x-=.018*crown
+            sweep = smooth(.038, .132, fitted.y)
+            fitted.x-=.018*crown+.009*crown*sweep
             fitted.y+=.010*crown
-            fitted.z+=.007*crown*(1-smooth(-.045,.065,fitted.x)*.45)
+            crest = 1-smooth(-.045,.065,fitted.x)*.60
+            fitted.z+=crown*(.006+.012*sweep)*crest
         elif actor.name=='Eva' and fitted.z>actor.h*.945:
             crown=smooth(actor.h*.945,actor.h*.994,fitted.z)
             fitted.x-=.008*crown
             front=smooth(.065,.122,fitted.y)*(1-smooth(.035,.082,abs(fitted.x)))
             fitted.z+=.009*front*(1-crown)
+            fitted.z+=.012*crown*smooth(.018,.075,fitted.x)*smooth(-.035,.10,fitted.y)
         if actor.name=='Eva' and fitted.y<-.105 and fitted.z<actor.h*.955:
             t=min(1,max(0,(actor.h*.950-fitted.z)/(actor.h*.16)))
             # Gather into the tie, then let the ponytail arc away from the
             # neck. The original animated HairTie/HairTail weights remain.
-            fitted.x+=.019*math.sin(math.pi*t)
-            fitted.y-=.018*math.sin(math.pi*t)
+            fitted.x+=.025*math.sin(math.pi*t)
+            fitted.y-=.027*math.sin(math.pi*t)
         points.append(fitted)
     geometry=[(tuple(i for i,_ in face),tuple(uv[j] for _,j in face)) for face in faces]
     if not actor.hero:
@@ -495,7 +498,9 @@ def append_groomed_locks(actor):
             previous=rows[max(0,i-1)];following=rows[min(len(rows)-1,i+1)]
             tangent=Vector((following[0]-previous[0],0,(following[1]-previous[1])*h)).normalized()
             lateral=Vector((-tangent.z,0,tangent.x))
-            for across,lift in ((-1,.00325),(0,.00525),(1,.00325),(1,.00225),(0,.00225),(-1,.00225)):
+            # The rebuilt cheek and brow increase the curvature under the
+            # lock. Keep its rear surface clear without moving the visible crest.
+            for across,lift in ((-1,.00325),(0,.00525),(1,.00325),(1,.00290),(0,.00290),(-1,.00290)):
                 px=x+lateral.x*width*across;height=z*h+lateral.z*width*across
                 hit,_,_,_=skin.ray_cast(Vector((px,h*.4,height)),Vector((0,-1,0)),h*.8)
                 if hit is None:

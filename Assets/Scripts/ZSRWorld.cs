@@ -1,8 +1,61 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ZombieSurvivalRun
 {
     public enum BonusKind { DoubleDamage, RapidFire, Shield, Heal, Magnet, Turret }
+
+    // Keep an authored visual with its key: pooled gates retain the correct
+    // label and material, and obstacles retain their measured solid bounds.
+    sealed class ZSRRunPool<T> where T : Component
+    {
+        readonly Stack<T>[] available;
+        readonly int capacityPerKey;
+        internal readonly List<T> Active = new();
+
+        internal ZSRRunPool(int keys, int capacityPerKey)
+        {
+            available = new Stack<T>[keys];
+            this.capacityPerKey = capacityPerKey;
+        }
+
+        internal T Rent(int key, Transform parent, string name)
+        {
+            var cache = available[key];
+            T item = null;
+            while (item == null && cache != null && cache.Count > 0) item = cache.Pop();
+            if (item == null)
+            {
+                var obj = new GameObject(name);
+                obj.transform.SetParent(parent, false);
+                obj.SetActive(false);
+                item = obj.AddComponent<T>();
+            }
+            Active.Add(item);
+            return item;
+        }
+
+        internal void Return(T item, int key)
+        {
+            bool tracked = Active.Remove(item);
+            if (item == null) return;
+            if (!tracked)
+            {
+                // The visual gallery can build preview props directly. Keep
+                // their original lifetime without adding them to a run pool.
+                if (item.gameObject.activeSelf)
+                {
+                    item.gameObject.SetActive(false);
+                    Object.Destroy(item.gameObject);
+                }
+                return;
+            }
+            item.gameObject.SetActive(false);
+            var cache = available[key] ??= new Stack<T>(capacityPerKey);
+            if (cache.Count < capacityPerKey) cache.Push(item);
+            else Object.Destroy(item.gameObject);
+        }
+    }
 
     public sealed class ZSRRoadChunk : MonoBehaviour
     {
@@ -165,6 +218,15 @@ namespace ZombieSurvivalRun
             transform.position = new Vector3(x, .97f, depthMap.ToMeters(z));
             previousHeroX = game != null && game.Hero != null ? game.Hero.PositionX : 0f;
             phase = z * .29f + x;
+            claimed = false;
+            flightTime = 0f;
+            if (token != null)
+            {
+                token.localPosition = Vector3.zero;
+                token.localRotation = Quaternion.identity;
+                token.localScale = Vector3.one;
+                return;
+            }
             if (brass == null)
             {
                 brass = ZSRVisuals.MatWithTexture(Color.white, "ProductionArt/SalvageToken", .67f);
@@ -196,7 +258,7 @@ namespace ZombieSurvivalRun
                 transform.position = Vector3.Lerp(launch, pocket, t * (.35f + .65f * t)) +
                     Vector3.up * (.72f * t * (1f - t));
                 token.localScale = Vector3.one * (1f - .84f * t);
-                if (t >= 1f) Destroy(gameObject);
+                if (t >= 1f) game.RecyclePickup(this);
                 return;
             }
 
@@ -220,7 +282,7 @@ namespace ZombieSurvivalRun
                 flightDuration = game.MagnetActive ? .27f : .14f;
                 game.CollectCoin(Value, launch);
             }
-            else if (to.z < hero.z - 5f) Destroy(gameObject);
+            else if (to.z < hero.z - 5f) game.RecyclePickup(this);
             previousHeroX = hero.x;
         }
     }
@@ -254,7 +316,9 @@ namespace ZombieSurvivalRun
             depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f);
             transform.position = new Vector3(x, 0f, depthMap.ToMeters(z));
             previousHeroX = game != null && game.Hero != null ? game.Hero.PositionX : 0f;
-            view = ZSRVeilGateView.Build(transform, kind);
+            resolved = false;
+            if (view == null) view = ZSRVeilGateView.Build(transform, kind);
+            else view.ResetPassage();
         }
 
         void LateUpdate()
@@ -279,7 +343,7 @@ namespace ZombieSurvivalRun
             }
             view.Tick(game.Elapsed, distance, hero.x - gateX);
             previousHeroX = hero.x;
-            if (distance < -7f) Destroy(gameObject);
+            if (distance < -7f) game.RecycleGate(this);
         }
 
         void Resolve(bool crossed, float hitX)
@@ -293,15 +357,25 @@ namespace ZombieSurvivalRun
     public sealed class ZSRObstacle : MonoBehaviour
     {
         bool damaged;
+        internal int ArtKind { get; private set; }
+        bool built;
+        ParticleSystem[] wreckEmitters;
         internal float CourseZ { get; private set; }
         ZSRDepthMap depthMap;
         float contactHalfWidth, frontReach, backReach;
         ZSRHazardFootprint footprint;
+        float solidBaseY, solidRoofY;
         MeshRenderer approachMarker;
         MaterialPropertyBlock markerTint;
         const float RunnerHalfDepth = .20f;
         internal Vector2 SceneDepthBounds => new Vector2(transform.position.z - frontReach + RunnerHalfDepth,
             transform.position.z + backReach - RunnerHalfDepth);
+
+        internal bool TraceShot(Vector3 from, Vector3 to, out float fraction)
+        {
+            Vector3 center = transform.position;
+            return footprint.Shot(from - center, to - center, solidBaseY, solidRoofY, out fraction);
+        }
 
         internal void MoveToCourseDepth(float z)
         {
@@ -314,12 +388,20 @@ namespace ZombieSurvivalRun
         /// <summary>Four clear obstacle silhouettes: wreck, barricade, spikes and rubble.</summary>
         public void Build(float x, float z, int chapter, int forcedKind = -1)
         {
+            damaged = false;
+            if (built)
+            {
+                PlaceAt(x, z);
+                if (approachMarker != null) approachMarker.enabled = false;
+                return;
+            }
             CourseZ = z;
             transform.position = new Vector3(x, 0f, 0f);
             float yaw=Random.Range(-12f,12f);
             var root=ZSRVisuals.Pivot("obstacle detailed 3D prop",transform,Vector3.zero);
             root.localEulerAngles=new Vector3(0,yaw,0);
             int kind = forcedKind >= 0 ? Mathf.Clamp(forcedKind, 0, 3) : Random.Range(0, 4);
+            ArtKind = kind;
             contactHalfWidth = kind == 0 ? 1.42f : kind == 1 ? 1.58f : kind == 2 ? 1.54f : 1.61f;
             root.localScale = Vector3.one * (kind == 0 ? 1.14f : kind == 1 ? 1.18f : kind == 2 ? 1.13f : 1.19f);
             bool imported = ZSRPolyforkWorld.TryObstacle(root, kind);
@@ -368,13 +450,14 @@ namespace ZombieSurvivalRun
             backReach = back + RunnerHalfDepth;
             footprint = new ZSRHazardFootprint(yaw * Mathf.Deg2Rad, localSolid.min.x, localSolid.max.x,
                 localSolid.min.z, localSolid.max.z);
-            var game = ZSRGame.Instance;
-            depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f, 1.65f, frontReach);
-            transform.position = new Vector3(x, 0f, depthMap.ToMeters(z));
+            solidBaseY = localSolid.min.y;
+            solidRoofY = localSolid.max.y;
+            PlaceAt(x, z);
 
             if (kind == 0)
             {
                 ZSRVisuals.WreckFire(root, new Vector3(.28f, 1.04f, -.83f));
+                wreckEmitters = root.GetComponentsInChildren<ParticleSystem>(true);
             }
             else if (kind == 1)
             {
@@ -401,6 +484,28 @@ namespace ZombieSurvivalRun
                 markerTint = new MaterialPropertyBlock();
                 approachMarker.enabled = false;
             }
+            built = true;
+        }
+
+        void PlaceAt(float x, float z)
+        {
+            CourseZ = z;
+            var game = ZSRGame.Instance;
+            depthMap = ZSRDepthMap.Surface(game != null ? game.Plan.Speed : 11.7f, 1.65f, frontReach);
+            transform.position = new Vector3(x, 0f, depthMap.ToMeters(z));
+        }
+
+        void OnEnable()
+        {
+            if (wreckEmitters == null) return;
+            foreach (var emitter in wreckEmitters) emitter.Play(false);
+        }
+
+        void OnDisable()
+        {
+            if (wreckEmitters == null) return;
+            foreach (var emitter in wreckEmitters)
+                emitter.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
         void LateUpdate()
         {
@@ -430,7 +535,7 @@ namespace ZombieSurvivalRun
                 game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
                 game.SpawnImpact(transform.position + Vector3.up, true);
             }
-            if (position.z < -7f - backReach) Destroy(gameObject);
+            if (position.z < -7f - backReach) game.RecycleObstacle(this);
         }
     }
 

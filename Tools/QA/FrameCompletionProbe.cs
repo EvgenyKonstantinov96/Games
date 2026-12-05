@@ -193,6 +193,49 @@ namespace ZombieSurvivalRun
             Need(g.combatEffects.Explosions==1 && g.grenadesInFlight.Count==0,"Grenade impact was repeated");
         }
 
+        static void CheckHitchDebt()
+        {
+            // A 140 ms frame would lose 90 ms with the old clamp. Repay the
+            // difference on later frames while giving contacts one bounded tick.
+            foreach (int hz in new[] { 30, 60, 120 })
+            {
+                ZSRFrameClock clock = default;
+                var game = NewGame();
+                float regular = 1f / hz;
+                float rendered = 0f;
+                for (int frameIndex = 0; frameIndex < hz; frameIndex++)
+                {
+                    float delta = frameIndex is 1 or 5 ? .14f : regular;
+                    rendered += delta;
+                    game.FrameStep = clock.Advance(delta);
+                    Need(game.FrameStep > 0f && game.FrameStep <= .050001f, "Hitch exceeded contact step cap");
+                    Need(game.FrameStep <= delta + .012501f, "Recovery spent too much time in one render frame");
+                    game.Elapsed += game.FrameStep;
+                    game.EndStep();
+                }
+                Need(Math.Abs(game.Elapsed - rendered) < .00001f && game.cameraFrames == hz,
+                    $"Hitch time lost or duplicate late callback at {hz} Hz");
+                // Zero scaled time cannot consume debt. A new play session must
+                // start with its own frame budget instead of borrowing the old one.
+                Need(clock.Advance(.14f) == .05f && clock.Advance(0f) == 0f,
+                    "Stopped simulation advanced with debt");
+                game.FrameStep = 0f;
+                game.Elapsed = game.LevelLength;
+                game.EndStep();
+                Need(game.finishes == 0, "A zero-step frame adjudicated stale contacts");
+                Need(clock.Advance(regular) > regular, "Zero-time frame cleared the running debt");
+                clock = default;
+                Need(clock.Step == 0f && Math.Abs(clock.Advance(regular) - regular) < .000001f,
+                    "Reset carried stale step/debt into the next play session");
+            }
+            ZSRFrameClock saturated = default;
+            for (int i = 0; i < 12; i++) Need(saturated.Advance(.4f) == .05f, "Unbounded stall catch-up");
+            float recovered = 0f;
+            for (int i = 0; i < 30; i++) recovered += saturated.Advance(1f / 60f);
+            Need(Math.Abs(recovered - .75f) < .00001f, "Debt did not saturate at the quarter-second budget");
+            Console.WriteLine("CLOCK PASS: paired 140 ms hitches conserved at 30/60/120 Hz; one late callback per render frame, 50 ms step and 12.5 ms recovery bounds; zero-time, reset and sustained-stall debt cap.");
+        }
+
         public static void Main()
         {
             foreach (int order in new[] { CallbackOrders.ZSRPickup,CallbackOrders.ZSRBonusGate,
@@ -208,6 +251,7 @@ namespace ZombieSurvivalRun
             inactive.dispatch.Bind(null);
             inactive.EndStep();
             Need(inactive.finishes==0, "Unbound component dispatched a frame");
+            CheckHitchDebt();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })
                 foreach (bool simultaneous in new[] { false,true }) CheckMovingGrenade(fps,simultaneous);

@@ -85,7 +85,11 @@ namespace ZombieSurvivalRun
         public float PreviousX => PositionX;
         public float PositionX => transform.position.x;
         public Vector3 ItemOrigin => transform.position;
+        public Vector3 Muzzle => transform.position + Vector3.up * 1.55f;
+        public Transform MuzzleAnchor => transform;
         public void Hit() {}
+        public void Fire(Vector3 aim) {}
+        public void Reload(float seconds) {}
     }
     sealed class ZSRProductionArt
     {
@@ -96,6 +100,7 @@ namespace ZombieSurvivalRun
         public void SetZombieMovementStyle(ZombieType kind) {}
         public void PlayRun(float phase) {}
         public void Die() {}
+        public void Hit() {}
     }
     sealed class ZSRSkinnedArt
     {
@@ -103,6 +108,7 @@ namespace ZombieSurvivalRun
         public void PlayRun() {}
         public void SetRunningSpeed(float speed) {}
         public void Die() {}
+        public void Hit() {}
     }
     public sealed partial class ZSRZombie
     {
@@ -117,6 +123,19 @@ namespace ZombieSurvivalRun
         public void Step() => Update();
         public int Attacks => production.Attacks;
         public float Windup => attackTimer;
+        public float HitPoints => hitPoints;
+    }
+    partial class ZSRObstacle
+    {
+        readonly ZSRHazardFootprint footprint;
+        readonly float solidBaseY = 0f, solidRoofY;
+
+        internal ZSRObstacle(Vector3 center, float width, float roof, float yaw)
+        {
+            transform.position = center;
+            footprint = new ZSRHazardFootprint(yaw, -width, width, -.75f, .75f);
+            solidRoofY = roof;
+        }
     }
     sealed partial class ZSRCombatEffects
     {
@@ -130,6 +149,8 @@ namespace ZombieSurvivalRun
         public Vector3[] Footprint => spits[0].Mark.Points;
         public bool MarkVisible => spits[0].Mark.enabled;
         public bool Paused => particles.isPaused;
+        public readonly List<Vector3> ShotEnds = new();
+        public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle) => ShotEnds.Add(end);
         public void HideSource() => lineMaterial = null;
         LineRenderer MakeLine(string name, int count)
         {
@@ -147,9 +168,10 @@ namespace ZombieSurvivalRun
         public readonly ZSRHero Hero = new ZSRHero();
         public readonly ZSRCombatEffects combatEffects = new ZSRCombatEffects();
         public readonly ZSRRunPace pace = new ZSRRunPace();
+        ZSRFrameClock frameClock;
         readonly List<ZSRZombie> enemies = new List<ZSRZombie>();
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
-        readonly List<GameObject> temporary = new List<GameObject>();
+        readonly List<ZSRObstacle> obstacles = new();
         readonly GameObject worldRoot = new GameObject();
         readonly ParticleSystem chapterAir = new ParticleSystem();
         public readonly ZSRLevelPlan Plan;
@@ -160,6 +182,17 @@ namespace ZombieSurvivalRun
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
         float hitRecovery, shake, shieldTimer = 0f;
+        float shootTimer, bonusTimer = 0f, reloadTimer;
+        BonusKind activeBonus = BonusKind.DoubleDamage;
+        bool reloading;
+        int damageMultiplier = 1, WeaponLevel = 1, SelectedHero = 0;
+        readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
+        public int Ammo = 4;
+        public WeaponType Weapon;
+        public bool Reloading => reloading;
+        public readonly List<(float x, float width, bool aimed)> Warnings = new();
+        public readonly List<float> Strikes = new();
+        public readonly List<Vector3> Impacts = new();
         public ZSRGame(int level)
         {
             Plan = new ZSRLevelPlan(level);
@@ -171,22 +204,33 @@ namespace ZombieSurvivalRun
         float ArmorReduction(int level) => 0f;
         static void Destroy(GameObject obj) => obj.SetActive(false);
         public int Retained => pools.Values.Sum(queue => queue.Count);
-        static bool ExpiredRunObject(GameObject obj) => !obj.active;
         void CancelGesture() {}
         void HandleInput(float dt) {}
         void UpdateGrenades(float dt) {}
-        public void WarnBossStrike(float x, float z, float width, float phase) {}
-        public void BossStrike(float x, float z) {}
+        public void WarnBossStrike(float x, float z, float width, float phase, bool aimed) => Warnings.Add((x, width, aimed));
+        public void BossStrike(float x, float z) => Strikes.Add(x);
         public void Notify(string message, float seconds) {}
-        public void Spawn(ZombieType kind, float z)
+        public void SpawnImpact(Vector3 at, bool armor) => Impacts.Add(at);
+        public void OnZombieKilled(ZSRZombie zombie) {}
+        public void Spawn(ZombieType kind, float z, float x = 0f)
         {
-            SpawnEnemy(kind, 0f, z);
+            SpawnEnemy(kind, x, z);
             if (kind == ZombieType.Boss) bossSpawned = boss != null;
         }
         public float ImpactShake => shake;
         public int Live => enemies.Count;
         public ZSRZombie First => enemies[0];
+        public ZSRZombie Last => enemies[enemies.Count - 1];
         public ZSRZombie Boss => boss;
+        public void UpdateCrowd() => PrepareCrowdSteering();
+        public void AddMissingCrowdActor() => enemies.Insert(0, null);
+        public void Fire(ZSRZombie target) => Shoot(target);
+        internal ZSRObstacle AddCover(Vector3 center, float width, float roof, float yaw = 0f)
+        {
+            var cover = new ZSRObstacle(center, width, roof, yaw);
+            obstacles.Add(cover);
+            return cover;
+        }
         public void BeginFrame(float dt)
         {
             Time.deltaTime = dt;
@@ -335,8 +379,127 @@ static class ToxicSpitProbe
         }
     }
 
+    static void CoverAndCrowd()
+    {
+        var game = new ZSRGame(4) { Weapon = WeaponType.Pistol };
+        game.Spawn(ZombieType.Armored, 25f);
+        var target = game.First;
+        target.transform.position = Vector3.forward * 8f;
+        var expectedImpact = target.ShotSurface(game.Hero.Muzzle);
+        var startingHp = target.HitPoints;
+        game.AddCover(Vector3.forward * 6f, 1f, 2f);
+        var near = game.AddCover(Vector3.forward * 3f, 1f, 2f, .21f);
+        near.TraceShot(game.Hero.Muzzle, expectedImpact, out float contact);
+        var expectedCover = Vector3.Lerp(game.Hero.Muzzle, expectedImpact, contact);
+        game.Fire(target);
+        Require(target.HitPoints == startingHp && game.Ammo == 3 && game.Impacts.Single() == expectedCover &&
+            game.combatEffects.ShotEnds.Single() == expectedCover, "Nearest rotated cover blocks damage but consumes one round");
+        near.gameObject.SetActive(false);
+        game.Fire(target);
+        Require(target.HitPoints == startingHp && game.Impacts.Last().z > expectedCover.z,
+            "Retired cover is skipped and active cover behind it remains solid");
+
+        game = new ZSRGame(4) { Weapon = WeaponType.Pistol, Ammo = 1 };
+        game.Spawn(ZombieType.Armored, 25f);
+        target = game.First;
+        target.transform.position = Vector3.forward * 8f;
+        expectedImpact = target.ShotSurface(game.Hero.Muzzle);
+        startingHp = target.HitPoints;
+        game.AddCover(Vector3.forward * 3f, 1f, .5f);
+        game.AddCover(Vector3.forward * 9f, 1f, 2f);
+        game.Fire(target);
+        Require(target.HitPoints < startingHp && game.Ammo == 0 && game.Reloading &&
+            game.Impacts.Single() == expectedImpact && game.combatEffects.ShotEnds.Single() == expectedImpact &&
+            expectedImpact.z < target.AimPoint.z, "Low trap and cover behind the target never intercept a high shot");
+
+        game = new ZSRGame(4) { Weapon = WeaponType.Shotgun };
+        game.Spawn(ZombieType.Armored, 25f);
+        target = game.First;
+        target.transform.position = Vector3.forward * 8f;
+        game.Spawn(ZombieType.Armored, 25f, 1.25f);
+        var secondary = game.Last;
+        secondary.transform.position = new Vector3(1.25f, 0f, 8f);
+        game.AddCover(Vector3.forward * 4f, .35f, 2f);
+        startingHp = target.HitPoints;
+        var secondaryHp = secondary.HitPoints;
+        game.Fire(target);
+        Require(target.HitPoints == startingHp && secondary.HitPoints < secondaryHp &&
+            game.combatEffects.ShotEnds.Count == 3 && game.Ammo == 3,
+            "Spread checks each secondary ray independently from blocked primary aim");
+
+        game = new ZSRGame(4);
+        game.Spawn(ZombieType.Walker, 40f);
+        game.Spawn(ZombieType.Walker, 40f);
+        var left = game.First;
+        var right = game.Last;
+        game.AddMissingCrowdActor();
+        for (int i = 0; i < 24; i++)
+        {
+            game.BeginFrame(1f / 60f);
+            game.UpdateCrowd();
+            left.Step();
+            right.Step();
+            game.EndFrame();
+        }
+        Require(left.X < -.12f && right.X > .12f && Math.Abs(left.X + right.X) < .0001f &&
+            left.DistanceZ == right.DistanceZ, "Same-position crowd splits symmetrically without changing its approach depth");
+        Console.WriteLine("COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, clear shotgun spread hits, 24 movement updates separate a stacked pair symmetrically.");
+    }
+
+    static void BossPatterns(int hz, int level, bool dodge)
+    {
+        var game = new ZSRGame(level);
+        game.Spawn(ZombieType.Boss, 12f);
+        float dt = 1f / hz;
+        int lastAttack = 0, firstWarningFrame = -1;
+        float velocity = 0f;
+        (float x, float width, bool aimed) warning = default;
+        for (int frame = 0; frame < hz * 7 && game.Strikes.Count < 2; frame++)
+        {
+            game.BeginFrame(dt);
+            if (dodge && firstWarningFrame >= 0)
+            {
+                float walkingSpeed = ZSRHeroGait.SurfaceSpeed(game.Plan.Speed) * ZSRRunPace.WalkScale;
+                float direction = warning.x >= 0f ? -1f : 1f;
+                float x = ZSRHeroGait.MoveHeldLaterally(game.Hero.PositionX, direction, ref velocity,
+                    ZSRHeroGait.LateralLimit(0, walkingSpeed), dt, 4.3f);
+                game.Hero.transform.position = Vector3.right * x;
+            }
+            int previousWarnings = game.Warnings.Count;
+            game.Boss.Step();
+            if (game.Warnings.Count > previousWarnings)
+            {
+                var current = game.Warnings.Last();
+                if (firstWarningFrame < 0)
+                {
+                    firstWarningFrame = frame;
+                    warning = current;
+                    bool expectedAimed = level >= 10 && lastAttack == 1;
+                    Require(warning.aimed == expectedAimed, "Early boss only has wide strikes, late boss alternates");
+                }
+                else Require(current == warning, "Warning never tracks the player mid-windup");
+            }
+            if (game.Strikes.Count > lastAttack)
+            {
+                float warningTime = (frame - firstWarningFrame) * dt;
+                Require(firstWarningFrame >= 0 && warningTime >= ZSRBossStrike.WarningSeconds(warning.aimed) - dt - .0001f &&
+                    game.Strikes.Last() == warning.x, "Boss damage check uses the same locked strip after a visible warning");
+                Require(!dodge || Math.Abs(game.Hero.PositionX - warning.x) >= warning.width,
+                    "Held lateral escape clears the locked warning even at walking speed");
+                firstWarningFrame = -1;
+                velocity = 0f;
+                lastAttack = game.Strikes.Count;
+            }
+            game.EndFrame();
+        }
+        int expectedHealth = 200 - (dodge ? 0 : 2 * Mathf.RoundToInt((level >= 15 ? 18 : 15) * game.Plan.IncomingDamage));
+        Require(game.Strikes.Count == 2 && game.Boss.Attacks == 2 && game.Hero.Health == expectedHealth,
+            "Two telegraphed attacks launch and only a player in the strike strip takes damage");
+    }
+
     static void Main()
     {
+        CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {
             var first = Attack(hz, 5, false, false);
@@ -346,6 +509,11 @@ static class ToxicSpitProbe
             Attack(hz, 1000, false, true);
             CheckPools(hz);
             Melee(hz);
+            BossPatterns(hz, 5, false);
+            BossPatterns(hz, 15, true);
+            BossPatterns(hz, 1000, true);
+            BossPatterns(hz, 1000, false);
+            Console.WriteLine($"BOSS PASS {hz} Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.");
             Console.WriteLine($"MELEE PASS {hz} Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.");
             float dt = 1f / hz;
             Require(new[] { first.windup, late.windup }.All(t => t >= .42f - .0001f && t <= .42f + dt + .0001f),

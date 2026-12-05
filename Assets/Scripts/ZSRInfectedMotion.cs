@@ -46,10 +46,20 @@ namespace ZombieSurvivalRun
             return true;
         }
 
-        internal Vector2 Pursue(float dx, float strideSpeed, float roadSpeed, float dt)
+        internal static float CrowdPush(float dx, float depthDelta, float clearance)
+        {
+            float depthWeight = 1f - Mathf.Abs(depthDelta) / (clearance + .28f);
+            float overlap = 1f - Mathf.Abs(dx) / clearance;
+            if (depthWeight <= 0f || overlap <= 0f) return 0f;
+            // Exact overlaps split consistently according to the ordered pair.
+            return (dx > 0f ? 1f : -1f) * overlap * depthWeight * 1.15f;
+        }
+
+        internal Vector2 Pursue(float dx, float strideSpeed, float roadSpeed, float dt, float crowd = 0f)
         {
             if (dt <= 0f) return Vector2.zero;
-            float target = Mathf.Clamp(dx, -1f, 1f) * lateralLimit;
+            float target = Mathf.Clamp(Mathf.Clamp(dx, -1f, 1f) + Mathf.Clamp(crowd, -1.15f, 1.15f),
+                -1f, 1f) * lateralLimit;
             float previous = sideSpeed;
             float retained = Mathf.Exp(-acceleration * dt);
             sideSpeed = target + (previous - target) * retained;
@@ -91,5 +101,24 @@ namespace ZombieSurvivalRun
             hitRecovery = Mathf.Max(0f, hitRecovery - dt);
             return travel;
         }
+    }
+
+    internal readonly struct ZSRBossStrike
+    {
+        internal readonly bool Aimed;
+        internal readonly float Center;
+        internal float HalfWidth => Aimed ? 1.18f : 2.9f;
+        internal float Windup => WarningSeconds(Aimed);
+
+        internal ZSRBossStrike(bool aimed, float center)
+        {
+            Aimed = aimed;
+            Center = center;
+        }
+
+        // Include the time required to step out of the marked lane, even at
+        // deliberate walking speed and starting at the centre of the attack.
+        internal static float WarningSeconds(bool aimed) => aimed ? .86f : 1.78f;
+        internal bool Hits(float x) => Mathf.Abs(x - Center) < HalfWidth;
     }
 }

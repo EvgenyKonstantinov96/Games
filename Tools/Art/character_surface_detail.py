@@ -179,6 +179,7 @@ def garment_maps(pack, garment, size, color, infected, seed):
     paint *= (1-wrinkle*.22)[:, :, None]
     paint += weave[:, :, None]*1.05
     dirt = (hem*.22+wrinkle*.20+pressure*.08)*patina*coverage
+    folds = np.zeros_like(height)
     if infected:
         dirt += (np.clip(patina-.43, 0, .6)*(.45+.55*hem)+wrinkle*.24)*coverage
         paint *= (1-dirt*.78)[:, :, None]
@@ -188,10 +189,17 @@ def garment_maps(pack, garment, size, color, infected, seed):
         stain = chest*np.clip(patina-.38, 0, .6)*.50
         paint = paint*(1-stain[:, :, None])+np.array([54, 30, 26])*stain[:, :, None]
     else:
-        paint *= (1-dirt*.35)[:, :, None]
-    fine_height = weave*.0028+ridge*.026-seam*.008
+        # Broad compression folds follow the fitted garment's physical
+        # coordinates across UV seams. Keep them at the knees and sleeves,
+        # with small worn crests and darker valleys under the same relief.
+        fold_zone = (.72*knees + .50*elbows)*coverage
+        folds = np.sin((height + .23*abs(xyz[:, :, 0]) - .31*xyz[:, :, 2])*18)*fold_zone
+        paint *= (1-dirt*.50)[:, :, None]
+        paint += folds[:, :, None]*np.array([8, 8, 7])
+        paint += (seam*3 + ridge*6)[:, :, None]*np.array([1., .94, .84])
+    fine_height = weave*.0028+ridge*.026-seam*.008+folds*.024
     final_normal = combine_normal(normal, fine_height, 2.5)
-    gloss = np.clip(37+abrasion*13-dirt*25+gray*5, 18, 62)
+    gloss = np.clip(37+abrasion*13-dirt*25+gray*5+folds*4, 18, 62)
     return rgb(paint), final_normal, surface(0, gloss)
 
 
@@ -253,12 +261,20 @@ def skin_maps(source, size, tint, slot):
         source_fold = source_gray-blur(source_gray, max(1.6, size[0]/140))
         height += (.10*brows - .07*orbital + .085*cheeks + .15*bridge + .10*nose_tip
                    + .05*lips - .031*nasal_fold + .21*source_fold*face)
-        paint += cheeks[:, :, None]*np.array([7, 1, -2])
+        paint += cheeks[:, :, None]*np.array([9, 2, -3])
+        paint -= orbital[:, :, None]*np.array([8, 7, 4])
+        paint -= nasal_fold[:, :, None]*np.array([7, 6, 4])
+        paint += lips[:, :, None]*np.array([2, -3, -4])
+        # Dust and dry creases collect along the jaw, rather than washing the
+        # whole skin island with a uniform tint. Keep nose and lip highlights.
+        dust = np.clip(jaw*.65 + .25*orbital, 0, 1)*np.clip(.45 + pores*.18, 0, 1)
+        paint -= dust[:, :, None]*np.array([13, 11, 6])
+        gloss -= dust*14
         gloss += 19*nose_tip + 12*bridge + 10*lips - 6*brows
         if slot == 24:
             # Broken stubble darkens the jaw, but does not follow or emboss the mouth.
             stubble = np.clip((pores-.20)*.76, 0, 1) * np.clip(jaw + .6*spot(size, FACE["chin"], (.023,.028)), 0, 1)
-            paint -= stubble[:, :, None]*np.array([12, 10, 8])
+            paint -= stubble[:, :, None]*np.array([23, 19, 15])
             height += stubble*.003
         if slot == 24:
             scar = stroke(size, ((.855, .541), (.869, .545), (.882, .543), (.892, .548)), .0021)

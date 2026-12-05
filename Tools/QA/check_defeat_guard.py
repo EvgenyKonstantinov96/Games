@@ -22,7 +22,9 @@ with tempfile.TemporaryDirectory() as temp:
     core=Path(shutil.copy(data/'Managed/UnityEngine/UnityEngine.CoreModule.dll',folder))
     shutil.copy(data/'Managed/UnityEngine/UnityEngine.SharedInternalsModule.dll',folder)
     extracted=folder/'Extracted.cs'
-    extracted.write_text('using UnityEngine; namespace ZombieSurvivalRun {'+
+    clock = (ROOT/'Assets/Scripts/ZSRRunFrame.cs').read_text()
+    extracted.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun {'+
+        block(clock,'internal struct ZSRFrameClock')+
         block(source,'public enum ItemType')+block(source,'public enum ZSRState')+' partial class MedicalGame {'+
         ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(',
             'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+

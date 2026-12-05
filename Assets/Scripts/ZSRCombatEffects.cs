@@ -14,9 +14,11 @@ namespace ZombieSurvivalRun
         const float TraceSeconds = .11f;
         const float TraceLength = 2.2f;
         const float TracePixelFraction = 3f / 844f;
+        const int BlastCount = 4;
         static readonly Vector3[] Circle = BuildCircle();
         readonly TraceSlot[] traces = new TraceSlot[TraceCount];
-        readonly List<BlastRing> blasts = new();
+        readonly List<BlastRing> blasts = new(BlastCount);
+        readonly Stack<LineRenderer> blastLines = new(BlastCount);
         readonly SpitSlot[] spits = new SpitSlot[6];
         const float SpitSeconds = .48f;
         struct SpitSlot
@@ -54,7 +56,7 @@ namespace ZombieSurvivalRun
 
         internal void BindCamera(Camera camera) => viewCamera = camera;
 
-        sealed class BlastRing
+        struct BlastRing
         {
             public LineRenderer Line;
             public float Age, Radius, DepthRatio;
@@ -221,7 +223,7 @@ namespace ZombieSurvivalRun
             }
         }
 
-        public void WarnBossStrike(float center, float depth, float halfWidth, float charge)
+        public void WarnBossStrike(float center, float depth, float halfWidth, float charge, bool aimed)
         {
             if (lineMaterial == null) return;
             if (bossWarning == null)
@@ -235,7 +237,8 @@ namespace ZombieSurvivalRun
             bossWarning.SetPosition(2, new Vector3(center + halfWidth, .026f, depth - .45f));
             bossWarning.SetPosition(3, new Vector3(center + halfWidth, .026f, -.6f));
             bossWarning.widthMultiplier = Mathf.Lerp(.032f, .076f, charge);
-            bossWarning.startColor = bossWarning.endColor = new Color(1f, .27f, .09f, Mathf.Lerp(.45f, .92f, charge));
+            bossWarning.startColor = bossWarning.endColor = new Color(1f, aimed ? .63f : .27f,
+                aimed ? .19f : .09f, Mathf.Lerp(.45f, .92f, charge));
         }
 
         public void ClearBossWarning()
@@ -256,14 +259,24 @@ namespace ZombieSurvivalRun
             Burst(at + Vector3.up * .25f, new Color(.32f, .27f, .25f, .62f), 22, .66f, 3.8f, .85f);
             Burst(at + Vector3.up * .32f, new Color(1f, .78f, .25f), 25, .072f, 10.5f, .53f);
             if (lineMaterial == null) return;
-            var line = MakeLine("Grenade shockwave", Circle.Length);
-            line.loop = true;
-            line.useWorldSpace = false;
-            line.SetPositions(Circle);
+            LineRenderer line;
+            if (blasts.Count == BlastCount)
+            {
+                line = blasts[0].Line;
+                blasts.RemoveAt(0);
+            }
+            else if (!blastLines.TryPop(out line))
+            {
+                line = MakeLine("Grenade shockwave", Circle.Length);
+                line.loop = true;
+                line.useWorldSpace = false;
+                line.SetPositions(Circle);
+            }
             line.transform.position = at + Vector3.up * .015f;
             line.transform.localScale = new Vector3(.18f, 1f, .18f * depthRatio);
             line.widthMultiplier = .12f;
             line.startColor = line.endColor = new Color(1f, .64f, .19f, .86f);
+            line.enabled = true;
             blasts.Add(new BlastRing { Line = line, Radius = radius, DepthRatio = depthRatio });
         }
 
@@ -488,7 +501,8 @@ namespace ZombieSurvivalRun
                 float progress = blast.Age / .46f;
                 if (progress >= 1f)
                 {
-                    Destroy(blast.Line.gameObject);
+                    blast.Line.enabled = false;
+                    blastLines.Push(blast.Line);
                     blasts.RemoveAt(i);
                     continue;
                 }
@@ -497,6 +511,7 @@ namespace ZombieSurvivalRun
                 blast.Line.transform.localScale = new Vector3(radius, 1f, radius * blast.DepthRatio);
                 blast.Line.widthMultiplier = Mathf.Lerp(.13f, .035f, progress);
                 blast.Line.startColor = blast.Line.endColor = new Color(1f, .64f, .19f, (1f - progress) * .86f);
+                blasts[i] = blast;
             }
 
             if (medkitLeft > 0f)
@@ -529,7 +544,11 @@ namespace ZombieSurvivalRun
                 if (shot.Line != null) shot.Line.enabled = false;
                 if (shot.Mark != null) shot.Mark.enabled = false;
             }
-            foreach (var blast in blasts) if (blast.Line != null) Destroy(blast.Line.gameObject);
+            foreach (var blast in blasts)
+            {
+                blast.Line.enabled = false;
+                blastLines.Push(blast.Line);
+            }
             blasts.Clear();
             if (particles != null) particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ReleaseMedkit();

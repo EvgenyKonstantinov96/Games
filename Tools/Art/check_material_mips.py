@@ -53,7 +53,7 @@ def inspect_facades(textures):
     assert Image.open(textures/'city_facades_surface.png').mode == 'RGBA'
     pixels = {}
     for index, facade in enumerate(FACADES):
-        _, _, material = facade_tile(np.random.default_rng(1027 + index*11), *facade)
+        _, _, material = facade_tile(np.random.default_rng(1027 + index*11), *facade, worn=bool(index % 2))
         ids = np.asarray(material)
         x, y = index%4*TILE + PADDING, index//4*TILE + PADDING
         finish = maps['_surface'][y:y+ids.shape[0],x:x+ids.shape[1]]

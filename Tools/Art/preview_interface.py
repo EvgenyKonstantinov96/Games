@@ -124,3 +124,13 @@ if (args.layout/'arsenal-inspection-0.json').exists():
         page=render('arsenal-inspection-'+str(i))
         sheet.paste(page.resize((415,898),Image.Resampling.LANCZOS),((i%2)*415,28+(i//2)*898))
     sheet.save(args.layout/'arsenal-studio-layout.jpg',quality=93,optimize=True)
+
+arsenal_states = ('arsenal-locked', 'arsenal-insufficient', 'arsenal-purchase', 'arsenal-equipped')
+if all((args.layout/(name+'.json')).is_file() for name in arsenal_states):
+    sheet = Image.new('RGB', (796, 1725), '#111b29')
+    ImageDraw.Draw(sheet).text((14, 8), 'АРСЕНАЛ · КОМПОНОВКА C# И РЕНДЕРЫ BLENDER',
+        font=ImageFont.truetype(str(ROOT/'UI/ZSRMenuFont.ttf'), 15), fill='#b9ccdc')
+    for i, name in enumerate(arsenal_states):
+        page = render(name).resize((390, 844), Image.Resampling.LANCZOS)
+        sheet.paste(page, (5 + (i % 2) * 396, 29 + (i // 2) * 848))
+    sheet.save(args.layout/'arsenal-state-review.jpg', quality=93, optimize=True)

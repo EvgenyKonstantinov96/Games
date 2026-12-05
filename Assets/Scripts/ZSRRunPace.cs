@@ -88,14 +88,19 @@ namespace ZombieSurvivalRun
             direction = Math.Clamp(direction, -1f, 1f);
             // Input release is an immediate positional stop. Body lean and the
             // airborne leg may settle visually, but never move the root further.
-            if (direction == 0f) { velocity = 0f; return position; }
+            if (direction == 0f || limit <= 0f) { velocity = 0f; return position; }
             if (dt <= 0f) return position;
             // A brief key press needs an immediate useful sidestep, while a
             // very short push-off keeps rapid reversals within the foot rig's
             // reach. The former 12 m/s² ramp swallowed normal 50–150 ms taps.
             if (velocity * direction < 0f) velocity = 0f;
-            float next = Mathf.MoveTowards(velocity, direction * limit, limit / .04f * dt);
-            float travel = (velocity + next) * .5f * dt;
+            float target = direction * limit;
+            float acceleration = limit / .04f;
+            float ramp = Math.Min(dt, Math.Abs(target - velocity) / acceleration);
+            float next = Mathf.MoveTowards(velocity, target, acceleration * ramp);
+            // Once the push reaches its target, the remainder of this frame
+            // cruises at the held speed. Integrate that interval separately.
+            float travel = (velocity + next) * .5f * ramp + next * (dt - ramp);
             velocity = next;
             float result = Math.Clamp(position + travel, -boundary, boundary);
             if (result != position + travel) velocity = 0f;
@@ -129,9 +134,14 @@ namespace ZombieSurvivalRun
         internal static float Heading(float sideways, float forward) =>
             Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .085f, -5f, 5f);
 
-        // Bank into the push, then brace in the opposite direction when braking.
-        internal static float Bank(float sideways, float acceleration) =>
-            Math.Clamp(-sideways * .67f - Math.Clamp(acceleration, -10f, 10f) * .16f, -3.5f, 3.5f);
+        // Lead with the body during an active push. Let the lean settle toward
+        // upright on release rather than swinging into an uncommanded turn.
+        internal static float Bank(float sideways, float acceleration)
+        {
+            float direction = MathF.Sign(sideways);
+            float lean = MathF.Abs(sideways) * .77f + Math.Clamp(acceleration * direction, -10f, 10f) * .12f;
+            return -direction * Math.Clamp(lean, 0f, 3.5f);
+        }
     }
 
     /// <summary>Classifies each press once. Deltas are expressed as fractions of screen width.</summary>

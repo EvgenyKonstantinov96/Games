@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace ZombieSurvivalRun
@@ -14,6 +15,27 @@ namespace ZombieSurvivalRun
         void LateUpdate()
         {
             if (game != null && game.isActiveAndEnabled) game.LateRunFrame();
+        }
+    }
+
+    // Actors, contacts, and authored poses share a single step per render frame.
+    // Repay a short stall over later frames within their existing step limit.
+    internal struct ZSRFrameClock
+    {
+        const float MaximumStep = .05f;
+        const float MaximumRecoveryPerFrame = .0125f;
+        const float MaximumDebt = .25f;
+
+        float debt;
+        internal float Step { get; private set; }
+
+        internal float Advance(float delta)
+        {
+            if (!(delta > 0f)) return Step = 0f;
+            float available = Math.Min(debt + delta, MaximumStep + MaximumDebt);
+            Step = Math.Min(available, Math.Min(MaximumStep, delta + MaximumRecoveryPerFrame));
+            debt = available - Step;
+            return Step;
         }
     }
 }

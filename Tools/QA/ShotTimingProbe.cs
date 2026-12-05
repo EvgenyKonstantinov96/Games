@@ -34,6 +34,7 @@ namespace ZombieSurvivalRun
         public static ZSRGame Instance;
         public ZSRState State;
         public float PavementSpeed => 2f;
+        public float FrameStep => Mathf.Min(Time.deltaTime, .05f);
         public HeroObserver Hero = new();
         public bool IsRunning=>State==ZSRState.Playing;
         public void Footstep(Vector3 point) {}

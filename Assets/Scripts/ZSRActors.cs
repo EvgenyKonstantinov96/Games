@@ -137,7 +137,7 @@ namespace ZombieSurvivalRun
         internal void Steer(float direction)
         {
             lateralInput = Mathf.Clamp(direction, -1f, 1f);
-            if (lateralInput == 0f) { velocityX = 0f; LateralSpeed = 0f; }
+            if (lateralInput == 0f) velocityX = 0f;
         }
         public void Fire(Vector3 aim)
         {
@@ -168,7 +168,9 @@ namespace ZombieSurvivalRun
             // Keep the walking blend during the physical recovery too: Mode
             // returns to Run before the road has accelerated back to running.
             bool walking = running && (g.Pace == ZSRPace.Walk || g.PaceScale < .999f);
-            float previousVelocity = velocityX;
+            // Use the last measured movement, even when Steer has already
+            // cleared the commanded velocity on this frame's release.
+            float previousVelocity = LateralSpeed;
             if (running && dt > 0f)
             {
                 Vector3 position = transform.position;
@@ -231,6 +233,14 @@ namespace ZombieSurvivalRun
         public float DistanceZ => courseZ;
         public float X => transform.position.x;
         internal Vector3 TravelVelocity { get; private set; }
+        internal float CrowdSteering { get; set; }
+        internal float CrowdRadius => Kind switch
+        {
+            ZombieType.Boss => 1.12f,
+            ZombieType.Brute => .61f,
+            ZombieType.Armored => .47f,
+            _ => .37f
+        };
         public Vector3 AimPoint => transform.position + Vector3.up * (Kind == ZombieType.Boss ? 3.2f : Kind == ZombieType.Brute ? 2.05f : Kind==ZombieType.Crawler ? 0.85f:1.55f);
 
         Transform body, torso, armL, armR, legL, legR, head;
@@ -243,6 +253,9 @@ namespace ZombieSurvivalRun
         ZSRInfectedMotion motion;
         ZSRDepthMap depthMap;
         float courseZ, physicalPursuit;
+        ZSRBossStrike bossStrike;
+        bool bossWarningLocked;
+        int bossAttacks;
 
         public void Construct(ZombieType type)
         {
@@ -351,6 +364,9 @@ namespace ZombieSurvivalRun
             physicalPursuit = game == null ? 0f : depthMap.Travel(Kind == ZombieType.Boss ? 2.5f : game.RunSpeed + walkSpeed) -
                 game.PavementSpeed;
             motion.Reset(Kind);
+            CrowdSteering = 0f;
+            bossWarningLocked = false;
+            bossAttacks = 0;
             TravelVelocity = game == null ? Vector3.zero : Vector3.back * (physicalPursuit + game.PavementSpeed);
             Alive = true; contacted = false; attackTelegraphed = false; stagger = 0; deathTime = 0; clock = phase; attackTimer = 2f;
             if(body!=null){body.localEulerAngles=Vector3.zero;body.localPosition=Vector3.zero;}
@@ -361,14 +377,30 @@ namespace ZombieSurvivalRun
             if (production != null) production.PlayRun(phase / (2f * Mathf.PI));
         }
 
-        public void TakeHit(int damage, Vector3 source)
+        // Approximate the surface of each animated torso in world metres.
+        // Calibrate along the muzzle-to-aim ray so the visual terminates at the
+        // same point at which the hit/cover decision was made.
+        internal Vector3 ShotSurface(Vector3 from)
+        {
+            var aim = AimPoint;
+            Vector3 offset = from - aim;
+            float width = Kind == ZombieType.Boss ? .91f : Kind == ZombieType.Brute ? .57f : .32f;
+            float height = Kind == ZombieType.Boss ? .83f : Kind == ZombieType.Crawler ? .31f : .42f;
+            float depth = Kind == ZombieType.Boss ? .58f : Kind == ZombieType.Crawler ? .43f : width * .73f;
+            float length = new Vector3(offset.x / width, offset.y / height, offset.z / depth).magnitude;
+            return aim + offset / Mathf.Max(1f, length);
+        }
+
+        public void TakeHit(int damage, Vector3 source) => TakeHit(damage, source, AimPoint);
+
+        internal void TakeHit(int damage, Vector3 source, Vector3 impact)
         {
             if (!Alive || damage <= 0) return;
             hitPoints -= damage;
             stagger = Mathf.Min(1f, stagger + .40f);
             Vector3 direction = transform.position - source;
             bool flinch = motion.Hit(new Vector2(direction.x, direction.z), damage, maxHitPoints);
-            ZSRGame.Instance.SpawnImpact(AimPoint, Kind == ZombieType.Armored);
+            ZSRGame.Instance.SpawnImpact(impact, Kind == ZombieType.Armored);
             if (hitPoints > 0 && flinch)
             {
                 if (production != null) production.Hit();
@@ -415,7 +447,7 @@ namespace ZombieSurvivalRun
             var game = ZSRGame.Instance;
             Vector3 previous = transform.position;
             float heroX = game.Hero.PositionX;
-            Vector2 travel = motion.Pursue(heroX - previous.x, walkSpeed, game.RunSpeed, dt);
+            Vector2 travel = motion.Pursue(heroX - previous.x, walkSpeed, game.RunSpeed, dt, CrowdSteering);
             courseZ += travel.y;
             if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
             Vector3 p = new Vector3(Mathf.Clamp(previous.x + travel.x, -4.45f, 4.45f), previous.y, depthMap.ToMeters(courseZ));
@@ -486,22 +518,7 @@ namespace ZombieSurvivalRun
                 }
             }
             if (Kind == ZombieType.Boss && courseZ <= 12.1f)
-            {
-                const float strikeWidth = 2.9f;
-                const float windup = .49f;
-                attackTimer -= dt;
-                TelegraphAttack(windup);
-                if (attackTimer > 0f && attackTimer <= windup)
-                    game.WarnBossStrike(p.x, p.z, strikeWidth, 1f - attackTimer / windup);
-                if (attackTimer <= 0)
-                {
-                    attackTimer = levelPlan.BossAttackDelay;
-                    attackTelegraphed = false;
-                    game.BossStrike(p.x, p.z - .72f);
-                    if (Mathf.Abs(p.x - game.Hero.PositionX) < strikeWidth) game.HurtPlayer(levelPlan.Level >= 15 ? 18 : 15, ZSRDamageKind.Slam, p.x);
-                    else game.Notify("УДАР МУТАНТА МИМО", .9f);
-                }
-            }
+                TickBossStrike(game, p, dt);
             if (Kind != ZombieType.Boss && Kind != ZombieType.Toxic && courseZ > 1f &&
                 courseZ <= 1f + (ZSRGame.Instance.RunSpeed + walkSpeed) * .32f &&
                 Mathf.Abs(dx) < 1.25f && !attackTelegraphed)
@@ -533,11 +550,38 @@ namespace ZombieSurvivalRun
                 ZSRGame.Instance.RecycleZombie(this);
         }
 
-        void TelegraphAttack(float leadTime)
+        void TickBossStrike(ZSRGame game, Vector3 position, float dt)
         {
-            if (attackTimer > leadTime || attackTelegraphed) return;
-            attackTelegraphed = true;
-            if (production != null) production.Attack();
+            attackTimer -= dt;
+            if (!bossWarningLocked)
+            {
+                bool aimed = levelPlan.Level >= 10 && (bossAttacks & 1) != 0;
+                if (attackTimer > ZSRBossStrike.WarningSeconds(aimed)) return;
+                bossStrike = new ZSRBossStrike(aimed, aimed ? game.Hero.PositionX : position.x);
+                bossWarningLocked = true;
+                game.Notify(aimed ? "ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ" : "ШИРОКИЙ УДАР — БЕГИ К КРАЮ", 1.2f);
+            }
+            if (!attackTelegraphed && attackTimer <= .49f)
+            {
+                attackTelegraphed = true;
+                if (production != null) production.Attack();
+            }
+            if (attackTimer > 0f)
+            {
+                game.WarnBossStrike(bossStrike.Center, position.z, bossStrike.HalfWidth,
+                    1f - attackTimer / bossStrike.Windup, bossStrike.Aimed);
+                return;
+            }
+
+            // Warning and damage share the same locked strip. Once a player
+            // escapes it there is no late homing that cancels the dodge.
+            attackTimer += levelPlan.BossAttackDelay;
+            bossWarningLocked = attackTelegraphed = false;
+            bossAttacks++;
+            game.BossStrike(bossStrike.Center, bossStrike.Aimed ? 1.15f : position.z - .72f);
+            if (bossStrike.Hits(game.Hero.PositionX))
+                game.HurtPlayer(levelPlan.Level >= 15 ? 18 : 15, ZSRDamageKind.Slam, bossStrike.Center);
+            else game.Notify("УДАР МУТАНТА МИМО", .9f);
         }
     }
 }
