@@ -1,0 +1,94 @@
+using UnityEngine;
+
+namespace ZombieSurvivalRun
+{
+    /// <summary>Two fixed-length arm segments, preserving the sampled elbow's bend plane.</summary>
+    internal static class ZSRArmReach
+    {
+        internal static bool Solve(Vector3 shoulder, Vector3 elbow, Vector3 wrist, Vector3 target,
+            out Vector3 joint, out Vector3 end)
+        {
+            joint = elbow; end = wrist;
+            Vector3 upperOffset = elbow-shoulder, lowerOffset = wrist-elbow;
+            float upper = upperOffset.magnitude, lower = lowerOffset.magnitude;
+            if (!(upper > 0f && lower > 0f) || float.IsInfinity(upper+lower)) return false;
+            // Keep a slight bend without imposing world-unit margins on scaled rigs.
+            float clearance = Mathf.Min(upper,lower)*.02f;
+            float nearest = Mathf.Abs(upper-lower)+clearance, farthest = upper+lower-clearance;
+            if (!(nearest > 0f && nearest < farthest)) return false;
+            Vector3 offset = target-shoulder;
+            float targetDistance = offset.magnitude;
+            if (float.IsNaN(targetDistance) || float.IsInfinity(targetDistance)) return false;
+            if (targetDistance <= (upper+lower)*.000001f)
+            {
+                offset = wrist-shoulder;
+                if (offset.magnitude <= (upper+lower)*.000001f) offset = upperOffset;
+            }
+            Vector3 direction = offset/offset.magnitude;
+            float distance = Mathf.Clamp(targetDistance,nearest,farthest);
+            Vector3 pole = Vector3.ProjectOnPlane(upperOffset/upper,direction);
+            if (pole.sqrMagnitude < .00000001f)
+                pole = Vector3.ProjectOnPlane(lowerOffset/lower,direction);
+            if (pole.sqrMagnitude < .00000001f)
+                pole = Vector3.ProjectOnPlane(Vector3.down,direction);
+            if (pole.sqrMagnitude < .00000001f)
+                pole = Vector3.ProjectOnPlane(Vector3.right,direction);
+            float along = (upper*upper + distance*distance - lower*lower)/(2f*distance);
+            joint = shoulder + direction*along + pole/pole.magnitude*Mathf.Sqrt(Mathf.Max(0f,upper*upper-along*along));
+            end = shoulder + direction*distance;
+            return true;
+        }
+    }
+
+    /// <summary>Bounded shoulder aiming shared by the generic survivor rigs.</summary>
+    internal sealed class ZSRUpperBodyAim
+    {
+        internal Vector2 Angles { get; private set; }
+
+        internal void Reset() => Angles = Vector2.zero;
+
+        internal Vector2 Tick(Vector3 relativeTarget, bool aiming, float dt, bool releasing = false)
+        {
+            dt = Mathf.Clamp(dt,0f,.05f);
+            Vector2 desired = Vector2.zero;
+            if (aiming && relativeTarget.sqrMagnitude > .0001f)
+            {
+                float horizontal = Mathf.Sqrt(relativeTarget.x*relativeTarget.x+relativeTarget.z*relativeTarget.z);
+                desired = new Vector2(Mathf.Clamp(Mathf.Atan2(relativeTarget.x,relativeTarget.z)*Mathf.Rad2Deg,-155f,155f),
+                    Mathf.Clamp(-Mathf.Atan2(relativeTarget.y,horizontal)*Mathf.Rad2Deg,-78f,78f));
+            }
+            Vector2 smooth = Vector2.Lerp(Angles,desired,1f-Mathf.Exp(-dt*17f));
+            Angles = releasing && aiming ? desired : Vector2.MoveTowards(Angles,smooth,dt*230f);
+            return Angles;
+        }
+
+        // Point on the bore at the target's distance from a rotating joint. When
+        // the target overlaps the weapon length this keeps the same bore line.
+        internal static Vector3 BorePoint(Vector3 muzzleOffset, Vector3 forward, float radius)
+        {
+            Vector3 perpendicular = muzzleOffset - forward * Vector3.Dot(muzzleOffset, forward);
+            float along = Mathf.Sqrt(Mathf.Max(0f, radius * radius - perpendicular.sqrMagnitude));
+            return perpendicular + forward * along;
+        }
+
+        // A small amount of shoulder-girdle protraction brings a distant
+        // support grip into arm reach without stretching the arm segments.
+        internal static float CollarReach(Vector3 collar, Vector3 shoulder, Vector3 grip, float reach)
+        {
+            Vector3 arm = shoulder - collar, offset = grip - collar;
+            float a = arm.magnitude, b = offset.magnitude;
+            if ((grip - shoulder).magnitude <= reach || a * b < .0000001f) return 0f;
+            float cosine = Mathf.Clamp((a*a + b*b - reach*reach) / (2f*a*b), -1f, 1f);
+            float excess = Vector3.Angle(arm, offset) - Mathf.Acos(cosine) * Mathf.Rad2Deg;
+            return Mathf.Clamp(excess, 0f, 24f);
+        }
+
+        internal static Vector3 Direction(Vector2 angles)
+        {
+            float pitch = angles.y * Mathf.Deg2Rad, yaw = angles.x * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), -Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
+        }
+
+        internal static float RecoilPitch(float recoil) => -Mathf.Clamp(recoil*55f,0f,6f);
+    }
+}

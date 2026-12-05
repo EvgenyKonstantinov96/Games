@@ -1,0 +1,450 @@
+REGRESSION CHECKS
+Base 8f33254736464c9dbe94ef0ce2ad619f06b2bb75
+Implementation 8ede6dbb9b1007e79cd7f852eae7431de7784af3
+PASS labels below apply only to the stated scope. Native Game View/keyboard/raster acceptance remains BLOCKED.
+Text excerpts trim trailing whitespace. All log SHA values refer to original files. Native gzip preserves raw bytes.
+The API log Git HEAD names the precommit checkout; its stable source digest and all changed bytes match the implementation below.
+
+PASS | API
+COMMAND python /tmp/zsr-package-check/verify.py
+SCOPE Real Unity/package API managed compilation; not native import/IL2CPP.
+ORIGINAL LOG /tmp/zsr-regression-independent-final-api.log
+SHA256 75af2fa9fb2a7ba0da36c0b1ec1b3b40a2202bebc29f877f49ae3dfdfc27a17b
+Git HEAD 8f33254736464c9dbe94ef0ce2ad619f06b2bb75
+Package version evidence from package.json
+com.unity.ugui 2.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.ugui
+com.unity.render-pipelines.core 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.core
+com.unity.render-pipelines.universal 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
+com.unity.render-pipelines.universal-config 17.0.3 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal-config
+com.unity.path-tracing 1.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.path-tracing
+com.unity.inputsystem 1.16.0 /tmp/zsr-package-check/input
+com.unity.mathematics 1.3.3 /tmp/zsr-package-check/com.unity.mathematics
+com.unity.collections 2.7.1 /tmp/zsr-package-check/com.unity.collections
+com.unity.burst 1.8.31 /tmp/zsr-package-check/com.unity.burst
+Package inputs used by the game compiler; ordered per-target paths listed below
+PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb /tmp/zsr-package-check/Unity.Burst.dll Android Editor
+PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe /tmp/zsr-package-check/Unity.Collections.dll Android Editor
+PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 /tmp/zsr-package-check/Unity.InputSystem.dll Android Editor
+PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 /tmp/zsr-package-check/Unity.Mathematics.dll Android Editor
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 /tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e /tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 /tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll Android
+PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 /tmp/zsr-package-check/UnityEngine.UI.dll Android Editor
+PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 /tmp/zsr-package-check/editor/Unity.PathTracing.Runtime.dll  Editor
+PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 /tmp/zsr-package-check/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
+PACKAGE d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll  Editor
+PACKAGE 78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.dll  Editor
+PACKAGE 63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb /tmp/zsr-package-check/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll  Editor
+PACKAGE 1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll  Editor
+PACKAGE c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Runtime.dll  Editor
+PACKAGE cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728 /tmp/zsr-package-check/editor/Unity.UnifiedRayTracing.Runtime.dll  Editor
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 /tmp/zsr-priorities-api-package-inputs.sha256
+Source counts 31 runtime, 20 editor
+Source digest before c36a7372fd01fd4b4d6606dc0025bb9268b2385a01b64c538af1e09dfb54285a
+TARGET Android managed runtime
+Assembly-CSharp 31 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 249344 5ca16c21ada09e00493c517bfdc75e9e5555e5e75021893f3c5b69076ca20c0d /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 31 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 249344 bd7bf5fe5ec454389fa0f230187e51fcb4a902d46a7688f7aeeed9cecef94ebb /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 114176 4d6aecdc4909e8612bccbd6e30a0d68d3759db7bf402657b539b85cf70ddd3e8 /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after c36a7372fd01fd4b4d6606dc0025bb9268b2385a01b64c538af1e09dfb54285a identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+
+PASS | Keyboard Player
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual input, Steer, Advance and walking expression; explicit device/scene observers.
+ORIGINAL LOG /tmp/zsr-regression-keyboard.log
+SHA256 1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9
+KEYBOARD TAP 50ms: 0.0817m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.2217m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 0.3617m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 0.6417m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+
+PASS | Keyboard Editor
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --editor
+SCOPE UNITY_EDITOR focus branch plus coupled response/pace; device observers.
+ORIGINAL LOG /tmp/zsr-regression-keyboard-editor.log
+SHA256 1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9
+KEYBOARD TAP 50ms: 0.0817m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.2217m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 0.3617m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 0.6417m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+
+PASS | Camera response
+COMMAND Ad-hoc pinhole projection using actual source Follow/Lead/LookRotation and input-replay travel.
+SCOPE Measurement only, not native screen pixels.
+ORIGINAL LOG /tmp/zsr-regression-camera-response.log
+SHA256 f6a6bba3d3fce0963d955dd01ffb368a1c569d350e284e7ec679fb2d3fb174de
+MEASUREMENT ONLY: full source camera Follow/Lead/LookRotation perspective; actual new CPU input replay displacement. Not native screen pixels.
+390x844, hero reference y=0m: old100ms 0.0600m -> 1.644px; new0.2217m -> 6.075px
+390x844, hero reference y=1.2m: old100ms 0.0600m -> 1.670px; new0.2217m -> 6.172px
+1080x2400, hero reference y=0m: old100ms 0.0600m -> 4.675px; new0.2217m -> 17.273px
+1080x2400, hero reference y=1.2m: old100ms 0.0600m -> 4.750px; new0.2217m -> 17.550px
+Old100ms displacement0.06m follows original12m/s² push-off before its3.1m/s cap; new input displacement is read from actual-method probe log.
+
+
+PASS | Tracers
+COMMAND python -B Tools/QA/check_tracers.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual methods with CPU renderer/camera observers; 72 pinhole cases include downscaled480h, not raster/occlusion/FXAA.
+ORIGINAL LOG /tmp/zsr-dec3-regression-tracer-after.log
+SHA256 ed1c9bcd8094cf0740486d6217ba1323383213003970b0c6aa31ea3e79c729d3
+TRACER PASS 420 cases: 20/30/60/120 Hz, seven ranges, five widths, three directions; muzzle first sample, short segment, finite range, thin taper, fade, expiry; 1000 releases reuse 24 observers. Actual Streak/UpdateTrace, CPU scene observers, no native renderer/shader acceptance.
+PROJECTION OBSERVER: 72 camera/shot cases at390x844/1080x2400 and downscaled480hGameView; firstthree30Hzframes, minimum mid-width 2.580 reference-pixels / 1.467 preview-pixels, projected length 3.074 preview-pixels, mid-alpha 0.639; failures0. Pinhole ribbon projection only: not native rasterization, body occlusion, FXAA or Game View.
+
+
+PASS | Carried effects
+COMMAND python -B Tools/QA/check_carried_fx.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-runner-grip-poses.json
+SCOPE Existing final FBX hand/muzzle poses with scene observers; unchanged assets.
+ORIGINAL LOG /tmp/zsr-dec3-regression-tracer-carried.log
+SHA256 3af197d9c74873e0e45b79fcd8c10abe242b948a413eb5ea18d3e58c00823b24
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+
+
+PASS | Campaign
+COMMAND python -B Tools/QA/check_campaign.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Managed mappings/clearance, original campaign logic and in-memory saves.
+ORIGINAL LOG /tmp/zsr-regression-controls-campaign.log
+SHA256 fc182bd97c1127231c6f9fcc35ef8c794b6ccb99be38970dc726b1f25c2b4fa0
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 2.121m.
+PACE PASS: timed slow/surge, pause, recovery and cooldown at 20/30/60/120 Hz.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s; widest obstacle cleared in 1.250s or less.
+HERO PASS: physical heading, braking and walk/run/sprint cadence for both heroes.
+PICKUPS PASS: 180 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+ECONOMY lv 40: 3 replay(s) with sample wallet 1500 and payout 1911.
+ECONOMY lv 280: 5 replay(s) with sample wallet 4000 and payout 3255.
+ECONOMY lv 880: 5 replay(s) with sample wallet 16000 and payout 6615.
+CAMPAIGN PASS: 1000 distinct openings, 246184 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 7.45 s at level 215. Math model at 57% firing uptime.
+PRESSURE: 16=1.26×, 65=1.10×, 250=1.30×, 500=1.28×, 750=1.52×, 999=1.60× enemy HP/s vs. best unlocked sustained single-target DPS.
+TRAFFIC PASS: 7240 obstacle windows, 1796 moves, 1.300 s minimum clearance at sprint speed.
+7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation 0.0001 m.
+Lateral hit travel Walker 0.457 m, Brute 0.192 m. Boss held its anchor.
+Verified mirror response, bounded impulses, flinch recovery, reset and ground lock.
+
+
+PASS | Feet
+COMMAND python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json
+SCOPE Final unchanged hero FK with actual movement helpers and virtual bones/soles.
+ORIGINAL LOG /tmp/zsr-regression-controls-feet.log
+SHA256 73acbe60a0d8dba4015103aef985cd5693f85da2d98e8420f912a30dac83de10
+SOLE REPLAY Max run: 204 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+FOOTWORK Max run: ankle width 0.223..0.225m, knee width ≥0.266m, sole/shin axes ≥0.289/0.229m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max walk: 135 plant entries; max accumulated horizontal slip 0.003 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 32.3 mm (peak 0.53 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+FOOTWORK Max walk: ankle width 0.241..0.245m, knee width ≥0.257m, sole/shin axes ≥0.252/0.243m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surge: 244 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+FOOTWORK Max surge: ankle width 0.223..0.225m, knee width ≥0.266m, sole/shin axes ≥0.289/0.229m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max changes: 1542 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 1.100s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Max changes: ankle width 0.160..0.395m, knee width ≥0.158m, sole/shin axes ≥0.172/0.132m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surgeCut: 2103 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max steadyCut: 2031 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.98
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max rapidCut: 2047 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.5
+FOOTWORK Max rapidCut: ankle width 0.160..0.395m, knee width ≥0.198m, sole/shin axes ≥0.235/0.139m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max walkReverse: 987 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.98
+FOOTWORK Max walkReverse: ankle width 0.160..0.395m, knee width ≥0.160m, sole/shin axes ≥0.170/0.136m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surgeReverse: 2339 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Max surgeReverse: ankle width 0.160..0.395m, knee width ≥0.201m, sole/shin axes ≥0.235/0.137m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max releaseReverse: 2000 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.5
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.131m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva run: 212 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+FOOTWORK Eva run: ankle width 0.186..0.188m, knee width ≥0.223m, sole/shin axes ≥0.255/0.191m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva walk: 135 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 64.1 mm (peak 0.72 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+FOOTWORK Eva walk: ankle width 0.201..0.204m, knee width ≥0.215m, sole/shin axes ≥0.211/0.203m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surge: 248 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+FOOTWORK Eva surge: ankle width 0.186..0.188m, knee width ≥0.224m, sole/shin axes ≥0.255/0.191m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva changes: 1572 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 1.100s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Eva changes: ankle width 0.129..0.317m, knee width ≥0.116m, sole/shin axes ≥0.137/0.092m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surgeCut: 2145 plant entries; max accumulated horizontal slip 0.001 mm; support height 5.9..6.0 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.175m, sole/shin axes ≥0.207/0.096m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva steadyCut: 2056 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.86
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.174m, sole/shin axes ≥0.207/0.100m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva rapidCut: 2083 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.74
+FOOTWORK Eva rapidCut: ankle width 0.129..0.317m, knee width ≥0.156m, sole/shin axes ≥0.207/0.092m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva walkReverse: 1008 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.62
+FOOTWORK Eva walkReverse: ankle width 0.129..0.317m, knee width ≥0.116m, sole/shin axes ≥0.136/0.089m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surgeReverse: 2384 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Eva surgeReverse: ankle width 0.129..0.317m, knee width ≥0.173m, sole/shin axes ≥0.208/0.100m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva releaseReverse: 2036 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.169m, sole/shin axes ≥0.207/0.094m, maximum crossing 0.000s, core overlap 0.000s.
+
+
+PASS | Independent keyboard
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Independent final control repeat, managed scope.
+ORIGINAL LOG /tmp/zsr-regression-independent-final-keyboard.log
+SHA256 1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9
+KEYBOARD TAP 50ms: 0.0817m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.2217m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 0.3617m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 0.6417m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+
+PASS | Independent Editor keyboard
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --editor
+SCOPE Independent final Editor focus repeat, managed scope.
+ORIGINAL LOG /tmp/zsr-regression-independent-final-keyboard-editor.log
+SHA256 1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9
+KEYBOARD TAP 50ms: 0.0817m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.2217m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 0.3617m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 0.6417m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+
+PASS | Independent feet
+COMMAND python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json
+SCOPE Independent final contact repeat, managed/FK scope.
+ORIGINAL LOG /tmp/zsr-regression-independent-final-feet.log
+SHA256 73acbe60a0d8dba4015103aef985cd5693f85da2d98e8420f912a30dac83de10
+SOLE REPLAY Max run: 204 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+FOOTWORK Max run: ankle width 0.223..0.225m, knee width ≥0.266m, sole/shin axes ≥0.289/0.229m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max walk: 135 plant entries; max accumulated horizontal slip 0.003 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 32.3 mm (peak 0.53 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+FOOTWORK Max walk: ankle width 0.241..0.245m, knee width ≥0.257m, sole/shin axes ≥0.252/0.243m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surge: 244 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+FOOTWORK Max surge: ankle width 0.223..0.225m, knee width ≥0.266m, sole/shin axes ≥0.289/0.229m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max changes: 1542 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 1.100s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Max changes: ankle width 0.160..0.395m, knee width ≥0.158m, sole/shin axes ≥0.172/0.132m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surgeCut: 2103 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max steadyCut: 2031 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.98
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.138m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max rapidCut: 2047 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.5
+FOOTWORK Max rapidCut: ankle width 0.160..0.395m, knee width ≥0.198m, sole/shin axes ≥0.235/0.139m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max walkReverse: 987 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.98
+FOOTWORK Max walkReverse: ankle width 0.160..0.395m, knee width ≥0.160m, sole/shin axes ≥0.170/0.136m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max surgeReverse: 2339 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Max surgeReverse: ankle width 0.160..0.395m, knee width ≥0.201m, sole/shin axes ≥0.235/0.137m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Max releaseReverse: 2000 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.5
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.199m, sole/shin axes ≥0.234/0.131m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva run: 212 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+FOOTWORK Eva run: ankle width 0.186..0.188m, knee width ≥0.223m, sole/shin axes ≥0.255/0.191m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva walk: 135 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 64.1 mm (peak 0.72 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+FOOTWORK Eva walk: ankle width 0.201..0.204m, knee width ≥0.215m, sole/shin axes ≥0.211/0.203m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surge: 248 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.1 mm; dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+FOOTWORK Eva surge: ankle width 0.186..0.188m, knee width ≥0.224m, sole/shin axes ≥0.255/0.191m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva changes: 1572 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 1.100s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+FOOTWORK Eva changes: ankle width 0.129..0.317m, knee width ≥0.116m, sole/shin axes ≥0.137/0.092m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surgeCut: 2145 plant entries; max accumulated horizontal slip 0.001 mm; support height 5.9..6.0 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.175m, sole/shin axes ≥0.207/0.096m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva steadyCut: 2056 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.800s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.86
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.174m, sole/shin axes ≥0.207/0.100m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva rapidCut: 2083 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.74
+FOOTWORK Eva rapidCut: ankle width 0.129..0.317m, knee width ≥0.156m, sole/shin axes ≥0.207/0.092m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva walkReverse: 1008 plant entries; max accumulated horizontal slip 0.002 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.62
+FOOTWORK Eva walkReverse: ankle width 0.129..0.317m, knee width ≥0.116m, sole/shin axes ≥0.136/0.089m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva surgeReverse: 2384 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 21.68, 120Hz, initial phase 0.38
+FOOTWORK Eva surgeReverse: ankle width 0.129..0.317m, knee width ≥0.173m, sole/shin axes ≥0.208/0.100m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva releaseReverse: 2036 plant entries; max accumulated horizontal slip 0.001 mm; support height 6.0..6.0 mm; dodge 0.000s; hip lowering up to 90.0 mm (peak 0.85 m/s); fixed bone lengths.
+WORST CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.169m, sole/shin axes ≥0.207/0.094m, maximum crossing 0.000s, core overlap 0.000s.
+
+
+PASS | Frame order
+COMMAND python -B Tools/QA/check_frame_completion.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual gameplay frame/grenade/spit order with scene observers.
+ORIGINAL LOG /tmp/zsr-regression-final-frame.log
+SHA256 ed78ee613694fdc09878832b14df9c7733e474e5722b71e9fb8e24a95041ecf4
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+
+PASS | Toxic/melee
+COMMAND python -B Tools/QA/check_toxic.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual attacks and lifecycle with scene observers.
+ORIGINAL LOG /tmp/zsr-regression-final-toxic.log
+SHA256 d53c32f22fda0c1ea40d6ee6203ba9cab2a0f79242a01c981fc96c8c000d2990
+MELEE PASS 20 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 20 Hz: wind-up 0.450s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 30 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 30 Hz: wind-up 0.433s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 60 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+MELEE PASS 120 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+
+PASS | Shot timing
+COMMAND python -B Tools/QA/check_shot_timing.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual control flow with graph/pose observers, not native render.
+ORIGINAL LOG /tmp/zsr-regression-final-shots.log
+SHA256 72170850177ebe65b38f7191185a3bf78335a75c0d3546f8556858f8db33d707
+Tools/QA/ShotTimingProbe.cs(47,37): warning CS0169: The field 'ShotActor.head' is never used
+Tools/QA/ShotTimingProbe.cs(47,31): warning CS0169: The field 'ShotActor.spine' is never used
+Tools/QA/ShotTimingProbe.cs(59,28): warning CS0169: The field 'ShotActor.steeringHeading' is never used
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+
+PASS | UI
+COMMAND python -B Tools/QA/check_interface.py --unity-data /workspace/zsr-unity/Editor/Data
+SCOPE Actual C# layout with managed UI observers.
+ORIGINAL LOG /tmp/zsr-regression-final-interface.log
+SHA256 b2c11ee64e01671a72f1de0d5d0c5c24523b4956ba75c8ebca59ca2e0fa1e0fc
+Tools/QA/InterfaceProbeShims.cs(85,70): warning CS0649: Field 'ZSRGame.Pace' is never assigned to, and will always have its default value
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 176x66 selectors, unchanged wallet/equipment on inspection, legacy HUD icon preserved. Managed UI observers, not native Unity rendering.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+
+PASS | Preservation
+COMMAND git ls-tree -r -z 8f33254 Assets/Resources Packages ProjectSettings; compare each Git blob ID with working file; scan Asset meta GUIDs.
+SCOPE 459 unchanged files; unique GUID/orphan checks.
+ORIGINAL LOG /tmp/zsr-regression-preservation.log
+SHA256 a1e73b74044e9a06a38155c7ddccb9a5b5fdfeef772eb3c003b344258a926e5d
+PRESERVATION PASS 459 resource/package/settings files identical to8f33254; all286GUID unique, no orphan meta; existing FBX, four arsenal icons, sounds and art preserved.
+
+
+EXPECTED FAIL ON OLD METHOD | Old short-press helper
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --pace-source /tmp/zsr-regression-old-ZSRRunPace.cs
+ORIGINAL LOG /tmp/zsr-regression-before-short-press.log
+SHA256 35f4c3b7068d8f40ff9f5618a15ffb5406969ef33c9476b5ac3c2087de11416c
+Unhandled exception. System.Exception: Short keyboard press must visibly respond within50ms instead of disappearing into acceleration: 20Hz/50ms actual0.0150m ideal0.1400m
+   at GestureProbe.Need(Boolean condition, String message)
+   at GestureProbe.Main()
+Traceback (most recent call last):
+  File "/workspace/Games/Tools/QA/check_gestures.py", line 39, in <module>
+    subprocess.run([rt/'dotnet',exe],check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/workspace/zsr-unity/Editor/Data/NetCoreRuntime/dotnet'), PosixPath('/tmp/tmpjrt5ify7/Gestures.dll')]' died with <Signals.SIGABRT: 6>.
+
+
+EXPECTED FAIL ON OLD METHOD | Old walking request expression
+COMMAND python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --actor-source /tmp/zsr-regression-old-ZSRActors.cs
+ORIGINAL LOG /tmp/zsr-regression-before-walk-recovery.log
+SHA256 c3a543f86120c482be59937b70cb5ac94361466da9e154dd8122ac0ec0250222
+Unhandled exception. System.Exception: Walk pose must persist while pavement is still walking during recovery
+   at GestureProbe.Need(Boolean condition, String message)
+   at GestureProbe.Main()
+Traceback (most recent call last):
+  File "/workspace/Games/Tools/QA/check_gestures.py", line 39, in <module>
+    subprocess.run([rt/'dotnet',exe],check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/workspace/zsr-unity/Editor/Data/NetCoreRuntime/dotnet'), PosixPath('/tmp/tmp96g89cxl/Gestures.dll')]' died with <Signals.SIGABRT: 6>.
+
+
+EXPECTED FAIL ON OLD METHOD | Old tracer geometry
+COMMAND python -B Tools/QA/check_tracers.py --unity-data /workspace/zsr-unity/Editor/Data --source /tmp/zsr-dec3-regression-tracer-before.cs
+ORIGINAL LOG /tmp/zsr-dec3-regression-tracer-before.log
+SHA256 da9651f98730d148805e977ea6ac910a57029aa3b9819af71bab169db424baba
+Tools/QA/TracerProbe.cs(31,16): warning CS0414: The field 'ProbeEffects.viewCamera' is assigned but its value is never used
+TRACER PASS 420 cases: 20/30/60/120 Hz, seven ranges, five widths, three directions; muzzle first sample, short segment, finite range, thin taper, fade, expiry; 1000 releases reuse 24 observers. Actual Streak/UpdateTrace, CPU scene observers, no native renderer/shader acceptance.
+PROJECTION OBSERVER: 72 camera/shot cases at390x844/1080x2400 and downscaled480hGameView; firstthree30Hzframes, minimum mid-width 0.194 reference-pixels / 0.111 preview-pixels, projected length 1.318 preview-pixels, mid-alpha 0.157; failures72. Pinhole ribbon projection only: not native rasterization, body occlusion, FXAA or Game View.
+System.Exception: Tracer must remain readable for the first three30Hzframes at the actual game camera and480hpreview, with≥1.2 preview-pixel mid-width,≥2 preview-pixel projected length and≥.60 mid-alpha
+   at ZombieSurvivalRun.ProbeEffects.Need(Boolean condition, String message)
+   at ZombieSurvivalRun.ProbeEffects.CheckVisibility(String[] args)
+   at ZombieSurvivalRun.ProbeEffects.Check(String[] args)
+   at TracerProbe.Main(String[] args)
+Traceback (most recent call last):
+  File "/workspace/Games/Tools/QA/check_tracers.py", line 44, in <module>
+    main()
+  File "/workspace/Games/Tools/QA/check_tracers.py", line 40, in main
+    subprocess.run([runtime/"dotnet",executable,*camera],check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/workspace/zsr-unity/Editor/Data/NetCoreRuntime/dotnet'), PosixPath('/tmp/tmpv5b4a5_z/TracerProbe.dll'), '2.96', '-6.82', '.85', '15.8', '56', '.45']' returned non-zero exit status 1.
+
+
+INTERMEDIATE NOTES
+Direct3.1m/s reversal and running-speed sidesteps during walking violated the existing60mm shin-axis spacing guard. Intermediate output reached46–53mm. FootPlant spacing/IK experiments were removed; the final lateral limit follows physical pavement speed1.8..2.8m/s and all original guards pass. No threshold was lowered.
+The first ad-hoc camera-regex invocation did not parse a negative camera depth; corrected measurement uses full LookRotation/Follow/Lead and is labelled measurement only.
+
+NATIVE ATTEMPT | BLOCKED
+COMMAND python -B Tools/QA/run_native_smoke.py --unity /workspace/zsr-unity/Editor/Unity --output /tmp/zsr-regression-native-current --nographics --timeout 120
+No native Play Mode result (Unity exit 198). See /tmp/zsr-regression-native-current/Editor.log
+Unity exit198 / launcher exit2. No successful XML; no queued keyboard or PlayMode steps executed.
+RAW SHA256 859b35d05aa2eaaaf71b67c84a2d7ffc0063a92ac4a262f34a189cae566221cd
+GZIP SHA256 2493aaecf33272cb73dfabace9abecdaa360d6f56d7ffea6ceefadc24fcd5e0f
+No native Game View/physical keyboard/render/Android acceptance. Complete reported keyboard failure is not reproduced here.
+MATRIX 2PASS/98BLOCKED/0FAIL remains unchanged.
