@@ -633,10 +633,14 @@ namespace ZombieSurvivalRun
 
         void ApplySteering()
         {
-            // The root carries the whole runner into the cut. Keep the gaze level
-            // without twisting the torso away from the hips.
-            if (head != null && motion != Motion.Death && Mathf.Abs(steeringRoll) > .01f)
-                head.rotation = Quaternion.AngleAxis(-steeringRoll * .30f, transform.forward) * head.rotation;
+            if (motion == Motion.Death || Mathf.Abs(steeringRoll) <= .01f) return;
+            // The hips follow the steps. Transfer more weight through the
+            // shoulders so the cut reads from behind without disturbing the feet.
+            if (spine != null)
+                spine.rotation = Quaternion.AngleAxis(-steeringRoll * 1.05f, transform.up) *
+                    Quaternion.AngleAxis(steeringRoll * 1.35f, transform.forward) * spine.rotation;
+            if (head != null)
+                head.rotation = Quaternion.AngleAxis(-steeringRoll * .95f, transform.forward) * head.rotation;
         }
 
         void ApplyAim()
@@ -673,17 +677,28 @@ namespace ZombieSurvivalRun
             Vector3 neutral = ZSRUpperBodyAim.BorePoint(muzzle - spine.position, weaponSocket.forward, radius);
             var aimFrame = neutral.sqrMagnitude > .000001f ? Quaternion.LookRotation(neutral, transform.up) : reference;
             bool active = aimTime > 0f && (IsGait(motion) || motion == Motion.Idle || shotPending);
-            Vector2 angles = upperAim.Tick(Quaternion.Inverse(aimFrame) * targetOffset, active, dt, shotPending);
+            Vector2 angles = upperAim.Tick(Quaternion.Inverse(aimFrame) * targetOffset, active, dt);
             Vector3 goal = spine.position + aimFrame * ZSRUpperBodyAim.Direction(angles) * radius;
-            if (shotPending && active) goal = aimPoint;
-            // Torso and both shoulders turn together; the firing arm takes the
-            // residual angle. Each pivot recomputes the actual off-centre bore.
-            TurnToward(spine, goal, .40f, 38f);
-            var thoraxTurn = TurnToward(chest, goal, .62f, 42f);
+            Vector3 firingGoal = shotPending && active ? aimPoint : goal;
+            // The firing arm can acquire a new target for this shot while the
+            // trunk keeps its filtered aim and reads as a lateral weight transfer.
+            float bodyAim = 1f - .30f * Mathf.Clamp01(Mathf.Abs(steeringRoll) / 3.5f);
+            if (shotPending && active)
+            {
+                // A close target far across the lane can exceed the firing
+                // arm's reach. In that case the torso shares the remaining turn.
+                float swing = Vector3.Angle(goal - spine.position, targetOffset);
+                float close = 1f - Mathf.InverseLerp(3.2f, 4.8f, targetOffset.magnitude);
+                float assist = Mathf.Max(close, Mathf.InverseLerp(6f, 19f, swing));
+                goal = Vector3.Lerp(goal, firingGoal, assist);
+                bodyAim = Mathf.Lerp(bodyAim, 1f, assist);
+            }
+            TurnToward(spine, goal, .40f * bodyAim, 38f);
+            var thoraxTurn = TurnToward(chest, goal, .62f * bodyAim, 42f);
             var collarTurn = TurnToward(clavicleRight, goal, .45f, 18f);
             if (clavicleLeft != null) clavicleLeft.rotation = collarTurn * clavicleLeft.rotation;
-            TurnToward(upperRight, goal, 1f, 76f);
-            ShortenHold(goal, active, dt);
+            TurnToward(upperRight, firingGoal, 1f, 76f);
+            ShortenHold(firingGoal, active, dt);
             float kick = ZSRUpperBodyAim.RecoilPitch(recoil);
             breathPhase = Mathf.Repeat(breathPhase + dt * (moving ? 2.4f : 1.43f), Mathf.PI * 2f);
             float breath = shotPending ? 0f : Mathf.Sin(breathPhase) * (moving ? .10f : .28f);
@@ -691,7 +706,7 @@ namespace ZombieSurvivalRun
             spine.rotation = Quaternion.AngleAxis(kick + breath, right) * spine.rotation;
             // The tracer and flash share the first rendered pose. Absorb the
             // initial stock impulse with the arm while the trunk still recoils.
-            if (shotPending && active) TurnToward(upperRight, goal, 1f, 12f);
+            if (shotPending && active) TurnToward(upperRight, firingGoal, 1f, 12f);
             if (head != null)
                 head.rotation = Quaternion.AngleAxis(-kick * .60f, right) *
                     Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(thoraxTurn), .24f) * head.rotation;

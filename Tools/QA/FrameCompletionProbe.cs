@@ -125,7 +125,7 @@ namespace ZombieSurvivalRun
         int State => IsRunning ? 1 : 0;
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
-        float runCameraX, runCameraVelocity, runCameraShake;
+        float runCameraX, runCameraTargetX, runCameraVelocity, runCameraShake;
         int cameraFrames => camera3D.transform.PoseCount;
         int finishes;
         bool victory;
@@ -353,7 +353,20 @@ namespace ZombieSurvivalRun
             Need(maxHeroX < .84f, "Hero approached the unsafe edge of the portrait camera.");
             Need(skyStep30 < 5.5f && maxSkySpeed < 165f && maxSkyAcceleration < 6200f,
                 "A lane reversal sends the skyline across the frame too quickly.");
-            Need(maxRoadAcceleration < 18000f, "A lane reversal changes foreground road motion too abruptly.");
+            Need(maxRoadAcceleration < 9000f, "A lane reversal changes foreground road motion too abruptly.");
+
+            var coarse = NewGame();
+            var fine = NewGame();
+            coarse.FrameRunCamera(0f);
+            fine.FrameRunCamera(0f);
+            for (int i = 1; i <= 12; i++)
+            {
+                coarse.FrameRunCamera(i * .35f, 0f, .05f);
+                for (int j = 1; j <= 5; j++) fine.FrameRunCamera(((i - 1) * 5 + j) * .07f, 0f, .01f);
+                Need(Math.Abs(coarse.runCameraX - fine.runCameraX) < .0002f &&
+                    (coarse.camera3D.transform.rotation.Forward - fine.camera3D.transform.rotation.Forward).magnitude < .0001f,
+                    "The same tracked path produces a different camera pose when split into shorter frames.");
+            }
 
             var zoom = NewGame();
             zoom.FrameRunCamera(0f);

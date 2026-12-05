@@ -25,7 +25,7 @@ namespace ZombieSurvivalRun
         ZSRSkinnedArt rigged;
         ZSRProductionArt production;
         float stride, recoil, muzzleTime, velocityX, hitT, itemTime;
-        float fallbackHeading, fallbackBank;
+        ZSRSteeringPose fallbackSteering;
         public Transform ItemAnchor => production != null ? production.ItemHand : null;
         public Transform MuzzleAnchor => production != null ? production.MuzzlePoint : null;
         public bool IsUsingItem => itemTime > 0f;
@@ -133,7 +133,7 @@ namespace ZombieSurvivalRun
             Build(selection,weaponType);
             MaxHealth=selection==0?132:112;Health=MaxHealth;
             lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;stride=0;recoil=0;hitT=0;itemTime=0;
-            fallbackHeading = fallbackBank = 0f;
+            fallbackSteering = default;
         }
         internal void Steer(float direction)
         {
@@ -189,9 +189,9 @@ namespace ZombieSurvivalRun
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
                 return;
             }
-            float settle = 1f - Mathf.Exp(-inputStep * 12f);
-            fallbackHeading = Mathf.Lerp(fallbackHeading, ZSRHeroGait.Heading(sideways, g.PavementSpeed), settle);
-            fallbackBank = Mathf.Lerp(fallbackBank, ZSRHeroGait.Bank(sideways), settle);
+            fallbackSteering.Advance(sideways, inputStep);
+            float fallbackHeading = fallbackSteering.Heading(g.PavementSpeed);
+            float fallbackBank = fallbackSteering.Bank;
             if (rigged != null)
             {
                 rigged.transform.localEulerAngles = new Vector3(0, fallbackHeading, fallbackBank + hitT * 4f);
@@ -206,7 +206,7 @@ namespace ZombieSurvivalRun
             float rightLift=running?Mathf.Max(0,gait):0f;
             body.localPosition=new Vector3(0,running?(.022f+Mathf.Abs(gait)*.060f):0,0);
             float yaw=running?Mathf.Sin(stride*.5f)*2.6f:0f;
-            body.localEulerAngles=new Vector3(running?5.4f:0,Mathf.Clamp(yaw + fallbackHeading, -5f, 5f),
+            body.localEulerAngles=new Vector3(running?5.4f:0,Mathf.Clamp(yaw + fallbackHeading, -8f, 8f),
                 fallbackBank + hitT*7f);
             hips.localEulerAngles=new Vector3(0,0,gait*3f);
             torso.localEulerAngles=new Vector3(-2+Mathf.Abs(gait)*2,0,-gait*2.8f);

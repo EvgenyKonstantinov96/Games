@@ -175,6 +175,23 @@ namespace ZombieSurvivalRun
             rig.recoil=rig.aimTime=0;rig.motion=Motion.Move;rig.ConfigureWeapon(weapon);
             return rig;
         }
+        public static void CheckTorsoAcquisition()
+        {
+            var tracking = RecoilRig(WeaponType.Rifle);
+            var firing = RecoilRig(WeaponType.Rifle);
+            tracking.steeringRoll = firing.steeringRoll = -3f;
+            Vector3 target = new Vector3(1f, 0f, 16f);
+            tracking.TrackAim(target);
+            firing.Fire(target);
+            firing.recoil = 0f;
+            tracking.ApplySteering();
+            firing.ApplySteering();
+            tracking.ApplyUpperBodyAim(1f / 60f);
+            firing.ApplyUpperBodyAim(1f / 60f);
+            Need(Quaternion.Angle(tracking.spine.rotation, firing.spine.rotation) < .24f,
+                "A routine new shot must not snap the steering torso to a fresh target");
+            Console.WriteLine("TORSO AIM PASS: a routine fresh shot leaves the filtered steering pose intact.");
+        }
         public static void CheckLastRoundRecoil(int hz,WeaponType weapon)
         {
             float dt=1f/hz;
@@ -406,5 +423,5 @@ namespace ZombieSurvivalRun
 }
 static class UpperRigProbe
 {
-    static void Main(string[] args){foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
+    static void Main(string[] args){ZombieSurvivalRun.AimRig.CheckTorsoAcquisition();foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
 }

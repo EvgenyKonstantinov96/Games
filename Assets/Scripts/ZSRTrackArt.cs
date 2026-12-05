@@ -9,6 +9,17 @@ namespace ZombieSurvivalRun
         // The road texture spans the carriageway exactly once across and repeats every 23 m.
         // Paint, drains and cracks share UVs and therefore stay in contact under grazing light.
         public const float SurfaceRepeatLength = 23f;
+        const float RailReflectionInset = 1.95f;
+        const float RailReflectionWidth = .90f;
+        const float RailReflectionLength = 2.26f;
+        const float RailReflectionOffset = 1.26f;
+        const float RailReflectionStrength = .72f;
+        const float LampReflectionInset = 2.75f;
+        const float LampReflectionWidth = 1.10f;
+        const float LampReflectionLength = 4.55f;
+        const float LampReflectionOffset = 2.60f;
+        const float LampReflectionStrength = .94f;
+        const float ReflectionTintStrength = 1.65f;
         static Mesh movingDeck, distantDeck, movingPavement, distantPavement;
         static Material paintedMetal;
         static Material shoulderGlow;
@@ -146,7 +157,11 @@ namespace ZombieSurvivalRun
                 var shader = Resources.Load<Shader>("ProductionArt/ZSRCombatFX");
                 var texture = Resources.Load<Texture2D>("ProductionArt/RoadReflection");
                 if (shader == null || !shader.isSupported || texture == null) return;
-                shoulderGlow = new Material(shader) { name = "Wet asphalt / guide and street lamps" };
+                shoulderGlow = new Material(shader)
+                {
+                    name = "Wet asphalt / reflected street optics",
+                    renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 20
+                };
                 shoulderGlow.SetTexture("_BaseMap", texture);
             }
             if (shoulderGlowMesh == null)
@@ -159,29 +174,33 @@ namespace ZombieSurvivalRun
                 {
                     for (int marker = 0; marker < 11; marker += 2)
                     {
-                        float x = side * (outerX - .65f);
-                        float z = length * ((marker + .5f) / 11f - .5f) - .69f;
-                        Spill(x, z, .57f, 1.18f, .23f);
+                        float x = side * (outerX - RailReflectionInset);
+                        float z = Mathf.Max(RailReflectionLength - length * .5f,
+                            length * ((marker + .5f) / 11f - .5f) - RailReflectionOffset);
+                        Spill(x, z, RailReflectionWidth, RailReflectionLength, RailReflectionStrength, side < 0);
                     }
-                    // The elevated fixtures throw a longer reflection toward the outer lane.
-                    Spill(side * (outerX - 1.04f), side < 0 ? -10.35f : 11.65f, 1.13f, 2.68f, .27f);
+                    // The elevated fixtures reflect farther from the rail toward the eye.
+                    float lampZ = side < 0 ? -10f : 12f;
+                    Spill(side * (outerX - LampReflectionInset), lampZ - LampReflectionOffset,
+                        LampReflectionWidth, LampReflectionLength, LampReflectionStrength, side > 0);
                 }
 
-                void Spill(float x, float z, float halfWidth, float halfLength, float strength)
+                void Spill(float x, float z, float halfWidth, float halfLength, float strength, bool mirror)
                 {
                     int start = vertices.Count;
                     vertices.Add(new Vector3(x - halfWidth, -.015f, z - halfLength));
                     vertices.Add(new Vector3(x + halfWidth, -.015f, z - halfLength));
                     vertices.Add(new Vector3(x + halfWidth, -.015f, z + halfLength));
                     vertices.Add(new Vector3(x - halfWidth, -.015f, z + halfLength));
-                    uv.Add(Vector2.zero);
-                    uv.Add(Vector2.right);
-                    uv.Add(Vector2.one);
-                    uv.Add(Vector2.up);
+                    float left = mirror ? 1f : 0f, right = 1f - left;
+                    uv.Add(new Vector2(left, 0f));
+                    uv.Add(new Vector2(right, 0f));
+                    uv.Add(new Vector2(right, 1f));
+                    uv.Add(new Vector2(left, 1f));
                     for (int i = 0; i < 4; i++) tint.Add(new Color(1f, 1f, 1f, strength));
                     triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
                 }
-                shoulderGlowMesh = new Mesh { name = "Lamp reflections along the bridge shoulder" };
+                shoulderGlowMesh = new Mesh { name = "Ragged water reflections along the bridge shoulder" };
                 shoulderGlowMesh.SetVertices(vertices);
                 shoulderGlowMesh.SetUVs(0, uv);
                 shoulderGlowMesh.SetColors(tint);
@@ -193,7 +212,8 @@ namespace ZombieSurvivalRun
             var renderer = layer.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = shoulderGlow;
             var tintBlock = new MaterialPropertyBlock();
-            tintBlock.SetColor("_Tint", chapterTint);
+            tintBlock.SetColor("_Tint", new Color(chapterTint.r * ReflectionTintStrength,
+                chapterTint.g * ReflectionTintStrength, chapterTint.b * ReflectionTintStrength, 1f));
             renderer.SetPropertyBlock(tintBlock);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;

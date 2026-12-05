@@ -56,7 +56,7 @@ namespace ZombieSurvivalRun
             sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), settle);
             float landingLead = Mathf.Clamp(sideSpeed * .014f, -.08f, .08f);
             float sprint = ZSRHeroGait.SprintBlend(pavement);
-            float sideStepReach = Mathf.Lerp(.30f, .28f, sprint);
+            float sideStepReach = Mathf.Lerp(.29f, .28f, sprint);
             // Use this frame's actual travel when a cut starts. The filtered
             // travel only keeps the next heel placement stable as it lets up.
             float lateralStep = Mathf.Max(Mathf.Abs(lateralTravel), sideMotion * dt);

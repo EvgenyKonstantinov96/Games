@@ -209,7 +209,7 @@ static class CampaignProbe
             foreach (float sideways in new[] { 0f, 2f, 8f, 21f })
             {
                 float heading = ZSRHeroGait.Heading(sideways, ZSRHeroGait.SurfaceSpeed(road));
-                Require(heading >= 0 && heading <= 5f && heading == -ZSRHeroGait.Heading(-sideways, ZSRHeroGait.SurfaceSpeed(road)),
+                Require(heading >= 0 && heading <= 5.5f && heading == -ZSRHeroGait.Heading(-sideways, ZSRHeroGait.SurfaceSpeed(road)),
                     "Subtle symmetric whole-body heading");
             }
             float surge = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.SurgeScale, false);

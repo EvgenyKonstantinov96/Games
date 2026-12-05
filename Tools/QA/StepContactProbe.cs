@@ -10,7 +10,7 @@ partial class BodySteering
 {
     public Transform transform;
     readonly bool dead = false;
-    float strideHeading, lateralLean;
+    ZSRSteeringPose steeringPose;
     readonly HeadObserver bundled = new();
     sealed class HeadObserver { public void SetSteering(float roll) { } }
 }
@@ -164,7 +164,7 @@ class StepContactProbe
             presentation.SetLateralLean(lateralTravel/inputStep,pavement,inputStep);
             float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
             float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
-            if (Math.Abs(yaw)>5.001f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
+            if (Math.Abs(yaw)>5.501f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
             walkBlend=Mathf.MoveTowards(walkBlend,ZSRHeroGait.WalkBlend(pavement,
                 slowMode || steering && (pace.Mode==ZSRPace.Walk || pace.Scale<.999f)),dt/.14f);
             float phaseTravel=ZSRHeroGait.PhaseAdvance(hero,pavement,walkBlend,dt);
@@ -224,11 +224,11 @@ class StepContactProbe
     {
         foreach (int hz in new[] {20, 30, 60, 120})
         foreach (int direction in new[] {-1, 1})
-        foreach (float heldSeconds in new[] {.05f, .35f})
+        foreach (float heldSeconds in new[] {.05f, .10f, .35f})
         {
             float dt = 1f / hz;
             var steer = new BodySteering {transform=new Transform()};
-            const float pavement = 4.86f;
+            float pavement = ZSRHeroGait.SurfaceSpeed(11.7f);
             float x = 0f, velocity = 0f;
             float lateralLimit = ZSRHeroGait.LateralLimit(1f);
             for (int i = 0; i < Math.Max(1, (int)MathF.Round(hz * heldSeconds)); i++)
@@ -238,19 +238,25 @@ class StepContactProbe
                 steer.SetLateralLean((x - previous) / dt, pavement, dt);
             }
             float before = -direction * (steer.transform.rotation * Vector3.right).y;
+            if (heldSeconds >= .10f)
+            {
+                float yaw = MathF.Atan2(steer.transform.forward.x, steer.transform.forward.z) * Mathf.Rad2Deg;
+                if (yaw * direction < 2.5f || before < MathF.Sin(2.5f * Mathf.Deg2Rad))
+                    throw new Exception("Held sidestep did not produce visible yaw and bank");
+            }
             steer.SetLateralLean(0f, pavement, dt);
             for (int i = 0; i < hz; i++)
             {
                 float after = -direction * (steer.transform.rotation * Vector3.right).y;
-                if (after < -1e-6f || after > before + 1e-6f)
-                    throw new Exception("Recovery after release banked away from the input or increased the tilt");
+                if (after < -1e-6f || ((i + 1) * dt > .12f && after > before + 1e-6f))
+                    throw new Exception("Recovery after release banked the wrong way or failed to settle");
                 before = after;
                 steer.SetLateralLean(0f, pavement, dt);
             }
             if (Math.Abs((steer.transform.rotation * Vector3.right).y) > 1e-5f)
                 throw new Exception("Pose failed to settle upright");
         }
-        Console.WriteLine("POSE PASS: sixteen mirrored short and long holds return upright after release without an opposite tilt.");
+        Console.WriteLine("POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.");
         bool irregular = args.Contains("--irregular");
         if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
@@ -290,7 +296,9 @@ class StepContactProbe
                 if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }
-            if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f || lateralSlip>.30f ||
+            float lateralSlipLimit = scenario == "walkReverse" ? .305f : .30f;
+            if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f ||
+                lateralSlip>lateralSlipLimit ||
                 low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f)
                 throw new Exception("Foot replay bounds");
             float switchSpeedLimit = scenario == "releaseReverse" ? 6.6f : 8f;

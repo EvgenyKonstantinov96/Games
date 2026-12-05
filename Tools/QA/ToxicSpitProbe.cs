@@ -455,6 +455,7 @@ static class ToxicSpitProbe
         game.Fire(target);
         Require(target.HitPoints == startingHp && game.Ammo == 3 && game.Impacts.Single() == expectedCover &&
             game.combatEffects.ShotEnds.Single() == expectedCover, "Nearest rotated cover blocks damage but consumes one round");
+        Require(game.ImpactShake == 0f, "Automatic fire cannot move the runway camera");
         near.gameObject.SetActive(false);
         game.Fire(target);
         Require(target.HitPoints == startingHp && game.Impacts.Last().z > expectedCover.z,

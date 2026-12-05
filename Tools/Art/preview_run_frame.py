@@ -213,19 +213,43 @@ links.new(optics.outputs["Color"], glass.inputs["Emission Color"])
 tint_texture(fixtures, "Emission Color", guide_color, "Chapter optics tint")
 glass.inputs["Emission Strength"].default_value = 1.18
 combat=paint("Reference combat kit",(1,1,1),ART/"CombatAtlas.png",.56)
-shoulder_glow = paint("Soft bridge reflector spill",guide_color,emissive=True)
-nodes, links = shoulder_glow.node_tree.nodes, shoulder_glow.node_tree.links
-soft = nodes.new("ShaderNodeTexImage")
-soft.image = bpy.data.images.load(str(ART/"RoadReflection.png"), check_existing=True)
-alpha = nodes.new("ShaderNodeMath")
-alpha.operation = "MULTIPLY"
-alpha.inputs[1].default_value = .23
-links.new(soft.outputs["Alpha"], alpha.inputs[0])
-mix = nodes.new("ShaderNodeMixShader")
-links.new(alpha.outputs[0], mix.inputs[0])
-links.new(nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
-links.new(nodes.get("Principled BSDF").outputs[0], mix.inputs[2])
-links.new(mix.outputs[0], nodes.get("Material Output").inputs[0])
+
+
+def wet_reflection_material(fixture):
+    material = paint(f"Reflected {fixture.lower()} light on water", guide_color,
+                     ART/"RoadReflection.png", emissive=True)
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    shader.inputs["Emission Strength"].default_value = number_setting(track_source, "ReflectionTintStrength")
+    tint_texture(material, "Emission Color", guide_color, "Chapter optics tint")
+    alpha = nodes.new("ShaderNodeMath")
+    alpha.operation = "MULTIPLY"
+    alpha.inputs[1].default_value = number_setting(track_source, fixture + "ReflectionStrength")
+    links.new(next(node for node in nodes if node.type == "TEX_IMAGE").outputs["Alpha"], alpha.inputs[0])
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(alpha.outputs[0], mix.inputs[0])
+    links.new(nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+    links.new(shader.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], nodes.get("Material Output").inputs[0])
+    return material
+
+
+rail_reflection = wet_reflection_material("Rail")
+lamp_reflection = wet_reflection_material("Lamp")
+rail_length = number_setting(track_source, "RailReflectionLength")
+module_length = number_setting(WORLD_SOURCE, "Length")
+
+
+def reflected_light(fixture, side, z, material, mirror):
+    inset = number_setting(track_source, fixture + "ReflectionInset")
+    width = number_setting(track_source, fixture + "ReflectionWidth")
+    length = number_setting(track_source, fixture + "ReflectionLength")
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(side * (RAIL_OFFSET - inset), z, -.015))
+    glow = bpy.context.object
+    glow.scale = (width * (-2 if mirror else 2), length * 2, 1)
+    glow.data.materials.append(material)
+
+
 facade=paint("Weathered city facade",(1,1,1),TEXTURES/"city_facades.png",1-city_smoothness)
 tint_texture(facade, "Base Color", city_tint, "Runtime chapter facade tint")
 emission=facade.node_tree.nodes.new("ShaderNodeTexImage")
@@ -239,20 +263,16 @@ for direction in (-1,1):
     for center in (19, 65, 111):
         mesh_asset("track_guardrail",(x,center,0),fixtures)
         for i in range(0,11,2):
-            marker_z = center+46*((i+.5)/11-.5)-.69
-            bpy.ops.mesh.primitive_plane_add(size=1, location=(x-direction*.65,marker_z,-.015))
-            glow = bpy.context.object
-            glow.scale = (1.14,2.36,1)
-            glow.data.materials.append(shoulder_glow)
+            marker_z = module_length*((i+.5)/11-.5)-number_setting(track_source,"RailReflectionOffset")
+            marker_z = center + max(rail_length-module_length*.5, marker_z)
+            reflected_light("Rail", direction, marker_z, rail_reflection, direction < 0)
         lamp_z = center + (-10. if direction < 0 else 12.)
         mesh_asset("track_streetlamp",(direction*6.37,lamp_z,0),fixtures,
                    math.pi if direction<0 else 0)
         mesh_asset("track_maintenance",(direction*7.9,center+(-8.5 if direction<0 else 13),0),
                    props,math.radians(direction*11))
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(x-direction*1.04, lamp_z-.35, -.015))
-        lamp_spill = bpy.context.object
-        lamp_spill.scale = (2.26,5.36,1)
-        lamp_spill.data.materials.append(shoulder_glow)
+        reflected_light("Lamp", direction, lamp_z-number_setting(track_source,"LampReflectionOffset"),
+                        lamp_reflection, direction > 0)
     cube("Distant bridge parapet",(x,164,.39),(.082,156,.13),metal)
     for row in range(14):
         y=-4+9*row

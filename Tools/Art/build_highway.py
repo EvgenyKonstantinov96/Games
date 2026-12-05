@@ -112,7 +112,8 @@ def build():
     grit = 6.3 * stones + 3.2 * grain + 5.8 * freckle
     base = (71 + 6.6 * broad + grit * compaction * (1 - .62 * water) - 4.5 * wheel_tracks
             - 7 * water - 4 * damp - 3 * shoreline - 13 * seal - 23 * cracks)
-    road = np.stack((base - 3 + 4 * shoulder, base, base + 5 + 2.5 * water), axis=-1)
+    # Cold aggregate separates the driving surface from its warm lamp glints.
+    road = np.stack((base - 13 + 4 * shoulder, base - 4, base + 12 + 3.5 * water), axis=-1)
     rough_height = ((stones * .17 + grain * .061) * compaction - .66 * cracks) * (1 - .93 * water)
     gloss = .16 + .085 * np.clip(stones, 0, 1) + .16 * damp + .09 * wheel_sheen + .12 * seal
     gloss += water * (.895 - gloss)
@@ -189,15 +190,27 @@ def build():
     Image.fromarray(np.uint8(normals * 127.5 + 127.5)).save(ART / "Highway_normal.png", optimize=True)
     Image.fromarray(packed).save(ART / "Highway_surface.png", optimize=True)
 
-    # The guide fixtures catch on wet aggregate as broken transverse streaks.
+    build_reflection()
+
+
+def build_reflection():
+    """Bake a dark water edge and broken transverse reflections in one RGBA map."""
     n = 128
     sy, sx = (np.mgrid[:n, :n] + .5 - n / 2) / (n / 2)
-    wobble = .07 * np.sin(13 * sy) + .028 * np.cos(39 * sy)
-    radius = ((sx + wobble) / .93) ** 2 + sy ** 2
-    fade = np.clip(1 - radius, 0, 1) ** 2
-    ripples = .5 + .5 * np.sin(84 * sy + 1.18 * np.sin(9 * sy + 3 * sx) + 2.7 * np.cos(4 * sx))
-    alpha = fade * (.11 + .70 * ripples ** 2 + .19 * np.exp(-13 * (sx + wobble) ** 2))
+    wobble = .11 * np.sin(5.8 * sy) + .05 * np.cos(20 * sy)
+    radius = np.hypot((sx + wobble) / (.80 + .05 * np.cos(26 * sy)), sy / .96)
+    ragged = .048 * np.sin(31 * sx + 20 * sy) * np.cos(32 * sy - 9 * sx)
+    shoreline = np.clip((1 - radius + ragged) / .16, 0, 1)
+    shoreline *= np.clip((.97 - np.maximum(abs(sx), abs(sy))) / .09, 0, 1)
+    phase = 70 * sy + 2.6 * np.sin(16 * sy + 8.2 * sx) + 1.5 * np.cos(22 * sx - 13 * sy)
+    ripples = .5 + .5 * np.sin(phase)
+    flecks = (.5 + .5 * np.sin(57 * sx - 24 * sy) * np.cos(71 * sy + 23 * sx)) ** 1.7
+    fragments = .54 + .46 * np.sin(18 * sx + 27 * sy) * np.cos(25 * sx - 31 * sy)
+    glint = np.clip(np.exp(-4.1 * (sx + wobble) ** 2 - 1.85 * sy ** 2)
+                    * (.045 + ripples ** 1.9 * (.66 + .47 * flecks) * (.54 + .65 * fragments)), 0, 1)
+    alpha = shoreline * (.15 + .85 * glint)
     spill = np.full((n, n, 4), 255, dtype=np.uint8)
+    spill[:, :, :3] = np.uint8(22 + 233 * glint[..., None] ** .57)
     spill[:, :, 3] = np.uint8(alpha * 255)
     Image.fromarray(spill).save(ART / "RoadReflection.png", optimize=True)
 

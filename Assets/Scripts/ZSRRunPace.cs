@@ -147,9 +147,30 @@ namespace ZombieSurvivalRun
         }
 
         internal static float Heading(float sideways, float forward) =>
-            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .085f, -5f, 5f);
+            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .12f, -5.5f, 5.5f);
 
-        internal static float Bank(float sideways) => Math.Clamp(-sideways * .77f, -3.5f, 3.5f);
+        internal static float Bank(float sideways) => Math.Clamp(-sideways * .58f, -3.5f, 3.5f);
+    }
+
+    internal struct ZSRSteeringPose
+    {
+        float speed, acceleration;
+
+        internal void Advance(float target, float step)
+        {
+            if (step <= 0f) return;
+            // A cut changes the target immediately while the body transfers
+            // its weight over several frames. This never moves the gameplay root.
+            const float response = 28f;
+            float offset = speed - target;
+            float decay = MathF.Exp(-response * step);
+            float travel = (acceleration + response * offset) * step;
+            speed = target + (offset + travel) * decay;
+            acceleration = (acceleration - response * travel) * decay;
+        }
+
+        internal float Heading(float forward) => ZSRHeroGait.Heading(speed, forward);
+        internal float Bank => ZSRHeroGait.Bank(speed);
     }
 
     /// <summary>Classifies each press once. Deltas are expressed as fractions of screen width.</summary>

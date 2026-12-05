@@ -92,11 +92,21 @@ def inspect_highway():
         across_joint = np.abs(channel[0] - channel[-1]).mean()
         typical_step = np.abs(np.diff(channel, axis=0)).mean()
         assert across_joint < 1.6 * typical_step, (across_joint, typical_step)
-    spill = np.asarray(Image.open(art/'RoadReflection.png'))[...,3]
+    reflection = np.asarray(Image.open(art/'RoadReflection.png'))
+    spill = reflection[...,3]
     assert not any((spill[0].any(), spill[-1].any(), spill[:,0].any(), spill[:,-1].any()))
     assert spill.max() > 212 and .06 < spill.mean() / 255 < .20
+    luminance = reflection[spill > 30, 0]
+    assert (luminance < 90).mean() > .25 and np.percentile(luminance, 99) > 200
+    def setting(source, name):
+        return float(re.search(fr"{name} = ([0-9.]+)f;", source)[1])
+    rail_x = setting(world, "RailX")
+    for fixture in ("Rail", "Lamp"):
+        center = rail_x - setting(track, fixture + "ReflectionInset")
+        half = setting(track, fixture + "ReflectionWidth")
+        assert 1.0 < center - half and center + half < width * .5, (fixture, center, half, width)
     print(f'BRIDGE SURFACE PASS: {length:g} m module, {length/repeat:g} seamless repeats, six dashes per repeat, '
-          'physical texel density retained, PBR maps registered, shoulder drains and feathered lamp mask.')
+          'physical texel density retained, PBR maps registered, shoulder drains and wet glints clear of the center line.')
 
 
 def inspect_street_meshes():

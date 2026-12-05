@@ -27,12 +27,12 @@ namespace ZombieSurvivalRun
         const float RunCameraDepth = -6.82f;
         const float RunCameraLookHeight = .85f;
         const float RunCameraLookDepth = 15.8f;
-        const float RunCameraFollow = .94f;
-        const float RunCameraLead = .37f;
+        const float RunCameraFollow = 1f;
+        const float RunCameraLead = .38f;
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        const float RunCameraFollowResponse = 42f;
+        const float RunCameraFollowResponse = 34f;
         const float RunCameraZoomResponse = 9f;
         const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
@@ -180,7 +180,7 @@ namespace ZombieSurvivalRun
         readonly AudioClip[,] weaponVariations = new AudioClip[4, WeaponReportCount - 1];
         readonly int[] weaponReportCursor = new int[4];
         Camera camera3D;
-        float runCameraX, runCameraVelocity, runCameraShake;
+        float runCameraX, runCameraTargetX, runCameraVelocity, runCameraShake;
         Light chapterKey, chapterFill;
         ParticleSystem chapterAir;
         VolumeProfile postProfile;
@@ -679,8 +679,8 @@ namespace ZombieSurvivalRun
                 combatEffects.TickSpits(FrameStep, PavementSpeed);
                 CompleteRunFrame();
                 if (!IsRunning) return;
-                float jitter = Mathf.PerlinNoise(Time.unscaledTime * 14f, .37f) * 2f - 1f;
-                FrameRunCamera(Hero.PositionX, jitter * shake * .055f, Time.unscaledDeltaTime);
+                float jitter = Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f;
+                FrameRunCamera(Hero.PositionX, jitter * shake * .035f, Time.unscaledDeltaTime);
             }
         }
 
@@ -694,13 +694,17 @@ namespace ZombieSurvivalRun
             if (renderStep > 0f)
             {
                 float step = Mathf.Min(renderStep, .05f);
-                // The critical spring carries velocity through a release or
-                // reversal. Both translation and yaw read the same track.
-                float offset = runCameraX - targetX;
+                // Follow the segment traversed during this frame as a ramp.
+                // Treating only its final position as the target applies the
+                // movement early by different amounts at different frame rates.
+                float targetVelocity = (targetX - runCameraTargetX) / step;
+                float steadyLag = 2f * targetVelocity / RunCameraFollowResponse;
+                float offset = runCameraX - runCameraTargetX + steadyLag;
+                float relativeVelocity = runCameraVelocity - targetVelocity;
                 float decay = Mathf.Exp(-RunCameraFollowResponse * step);
-                float travel = (runCameraVelocity + RunCameraFollowResponse * offset) * step;
-                runCameraX = targetX + (offset + travel) * decay;
-                runCameraVelocity = (runCameraVelocity - RunCameraFollowResponse * travel) * decay;
+                float travel = (relativeVelocity + RunCameraFollowResponse * offset) * step;
+                runCameraX = targetX - steadyLag + (offset + travel) * decay;
+                runCameraVelocity = targetVelocity + (relativeVelocity - RunCameraFollowResponse * travel) * decay;
                 runCameraShake = Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
                 camera3D.fieldOfView = Mathf.Lerp(camera3D.fieldOfView, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
             }
@@ -710,6 +714,7 @@ namespace ZombieSurvivalRun
                 runCameraVelocity = runCameraShake = 0f;
                 camera3D.fieldOfView = targetFov;
             }
+            runCameraTargetX = targetX;
 
             var position = new Vector3(runCameraX, RunCameraHeight, RunCameraDepth);
             var focus = new Vector3(runCameraX * (RunCameraLead / RunCameraFollow),
@@ -830,7 +835,6 @@ namespace ZombieSurvivalRun
             Vector3 aim = target.AimPoint;
             Hero.Fire(aim);
             Vector3 muzzle = Hero.Muzzle;
-            shake = Mathf.Max(shake, Weapon == WeaponType.Shotgun ? .29f : .15f);
             // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
             audioSource.PlayOneShot(NextWeaponReport(Weapon), Weapon switch
             {

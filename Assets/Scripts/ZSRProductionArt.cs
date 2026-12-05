@@ -142,7 +142,7 @@ namespace ZombieSurvivalRun
         float hitUntil;
         float shootUntil;
         int currentState = 0;
-        float lateralLean, strideHeading;
+        ZSRSteeringPose steeringPose;
         public Vector3 MouthPosition => bundled != null && bundled.Mouth != null
             ? bundled.Mouth.position : transform.position + transform.up*1.55f;
         public Transform WeaponAnchor { get; private set; }
@@ -380,6 +380,7 @@ namespace ZombieSurvivalRun
         public void PlayRun(float stridePhase = 0f)
         {
             dead = false;
+            steeringPose = default;
             hitUntil = 0f;
             shootUntil = 0f;
             currentState = 0;
@@ -391,10 +392,9 @@ namespace ZombieSurvivalRun
         public void SetLateralLean(float sideways, float forward, float dt)
         {
             if (dead) return;
-            float settle = 1f - Mathf.Exp(-dt * 12f);
-            lateralLean = Mathf.Lerp(lateralLean, ZSRHeroGait.Bank(sideways), settle);
-            strideHeading = Mathf.Lerp(strideHeading, ZSRHeroGait.Heading(sideways, forward), settle);
-            transform.localRotation = Quaternion.AngleAxis(strideHeading, Vector3.up) *
+            steeringPose.Advance(sideways, dt);
+            float lateralLean = steeringPose.Bank;
+            transform.localRotation = Quaternion.AngleAxis(steeringPose.Heading(forward), Vector3.up) *
                 Quaternion.AngleAxis(lateralLean, Vector3.forward);
             if (bundled != null) bundled.SetSteering(lateralLean);
         }
