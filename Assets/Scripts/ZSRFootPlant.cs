@@ -56,8 +56,11 @@ namespace ZombieSurvivalRun
             sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), settle);
             float landingLead = Mathf.Clamp(sideSpeed * .014f, -.08f, .08f);
             float sprint = ZSRHeroGait.SprintBlend(pavement);
-            float sideStepReach = Mathf.Lerp(.36f, .31f, sprint);
-            float stance = Mathf.Min(authoredStance, sideStepReach * phaseTravel / Mathf.Max(.001f, sideMotion * dt));
+            float sideStepReach = Mathf.Lerp(.30f, .28f, sprint);
+            // Use this frame's actual travel when a cut starts. The filtered
+            // travel only keeps the next heel placement stable as it lets up.
+            float lateralStep = Mathf.Max(Mathf.Abs(lateralTravel), sideMotion * dt);
+            float stance = Mathf.Min(authoredStance, sideStepReach * phaseTravel / Mathf.Max(.001f, lateralStep));
             float rightPhase = Mathf.Repeat(phase + .5f, 1f);
             LeftSupported = left.BeginStep(phase, stance);
             RightSupported = right.BeginStep(rightPhase, stance);
@@ -97,6 +100,7 @@ namespace ZombieSurvivalRun
 
         float SwingLift(float phase, float authoredStance, float stepStance)
         {
+            if (phase <= stepStance || stepStance >= authoredStance) return drop;
             float cut = Mathf.Clamp01((authoredStance - stepStance) / .20f);
             float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(stepStance, authoredStance, phase));
             float settle = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(authoredStance, authoredStance + .16f, phase));
@@ -220,8 +224,13 @@ namespace ZombieSurvivalRun
             }
             appliedOffset = ankle.position - before;
             appliedOffset.y -= lift;
-            previousHeel = ankle.TransformPoint(heelLocal);
-            previousBall = ankle.TransformPoint(ballLocal);
+            // The next support frame only needs the old road anchor when
+            // this foot was already grounded. Skip both transforms in flight.
+            if (support)
+            {
+                previousHeel = ankle.TransformPoint(heelLocal);
+                previousBall = ankle.TransformPoint(ballLocal);
+            }
             planted = support;
         }
     }

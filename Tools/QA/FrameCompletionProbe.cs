@@ -1,4 +1,5 @@
 extern alias engine;
+global using Vector2 = engine::UnityEngine.Vector2;
 global using Vector3 = engine::UnityEngine.Vector3;
 global using DefaultExecutionOrder = engine::UnityEngine.DefaultExecutionOrder;
 using RealMath = engine::UnityEngine.Mathf;
@@ -49,6 +50,9 @@ namespace UnityEngine
         public static int Min(int a,int b) => RealMath.Min(a,b);
         public static float Abs(float x) => RealMath.Abs(x);
         public static float Lerp(float a,float b,float t) => RealMath.Lerp(a,b,t);
+        public static float MoveTowards(float a,float b,float delta) => RealMath.MoveTowards(a,b,delta);
+        public static float InverseLerp(float a,float b,float value) => RealMath.InverseLerp(a,b,value);
+        public static float SmoothStep(float a,float b,float value) => RealMath.SmoothStep(a,b,value);
         public static float Clamp(float x,float a,float b) => RealMath.Clamp(x,a,b);
         public static int RoundToInt(float x) => RealMath.RoundToInt(x);
         public static float PerlinNoise(float x,float y) => .5f;
@@ -121,7 +125,7 @@ namespace ZombieSurvivalRun
         int State => IsRunning ? 1 : 0;
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
-        float runCameraX;
+        float runCameraX, runCameraVelocity, runCameraShake;
         int cameraFrames => camera3D.transform.PoseCount;
         int finishes;
         bool victory;
@@ -285,44 +289,89 @@ namespace ZombieSurvivalRun
 
         static void CheckRunCamera()
         {
-            float maxAnchorError = 0f, maxLag = 0f;
+            var skyline = new Vector3(0f, 6f, 80f);
+            var pavementMark = new Vector3(4.6f, 0f, 5f);
+            float maxHeroX = 0f, maxSkySpeed = 0f, maxSkyAcceleration = 0f, maxRoadAcceleration = 0f;
+            float skyStep30 = 0f;
             foreach (float aspect in new[] { 390f / 844, 1080f / 2400, 414f / 1000, 16f / 9 })
-            foreach (float scale in new[] { .248f, 1f, 1.18f })
+            foreach (float scale in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             foreach (int hz in new[] { 20, 30, 60, 120, 0 })
             {
                 var game = NewGame();
-                var reference = NewGame();
-                game.camera3D.aspect = reference.camera3D.aspect = aspect;
-                game.pace.Scale = reference.pace.Scale = scale;
+                game.camera3D.aspect = aspect;
+                game.pace.Scale = scale;
+                foreach (float edge in new[] { -4.3f, 4.3f })
+                {
+                    game.FrameRunCamera(edge);
+                    Need(Math.Abs(Project(game.camera3D, new Vector3(-4.98f, .72f, 20f)).x) < .98f &&
+                        Math.Abs(Project(game.camera3D, new Vector3(4.98f, .72f, 20f)).x) < .98f,
+                        "Settled camera clipped the road ahead at a lane edge.");
+                }
                 game.FrameRunCamera(0f);
-                float elapsed = 0f, previousX = 0f;
-                bool settledWhileReleased = false;
-                for (int i = 0; i < 240; i++)
+                float pixelsPerNdc = 422f * aspect;
+                float lastSky = Project(game.camera3D, skyline).x;
+                float lastRoad = Project(game.camera3D, pavementMark).x;
+                float lastSkyVelocity = 0f, lastRoadVelocity = 0f, lastDt = 0f;
+                float x = 0f, velocity = 0f, elapsed = 0f;
+                float speed = ZSRHeroGait.LateralLimit(scale);
+                for (int i = 0; elapsed < 3.25f; i++)
                 {
                     float dt = hz == 0 ? (i % 2 == 0 ? 1f / 20f : 1f / 120f) : 1f / hz;
+                    float input = elapsed < .34f ? 1f : elapsed < .68f ? -1f : elapsed < .96f ? 0f :
+                        elapsed < 2.04f ? 1f : elapsed < 2.5f ? -1f : 0f;
+                    float before = x;
+                    x = ZSRHeroGait.MoveHeldLaterally(x, input, ref velocity, speed, dt, 4.3f);
                     elapsed += dt;
-                    float x = elapsed <= .45f ? elapsed * 6.2f : elapsed <= .9f ? 2.79f :
-                        Math.Max(-4.3f, 2.79f - (elapsed - .9f) * 6.2f);
-                    float shake = i % 2 == 0 ? .022f : -.022f;
-                    game.FrameRunCamera(x, shake, dt);
-                    reference.FrameRunCamera(x, shake);
-                    var anchor = new Vector3(x, RunCameraAnchorHeight, 0f);
-                    float error = (Project(game.camera3D, anchor) - Project(reference.camera3D, anchor)).magnitude;
-                    float lag = Mathf.Abs(game.runCameraX - reference.runCameraX);
-                    maxAnchorError = Math.Max(maxAnchorError, error);
-                    maxLag = Math.Max(maxLag, lag);
-                    Need(error < .00001f && lag <= RunCameraMaximumLag + .00001f &&
-                        game.camera3D.fieldOfView == reference.camera3D.fieldOfView,
-                        "Camera altered the anchor, pace framing, or lag bound.");
-                    if (elapsed > .5f && elapsed < .8f && Mathf.Abs(game.runCameraX - previousX) > .0001f)
-                        settledWhileReleased = true;
-                    previousX = game.runCameraX;
+                    game.FrameRunCamera(x, 0f, dt);
+                    float anchor = Math.Abs(Project(game.camera3D, new Vector3(x, 1.2f, 0f)).x);
+                    maxHeroX = Math.Max(maxHeroX, anchor);
+                    Need(input != 0f || x == before, "Hero drifted during a released camera follow.");
+                    float sky = Project(game.camera3D, skyline).x;
+                    float road = Project(game.camera3D, pavementMark).x;
+                    float step = (sky - lastSky) * pixelsPerNdc;
+                    float skyVelocity = step / dt, roadVelocity = (road - lastRoad) * pixelsPerNdc / dt;
+                    if (hz == 30) skyStep30 = Math.Max(skyStep30, Math.Abs(step));
+                    maxSkySpeed = Math.Max(maxSkySpeed, Math.Abs(skyVelocity));
+                    if (lastDt > 0f)
+                    {
+                        float interval = (dt + lastDt) * .5f;
+                        maxSkyAcceleration = Math.Max(maxSkyAcceleration, Math.Abs(skyVelocity - lastSkyVelocity) / interval);
+                        maxRoadAcceleration = Math.Max(maxRoadAcceleration, Math.Abs(roadVelocity - lastRoadVelocity) / interval);
+                    }
+                    lastSky = sky;
+                    lastRoad = road;
+                    lastSkyVelocity = skyVelocity;
+                    lastRoadVelocity = roadVelocity;
+                    lastDt = dt;
                 }
-                Need(settledWhileReleased, "No camera smoothing during a released lane hold.");
+                Need(Math.Abs(game.runCameraX - x * RunCameraFollow) < .001f, "Camera did not settle after release.");
                 game.FrameRunCamera(0f);
-                Need(game.camera3D.transform.position.x == 0f && game.runCameraX == 0f, "Camera kept its lag on restart.");
+                Need(game.camera3D.transform.position.x == 0f && game.runCameraX == 0f && game.runCameraVelocity == 0f,
+                    "Camera kept momentum on restart.");
             }
-            Console.WriteLine($"CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal and release; max anchor NDC error {maxAnchorError:G5}, max lag {maxLag:F3} m, preserved FOV and reset. Managed projection, no native rendering.");
+            Console.WriteLine($"CAMERA PROJECTION: hero |NDC X| {maxHeroX:F3}, far skyline step at 30 Hz {skyStep30:F2}px; skyline speed {maxSkySpeed:F1}px/s; peak skyline/road acceleration {maxSkyAcceleration:F0}/{maxRoadAcceleration:F0}px/s².");
+            Need(maxHeroX < .84f, "Hero approached the unsafe edge of the portrait camera.");
+            Need(skyStep30 < 5.5f && maxSkySpeed < 165f && maxSkyAcceleration < 6200f,
+                "A lane reversal sends the skyline across the frame too quickly.");
+            Need(maxRoadAcceleration < 18000f, "A lane reversal changes foreground road motion too abruptly.");
+
+            var zoom = NewGame();
+            zoom.FrameRunCamera(0f);
+            float startingFov = zoom.camera3D.fieldOfView;
+            var forward = zoom.camera3D.transform.rotation.Forward;
+            zoom.pace.Scale = ZSRRunPace.WalkScale;
+            var reset = NewGame();
+            reset.pace.Scale = ZSRRunPace.WalkScale;
+            reset.FrameRunCamera(0f);
+            float walkingFov = reset.camera3D.fieldOfView;
+            zoom.FrameRunCamera(0f, .04f, 1f/60f);
+            Need(zoom.camera3D.fieldOfView < startingFov && zoom.camera3D.fieldOfView > walkingFov &&
+                zoom.camera3D.transform.position.x > 0f && zoom.camera3D.transform.position.x < .02f &&
+                zoom.camera3D.transform.rotation.Forward == forward, "Pace or recoil snapped the camera pose.");
+            for (int i = 0; i < 60; i++) zoom.FrameRunCamera(0f, 0f, 1f/60f);
+            Need(Math.Abs(zoom.camera3D.fieldOfView - walkingFov) < .001f &&
+                Math.Abs(zoom.camera3D.transform.position.x) < .001f, "Camera zoom or recoil failed to settle.");
+            Console.WriteLine("CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and independent recoil. Managed projection, no native rendering.");
         }
 
         public static void Main()

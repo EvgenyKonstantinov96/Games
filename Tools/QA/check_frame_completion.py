@@ -13,8 +13,11 @@ from check_combat_space import ROOT, SCRIPTS, method
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity-data", required=True, type=Path)
-    editor = parser.parse_args().unity_data.resolve()
+    parser.add_argument("--camera-source", type=Path, help="Camera source override for a before/after regression")
+    args = parser.parse_args()
+    editor = args.unity_data.resolve()
     game = (SCRIPTS / "ZSRGame.cs").read_text()
+    camera = args.camera_source.read_text() if args.camera_source else game
     fx = (SCRIPTS / "ZSRCombatEffects.cs").read_text()
     update = method(game, "void Update()")
     late = method(game, "internal void LateRunFrame()")
@@ -39,9 +42,11 @@ def main():
         assert not re.search(r"\b" + call + r"\s*\(", update), f"Early dispatch of {call}"
         assert len(re.findall(r"\b" + call + r"\s*\(", late)) == 1, call
     game_methods = [method(game, sig) for sig in ("void CompleteRunFrame()", "internal void LateRunFrame()",
-                    "void FrameRunCamera(", "static Vector3 KeepRunCameraAnchor(",
                     "void UpdateGrenades(", "void Detonate(", "internal static float ExplosionDistance(")]
-    game_methods.extend(re.findall(r"const float RunCamera\w+\s*=\s*[^;]+;", game))
+    game_methods.append(method(camera, "void FrameRunCamera("))
+    if "static Vector3 KeepRunCameraAnchor(" in camera:
+        game_methods.append(method(camera, "static Vector3 KeepRunCameraAnchor("))
+    game_methods.extend(re.findall(r"const float RunCamera\w+\s*=\s*[^;]+;", camera))
     for name in ("BeyondFive", "GrenadeDamage", "GrenadeRadius"):
         game_methods.append(next(line for line in game.splitlines() if f" {name}(" in line and "static" in line))
     effects = [method(fx, sig) for sig in ("struct SpitSlot", "static void SetSpitMark(", "public void TickSpits(")]
@@ -64,7 +69,8 @@ def main():
         shutil.copy(editor/"Managed/UnityEngine/UnityEngine.SharedInternalsModule.dll", output)
         subprocess.run([dotnet,editor/"DotNetSdkRoslyn/csc.dll","-nologo","-noconfig","-nostdlib","-langversion:10",
                         f"-out:{exe}", f"-r:engine={core}", *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
-                        SCRIPTS/"ZSRGrenadeFlight.cs", SCRIPTS/"ZSRRunFrame.cs", generated, ROOT/"Tools/QA/FrameCompletionProbe.cs"], check=True)
+                        SCRIPTS/"ZSRGrenadeFlight.cs", SCRIPTS/"ZSRRunFrame.cs", SCRIPTS/"ZSRRunPace.cs",
+                        generated, ROOT/"Tools/QA/FrameCompletionProbe.cs"], check=True)
         subprocess.run([dotnet,exe], check=True)
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from build_track_props import Prop
-from build_track_props import CHEVRON, CONCRETE, GALVANIZED, RUBBLE
+from build_track_props import CHEVRON, CONCRETE, GALVANIZED, LENS, RUBBLE
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--resources',type=Path,default=Path(__file__).resolve().parents[2]/'Assets/Resources')
@@ -59,25 +59,30 @@ for name in ('track_barrier','track_gate_pylon','track_guardrail','track_spikes'
 
 # Inspect the shipped mesh itself: every galvanized bay spans one post pitch
 # and the reflective panels sit on the visible side of the corrugation.
-vertices, uv, bays, plaques = [], [], set(), []
-section = {}
-for row in (meshes/'track_guardrail.obj').read_text().splitlines():
-    key, *values = row.split()
-    if key == 'v':
-        vertices.append(tuple(map(float, values)))
-    elif key == 'vt':
-        uv.append(tuple(map(float, values)))
-    elif key == 'f':
-        corners = [tuple(map(int, corner.split('/'))) for corner in values]
-        points = np.array([vertices[v-1] for v, _, _ in corners])
-        u, v = np.mean([uv[t-1] for _, t, _ in corners], axis=0)
-        tile = int(u*4) + 4*int((1-v)*4)
-        if tile == GALVANIZED:
-            bays.add((points[:,2].min(), points[:,2].max()))
-            for x, y, _ in points:
-                section[y] = max(section.get(y, 0), abs(x))
-        elif tile == CHEVRON:
-            plaques.append(points)
+def textured_faces(name):
+    vertices, uv = [], []
+    for row in (meshes/(name+'.obj')).read_text().splitlines():
+        key, *values = row.split()
+        if key == 'v':
+            vertices.append(tuple(map(float, values)))
+        elif key == 'vt':
+            uv.append(tuple(map(float, values)))
+        elif key == 'f':
+            corners = [tuple(map(int, corner.split('/'))) for corner in values]
+            points = np.array([vertices[v-1] for v, _, _ in corners])
+            u, v = np.mean([uv[t-1] for _, t, _ in corners], axis=0)
+            yield int(u*4) + 4*int((1-v)*4), points
+
+bays, section, plaques, lenses = set(), {}, [], []
+for tile, points in textured_faces('track_guardrail'):
+    if tile == GALVANIZED:
+        bays.add((points[:,2].min(), points[:,2].max()))
+        for x, y, _ in points:
+            section[y] = max(section.get(y, 0), abs(x))
+    elif tile == CHEVRON:
+        plaques.append(points)
+    elif tile == LENS:
+        lenses.append(points)
 bays = sorted(bays)
 assert len(bays) == 11 and bays[0][0] == -23 and bays[-1][1] == 23
 assert all(a[1] == b[0] for a,b in zip(bays, bays[1:]))
@@ -90,3 +95,25 @@ for plate in plaques:
     normal_x = np.cross(plate[1]-plate[0],plate[2]-plate[0])[0]
     assert normal_x*plate[0,0] > 0, 'Plaque faces into the rail'
 print('RAIL PANELS PASS: 11 contiguous zinc UV bays; all 12 chevron plaques clear the steel and face outward.')
+
+assert len(lenses) == len(plaques)
+for plaque, lens in zip(plaques, lenses):
+    assert np.sign(plaque[0,0]) == np.sign(lens[0,0])
+    assert np.min(np.abs(lens[:,0])) - abs(plaque[0,0]) > .004
+    assert np.all(lens[:,1:].min(0) > plaque[:,1:].min(0)) and np.all(lens[:,1:].max(0) < plaque[:,1:].max(0))
+    assert np.cross(lens[1]-lens[0],lens[2]-lens[0])[0] * lens[0,0] > 0
+lamp = list(textured_faces('track_streetlamp'))
+cover, = [points for tile, points in lamp if tile == LENS]
+assert np.cross(cover[1]-cover[0],cover[2]-cover[0])[1] < 0, 'Lamp glass faces upward'
+head_floor = min(points[:,1].min() for tile,points in lamp if tile != LENS and points[:,0].max() < -.82)
+assert head_floor - cover[:,1].max() > .003, 'Lens is hidden inside the lamp'
+
+emission = np.asarray(Image.open(art/'TrackPropAtlas_emission.png').convert('RGB'))
+assert emission.shape == albedo.shape
+for tile in range(16):
+    row, col = divmod(tile, 4)
+    assert emission[row*128:(row+1)*128,col*128:(col+1)*128].any() == (tile == LENS)
+bright = inner_cell(emission,LENS)[...,0] > 150
+assert .02 < bright.mean() < .5
+assert np.all(inner_cell(finish,LENS)[bright,0] == 0) and np.all(inner_cell(finish,LENS)[bright,3] > .65)
+print(f'STREET OPTICS PASS: 12 outward rail lenses and one down-facing cover {1000*(head_floor-cover[:,1].max()):.1f} mm below its housing; light confined to glass on the shared atlas.')

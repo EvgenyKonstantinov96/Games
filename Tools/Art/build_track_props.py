@@ -22,14 +22,16 @@ PALETTE = (
     (117, 119, 116), (143, 145, 138), (56, 68, 78), (104, 115, 121),
     (70, 80, 97), (37, 53, 62), (42, 43, 46), (132, 137, 139),
     (112, 67, 47), (153, 98, 44), (143, 49, 48), (60, 71, 81), (106, 116, 119), (90, 83, 74),
+    (74, 79, 76),
 )
-CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED, RUBBLE = range(14)
+CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED, RUBBLE, LENS = range(15)
 
 
 def build_atlas():
     rng = np.random.default_rng(1309)
     y, x = np.mgrid[:ATLAS_TILE, :ATLAS_TILE].astype(float) / (ATLAS_TILE - 1)
     material_atlas = Image.new("RGB", (512, 512))
+    emission_atlas = Image.new("RGB", material_atlas.size)
     normal_atlas = Image.new("RGB", (512, 512), (128,128,255))
     surface_atlas = Image.new("RGBA", (512, 512), (0,0,0,40))
     for index, base in enumerate(PALETTE):
@@ -39,9 +41,27 @@ def build_atlas():
         layer = np.broadcast_to(np.array(base, dtype=float), x.shape + (3,)).copy()
         relief = .0018*grit + .008*low
         metal,gloss = ((0,.15),(0,.24),(.36,.27),(.80,.58),(.12,.22),(0,.80),
-                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47),(0,.15))[index]
+                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47),(0,.15),(0,.72))[index]
         metallic=np.full(x.shape,metal);smooth=np.full(x.shape,gloss)
-        if index == BARRIER:
+        if index == LENS:
+            # Four optical cups sit behind ribbed glass in a sealed gasket.
+            # Chapter materials tint only this neutral emission, leaving the
+            # metal housing and hazard stripes visible in reflected light.
+            edge = np.minimum.reduce((x, 1-x, y, 1-y))
+            glass = np.clip((edge-.055)*22, 0, 1)
+            u = ((x*4) % 1 - .5)*2
+            radius = np.hypot(u, (y-.5)*2.1)
+            cup = np.clip(1-radius, 0, 1)
+            ribs = .5+.5*np.cos(25*np.pi*y)
+            light = glass*(.15+.44*cup+.25*cup**4+.12*ribs)
+            emission = np.uint8(np.clip(light[..., None]*[255, 251, 241], 0, 255))
+            emission_atlas.paste(inset(Image.fromarray(emission), ATLAS_PAD),
+                                 (index%4*ATLAS_TILE, index//4*ATLAS_TILE))
+            layer[:] = 32+glass[...,None]*np.array([60,63,63])+cup[...,None]*59
+            relief = .008*ribs*glass+.035*glass
+            smooth[:] = .24+.54*glass
+            grit *= .18
+        elif index == BARRIER:
             # Big red and off-white diagonals on a central weathered paint band.
             mask = (y > .18) & (y < .70) & (x > .055) & (x < .945)
             red = ((x + y * .65) * 9).astype(int) % 2 != 0
@@ -115,6 +135,7 @@ def build_atlas():
         surface[:,:,0]=np.uint8(metallic*255);surface[:,:,3]=np.uint8(smooth*255)
         surface_atlas.paste(inset(Image.fromarray(surface), ATLAS_PAD), origin)
     material_atlas.save(ART / "TrackPropAtlas.png", optimize=True)
+    emission_atlas.save(ART / "TrackPropAtlas_emission.png", optimize=True)
     normal_atlas.save(ART / "TrackPropAtlas_normal.png", optimize=True)
     surface_atlas.save(ART / "TrackPropAtlas_surface.png", optimize=True)
 
@@ -352,12 +373,14 @@ def build_guardrail():
             faces = [[j, (j + 1) % 6, 6] for j in range(6)]
             rail.add(head, [face[::side] for face in faces], RIM)
             if i % 2 == 0:
-                # The old chevron plate was buried inside the upper beam.
-                # This chamfered plaque sits behind the runtime amber lens.
-                tab = [(-.23, .67), (-.20, .655), (.20, .655), (.23, .67),
-                       (.23, .712), (.20, .727), (-.20, .727), (-.23, .712)]
+                # A slim six-sided backing and optical panel share the rail mesh.
+                tab = [(-.23, .690), (-.20, .655), (.20, .655),
+                       (.23, .690), (.20, .727), (-.20, .727)]
                 plate = [(side * .105, y, z - .69 + dz) for dz, y in tab]
-                rail.add(plate, [list(range(8))[::-side]], CHEVRON)
+                rail.add(plate, [list(range(6))[::-side]], CHEVRON)
+                lens = [(side*.110, y, z-.69+dz) for dz,y in
+                        ((-.16,.669),(.16,.669),(.16,.710),(-.16,.710))]
+                rail.add(lens, [list(range(4))[::-side]], LENS)
     rail.save("track_guardrail")
 
 
@@ -365,6 +388,7 @@ def write_metas():
     names=('track_wreck','track_barrier','track_spikes','track_rubble','track_gate_pylon','track_guardrail')
     targets = [(MESHES/(name+'.obj'), SOURCE_MESHES/"lux_wreck_body.obj.meta") for name in names]
     targets += [(ART/"TrackPropAtlas.png", SOURCE_ART/"Highway.png.meta"),
+                (ART/"TrackPropAtlas_emission.png", ROOT/"Assets/Resources/Textures/city_facades_emission.png.meta"),
                 (ART/"TrackPropAtlas_normal.png", SOURCE_ART/"Highway_normal.png.meta"),
                 (ART/"TrackPropAtlas_surface.png", SOURCE_ART/"Highway_surface.png.meta"),
                 (ART/"TrackGateLabels.png", SOURCE_ART/"ParticleSoft.png.meta")]
@@ -379,6 +403,8 @@ def write_metas():
         lines = [line.rstrip() for line in template.read_text().splitlines()]
         lines[1] = "guid: " + guid
         content = "\n".join(lines) + "\n"
+        if path.name == "TrackPropAtlas_emission.png":
+            content = content.replace("maxTextureSize: 1024", "maxTextureSize: 512")
         if path.suffix == ".obj":
             content = content.replace("importAnimation: 1", "importAnimation: 0")
         meta.write_text(content)

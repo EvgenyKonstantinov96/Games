@@ -290,11 +290,12 @@ class StepContactProbe
                 if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }
-            if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f || lateralSlip>.45f ||
+            if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f || lateralSlip>.30f ||
                 low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f)
                 throw new Exception("Foot replay bounds");
+            float switchSpeedLimit = scenario == "releaseReverse" ? 6.6f : 8f;
             if (!float.IsFinite(hipSideSpeed) || !float.IsFinite(ankleSideSpeed) ||
-                hipSideSpeed > .75f || ankleSideSpeed > 10f || switchAnkleSideSpeed > 8f)
+                hipSideSpeed > .75f || ankleSideSpeed > 10f || switchAnkleSideSpeed > switchSpeedLimit)
                 throw new Exception("An abrupt change sent the hip or ankle too far sideways in one step");
         }
     }

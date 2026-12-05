@@ -5,6 +5,55 @@ from character_hardware import buckle
 from makehuman_body import smooth
 
 
+def sleeve_patch(actor, side):
+    """Drape the insignia and rolled binding over the actual skinned sleeve."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+    from infected_surface import mixed_weights
+
+    base = actor.bones['UpperArm' + side][0]
+    elbow = actor.bones['Forearm' + side][0]
+    axis = (elbow - base).normalized()
+    rear = Vector((0, -1, 0))
+    rear = (rear - axis * rear.dot(axis)).normalized()
+    across = axis.cross(rear)
+    garment = 40 if actor.name == 'Max' else 41
+    arm_bones = ('Clavicle' + side, 'UpperArm' + side, 'Forearm' + side)
+    triangles = [(face[0], face[i], face[i + 1])
+                 for face, (tile, _) in zip(actor.faces, actor.tiles) if tile == garment
+                 if sum(actor.weights[index].get(bone, 0.) for index in face
+                        for bone in arm_bones) > .48 * len(face)
+                 for i in range(1, len(face) - 1)]
+    surface = BVHTree.FromPolygons(actor.vertices, triangles, all_triangles=True)
+    first = len(actor.vertices)
+    for j, reach in enumerate((.22, .27, .36, .46, .53)):
+        center = base.lerp(elbow, reach)
+        for i, angle in enumerate((-.77, -.52, 0., .52, .77)):
+            turn = angle * (.85 if j in (0, 4) else 1.)
+            direction = rear * math.cos(turn) + across * math.sin(turn)
+            point, _, face_index, _ = surface.ray_cast(center + direction * .17, -direction, .27)
+            assert point is not None, (actor.name, side, 'sleeve patch surface miss', reach, turn)
+            ids = triangles[face_index]
+            amounts = barycentric_transform(point, *(Vector(actor.vertices[i]) for i in ids),
+                                            Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+            weights = mixed_weights((actor.weights[i], max(0, t)) for i, t in zip(ids, amounts))
+            rim = i in (0, 4) or j in (0, 4)
+            actor.vertices.append(tuple(point + direction * (.0025 if rim else .0085)))
+            actor.weights.append(weights)
+    for j in range(4):
+        for i in range(4):
+            a = first + j * 5 + i
+            center = i in (1, 2) and j in (1, 2)
+            if center:
+                u, v, step = (i - 1) * .5, (3 - j) * .5, .5
+                tile = 46 if actor.name == 'Max' else 47
+            else:
+                u, v, step = i * .25, (4 - j) * .25, .25
+                tile = 8 if actor.name == 'Max' else 1
+            actor.faces.append((a, a + 1, a + 6, a + 5))
+            actor.tiles.append((tile, ((u, v), (u + step, v), (u + step, v - step), (u, v - step))))
+
+
 def webbing_loop(actor, center, width):
     """Leave clearance under the sewn fabric and turn its two edges down."""
     x, y, z = center
@@ -140,14 +189,8 @@ def append_field_gear(actor):
             x,z=side*.115,h*.737
             pouch((x,surface(x,z)+.028,z),(.083,.025,.065),1,'Chest')
 
-    # Sewn sleeve insignia on the garment, fitted from the actual upper arm.
     for side in ('L','R'):
-        shoulder=actor.bones['UpperArm'+side][0]
-        elbow=actor.bones['Forearm'+side][0]
-        p=shoulder.lerp(elbow,.30)
-        nearby=sorted(body,key=lambda q:(q.x-p.x)**2+(q.z-p.z)**2)[:12]
-        front=max(q.y for q in nearby)+.007
-        actor.panel((p.x,front,p.z),(.075,.006,.085),46 if actor.name=='Max' else 47,'UpperArm'+side)
+        sleeve_patch(actor, side)
 
     # Shoulder straps follow a rounded route across the real shoulders.
     for side in (-1,1):

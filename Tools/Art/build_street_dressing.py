@@ -1,6 +1,6 @@
 """Joined roadside meshes with real bevels and the existing track material."""
 from uuid import uuid5,NAMESPACE_URL
-from build_track_props import Prop,MESHES,PYLON,RIM,REBAR,BED,CHEVRON,CONCRETE
+from build_track_props import Prop,MESHES,PYLON,RIM,REBAR,CONCRETE,GALVANIZED,RUBBER,LENS
 
 
 def save(mesh,name):
@@ -28,9 +28,21 @@ for i in range(3):
 save(cases,"track_maintenance")
 
 lamp=Prop()
-lamp.octagon([(0,.15,.15,.026,0,0),(.28,.15,.15,.026,0,0),
-              (.33,.048,.048,.014,0,0),(5.99,.048,.048,.014,0,0)],REBAR)
-lamp.octagon([(5.99,.58,.052,.02,-.53,0),(6.08,.58,.052,.02,-.53,0)],RIM)
-lamp.octagon([(5.93,.21,.155,.028,-1.09,0),(6.04,.24,.17,.033,-1.09,0),
-              (6.12,.18,.14,.022,-1.09,0)],PYLON)
+# Bolted base, tapered service column and two-piece swept bracket.
+lamp.octagon([(0,.15,.15,.026,0,0),(.10,.15,.15,.026,0,0),
+              (.14,.118,.118,.03,0,0),(.62,.118,.118,.03,0,0),
+              (.72,.067,.067,.018,0,0),(5.44,.042,.042,.014,0,0)],GALVANIZED)
+lamp.octagon([(.22,.074,.009,.006,0,-.120),(.52,.074,.009,.006,0,-.120)],PYLON)
+lamp.rod((0,5.38,0),(-.47,5.85,0),.05,GALVANIZED)
+lamp.rod((-.47,5.85,0),(-1.04,6.01,0),.048,GALVANIZED)
+lamp.rod((0,5.12,0),(-.58,5.88,0),.023,REBAR)
+# A black gasket below the cast head frames the down-facing optical glass.
+lamp.octagon([(5.925,.19,.139,.031,-1.09,0),(5.950,.218,.155,.035,-1.09,0),
+              (6.046,.24,.17,.034,-1.09,0),(6.103,.17,.115,.030,-1.09,0)],PYLON)
+lamp.octagon([(5.912,.174,.122,.024,-1.09,0),(5.926,.18,.126,.024,-1.09,0)],RUBBER)
+cover = [(-.141,-.102),(.141,-.102),(.155,-.088),(.155,.088),
+         (.141,.102),(-.141,.102),(-.155,.088),(-.155,-.088)]
+lamp.add([(-1.09+x,5.908,z) for x,z in cover], [list(range(8))], LENS)
+for x in (-1.19,-1.12,-1.05,-.98):
+    lamp.octagon([(6.099,.015,.095,.008,x,0),(6.12,.012,.084,.006,x,0)],RIM)
 save(lamp,"track_streetlamp")

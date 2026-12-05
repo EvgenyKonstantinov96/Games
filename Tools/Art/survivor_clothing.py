@@ -14,11 +14,11 @@ WARDROBE = {
     "Crawler": ("female_casualsuit01", 45),
 }
 OUTFITS={**WARDROBE,'Brute':('male_casualsuit03',42),'Boss':('male_casualsuit03',42)}
-TORN = {'Walker':((-.095,.747,.047,.069),),
+TORN = {'Walker':((-.095,.747,.058,.086),),
         'Runner':((.145,.772,.043,.058),),
         'Toxic':((-.075,.754,.055,.080),),
         'Crawler':((.075,.724,.046,.073),)}
-SLEEVES={'Max':(.70,.70),'Eva':(1.12,1.12),'Walker':(.92,.72),
+SLEEVES={'Max':(.70,.70),'Eva':(1.12,1.12),'Walker':(.92,.58),
          'Runner':(1.25,1.12),'Toxic':(.85,.58),'Crawler':(.55,.75)}
 
 

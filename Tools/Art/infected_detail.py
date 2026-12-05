@@ -386,12 +386,14 @@ def _civilian_clothing(actor):
             projected_ribbon(actor, [(sign * .070, h * .824), (sign * .094, h * .789),
                                      (sign * .050, h * .745)], .022, 6, offset=.026)
         # One dangling placket and a rolled uneven sleeve distinguish the worker.
-        projected_ribbon(actor, [(-.031, h * .778), (-.019, h * .710), (-.025, h * .648)],
-                         .009, 18, offset=.022)
+        projected_ribbon(actor, [(-.026, h * .784), (-.020, h * .744), (-.037, h * .697),
+                                 (-.033, h * .671), (-.052, h * .642)],
+                         .013, 18, offset=.022, rim=True)
         shoulder = actor.bones['UpperArmR'][0]
         elbow = actor.bones['ForearmR'][0]
-        shell_patch(actor, 'Worn right sleeve cuff', shoulder.lerp(elbow, .43),
-                    (.105, .12, .043), 6, .018, .006, (0, 1, 0), .48)
+        shell_patch(actor, 'Worn right sleeve cuff', shoulder.lerp(elbow, .37),
+                    (.105, .12, .043), 6, .018, .009, (0, 1, 0), .48,
+                    crest_axis=elbow - shoulder, rim_tile=18)
         _scar(actor, -.061, h * .929, .073, .005, .024)
     elif actor.name == 'Runner':
         _hood(actor)
@@ -427,9 +429,13 @@ def _hood(actor):
     columns = 20
     for j, (z, rx, ry, cy) in enumerate(rings):
         for i in range(columns + 1):
-            a = math.pi * (.77 + 1.46 * i / columns)
+            u = i / columns
+            sag = (max(0., 1. - u * 3.) - max(0., u * 3. - 2.))
+            a = math.pi * (.77 + 1.46 * u) + sag * (.18, .13, .08, -.03, -.09, 0)[j]
             uneven = 1 + .018 * math.sin(i * 1.9 + j * .7)
-            actor.vertices.append((rx * math.cos(a) * uneven, cy + ry * math.sin(a) * uneven, z))
+            hood_sag = sag * (-.011, -.008, .004, .010, .004, 0)[j]
+            actor.vertices.append((rx * math.cos(a) * uneven - .010 * j / 5,
+                                   cy + ry * math.sin(a) * uneven, z + hood_sag))
             actor.weights.append({'Chest': .52, 'Head': .48} if j == 0 else {'Head': 1.})
     for j in range(len(rings) - 1):
         for i in range(columns):
@@ -437,11 +443,24 @@ def _hood(actor):
             actor.faces.append((a, a + 1, a + columns + 2, a + columns + 1))
             actor.tiles.append((1, ((i / columns, j / 5), ((i + 1) / columns, j / 5),
                                    ((i + 1) / columns, (j + 1) / 5), (i / columns, (j + 1) / 5))))
-    for edge in (0, columns):
-        for j in range(len(rings) - 2):
-            a = Vector(actor.vertices[first + j * (columns + 1) + edge])
-            b = Vector(actor.vertices[first + (j + 1) * (columns + 1) + edge])
-            actor.surface(a, b, [(0, .006, .006), (.5, .007, .007), (1, .006, .006)], 8, 'Head', 6)
+    # Share the original hood rim and weights. The folded lining follows the
+    # hood from throat to crown as one surface with a nick on one edge.
+    for edge, sign in ((0, -1), (columns, 1)):
+        lip = []
+        for j in range(len(rings) - 1):
+            outer = first + j * (columns + 1) + edge
+            x, y, z = actor.vertices[outer]
+            width = .007 if edge == 0 and j == 2 else .017
+            lip.append((outer, len(actor.vertices), len(actor.vertices) + 1))
+            actor.vertices.extend(((x - sign * width * .65, y + .005, z - .001),
+                                   (x - sign * width, y - .008, z - .003)))
+            actor.weights.extend((dict(actor.weights[outer]), dict(actor.weights[outer])))
+        for j, (row, following) in enumerate(zip(lip, lip[1:])):
+            for layer, tile in ((0, 8), (1, 3)):
+                face = (row[layer], following[layer], following[layer + 1], row[layer + 1])
+                uv = ((0, j * .25), (0, (j + 1) * .25), (1, (j + 1) * .25), (1, j * .25))
+                actor.faces.append(face if edge == 0 else face[::-1])
+                actor.tiles.append((tile, uv if edge == 0 else uv[::-1]))
     # Cowl bridges the hood to the fitted garment at the rear neck, weighted
     # across neck/chest so it follows the same existing attack and run cycles.
     rings = []

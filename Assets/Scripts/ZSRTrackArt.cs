@@ -16,6 +16,7 @@ namespace ZombieSurvivalRun
         static Material hazardMaterial;
         static Mesh hazardMesh;
         static readonly Material[] landscapeLenses = new Material[3];
+        static readonly Material[] streetFixtures = new Material[3];
 
         public static void PlaceChapterLandmark(Transform track, int chapter, int segment, bool bossLevel)
         {
@@ -120,6 +121,22 @@ namespace ZombieSurvivalRun
             if (landscapeLenses[chapter] == null)
                 landscapeLenses[chapter] = ZSRVisuals.Mat(ZSRCampaignStyle.For(chapter).Accent, .34f, 1.05f);
             return landscapeLenses[chapter];
+        }
+
+        public static Material FixtureSurface(int chapter)
+        {
+            if (streetFixtures[chapter] != null) return streetFixtures[chapter];
+            var material = Surface;
+            var optics = Resources.Load<Texture2D>("ProductionArt/TrackPropAtlas_emission");
+            if (optics != null && material.HasProperty("_EmissionMap"))
+            {
+                material = new Material(material) { name = "Street fixtures / " + (chapter + 1) };
+                material.SetTexture("_EmissionMap", optics);
+                material.SetColor("_EmissionColor", ZSRCampaignStyle.For(chapter).Accent * 1.18f);
+                material.EnableKeyword("_EMISSION");
+            }
+            streetFixtures[chapter] = material;
+            return material;
         }
 
         public static void PlaceShoulderGlows(Transform road, float length, float outerX, Color chapterTint)

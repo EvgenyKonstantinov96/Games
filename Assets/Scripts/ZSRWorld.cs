@@ -77,14 +77,7 @@ namespace ZombieSurvivalRun
                 ZSRVisuals.Box("cast concrete curb", transform, new Vector3(side * RailX, .055f, 0),
                     new Vector3(.27f, .11f, Length), ZSRVisuals.Concrete);
                 ZSRVisuals.MeshPart("track_guardrail", "Weathered double bridge rail", transform,
-                    new Vector3(side * RailX, 0, 0), Vector3.one, ZSRTrackArt.Surface);
-                for (int k = 0; k < 11; k++)
-                {
-                    float z = Length * ((k + .5f) / 11f - .5f);
-                    if (k % 2 == 0)
-                        ZSRVisuals.Box("recessed amber guide", transform, new Vector3(side * (RailX - .105f), .695f, z - .69f),
-                            new Vector3(.019f, .041f, .32f), ZSRTrackArt.GuideLight(chapter));
-                }
+                    new Vector3(side * RailX, 0, 0), Vector3.one, ZSRTrackArt.FixtureSurface(chapter));
                 for (int b = 0; b < 2; b++) BuildBuilding(side, index, b);
                 BuildLamp(side, side < 0 ? -10f : 12f);
             }
@@ -183,10 +176,8 @@ namespace ZombieSurvivalRun
         void BuildLamp(int side, float z)
         {
             ZSRVisuals.MeshPart("track_streetlamp","Weathered street fixture",transform,
-                new Vector3(side*6.37f,0,z),Vector3.one,ZSRTrackArt.Surface,
+                new Vector3(side*6.37f,0,z),Vector3.one,ZSRTrackArt.FixtureSurface(chapter),
                 new Vector3(0,side<0?180f:0f,0));
-            ZSRVisuals.Box("street lamp lens",transform,new Vector3(side*5.28f,5.943f,z),
-                new Vector3(.29f,.018f,.18f),ZSRTrackArt.GuideLight(chapter));
         }
 
         public void Tick(float travel)

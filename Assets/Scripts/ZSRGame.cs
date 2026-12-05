@@ -28,12 +28,13 @@ namespace ZombieSurvivalRun
         const float RunCameraLookHeight = .85f;
         const float RunCameraLookDepth = 15.8f;
         const float RunCameraFollow = .94f;
-        const float RunCameraLead = .33f;
+        const float RunCameraLead = .37f;
         const float RunCameraFov = 56f;
+        const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        const float RunCameraAnchorHeight = 1.2f;
-        const float RunCameraFollowResponse = 13f;
-        const float RunCameraMaximumLag = .45f;
+        const float RunCameraFollowResponse = 42f;
+        const float RunCameraZoomResponse = 9f;
+        const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
 
         public static ZSRGame Instance { get; private set; }
@@ -179,7 +180,7 @@ namespace ZombieSurvivalRun
         readonly AudioClip[,] weaponVariations = new AudioClip[4, WeaponReportCount - 1];
         readonly int[] weaponReportCursor = new int[4];
         Camera camera3D;
-        float runCameraX;
+        float runCameraX, runCameraVelocity, runCameraShake;
         Light chapterKey, chapterFill;
         ParticleSystem chapterAir;
         VolumeProfile postProfile;
@@ -678,59 +679,43 @@ namespace ZombieSurvivalRun
                 combatEffects.TickSpits(FrameStep, PavementSpeed);
                 CompleteRunFrame();
                 if (!IsRunning) return;
-                float jitter = Mathf.PerlinNoise(Time.unscaledTime * 20f, .37f) * 2f - 1f;
-                FrameRunCamera(Hero.PositionX, jitter * shake * .09f, Time.unscaledDeltaTime);
+                float jitter = Mathf.PerlinNoise(Time.unscaledTime * 14f, .37f) * 2f - 1f;
+                FrameRunCamera(Hero.PositionX, jitter * shake * .055f, Time.unscaledDeltaTime);
             }
         }
 
         void FrameRunCamera(float heroX, float shakeOffset = 0f, float renderStep = 0f)
         {
             float aspect = Mathf.Max(.1f, camera3D.aspect);
-            float halfAngle = (RunCameraFov + (pace.Scale - 1f) * 4f) * Mathf.Deg2Rad * .5f;
+            float halfAngle = (RunCameraFov + (pace.Scale - 1f) * RunCameraPaceFov) * Mathf.Deg2Rad * .5f;
             float extraWidth = Mathf.Max(1f, RunCameraReferenceAspect / aspect);
-            float fov = 2f * Mathf.Atan(Mathf.Tan(halfAngle) * extraWidth) * Mathf.Rad2Deg;
-            if (Mathf.Abs(camera3D.fieldOfView - fov) > .01f) camera3D.fieldOfView = fov;
-
+            float targetFov = 2f * Mathf.Atan(Mathf.Tan(halfAngle) * extraWidth) * Mathf.Rad2Deg;
             float targetX = heroX * RunCameraFollow;
-            runCameraX = renderStep > 0f
-                ? Mathf.Lerp(runCameraX, targetX, 1f - Mathf.Exp(-renderStep * RunCameraFollowResponse))
-                : targetX;
-            runCameraX = Mathf.Clamp(runCameraX, targetX - RunCameraMaximumLag, targetX + RunCameraMaximumLag);
-            if (Mathf.Abs(runCameraX - targetX) < .0001f) runCameraX = targetX;
-
-            var referencePosition = new Vector3(targetX + shakeOffset, RunCameraHeight, RunCameraDepth);
-            var position = new Vector3(runCameraX + shakeOffset, RunCameraHeight, RunCameraDepth);
-            var focus = new Vector3(heroX * RunCameraLead, RunCameraLookHeight, RunCameraLookDepth);
-            Vector3 forward = (focus - referencePosition).normalized;
-            if (runCameraX != targetX)
+            if (renderStep > 0f)
             {
-                // Smooth the world's lateral motion without pulling the hero
-                // across the screen after the player has released steering.
-                var anchor = new Vector3(heroX, RunCameraAnchorHeight, 0f);
-                forward = KeepRunCameraAnchor(forward, anchor - referencePosition, anchor - position);
+                float step = Mathf.Min(renderStep, .05f);
+                // The critical spring carries velocity through a release or
+                // reversal. Both translation and yaw read the same track.
+                float offset = runCameraX - targetX;
+                float decay = Mathf.Exp(-RunCameraFollowResponse * step);
+                float travel = (runCameraVelocity + RunCameraFollowResponse * offset) * step;
+                runCameraX = targetX + (offset + travel) * decay;
+                runCameraVelocity = (runCameraVelocity - RunCameraFollowResponse * travel) * decay;
+                runCameraShake = Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
+                camera3D.fieldOfView = Mathf.Lerp(camera3D.fieldOfView, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
             }
-            camera3D.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
-        }
+            else
+            {
+                runCameraX = targetX;
+                runCameraVelocity = runCameraShake = 0f;
+                camera3D.fieldOfView = targetFov;
+            }
 
-        static Vector3 KeepRunCameraAnchor(Vector3 referenceForward, Vector3 referenceRay, Vector3 actualRay)
-        {
-            Vector3 referenceRight = Vector3.Cross(Vector3.up, referenceForward).normalized;
-            Vector3 referenceUp = Vector3.Cross(referenceForward, referenceRight);
-            Vector3 direction = referenceRay.normalized;
-            var localRay = new Vector3(Vector3.Dot(direction, referenceRight),
-                Vector3.Dot(direction, referenceUp), Vector3.Dot(direction, referenceForward));
-            direction = actualRay.normalized;
-
-            // Solve pitch first because yaw leaves the vertical component
-            // unchanged. Then solve the remaining angle in the horizontal plane.
-            float yzLength = Mathf.Sqrt(localRay.y * localRay.y + localRay.z * localRay.z);
-            float pitch = Mathf.Atan2(localRay.y, localRay.z) -
-                Mathf.Asin(Mathf.Clamp(direction.y / yzLength, -1f, 1f));
-            float cosPitch = Mathf.Cos(pitch);
-            float sinPitch = Mathf.Sin(pitch);
-            float tiltedDepth = localRay.y * sinPitch + localRay.z * cosPitch;
-            float yaw = Mathf.Atan2(direction.x, direction.z) - Mathf.Atan2(localRay.x, tiltedDepth);
-            return new Vector3(Mathf.Sin(yaw) * cosPitch, -sinPitch, Mathf.Cos(yaw) * cosPitch);
+            var position = new Vector3(runCameraX, RunCameraHeight, RunCameraDepth);
+            var focus = new Vector3(runCameraX * (RunCameraLead / RunCameraFollow),
+                RunCameraLookHeight, RunCameraLookDepth);
+            camera3D.transform.SetPositionAndRotation(position + Vector3.right * runCameraShake,
+                Quaternion.LookRotation(focus - position));
         }
 
         void HandleInput(float dt)

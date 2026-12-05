@@ -17,6 +17,7 @@ ART = ROOT/"Assets/Resources/ProductionArt"
 MESHES = ROOT/"Assets/Resources/Meshes"
 TEXTURES = ROOT/"Assets/Resources/Textures"
 GAME_SOURCE = (ROOT/"Assets/Scripts/ZSRGame.cs").read_text()
+PACE_SOURCE = (ROOT/"Assets/Scripts/ZSRRunPace.cs").read_text()
 WORLD_SOURCE = (ROOT/"Assets/Scripts/ZSRWorld.cs").read_text()
 CITY_SOURCE = (ROOT/"Assets/Scripts/ZSRCityArchitecture.cs").read_text()
 CHARACTER_SOURCE = (ROOT/"Assets/Scripts/ZSRBundledCharacter.cs").read_text()
@@ -24,9 +25,9 @@ walking = "--walk" in sys.argv
 hero_frame = 239 if walking else 42
 chapter = int(sys.argv[sys.argv.index("--chapter")+1]) if "--chapter" in sys.argv else 0
 landmark, horizon, guide_color, sun_key, sky_color = (
-    ("ruins", "Horizon.jpg", (1.,.57,.19), (1.,.66,.41), (.22,.29,.43)),
-    ("industrial", "Horizon_Industrial.jpg", (1.,.31,.12), (1.,.65,.44), (.44,.21,.19)),
-    ("evacuation", "Horizon_Evacuation.jpg", (.28,.85,.90), (1.,.74,.52), (.22,.29,.38)),
+    ("ruins", "Horizon.jpg", (1.,.69,.30), (1.,.66,.41), (.22,.29,.43)),
+    ("industrial", "Horizon_Industrial.jpg", (1.,.39,.24), (1.,.65,.44), (.44,.21,.19)),
+    ("evacuation", "Horizon_Evacuation.jpg", (.37,.91,.91), (1.,.74,.52), (.22,.29,.38)),
 )[chapter]
 
 
@@ -202,6 +203,15 @@ if (ART/"Highway_surface.png").exists():
 
 amber=paint("Chapter marker lights",guide_color,emissive=True)
 props=paint("Track prop atlas",(1,1,1),ART/"TrackPropAtlas.png",.64)
+fixtures = props.copy()
+fixtures.name = "Chapter street fixtures"
+nodes, links = fixtures.node_tree.nodes, fixtures.node_tree.links
+optics = nodes.new("ShaderNodeTexImage")
+optics.image = bpy.data.images.load(str(ART/"TrackPropAtlas_emission.png"), check_existing=True)
+glass = nodes.get("Principled BSDF")
+links.new(optics.outputs["Color"], glass.inputs["Emission Color"])
+tint_texture(fixtures, "Emission Color", guide_color, "Chapter optics tint")
+glass.inputs["Emission Strength"].default_value = 1.18
 combat=paint("Reference combat kit",(1,1,1),ART/"CombatAtlas.png",.56)
 shoulder_glow = paint("Soft bridge reflector spill",guide_color,emissive=True)
 nodes, links = shoulder_glow.node_tree.nodes, shoulder_glow.node_tree.links
@@ -227,21 +237,19 @@ facade_shader.inputs["Emission Strength"].default_value=1.
 for direction in (-1,1):
     x=direction*RAIL_OFFSET
     for center in (19, 65, 111):
-        mesh_asset("track_guardrail",(x,center,0),props)
+        mesh_asset("track_guardrail",(x,center,0),fixtures)
         for i in range(0,11,2):
             marker_z = center+46*((i+.5)/11-.5)-.69
-            cube("Recessed amber guide",(x-direction*.105,marker_z,.695),(.019,.32,.041),amber)
             bpy.ops.mesh.primitive_plane_add(size=1, location=(x-direction*.65,marker_z,-.015))
             glow = bpy.context.object
             glow.scale = (1.14,2.36,1)
             glow.data.materials.append(shoulder_glow)
-        lamp_z = center + (-10.35 if direction < 0 else 11.65)
-        mesh_asset("track_streetlamp",(direction*6.37,lamp_z,0),props,
+        lamp_z = center + (-10. if direction < 0 else 12.)
+        mesh_asset("track_streetlamp",(direction*6.37,lamp_z,0),fixtures,
                    math.pi if direction<0 else 0)
-        cube("Lamp lens",(direction*5.28,lamp_z,5.943),(.29,.18,.018),amber)
         mesh_asset("track_maintenance",(direction*7.9,center+(-8.5 if direction<0 else 13),0),
                    props,math.radians(direction*11))
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(x-direction*1.04, lamp_z, -.015))
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x-direction*1.04, lamp_z-.35, -.015))
         lamp_spill = bpy.context.object
         lamp_spill.scale = (2.26,5.36,1)
         lamp_spill.data.materials.append(shoulder_glow)
@@ -426,7 +434,7 @@ def frame_camera(hero_x, width, height):
     cam.rotation_euler=(focus-cam.location).to_track_quat("-Z","Y").to_euler()
     fov = camera_setting("Fov")
     if walking:
-        fov += (.47 - 1) * 4
+        fov += (number_setting(PACE_SOURCE, "WalkScale") - 1) * camera_setting("PaceFov")
     widening=max(1,camera_setting("ReferenceAspect")/(width/height))
     cam.data.angle_y=2*math.atan(math.tan(math.radians(fov)/2)*widening)
     scene.render.resolution_x,scene.render.resolution_y=width,height
