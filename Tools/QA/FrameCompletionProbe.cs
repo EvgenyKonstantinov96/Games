@@ -209,7 +209,7 @@ namespace ZombieSurvivalRun
                     rendered += delta;
                     game.FrameStep = clock.Advance(delta);
                     Need(game.FrameStep > 0f && game.FrameStep <= .050001f, "Hitch exceeded contact step cap");
-                    Need(game.FrameStep <= delta + .012501f, "Recovery spent too much time in one render frame");
+                    Need(game.FrameStep <= delta * 1.25f + .000001f, "Recovery ran the scene too fast for this render frame");
                     game.Elapsed += game.FrameStep;
                     game.EndStep();
                 }
@@ -230,10 +230,12 @@ namespace ZombieSurvivalRun
             }
             ZSRFrameClock saturated = default;
             for (int i = 0; i < 12; i++) Need(saturated.Advance(.4f) == .05f, "Unbounded stall catch-up");
+            float fast = saturated.Advance(.006f);
+            Need(Math.Abs(fast - .0075f) < .000001f, "A quick recovery frame stepped the gait more than 25% ahead");
             float recovered = 0f;
-            for (int i = 0; i < 30; i++) recovered += saturated.Advance(1f / 60f);
-            Need(Math.Abs(recovered - .75f) < .00001f, "Debt did not saturate at the quarter-second budget");
-            Console.WriteLine("CLOCK PASS: paired 140 ms hitches conserved at 30/60/120 Hz; one late callback per render frame, 50 ms step and 12.5 ms recovery bounds; zero-time, reset and sustained-stall debt cap.");
+            for (int i = 0; i < 90; i++) recovered += saturated.Advance(1f / 60f);
+            Need(Math.Abs((fast + recovered) - (.006f + 1.5f + .25f)) < .00001f, "Debt did not saturate at the quarter-second budget");
+            Console.WriteLine("CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.");
         }
 
         public static void Main()

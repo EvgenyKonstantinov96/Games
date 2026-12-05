@@ -23,7 +23,7 @@ namespace ZombieSurvivalRun
     internal struct ZSRFrameClock
     {
         const float MaximumStep = .05f;
-        const float MaximumRecoveryPerFrame = .0125f;
+        const float MaximumRecoveryFraction = .25f;
         const float MaximumDebt = .25f;
 
         float debt;
@@ -33,7 +33,10 @@ namespace ZombieSurvivalRun
         {
             if (!(delta > 0f)) return Step = 0f;
             float available = Math.Min(debt + delta, MaximumStep + MaximumDebt);
-            Step = Math.Min(available, Math.Min(MaximumStep, delta + MaximumRecoveryPerFrame));
+            // Use a fraction of the live frame duration. A fixed recovery
+            // slice can more than double the gait and road speed on a short
+            // recovery frame, even though the physics step remains bounded.
+            Step = Math.Min(available, Math.Min(MaximumStep, delta * (1f + MaximumRecoveryFraction)));
             debt = available - Step;
             return Step;
         }

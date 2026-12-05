@@ -20,12 +20,14 @@ namespace ZombieSurvivalRun.EditorTools
         const string ScenePath = "Assets/Scenes/ZSR_Main.unity";
         const string Active = "ZSR.NativeSmoke.Active";
         const string FirstError = "ZSR.NativeSmoke.FirstError";
+        const string CaseName = "MainScene_KeyboardPaceTraceDefeatAndRetry";
         static readonly List<string> steps = new();
         static IEnumerator flow;
         static double started;
         static int frame = -1;
         static Keyboard smokeKeyboard;
         static InputSettings.EditorInputBehaviorInPlayMode previousInputRouting;
+        static bool previousRunInBackground;
         static bool changedInputRouting;
         static ZSRGame controlledGame;
         static readonly Dictionary<FieldInfo, float> spawnTimers = new();
@@ -168,25 +170,35 @@ namespace ZombieSurvivalRun.EditorTools
                 spawnTimers.Add(field, (float)field.GetValue(game));
                 field.SetValue(game, float.PositiveInfinity);
             }
-            // Batch mode has no foreground Game View. This setting is confined
-            // to the isolated copy and restored on every completion path.
+            // Input System discards queued events without Game View focus in
+            // this routing mode unless the application can run in background.
             previousInputRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+            previousRunInBackground = Application.runInBackground;
             changedInputRouting = true;
+            Application.runInBackground = true;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             smokeKeyboard = InputSystem.AddDevice<Keyboard>("ZSR isolated smoke keyboard");
             foreach (Key key in new[] { Key.D, Key.LeftArrow })
             {
                 float before = game.Hero.PositionX;
-                float until = game.Elapsed + .15f;
+                float limit = game.Elapsed + .65f;
+                float direction = key == Key.D ? 1f : -1f;
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(key));
-                while (game.Elapsed < until) yield return null;
-                Require(Keyboard.current == smokeKeyboard && smokeKeyboard[key].isPressed,
-                    "Synthetic keyboard event did not reach the actual Input System.");
-                float signedTravel = (game.Hero.PositionX - before) * (key == Key.D ? 1f : -1f);
-                Require(signedTravel > .15f, "Short keyboard hold did not move the real hero: " + key);
+                var pressed = AwaitKey(key, true);
+                while (pressed.MoveNext()) yield return null;
+                double laneDeadline = EditorApplication.timeSinceStartup + 5;
+                while ((game.Hero.PositionX - before) * direction < 2.9f)
+                {
+                    Require(game.IsRunning && smokeKeyboard[key].isPressed && game.Elapsed < limit &&
+                        EditorApplication.timeSinceStartup < laneDeadline,
+                        "Held key did not move the real hero 2.9 m within 0.65 game seconds: " + key);
+                    yield return null;
+                }
+                Require(game.Elapsed <= limit + .00001f, "Adjacent lane was reached too late: " + key);
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
-                do { yield return null; } while (smokeKeyboard[key].isPressed);
+                var released = AwaitKey(key, false);
+                while (released.MoveNext()) yield return null;
                 float stopped = game.Hero.PositionX;
                 for (int i = 0; i < 5; i++)
                 {
@@ -195,13 +207,49 @@ namespace ZombieSurvivalRun.EditorTools
                         "Real hero drifted after processed keyboard release.");
                 }
             }
-            steps.Add("real queued D/left-arrow holds, both directions, exact stop after release");
+            steps.Add("real queued D/left-arrow holds, 2.9 m in 0.65 game seconds on each side, exact release stops");
+
+            float reversalOrigin = game.Hero.PositionX;
+            float rightLimit = game.Elapsed + .25f;
+            InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(Key.D));
+            var rightKey = AwaitKey(Key.D, true);
+            while (rightKey.MoveNext()) yield return null;
+            double pushDeadline = EditorApplication.timeSinceStartup + 5;
+            while (game.Hero.PositionX - reversalOrigin < .10f)
+            {
+                Require(game.IsRunning && game.Elapsed < rightLimit &&
+                    EditorApplication.timeSinceStartup < pushDeadline, "Rightward push before reversal did not start.");
+                yield return null;
+            }
+            // The same event releases D and presses LeftArrow. Do not let the
+            // old steering speed settle during a synthetic neutral frame.
+            InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(Key.LeftArrow));
+            var leftKey = AwaitKey(Key.LeftArrow, true);
+            while (leftKey.MoveNext()) yield return null;
+            Require(!smokeKeyboard[Key.D].isPressed, "Reversal event left the previous key held.");
+            float reversalX = game.Hero.PositionX;
+            float reversalLimit = game.Elapsed + .20f;
+            double reversalDeadline = EditorApplication.timeSinceStartup + 5;
+            while (reversalX - game.Hero.PositionX < .10f)
+            {
+                Require(game.IsRunning && game.Hero.PositionX <= reversalX + .00001f &&
+                    game.Elapsed < reversalLimit && EditorApplication.timeSinceStartup < reversalDeadline,
+                    "Hero continued in the previous direction after a keyboard reversal.");
+                yield return null;
+            }
+            Require(game.Elapsed <= reversalLimit + .00001f, "Reverse motion started too late.");
+            InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+            var reversalRelease = AwaitKey(Key.LeftArrow, false);
+            while (reversalRelease.MoveNext()) yield return null;
+            steps.Add("single keyboard event reverses right to left without residual rightward travel");
 
             float normal = game.PavementSpeed;
             foreach (Key key in new[] { Key.W, Key.S })
             {
                 float pressed = game.Elapsed;
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(key));
+                var arrived = AwaitKey(key, true);
+                while (arrived.MoveNext()) yield return null;
                 bool reached = false;
                 while (game.Elapsed < pressed + .7f)
                 {
@@ -210,6 +258,8 @@ namespace ZombieSurvivalRun.EditorTools
                         game.PavementSpeed < normal * .35f;
                 }
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
+                var released = AwaitKey(key, false);
+                while (released.MoveNext()) yield return null;
                 Require(reached, "Queued keyboard pace command did not change actual pavement speed: " + key);
                 while (game.Elapsed < pressed + 2.6f) yield return null;
                 Require(Mathf.Abs(game.PavementSpeed - normal) < .001f,
@@ -247,9 +297,29 @@ namespace ZombieSurvivalRun.EditorTools
             }
             Require(framedTrace, "No enabled, camera-framed tracer was observed during a real shooting encounter.");
             steps.Add("actual shooting encounter, enabled tracer geometry inside gameplay camera; not pixel/occlusion acceptance");
-            InputSystem.RemoveDevice(smokeKeyboard);
-            smokeKeyboard = null;
+            RestoreInput();
             RestoreSpawnTimers();
+        }
+
+        static IEnumerator AwaitKey(Key key, bool pressed)
+        {
+            double deadline = EditorApplication.timeSinceStartup + 5;
+            while (smokeKeyboard[key].isPressed != pressed || (pressed && Keyboard.current != smokeKeyboard))
+            {
+                Require(EditorApplication.timeSinceStartup < deadline,
+                    "Input System did not consume the queued keyboard " + (pressed ? "press" : "release") + ": " + key);
+                yield return null;
+            }
+        }
+
+        static void RestoreInput()
+        {
+            if (smokeKeyboard != null && smokeKeyboard.added) InputSystem.RemoveDevice(smokeKeyboard);
+            smokeKeyboard = null;
+            if (!changedInputRouting) return;
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousInputRouting;
+            Application.runInBackground = previousRunInBackground;
+            changedInputRouting = false;
         }
 
         static void RestoreSpawnTimers()
@@ -277,11 +347,7 @@ namespace ZombieSurvivalRun.EditorTools
         static void Complete(string failure)
         {
             RestoreSpawnTimers();
-            if (smokeKeyboard != null && smokeKeyboard.added) InputSystem.RemoveDevice(smokeKeyboard);
-            smokeKeyboard = null;
-            if (changedInputRouting)
-                InputSystem.settings.editorInputBehaviorInPlayMode = previousInputRouting;
-            changedInputRouting = false;
+            RestoreInput();
             EditorApplication.update -= Tick;
             Application.logMessageReceived -= RecordError;
             SessionState.SetBool(Active, false);
@@ -295,7 +361,7 @@ namespace ZombieSurvivalRun.EditorTools
                 xml.WriteAttributeString("tests", "1");
                 xml.WriteAttributeString("failures", code.ToString());
                 xml.WriteStartElement("testcase");
-                xml.WriteAttributeString("name", "MainScene_KeyboardPaceTraceDefeatAndRetry");
+                xml.WriteAttributeString("name", CaseName);
                 if (failure != null) xml.WriteElementString("failure", failure);
                 xml.WriteElementString("system-out", Application.unityVersion + Environment.NewLine + string.Join(Environment.NewLine, steps));
                 xml.WriteEndElement();

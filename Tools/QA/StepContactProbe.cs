@@ -94,7 +94,9 @@ class StepContactProbe
         float Low, float High, float Drop, float DropSpeed, float HipSideSpeed, float AnkleSideSpeed,
         float SwitchAnkleSideSpeed, FootSpacingProbe.Summary Spacing);
 
-    static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase)
+    static readonly float[] FramePattern = { .61f, 1.26f, .83f, 1.37f, .96f, .72f, 1.25f };
+
+    static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase, bool irregular)
     {
         var root = new Transform();
         var bones = new Transform[7];
@@ -110,7 +112,7 @@ class StepContactProbe
         var contacts = new ZSRStrideContacts(bones[3],bones[6],bones[0],root);
         bool rapid=scenario is "rapidCut" or "walkReverse" or "surgeReverse" or "releaseReverse";
         bool slowMode=scenario is "walk" or "walkReverse";
-        float dt = 1f/hz, walkBlend = slowMode
+        float nominal = 1f/hz, walkBlend = slowMode
             ? ZSRHeroGait.WalkBlend(ZSRHeroGait.SurfaceSpeed(courseSpeed)*ZSRRunPace.WalkScale,true) : 0f;
         bool steering = scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut";
         float startX=scenario=="steadyCut" ? -2.9f : 0f;
@@ -120,15 +122,28 @@ class StepContactProbe
         float hipSideSpeed = 0, ankleSideSpeed = 0, switchAnkleSideSpeed = 0;
         float previousHipSide = 0, previousLeftSide = 0, previousRightSide = 0;
         var pace = new ZSRRunPace();
-        for (int tick=0; tick<hz*5; tick++)
+        var clock = new ZSRFrameClock();
+        float wall = 0f, pressTime = -1f;
+        for (int tick=0; (irregular ? wall < 5f : tick < hz*5); tick++)
         {
-            if (steering && scenario!="steadyCut" && tick==hz) pace.TryChange(scenario=="changes" ? ZSRPace.Walk : ZSRPace.Surge);
+            float frame = nominal;
+            if (irregular)
+                frame = tick == hz+1 || tick == 3*hz+1 ? .140f : nominal * FramePattern[tick % FramePattern.Length];
+            float dt = clock.Advance(frame);
+            float inputStep = Math.Min(dt, frame);
+            float seconds = irregular ? wall : tick * nominal;
+            if (seconds >= 1f && pressTime < 0f)
+            {
+                pressTime = seconds;
+                if (steering && scenario!="steadyCut")
+                    pace.TryChange(scenario=="changes" ? ZSRPace.Walk : ZSRPace.Surge);
+            }
             pace.Advance(dt);
             float scale = scenario switch { "walk" or "walkReverse"=>ZSRRunPace.WalkScale, "surge" or "surgeReverse"=>ZSRRunPace.SurgeScale,
                 "changes" or "surgeCut"=>pace.Scale,_=>1f };
             float pavement = ZSRHeroGait.SurfaceSpeed(courseSpeed)*scale;
-            float target = scenario=="steadyCut" ? (tick<hz ? startX : tick<13*hz/4 ? 2.9f : startX) :
-                steering ? (tick<hz ? 0f : tick<5*hz/2 ? 2.9f : tick<4*hz ? -2.9f : 0f) : 0f;
+            float target = scenario=="steadyCut" ? (seconds<1f ? startX : seconds<3.25f ? 2.9f : startX) :
+                steering ? (seconds<1f ? 0f : seconds<2.5f ? 2.9f : seconds<4f ? -2.9f : 0f) : 0f;
             float previousX=x;
             // A recorded hold is released on reaching its requested side; it
             // does not generate alternating key presses around an overshoot.
@@ -136,18 +151,17 @@ class StepContactProbe
             if((target-x)*commandedDirection<=0f)commandedDirection=0f;
             if(rapid)
             {
-                float seconds=tick*dt;
                 int beat=(int)MathF.Floor(seconds/.25f);
                 commandedDirection=(beat%2==0?1f:-1f);
                 if(scenario=="releaseReverse"&&seconds-beat*.25f>=.20f)commandedDirection=0f;
             }
-            x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(scale),dt,4.3f);
+            x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(scale),inputStep,4.3f);
             float lateralTravel = x - previousX;
             if (commandedDirection == 0f && lateralTravel != 0f)
                 throw new Exception("Hero root moved sideways after release");
-            if (steering && tick>=hz && x>=startX+2.9f && dodge==0f) dodge=(tick-hz+1)*dt;
+            if (steering && pressTime>=0f && x>=startX+2.9f && dodge==0f) dodge=seconds+frame-pressTime;
             root.localPosition = Vector3.right*x;
-            presentation.SetLateralLean(lateralTravel/dt,pavement,dt);
+            presentation.SetLateralLean(lateralTravel/inputStep,pavement,inputStep);
             float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
             float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
             if (Math.Abs(yaw)>5.001f || Math.Abs(roll)>3.501f) throw new Exception("Excess root swivel or bank");
@@ -171,7 +185,7 @@ class StepContactProbe
             gap.Measure(dt);
             float drop = sampledHip - bones[0].position.y;
             lowestHip = Math.Max(lowestHip,drop);
-            if (tick>0) maxDropSpeed = Math.Max(maxDropSpeed,Math.Abs(drop-priorDrop)*hz);
+            if (tick>0) maxDropSpeed = Math.Max(maxDropSpeed,Math.Abs(drop-priorDrop)/frame);
             priorDrop=drop;
             // Compare poses in the hero's own frame to remove intentional root motion.
             float hipSide = bones[0].localPosition.x;
@@ -179,9 +193,9 @@ class StepContactProbe
             float rightSide = root.InverseTransformPoint(bones[6].position).x;
             if (tick > 0)
             {
-                float ankleSpeed = Math.Max(Math.Abs(leftSide - previousLeftSide), Math.Abs(rightSide - previousRightSide)) * hz;
+                float ankleSpeed = Math.Max(Math.Abs(leftSide - previousLeftSide), Math.Abs(rightSide - previousRightSide)) / frame;
                 ankleSideSpeed = Math.Max(ankleSideSpeed, ankleSpeed);
-                hipSideSpeed = Math.Max(hipSideSpeed, Math.Abs(hipSide - previousHipSide) * hz);
+                hipSideSpeed = Math.Max(hipSideSpeed, Math.Abs(hipSide - previousHipSide) / frame);
                 if (commandedDirection != previousDirection) switchAnkleSideSpeed = Math.Max(switchAnkleSideSpeed, ankleSpeed);
             }
             previousHipSide = hipSide;
@@ -198,6 +212,7 @@ class StepContactProbe
                     throw new Exception("Stretched leg");
                 foot.Measure(side==0?contacts.LeftSupported:contacts.RightSupported,pavement*dt,legPhase);
             }
+            wall += frame;
         }
         return new ReplayMetrics(feet.Max(f => f.LongitudinalSlip), feet.Max(f => f.LateralSlip),
             feet.Sum(f => f.Contacts), dodge, feet.Min(f => f.MinHeight), feet.Max(f => f.MaxHeight),
@@ -235,6 +250,8 @@ class StepContactProbe
                 throw new Exception("Pose failed to settle upright");
         }
         Console.WriteLine("POSE PASS: sixteen mirrored short and long holds return upright after release without an opposite tilt.");
+        bool irregular = args.Contains("--irregular");
+        if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
         foreach(var model in models)
         foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut","rapidCut","walkReverse","surgeReverse","releaseReverse"})
@@ -245,10 +262,10 @@ class StepContactProbe
             float hipSideSpeed=0, ankleSideSpeed=0, switchAnkleSideSpeed=0;
             int contacts=0;
             foreach(float road in new[]{11.7f,17.08f,21.68f})
-            foreach(int hz in new[]{20,30,60,120})
+            foreach(int hz in irregular ? new[]{30,60,120} : new[]{20,30,60,120})
             foreach(float phase in scenario is "run" or "walk" or "surge" ? new[]{.07f} : new[]{.02f,.14f,.26f,.38f,.50f,.62f,.74f,.86f,.98f})
             {
-                var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase);
+                var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase,irregular);
                 gap.Include(trace.Spacing);
                 if(trace.LongitudinalSlip>worst) {worst=trace.LongitudinalSlip;worstCase=$"course {road}, {hz}Hz, initial phase {phase}";}
                 lateralSlip=Math.Max(lateralSlip,trace.LateralSlip);
@@ -269,6 +286,7 @@ class StepContactProbe
             if (scenario is "changes" or "surgeCut" or "steadyCut")
             {
                 float maxDodgeTime = scenario == "changes" ? .96f : .60f;
+                if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }
             if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f || lateralSlip>.45f ||

@@ -11,6 +11,9 @@ import uuid
 import xml.etree.ElementTree as ET
 
 
+CASE_NAME = "MainScene_KeyboardPaceTraceDefeatAndRetry"
+
+
 def isolated_copy(source, dest, identity):
     for folder in ("Assets", "Packages", "ProjectSettings"):
         shutil.copytree(source / folder, dest / folder)
@@ -56,11 +59,16 @@ def run(args):
     if not result.is_file():
         print(f"No native Play Mode result (Unity exit {completed.returncode}). See {logfile}", file=sys.stderr)
         return 2
-    report = ET.parse(result).getroot()
-    case = report.find("testcase")
+    try:
+        report = ET.parse(result).getroot()
+    except ET.ParseError as exc:
+        print(f"Invalid native smoke XML ({exc}). See {result} and {logfile}", file=sys.stderr)
+        return 1
+    cases = report.findall("testcase")
     if (completed.returncode != 0 or report.tag != "testsuite" or report.get("tests") != "1" or
-            report.get("failures") != "0" or case is None or case.get("name") != "MainScene_DefeatAndRetry" or
-            case.find("failure") is not None):
+            report.get("failures") != "0" or report.get("errors", "0") != "0" or len(cases) != 1 or
+            cases[0].get("name") != CASE_NAME or
+            any(cases[0].find(tag) is not None for tag in ("failure", "error", "skipped"))):
         print(f"Native smoke failed. See {result} and {logfile}", file=sys.stderr)
         return 1
     print(f"Native Editor Play Mode PASS. {result}")

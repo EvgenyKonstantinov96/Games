@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("--unity-data", type=Path, required=True)
 parser.add_argument("--poses", type=Path, required=True)
+parser.add_argument("--irregular", action="store_true",
+                    help="Exercise the same FBX poses with uneven render frames and two 140 ms stalls")
 parser.add_argument("--assets", type=Path, default=ROOT / "Assets/Resources/ProductionArt",
                     help="Validate pose hashes against this staged or packaged FBX directory")
 args = parser.parse_args()
@@ -38,10 +40,13 @@ with tempfile.TemporaryDirectory() as temp:
                     block(shim_src,"public struct Quaternion") + "\n" + block(shim_src,"public sealed class Transform") + "\n}")
     scripts = ROOT / "Assets/Scripts"
     steering = tmp / "ForwardSteering.cs"
+    clock = tmp / "FrameClock.cs"
+    clock.write_text("using System; namespace ZombieSurvivalRun {" +
+                     block((scripts/"ZSRRunFrame.cs").read_text(), "internal struct ZSRFrameClock") + "}")
     steering.write_text("using UnityEngine; using ZombieSurvivalRun; partial class BodySteering {" +
                         block((scripts/"ZSRProductionArt.cs").read_text(),"public void SetLateralLean(") + "}")
     subprocess.run([rt/"dotnet",editor/"DotNetSdkRoslyn/csc.dll","-nologo","-noconfig","-nostdlib",
                     "-langversion:10",f"-out:{exe}",f"-r:engine={core}",*[f"-r:{p}" for p in shared.glob("*.dll")],
-                    shim, steering, ROOT/"Tools/QA/StepContactProbe.cs", ROOT/"Tools/QA/FootSpacingProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
+                    shim, steering, clock, ROOT/"Tools/QA/StepContactProbe.cs", ROOT/"Tools/QA/FootSpacingProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
                     scripts/"ZSRUpperBodyAim.cs"],check=True)
-    subprocess.run([rt/"dotnet",exe,args.poses.resolve()],check=True)
+    subprocess.run([rt/"dotnet",exe,args.poses.resolve(), *(["--irregular"] if args.irregular else [])],check=True)
