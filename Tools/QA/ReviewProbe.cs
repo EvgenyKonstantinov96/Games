@@ -98,7 +98,7 @@ namespace PoseCheck
                 (Motion.Death, .09f, 0f), (Motion.Idle, 0f, 0f) })
             {
                 (motion, blend) = (clip.Item1, clip.Item2);
-                Sample();
+                Sample(gaitPhase);
                 Assert(heroLayers.layerOne == clip.Item3, "Infected action gait layer " + motion);
             }
             var root = new Transform();
@@ -125,14 +125,14 @@ namespace PoseCheck
                 gaitPhase = frame / 40f;
                 steeringRoll = 10f * MathF.Sin(frame * .019f);
                 steeringHeading = 18f * MathF.Cos(frame * .023f);
-                Sample();
+                Sample(gaitPhase);
                 Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head must recover sampled pose");
                 Steer();
                 Assert(Quaternion.Angle(spine.localRotation, sampledSpine) < .08f, "Lane change leaves torso aligned with hips");
                 Assert(Quaternion.Angle(head.localRotation, restHead) < 4.1f, "bounded neck compensation");
             }
             steeringRoll = steeringHeading = 0f;
-            Sample();
+            Sample(gaitPhase);
             Steer();
             Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head returns to neutral");
         }

@@ -19,7 +19,7 @@ def main():
     args=parser.parse_args()
     data=args.unity_data.resolve()
     source=args.source.read_text()
-    constants=[line.strip() for line in source.splitlines() if line.strip().startswith(("const int TraceCount", "const float TraceSeconds", "const float TraceLength", "const float TracePixelFraction"))]
+    constants=[line.strip() for line in source.splitlines() if line.strip().startswith(("const int TraceCount", "const float TraceSeconds", "const float TraceLength", "const float TracePixelFraction", "const float TraceSpeed", "const float TraceMaximumLength", "const float TraceStrokeFraction"))]
     game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
     camera=[re.search(r'\b'+name+r'\s*=\s*(-?[\d.]+)f;',game)[1] for name in (
         'RunCameraHeight','RunCameraDepth','RunCameraLookHeight','RunCameraLookDepth','RunCameraFov','RunCameraReferenceAspect')]

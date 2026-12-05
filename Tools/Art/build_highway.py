@@ -143,6 +143,22 @@ def build():
     gloss += opacity * (.36 + .40 * water - gloss)
 
     metallic = np.zeros_like(gloss)
+    # One sealed bridge expansion joint per 23 m deck panel. The oblique cut
+    # interrupts painted stripes and aggregate in exactly the same place in all
+    # three maps. Its battered concrete nosing is flush with the driving surface.
+    joint = abs(z - (10.28 + .055 * x))
+    lip = joint - .122 - .013 * stones
+    nosing = np.clip(-lip * 65, 0, 1)
+    slot = np.clip((.025 - joint) * 166, 0, 1)
+    steel = np.clip(1 - abs(joint - .034) / .013, 0, 1)
+    mix = np.stack((base + 14, base + 12, base + 9), axis=-1)
+    road += nosing[..., None] * (mix - road)
+    road += slot[..., None] * (np.array([33, 36, 39]) - road)
+    road += steel[..., None] * (np.array([97, 102, 104]) - road)
+    rough_height += nosing * (-.08 - rough_height) - .56 * slot + .10 * steel
+    gloss += nosing * (.26 + .12 * water - gloss) + .27 * steel
+    metallic += .58 * steel
+
     # Cast-iron drainage pockets stay outside the wheel paths. Bent oxidation and wet
     # sediment collect in each recess, with reflected cool metal on the slat edges.
     for side, center in ((-1, 3.15), (1, 8.85), (-1, 15.6), (1, 20.4)):

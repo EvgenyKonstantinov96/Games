@@ -60,6 +60,9 @@ namespace ZombieSurvivalRun
                     Need(slot.Line.endWidth>=.004f&&slot.Line.endWidth<=.016f&&slot.Line.startWidth<slot.Line.endWidth,"thin tapered width");
                     Need(slot.Line.endColor.a<=.94001f&&slot.Line.endColor.a>=0&&slot.Line.startColor.a<slot.Line.endColor.a,"bounded fade");
                 }
+                slot.Age=.05f;UpdateTrace(ref slot);
+                Need(Vector3.Distance(slot.Line.points[1],origin+ray*distance)<.0001f,
+                    "The optical head must reach a target within30m by50ms while its short afterimage may remain");
                 cases++;
             }
             var pooled=new ProbeEffects();
@@ -81,7 +84,7 @@ namespace ZombieSurvivalRun
             int cases=0,failures=0;
             float minimumWidth=float.MaxValue,minimumAlpha=1f,minimumPreviewWidth=float.MaxValue,minimumPreviewLength=float.MaxValue;
             foreach(var dimensions in new[]{(390f,844f),(1080f,2400f)})
-            foreach(float scale in new[]{.248f,1f,1.18f})
+            foreach(float scale in new[]{.124f,.248f,1f,1.18f})
             foreach(float distance in new[]{3f,7f,14f,24f})
             foreach(float targetX in new[]{-2.9f,0f,2.9f})
             {

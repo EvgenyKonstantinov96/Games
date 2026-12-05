@@ -22,11 +22,12 @@ namespace ZombieSurvivalRun
             var bossMap = ZSRDepthMap.Infected(plan.Speed, ZombieType.Boss, 0f, plan.EnemySpeedScale, 12f, 8f);
             var walkerMap = ZSRDepthMap.Infected(plan.Speed, ZombieType.Walker, 1.48f * plan.EnemySpeedScale,
                 plan.EnemySpeedScale, .62f, .62f);
-            var primary = new Vector3(.3f,1.4f,bossMap.ToMeters(12f));
-            var walker = new Vector3(.3f,1.4f,walkerMap.ToMeters(12f));
             // The maps change with runner speed. The fixture must stay outside
             // the actual spread slab, rather than a fixed four-metre gap.
-            Require(primary.z - walker.z > 2.5f * ratio + .1f, $"Fixture is inside the spread slab at {level}");
+            const float commonSpawnDepth = 42f;
+            var primary = new Vector3(.3f,1.4f,bossMap.ToMeters(commonSpawnDepth));
+            var walker = new Vector3(.3f,1.4f,walkerMap.ToMeters(commonSpawnDepth));
+            Require(Math.Abs(primary.z - walker.z) > 2.5f * ratio + .1f, $"Fixture is inside the spread slab at {level}");
             Require(!Spatial.InShotgunSpread(muzzle, primary, walker, ratio), $"Different maps, same course {level}");
             Require(Spatial.InShotgunSpread(muzzle, primary, primary + Vector3.right, ratio), "Neighbouring body");
             float longitudinal = 2.5f * ratio;
@@ -119,7 +120,7 @@ namespace ZombieSurvivalRun
             float Range(float lo,float hi) => lo + (hi-lo)*(float)random.NextDouble();
             for (int i = 0; i < 3000; i++)
             {
-                float desired = Range(18f,65f), ratio = Range(.11f,.29f), clearance = Range(12f,34f);
+                float desired = Range(18f,65f), ratio = Range(.11f,.86f), clearance = Range(12f,34f);
                 var courses = new List<float>();
                 var spans = new List<Vector2>();
                 var bounds = new Vector2(desired*ratio-Range(.1f,.5f),desired*ratio+Range(.35f,5.9f));

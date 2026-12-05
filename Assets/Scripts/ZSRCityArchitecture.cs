@@ -10,8 +10,11 @@ namespace ZombieSurvivalRun
         public static void Place(Transform parent, int chapter, int profile, int wear,
             Vector3 position, Vector3 size)
         {
+            // The entrance, recessed windows and balconies are authored on local -Z.
+            // Turn that frontage toward the carriageway on both sides of the bridge.
+            float yaw = Mathf.Sign(parent.TransformPoint(position).x) * 90f;
             var building = ZSRVisuals.MeshPart("zsr_city_" + profile + "_" + wear, "Weathered city block",
-                parent, position, size, MaterialForChapter(chapter));
+                parent, position, size, MaterialForChapter(chapter), new Vector3(0f, yaw, 0f));
             if (building.TryGetComponent<Renderer>(out var renderer))
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
         }

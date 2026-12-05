@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from check_toxic import block
 
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
@@ -21,11 +22,15 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRInterface','ZSRCampaignStyle','ZSRStory','ZSRLevelPlan','ZSRRunPace','ZSRWeaponProfile']
+    sources=['ZSRInterface','ZSRCampaignStyle','ZSRStory','ZSRLevelPlan','ZSRWeaponProfile']
+    pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
+    pace_compile=folder/'Pace.cs'
+    pace_compile.write_text('using UnityEngine; namespace ZombieSurvivalRun { ' +
+        block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') + ' }')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-define:UNITY_EDITOR','-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],
-        ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
+        pace_compile,ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
         *[ROOT/'Assets/Scripts'/(name+'.cs') for name in sources]],check=True)
     env=dict(os.environ,ZSR_QA_OUTPUT=str(output),ZSR_QA_RESOURCES=str(ROOT/'Assets/Resources'))
     subprocess.run([runtime/'dotnet',assembly],env=env,check=True)

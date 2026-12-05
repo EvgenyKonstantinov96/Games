@@ -6,6 +6,7 @@ not stand in for a body, a shoulder or a muscle.
 """
 import math
 from mathutils import Vector
+from character_hardware import buckle
 from infected_surface import clamp_reduced_uvs, distress_garment, fitted_relief, mixed_weights, projected_ribbon, shell_patch, surface
 
 
@@ -77,12 +78,6 @@ def _scar(actor, x, z, length=.095, width=.006, diagonal=.03, front=True, on_det
             (x - diagonal * .08, z + length * .02), (x + diagonal * .53, z - length * .24),
             (x + diagonal * .40, z - length * .50)]
     projected_ribbon(actor, path, width, 17, front, .004, rim=True, on_details=on_details)
-
-
-def _anatomical_scute(actor, name, point, axis, width, length, height, front=True, tile=19):
-    """A broken keratin plate, selected and raised from the real limb surface."""
-    fitted_relief(actor, point, Vector(axis), width, length, height, front,
-                  pigment=tile, pigment_width=.17)
 
 
 def _claws(actor):
@@ -168,7 +163,8 @@ def append_fitted_helmet(actor):
     # It follows the real forehead surface all the way to the outer brows.
     path = [(-.103, cutoff + .006), (-.074, cutoff - .003), (-.034, cutoff - .005),
             (.012, cutoff - .004), (.059, cutoff - .003), (.102, cutoff + .005)]
-    projected_ribbon(actor, path, .009, 3, offset=.035)
+    projected_ribbon(actor, path, .013, 3, offset=.035)
+    projected_ribbon(actor, [(x, z + .008) for x, z in path], .004, 23, offset=.037)
     for x in (-.094, .094):
         p, n, _ = surface(actor).sample(x, cutoff + .050)
         actor.panel(p + n * .026, (.023, .009, .019), 23, 'Head')
@@ -200,15 +196,17 @@ def _security_kit(actor):
         elbow = actor.bones['Forearm' + side][0]
         wrist = actor.bones['Hand' + side][0]
         shell_patch(actor, side + ' fitted deltoid armor', shoulder.lerp(elbow, .19),
-                    (.135, .15, .15), 4, .012, .020, (sign * .7, .5, .2), .46)
+                    (.135, .15, .15), 4, .012, .030, (sign * .7, .5, .2), .46,
+                    crest_axis=elbow - shoulder, rim_tile=3)
         shell_patch(actor, side + ' shaped forearm guard', elbow.lerp(wrist, .55),
-                    (.104, .125, .17), 4, .012, .018, (0, 1, 0), .44)
+                    (.104, .125, .17), 4, .012, .026, (0, 1, 0), .44,
+                    crest_axis=wrist - elbow, rim_tile=3)
         # Torso shoulder straps and lower vest buckles remain recognizable at
         # portrait distance and are weighted to the unchanged chest skeleton.
         projected_ribbon(actor, [(sign * .119, h * .824), (sign * .129, h * .788),
                                  (sign * .134, h * .747)], .015, 3, offset=.070, torso=True)
         p, n, _ = surface(actor).sample(sign * .122, h * .681, torso=True)
-        actor.panel(p + n * .075, (.044, .014, .036), 23, 'Chest')
+        buckle(actor, p + n * .075, (.044, .014, .036), 23, 'Chest')
     _scar(actor, .053, h * .927, .056, .004, -.018)
 
 
@@ -229,8 +227,9 @@ def _mutated_boss(actor):
         elbow = actor.bones['Forearm' + side][0]
         wrist = actor.bones['Hand' + side][0]
         shell_patch(actor, side + ' shoulder carapace', shoulder.lerp(elbow, .12),
-                    (.185, .20, .18), None, .004, .043 if sign < 0 else .030,
-                    (sign * .65, .3, .4), .31, .14)
+                    (.194, .20, .185), 15 if sign < 0 else 14, .004,
+                    .061 if sign < 0 else .042, (sign * .65, .34, .4), .34, .16,
+                    crest_axis=elbow - shoulder, skin_border=True)
         z = h * (.784 if sign < 0 else .772)
         front = actor.body.chest_surface(sign * .138, z)
         shell_patch(actor, side + ' fused pectoral scar tissue', (sign * .137, front - .010, z),
@@ -246,17 +245,18 @@ def _mutated_boss(actor):
                                                       (.73, .034, .052, .028))):
             point = elbow.lerp(wrist, t)
             point.x += sign * (.009 if i != 1 else .021)
-            _anatomical_scute(actor, side + f' ulna scute {i}', point, axis,
-                             width, length, height * (1.12 if sign < 0 else .88))
+            fitted_relief(actor, point, axis, width, length,
+                          height * (1.22 if sign < 0 else .91), pigment=15 if i != 1 else 14,
+                          pigment_width=.55, irregularity=.15)
         # Unequal ridges share the shoulder contour and retain skin at their roots.
         count = 3 if sign < 0 else 2
         for i in range(count):
             point = shoulder.lerp(elbow, .06 + .15 * i)
             point.z += .036 if sign < 0 else .010
-            _anatomical_scute(actor, side + f' deltoid ridge {i}', point,
-                             (elbow - shoulder) + Vector((sign * .13, 0, .12)),
-                             .061 - .009 * i, .115 - .019 * i, .048 - .009 * i,
-                             front=(i % 2 == 1), tile=15 if sign < 0 else None)
+            fitted_relief(actor, point, (elbow - shoulder) + Vector((sign * .13, 0, .12)),
+                          .061 - .009 * i, .115 - .019 * i, .063 - .012 * i,
+                          front=(i % 2 == 0), pigment=15 if sign < 0 else 14,
+                          pigment_width=.61, irregularity=.17)
     # Remnants of a restraint give the torso an asymmetric, industrial silhouette.
     # Leave the sternum free so the hot fissures read against the darker gear.
     for sign, top in ((-1, .844), (1, .816)):
@@ -267,7 +267,7 @@ def _mutated_boss(actor):
                                                (.150, .729), (.104, .669), (.057, .619))]
         _restraint_strap(actor, back, .019, False)
         spot, normal, _ = surface(actor).sample(sign * .225, h * .723, torso=True)
-        actor.panel(spot + normal * .030, (.054, .019, .040), 23, 'Chest', .14 * sign)
+        buckle(actor, spot + normal * .030, (.054, .019, .040), 23, 'Chest')
     # A restrained broken sternum/rib fissure follows the contours of the chest.
     core = h * .734
     for sign in (-1, 1):

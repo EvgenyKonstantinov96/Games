@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from build_track_props import Prop
+from build_track_props import GALVANIZED, CHEVRON
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--resources',type=Path,default=Path(__file__).resolve().parents[2]/'Assets/Resources')
@@ -43,3 +44,37 @@ for name in ('track_barrier','track_gate_pylon','track_guardrail','track_spikes'
         assert np.max(abs(points.min(axis=0)-old.min(axis=0)))<.0001,(name,'minimum changed')
         assert np.max(abs(points.max(axis=0)-old.max(axis=0)))<.0001,(name,'maximum changed')
     print(f'TRACK ENVELOPE PASS {name}: {len(points)} vertices / {tris} triangles, finite geometry and baseline envelope.')
+
+# Inspect the shipped mesh itself: every galvanized bay spans one post pitch
+# and the reflective panels sit on the visible side of the corrugation.
+vertices, uv, bays, plaques = [], [], set(), []
+section = {}
+for row in (meshes/'track_guardrail.obj').read_text().splitlines():
+    key, *values = row.split()
+    if key == 'v':
+        vertices.append(tuple(map(float, values)))
+    elif key == 'vt':
+        uv.append(tuple(map(float, values)))
+    elif key == 'f':
+        corners = [tuple(map(int, corner.split('/'))) for corner in values]
+        points = np.array([vertices[v-1] for v, _, _ in corners])
+        u, v = np.mean([uv[t-1] for _, t, _ in corners], axis=0)
+        tile = int(u*4) + 4*int((1-v)*4)
+        if tile == GALVANIZED:
+            bays.add((points[:,2].min(), points[:,2].max()))
+            for x, y, _ in points:
+                section[y] = max(section.get(y, 0), abs(x))
+        elif tile == CHEVRON:
+            plaques.append(points)
+bays = sorted(bays)
+assert len(bays) == 11 and bays[0][0] == -23 and bays[-1][1] == 23
+assert all(a[1] == b[0] for a,b in zip(bays, bays[1:]))
+assert all(abs(end-start-46/11) < .00002 for start,end in bays)
+heights, widths = np.array(sorted(section.items())).T
+assert len(plaques) == 12
+for plate in plaques:
+    clearance = abs(plate[:,0]) - np.interp(plate[:,1], heights, widths)
+    assert clearance.min() > .001, 'Plaque intersects the W-beam'
+    normal_x = np.cross(plate[1]-plate[0],plate[2]-plate[0])[0]
+    assert normal_x*plate[0,0] > 0, 'Plaque faces into the rail'
+print('RAIL PANELS PASS: 11 contiguous zinc UV bays; all 12 chevron plaques clear the steel and face outward.')

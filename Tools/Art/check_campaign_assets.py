@@ -75,8 +75,19 @@ def inspect_highway():
             adjacent_asphalt = lightness[:,column+16:column+20].mean(axis=1)
             filtered = (paint-adjacent_asphalt).reshape(128,16).mean(axis=1) > 32
             assert np.count_nonzero(filtered & ~np.roll(filtered, 1)) == 6
-    metal_x = np.where(packed[...,0] > 20)[1]
-    assert .37 * 512 < np.abs(metal_x - 255.5).min()
+    rows, cols = np.indices(packed.shape[:2])
+    x = ((cols+.5)/packed.shape[1]-.5)*width
+    z = (rows+.5)/packed.shape[0]*repeat
+    distance = abs(z - (10.28+.055*x))
+    joint = (distance > .015) & (distance < .055)
+    drains = np.zeros_like(joint)
+    for side, center in ((-1,3.15),(1,8.85),(-1,15.6),(1,20.4)):
+        drains |= (abs(x-side*4.35) < .18) & (abs(z-center) < .42)
+    metal = packed[...,0] > 20
+    assert not metal[~(drains|joint)].any(), 'Metal escaped drain frames and joint lips'
+    assert np.all((metal & joint & (z > 10.28+.055*x)).any(axis=0))
+    assert np.all((metal & joint & (z < 10.28+.055*x)).any(axis=0))
+    assert not metal[distance < .016].any(), 'Expansion seal should be a dielectric'
     for channel in (color, packed[...,3:]):
         across_joint = np.abs(channel[0] - channel[-1]).mean()
         typical_step = np.abs(np.diff(channel, axis=0)).mean()

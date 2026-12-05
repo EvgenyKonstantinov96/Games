@@ -182,7 +182,7 @@ namespace ZombieSurvivalRun.EditorTools
             foreach (Key key in new[] { Key.D, Key.LeftArrow })
             {
                 float before = game.Hero.PositionX;
-                float limit = game.Elapsed + .65f;
+                float limit = game.Elapsed + .50f;
                 float direction = key == Key.D ? 1f : -1f;
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState(key));
                 var pressed = AwaitKey(key, true);
@@ -192,7 +192,7 @@ namespace ZombieSurvivalRun.EditorTools
                 {
                     Require(game.IsRunning && smokeKeyboard[key].isPressed && game.Elapsed < limit &&
                         EditorApplication.timeSinceStartup < laneDeadline,
-                        "Held key did not move the real hero 2.9 m within 0.65 game seconds: " + key);
+                        "Held key did not move the real hero 2.9 m within 0.50 game seconds: " + key);
                     yield return null;
                 }
                 Require(game.Elapsed <= limit + .00001f, "Adjacent lane was reached too late: " + key);
@@ -207,7 +207,7 @@ namespace ZombieSurvivalRun.EditorTools
                         "Real hero drifted after processed keyboard release.");
                 }
             }
-            steps.Add("real queued D/left-arrow holds, 2.9 m in 0.65 game seconds on each side, exact release stops");
+            steps.Add("real queued D/left-arrow holds, 2.9 m in 0.50 game seconds on each side, exact release stops");
 
             float reversalOrigin = game.Hero.PositionX;
             float rightLimit = game.Elapsed + .25f;

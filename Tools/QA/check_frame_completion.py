@@ -39,7 +39,9 @@ def main():
         assert not re.search(r"\b" + call + r"\s*\(", update), f"Early dispatch of {call}"
         assert len(re.findall(r"\b" + call + r"\s*\(", late)) == 1, call
     game_methods = [method(game, sig) for sig in ("void CompleteRunFrame()", "internal void LateRunFrame()",
+                    "void FrameRunCamera(", "static Vector3 KeepRunCameraAnchor(",
                     "void UpdateGrenades(", "void Detonate(", "internal static float ExplosionDistance(")]
+    game_methods.extend(re.findall(r"const float RunCamera\w+\s*=\s*[^;]+;", game))
     for name in ("BeyondFive", "GrenadeDamage", "GrenadeRadius"):
         game_methods.append(next(line for line in game.splitlines() if f" {name}(" in line and "static" in line))
     effects = [method(fx, sig) for sig in ("struct SpitSlot", "static void SetSpitMark(", "public void TickSpits(")]

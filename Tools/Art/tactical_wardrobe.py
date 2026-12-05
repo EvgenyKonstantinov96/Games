@@ -1,7 +1,25 @@
 """Original contoured field equipment fitted to the exported CC0 clothing, not proxy people."""
 import math
 from mathutils import Vector
+from character_hardware import buckle
 from makehuman_body import smooth
+
+
+def webbing_loop(actor, center, width):
+    """Leave clearance under the sewn fabric and turn its two edges down."""
+    x, y, z = center
+    start = len(actor.vertices)
+    for across, lift in ((-.5, 0.), (-.31, .004), (.31, .004), (.5, 0.)):
+        for edge, falloff in ((-.006, .0018), (-.004, 0.), (.004, 0.), (.006, .0018)):
+            actor.vertices.append((x + across * width, y - lift + falloff, z + edge))
+            actor.weights.append({'Chest': 1.})
+    for section in range(3):
+        for edge in range(3):
+            first = start + section * 4 + edge
+            uv = ((section / 3, edge / 3), ((section + 1) / 3, edge / 3),
+                  ((section + 1) / 3, (edge + 1) / 3), (section / 3, (edge + 1) / 3))
+            actor.faces.append((first, first + 4, first + 5, first + 1))
+            actor.tiles.append((3 if edge != 1 else 8, uv))
 
 
 def append_field_gear(actor):
@@ -150,22 +168,29 @@ def append_field_gear(actor):
     y=surface(0,z,True)-.085
     width=.295 if actor.name=='Max' else .255
     height=.338 if actor.name=='Max' else .303
-    pouch((0,y,z),(width,.155,height),0,'Chest')
+    is_scout=actor.name=='Eva'
+    pouch((0,y,z),(width,.155,height),3 if is_scout else 0,'Chest')
     for side in (-1,1):
-        pouch((side*width*.55,y+.012,z-.039),(.071,.105,.167),0,'Chest')
-        actor.panel((side*width*.30,y-.084,z),(.021,.014,height*.87),3,'Chest')
-        actor.panel((side*width*.30,y-.096,z-.095),(.030,.008,.035),4,'Chest')
-    for row in range(3):
+        pouch((side*width*.55,y+.012,z-.039),(.071,.105,.167),3 if is_scout else 0,'Chest')
+        strap_x=side*width*.30
+        actor.panel((strap_x,y-.084,z),(.018,.014,height*.87),8 if is_scout else 3,'Chest')
+        buckle(actor,(strap_x,y-.092,z+.023),(.029,.008,.030),4,'Chest',front=False)
+    for row in range(2 if is_scout else 3):
+        row_z=z-.003+row*.042 if is_scout else z-.055+row*.047
         for column in (-1,0,1):
-            actor.panel((column*width*.235,y-.086,z-.055+row*.047),
-                        (width*.198,.006,.013),3,'Chest')
+            webbing_loop(actor,(column*width*.235,y-.082,row_z),width*.198)
+    if is_scout:
+        # Rear-access medical pouch matches Eva's existing thigh first-aid kit.
+        pouch((0,y-.084,z-.067),(.126,.035,.070),1,'Chest')
+        actor.panel((0,y-.113,z-.071),(.032,.003,.007),16,'Chest')
+        actor.panel((0,y-.114,z-.071),(.007,.003,.032),16,'Chest')
     # A zip channel and a small hanging pull replace the broad decorative
     # bar. Low raised seams follow the actual pouch face and remain attached
     # to Pack along with the rest of the equipment after the weight remap.
     zip_z=z+height*.31
     actor.panel((0,y-.087,zip_z),(width*.62,.005,.009),3,'Chest')
-    for tooth in range(15):
-        x=(tooth/14-.5)*width*.56
+    for tooth in range(9):
+        x=(tooth/8-.5)*width*.56
         # These tiny teeth lie on the zip tape. A surface quad has the same
         # visible outline as a rounded solid at this size, avoiding needless
         # hidden faces/skin vertices in the mobile mesh.
@@ -175,7 +200,7 @@ def append_field_gear(actor):
         actor.weights.extend({'Chest':1.} for _ in range(4))
         actor.faces.append(tuple(first+i for i in range(4)))
         actor.tiles.append((4,((0,0),(1,0),(1,1),(0,1))))
-    actor.panel((width*.23,y-.094,zip_z-.014),(.011,.005,.026),4,'Chest')
+    buckle(actor,(width*.23,y-.094,zip_z-.014),(.014,.005,.026),4,'Chest',front=False)
     piping=[]
     for sx,sz,angle in ((1,-1,-90),(1,1,0),(-1,1,90),(-1,-1,180)):
         for step in range(4):
@@ -206,7 +231,9 @@ def append_field_gear(actor):
         rings.append((Vector((0,.025,z)),.171,.116,{'Pelvis':1.}))
     actor.loft(rings,[3]*(len(rings)-1),48 if actor.name=='Eva' else 24,0)
     belt_end=len(actor.vertices)
-    actor.panel((0,.152,h*.568),(.052,.023,.036),4,'Pelvis')
+    # The front lock sits on the inset webbing visible through its opening.
+    actor.panel((0,.146,h*.568),(.049,.012,.023),3,'Pelvis')
+    buckle(actor,(0,.152,h*.568),(.052,.023,.036),4,'Pelvis')
     if actor.name=='Eva':
         from mathutils.bvhtree import BVHTree
         # Unlike proxy clothing, the original belt used a generic ellipse

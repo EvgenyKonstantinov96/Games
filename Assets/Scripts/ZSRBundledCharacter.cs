@@ -362,7 +362,7 @@ namespace ZombieSurvivalRun
             }
             else output.SetSourcePlayable(mixer);
             graph.Play();
-            Sample();
+            Sample(gaitPhase);
         }
 
         static AvatarMask CreateLegMask(Transform root, Transform spine, Transform supportClavicle)
@@ -535,10 +535,11 @@ namespace ZombieSurvivalRun
             }
             blend = Mathf.Max(0f, blend - dt);
             strideContacts?.Restore();
-            Sample();
+            float runPosePhase = playerStride ? ZSRHeroGait.RunPosePhase(game.Hero.Selection, gaitPhase, pavement) : gaitPhase;
+            Sample(runPosePhase);
             if (playerStride && striding)
             {
-                float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend);
+                float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
                 float lateralTravel = game.Hero.PositionX - game.Hero.PreviousX;
                 strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt);
             }
@@ -696,10 +697,11 @@ namespace ZombieSurvivalRun
                     Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(thoraxTurn), .24f) * head.rotation;
         }
 
-        void Sample()
+        void Sample(float runPosePhase)
         {
             int index = (int)motion;
-            float time = IsGait(motion) ? gaitPhase * Durations[index] / Fps : age;
+            float samplePhase = motion == Motion.Walk || motion == Motion.WalkFire ? gaitPhase : runPosePhase;
+            float time = IsGait(motion) ? samplePhase * Durations[index] / Fps : age;
             currentPose.SetTime((Starts[index] + Mathf.Min(time * Fps, Durations[index])) / Fps);
             float linear = Mathf.Clamp01(blend / blendDuration);
             float outgoing = linear * linear * (3f - 2f * linear);
@@ -707,7 +709,7 @@ namespace ZombieSurvivalRun
             mixer.SetInputWeight(1, outgoing);
             if (legMask != null)
             {
-                legRun.SetTime((Starts[(int)Motion.Move] + gaitPhase * Durations[(int)Motion.Move]) / Fps);
+                legRun.SetTime((Starts[(int)Motion.Move] + runPosePhase * Durations[(int)Motion.Move]) / Fps);
                 if (hero)
                 {
                     Motion walk = hasWalkClips ? Motion.Walk : Motion.Move;

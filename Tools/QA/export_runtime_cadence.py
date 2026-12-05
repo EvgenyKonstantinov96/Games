@@ -38,7 +38,7 @@ class CadenceProbe {
                     float cadence = ZSRHeroGait.Cadence(hero,plan.Speed,scale,mode==ZSRPace.Walk);
                     float blend = ZSRHeroGait.WalkBlend(road,mode==ZSRPace.Walk);
                     float cycles = ZSRHeroGait.PhaseAdvance(hero,road,blend,1f);
-                    float stance = ZSRHeroGait.ContactStance(hero,blend);
+                    float stance = ZSRHeroGait.ContactStance(hero,blend,road);
                     Console.WriteLine($"{level},{(hero==0?"Max":"Eva")},{mode},{road:R},{cadence:R},{blend:R},{cycles:R},{stance:R}");
                 }
                 foreach(var kind in Enum.GetValues<ZombieType>()) {

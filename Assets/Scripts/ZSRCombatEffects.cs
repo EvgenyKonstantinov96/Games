@@ -14,6 +14,9 @@ namespace ZombieSurvivalRun
         const float TraceSeconds = .11f;
         const float TraceLength = 2.2f;
         const float TracePixelFraction = 3f / 844f;
+        const float TraceSpeed = 600f;
+        const float TraceMaximumLength = 4.2f;
+        const float TraceStrokeFraction = 4.2f / 844f;
         const int BlastCount = 4;
         static readonly Vector3[] Circle = BuildCircle();
         readonly TraceSlot[] traces = new TraceSlot[TraceCount];
@@ -145,8 +148,26 @@ namespace ZombieSurvivalRun
             Vector3 delta = slot.End - slot.Start;
             float distance = delta.magnitude;
             Vector3 direction = delta / Mathf.Max(distance, .0001f);
-            float head = Mathf.Lerp(Mathf.Min(TraceLength, distance * .4f), distance, t);
-            float tail = Mathf.Max(0f, head - Mathf.Min(TraceLength, distance * .55f));
+            // The head reaches the hit quickly. The remainder of its optical
+            // lifetime is an afterimage, not a projectile crawling for110ms.
+            float head = Mathf.Min(distance, Mathf.Min(TraceLength, distance * .4f) + slot.Age * TraceSpeed);
+            float length = TraceLength;
+            if (slot.View != null)
+            {
+                Vector3 localHead = slot.Start + direction * head - slot.View.transform.position;
+                Vector3 previous = localHead - direction;
+                float depth = Vector3.Dot(localHead, slot.View.transform.forward);
+                float previousDepth = Vector3.Dot(previous, slot.View.transform.forward);
+                if (depth > .1f && previousDepth > .1f)
+                {
+                    // Preserve a short readable stroke at distant, nearly
+                    // camera-aligned impacts as well as at the muzzle.
+                    float projectedMetre = (localHead / depth - previous / previousDepth).magnitude;
+                    float desired = 2f * Mathf.Tan(slot.View.fieldOfView * Mathf.Deg2Rad * .5f) * TraceStrokeFraction;
+                    length = Mathf.Clamp(desired / Mathf.Max(.0001f, projectedMetre), TraceLength, TraceMaximumLength);
+                }
+            }
+            float tail = Mathf.Max(0f, head - Mathf.Min(length, distance * .55f));
             slot.Line.SetPosition(0, slot.Start + direction * tail);
             slot.Line.SetPosition(1, slot.Start + direction * head);
             float fade = 1f - Mathf.Clamp01((t - .55f) / .45f);
@@ -168,11 +189,41 @@ namespace ZombieSurvivalRun
             slot.Line.endWidth = width;
         }
 
-        public void Hit(Vector3 point, bool armored)
+        internal static Vector3 ImpactVelocity(Vector3 incoming, int sample, bool armored)
         {
-            // Warm metal sparks and subdued fabric/organic debris instead of blue/orange energy pellets.
-            Burst(point, armored ? new Color(1f, .83f, .51f, .88f) : new Color(.43f, .15f, .10f, .58f),
-                armored ? 6 : 4, armored ? .018f : .032f, armored ? 2.8f : .9f, armored ? .16f : .21f);
+            Vector3 normal = incoming.sqrMagnitude > .0001f ? -incoming.normalized : Vector3.back;
+            Vector3 right = Vector3.Cross(normal, Mathf.Abs(normal.y) > .9f ? Vector3.right : Vector3.up).normalized;
+            Vector3 up = Vector3.Cross(right, normal);
+            float angle = sample * 2.399963f;
+            float spread = .24f + .045f * (sample % 7);
+            float speed = armored ? 2.2f + .24f * (sample % 7) : .62f + .055f * (sample % 4);
+            return (normal * .82f + (right * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * spread) * speed;
+        }
+
+        public void Hit(Vector3 point, bool armored, Vector3 incoming = default)
+        {
+            if (particles == null) return;
+            if (!particles.isPlaying) particles.Play();
+            if (incoming.sqrMagnitude < .0001f && viewCamera != null)
+                incoming = point - viewCamera.transform.position;
+            int count = armored ? 7 : 4;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 velocity = ImpactVelocity(incoming, i, armored);
+                particles.Emit(new ParticleSystem.EmitParams
+                {
+                    position = point + velocity.normalized * .012f,
+                    velocity = velocity,
+                    startColor = armored ? Color.Lerp(new Color(1f, .93f, .72f, .94f),
+                        new Color(1f, .58f, .22f, .76f), i / 6f) : new Color(.36f, .105f, .075f, .68f),
+                    startSize = armored ? .015f + i * .0011f : .024f + i * .003f,
+                    startLifetime = armored ? .08f + i * .012f : .14f + i * .017f,
+                    rotation = i * 79f
+                }, 1);
+            }
+            // A small, neutral contact puff makes cloth/stone readable without
+            // a bright coloured orb hiding the struck character.
+            Burst(point, new Color(.27f, .24f, .21f, armored ? .20f : .25f), 2, .072f, .34f, .24f);
         }
 
         public void CoinPickup(Vector3 at)

@@ -19,7 +19,7 @@ args = parser.parse_args()
 resources = ROOT / "Assets/Resources"
 
 
-def mesh(path):
+def mesh(path, check_storefront=False):
     vertices, uv, faces = [], [], []
     for row in path.read_text().splitlines():
         entry, *values = row.split()
@@ -38,6 +38,13 @@ def mesh(path):
         p = points[[v-1 for v, _ in face]]
         for i in range(1, len(p)-1):
             assert np.linalg.norm(np.cross(p[i]-p[0], p[i+1]-p[0])) > 1e-10, path
+        u, v = coords[[t-1 for _, t in face]].mean(0)
+        tile = int(u*4) + 4*int((1-v)*4)
+        if check_storefront and tile in (10, 15):
+            # Active storefront and service windows belong on the vertical
+            # podium faces, never on the underside of roofs or projecting slabs.
+            assert np.isclose(p[:,1].min(),0) and np.isclose(p[:,1].max(),.13), path
+            assert tile == (15 if path.stem.endswith('_1') else 10), path
     return points, sum(len(face)-2 for face in faces)
 
 
@@ -48,7 +55,7 @@ baseline_total = 0
 buildings = sorted((resources/"Meshes").glob("zsr_city_*.obj"))
 assert len(buildings) == 8
 for path in buildings:
-    points, triangles = mesh(path)
+    points, triangles = mesh(path, check_storefront=True)
     assert triangles <= 1250, (path, triangles)
     total += triangles
     if args.baseline:
@@ -61,11 +68,10 @@ for path in buildings:
         for segment in range(4):
             for side in (-1, 1):
                 for row in range(2):
-                    variant = segment*2+row
-                    width = (5.8 if row == 0 else 7.4) + (variant%2)*.65
+                    depth = 5.75 if row == 0 else 6.85
                     position = side*(9.9 if row == 0 else 13.35)
-                    nearest = min(abs(position+points[:,0].min()*width),
-                                  abs(position+points[:,0].max()*width))
+                    # A street-facing quarter-turn maps the authored z to world x.
+                    nearest = np.abs(position + side*points[:,2]*depth).min()
                     worst_clearance = min(worst_clearance, nearest-limit)
                     assert nearest > limit, (path, nearest, limit)
     print(f"CITY ASSET PASS {path.name}: {triangles} triangles, finite nondegenerate faces and padded UVs.")
@@ -73,6 +79,20 @@ if args.baseline:
     assert total <= baseline_total, (total, baseline_total)
     print(f"CITY BASELINE PASS: identical measured envelopes; triangle total {baseline_total} -> {total}.")
 print(f"CITY BUDGET PASS: {total} triangles across 8 asset variants; minimum street-building lateral clearance {worst_clearance:.3f}m outside hero corridor. No extra runtime renderers.")
+
+facade = resources / 'Textures'
+emission = np.asarray(Image.open(facade/'city_facades_emission.png'))
+surface = np.asarray(Image.open(facade/'city_facades_surface.png'))
+for tile in (10,15):
+    x, y = tile%4*256+16, tile//4*256+16
+    light = emission[y:y+224, x:x+224].max(axis=2) > 0
+    finish = surface[y:y+224, x:x+224]
+    if tile == 10:
+        assert 0 < light.mean() < .2
+        assert np.all(finish[...,0][light] == 0) and np.all(finish[...,3][light] > 185)
+    else:
+        assert not light.any() and (finish[...,0] > 128).any()
+print('CITY PODIUM PASS: lit shop interiors are confined to glass; service doors and louvers are non-emissive.')
 
 road = np.asarray(Image.open(resources/"ProductionArt/Highway.png"), dtype=float)
 assert road.shape == (2048,1024,3)

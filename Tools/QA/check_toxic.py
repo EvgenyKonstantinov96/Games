@@ -71,8 +71,9 @@ def extract():
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
         *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(",
-                                            "void PrepareCrowdSteering(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
+                                            "void PrepareCrowdSteering(", "AudioClip NextWeaponReport(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
         expression(game, "internal const float RapidFireInterval"),
+        expression(game, "const int WeaponReportCount"),
         "}",
         "}",
     ))

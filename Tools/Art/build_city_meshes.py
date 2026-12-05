@@ -57,9 +57,11 @@ class Building:
                     facade = 8
                 elif i in (1, 3) or (bevel and i in (2, 6)):
                     facade = self.side
+            elif tile in (10, 15) and bevel and i % 2:
+                facade = 8  # Solid corner pier between ground-floor bays.
             self.face([lower[i], upper[i], upper[j], lower[j]], facade)
         self.face(list(reversed(upper)), 9)
-        self.face(lower, 10)
+        self.face(lower, 9)
 
     def save(self, wear):
         out = MESHES / f"zsr_city_{self.profile}_{wear}.obj"
@@ -149,7 +151,7 @@ class Building:
 def build(profile, wear):
     b = Building(profile, wear)
     front = b.front
-    b.wing(0, 0, 0, .13, 1.00, .96, 10, .06)
+    b.wing(0, 0, 0, .13, 1.00, .96, 15 if wear else 10, .06)
 
     if profile == 0:
         # Stone office podium, glazed shaft and a setback mechanical roof.
@@ -173,7 +175,7 @@ def build(profile, wear):
         b.wing(-.075, .03, .12, .70, .82, .83, front, .02)
         b.wing(.28, .07, .17, .60, .38, .65, front)
         b.wing(-.13, .09, .69, .90, .62, .69, front)
-        b.wing(-.19, .18, .89, .985, .48, .48, 10)
+        b.wing(-.19, .18, .89, .985, .48, .48, 14)
         b.wing(-.31, .15, .975, 1.065, .16, .32, front)
         for i in range(3):
             y = .26 + .17 * i

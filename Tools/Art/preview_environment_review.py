@@ -16,6 +16,7 @@ args = sys.argv[sys.argv.index("--") + 1:]
 resources, output = Path(args[0]), Path(args[1])
 repeat = float(args[args.index("--repeat") + 1])
 samples = int(args[args.index("--samples") + 1]) if "--samples" in args else 24
+legacy = "--legacy-street" in args
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
@@ -103,12 +104,50 @@ for side in (-1, 1):
     for center in (0, 46):
         obj("track_guardrail", (side * 4.98, center, 0), (1, 1, 1), rail)
 
+concrete = material("Street foundation", resources / "Textures/worn_concrete_v7.png")
+for side in (-1, 1):
+    mesh = bpy.data.meshes.new("Sidewalk and foundation")
+    section = [(4.85, 0), (7.15, 0)]
+    if not legacy:
+        section += [(7.20, -.055), (7.28, -.055), (7.35, 0), (49., 0)]
+    vertices = [(side*x, y, height) for x, height in section for y in (-12., 92.)]
+    faces = [tuple([2*i, 2*i+2, 2*i+3, 2*i+1][::side]) for i in range(len(section)-1)]
+    mesh.from_pydata(vertices, [], faces)
+    uv = mesh.uv_layers.new()
+    for polygon in mesh.polygons:
+        for index in polygon.loop_indices:
+            x, y, _ = vertices[mesh.loops[index].vertex_index]
+            uv.data[index].uv = (x/2.3, y/2.3)
+    mesh.materials.append(concrete)
+    pavement = bpy.data.objects.new("Pavement", mesh)
+    bpy.context.collection.objects.link(pavement)
+
 for side in (-1, 1):
     for index in range(5):
         depth = 4 + index * 16 + (4 if side > 0 else 0)
         profile = (index + (1 if side > 0 else 0)) % 4
         obj(f"zsr_city_{profile}_{index % 2}", (side * (9.5 + index % 2), depth, 0),
-            (6.2, 6.7, 13 + index % 3 * 3.2), facade, 0 if side < 0 else math.pi)
+            (6.2, 6.7, 13 + index % 3 * 3.2), facade, 0 if legacy else -side * math.pi / 2)
+
+# Use the actual chapter panorama behind the inspection scene. It does not
+# contribute light or shadows to the comparison.
+sky = bpy.data.meshes.new("Chapter one backdrop")
+sky.from_pydata([(-130, 103, -27), (130, 103, -27), (130, 103, 103), (-130, 103, 103)], [], [(0, 1, 2, 3)])
+sky_uv = sky.uv_layers.new()
+for index, corner in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+    sky_uv.data[index].uv = corner
+backdrop = bpy.data.materials.new("Campaign skyline")
+backdrop.use_nodes = True
+nodes, links = backdrop.node_tree.nodes, backdrop.node_tree.links
+emission = nodes.new("ShaderNodeEmission")
+texture = nodes.new("ShaderNodeTexImage")
+texture.image = bpy.data.images.load(str(resources/"Skyline/city_chapter_1_v100.png"))
+links.new(texture.outputs["Color"], emission.inputs["Color"])
+links.new(emission.outputs[0], nodes.get("Material Output").inputs["Surface"])
+sky.materials.append(backdrop)
+back = bpy.data.objects.new("Chapter one panorama", sky)
+bpy.context.collection.objects.link(back)
+back.visible_shadow = back.visible_diffuse = back.visible_glossy = False
 
 bpy.ops.object.camera_add(location=(0, -9.5, 5.2))
 scene.camera = bpy.context.object

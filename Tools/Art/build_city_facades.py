@@ -27,12 +27,12 @@ FACADES = (
 SOLIDS = (
     ((94, 99, 100), "concrete"),
     ((57, 65, 71), "roof"),
-    ((58, 65, 67), "plinth"),
+    ((58, 65, 67), "storefront"),
     ((78, 66, 58), "roof"),
     ((57, 64, 64), "shutters"),
     ((59, 72, 85), "skylight"),
     ((65, 71, 74), "vent"),
-    ((72, 76, 77), "concrete"),
+    ((72, 76, 77), "service"),
 )
 
 # Damage is grouped by floor and riser. A handful of contiguous damaged bays
@@ -199,7 +199,62 @@ def facade_tile(rng, color, columns, floors, kind, worn=False):
     return albedo, mask, material
 
 
+def street_podium(rng, color, kind):
+    albedo = photograph_grain(rng, color)
+    emission = Image.new("RGB", albedo.size)
+    material = Image.new("L", albedo.size, CONCRETE)
+    draw, emit, finish = (ImageDraw.Draw(layer) for layer in (albedo, emission, material))
+    # A stone base, a cast lintel and a drip course stay continuous at the
+    # corners. Frame the interior bays above the boot-scuffed kick plates.
+    for y, tint in ((15, 19), (19, -21), (30, -14), (193, 16), (200, -20)):
+        draw.line((0, y, SURFACE-1, y), shade(color, tint), width=3)
+    if kind == "storefront":
+        for bay, (left, right) in enumerate(((9, 72), (78, 144), (150, 214))):
+            opening = (left, 37, right, 186)
+            glazing(draw, emit, finish, rng, opening, active=bay == 1, fractured=bay == 2)
+            if bay == 1:
+                # The battery-lit shop has a dark shelf and silhouettes of
+                # discarded stock behind the glass. Only the room emits.
+                for x, top, width in ((83, 130, 12), (100, 116, 9), (115, 136, 17)):
+                    draw.rectangle((x, top, x+width, 159), (44, 43, 38))
+                    emit.rectangle((x, top, x+width, 159), (0, 0, 0))
+                draw.rectangle((left+2, 159, right-2, 168), (52, 46, 37))
+                emit.rectangle((left+2, 159, right-2, 168), (0, 0, 0))
+            # Metal security shutters stop at three different heights.
+            stop = (149, 68, 117)[bay]
+            draw.rectangle((left, 37, right, stop), (63, 67, 68))
+            finish.rectangle((left, 37, right, stop), METAL)
+            emit.rectangle((left, 37, right, stop), (0, 0, 0))
+            for y in range(42, stop-2, 8):
+                draw.line((left+1, y, right-1, y), (89, 90, 86), width=2)
+                draw.line((left+1, y+2, right-1, y+2), (45, 49, 50))
+    else:
+        # A service entrance has two banks of recessed louvers, a bolted
+        # inspection door and a faded amber double-chevron on its housing.
+        for left, right in ((10, 68), (74, 133)):
+            box = (left, 44, right, 161)
+            draw.rectangle(box, (34, 39, 42), outline=(92, 91, 84), width=3)
+            finish.rectangle(box, RECESS)
+            for y in range(54, 151, 13):
+                louver = [(left+4, y), (right-4, y), (right-5, y+7), (left+6, y+7)]
+                draw.polygon(louver, (71, 78, 79))
+                finish.polygon(louver, METAL)
+                draw.line((left+5, y+1, right-5, y+1), (99, 101, 95))
+        door = (146, 36, 211, 188)
+        draw.rectangle(door, (57, 64, 62), outline=(31, 37, 37), width=3)
+        finish.rectangle(door, METAL)
+        for offset in (0, 13):
+            draw.line((157+offset, 87, 165+offset, 100, 157+offset, 113), (155, 117, 65), width=4)
+        draw.rectangle((197, 116, 201, 135), (101, 102, 95))
+        for x in (152, 205):
+            for y in (44, 179):
+                draw.ellipse((x-2, y-2, x+2, y+2), fill=(45, 47, 46), outline=(96, 98, 91))
+    return albedo, emission, material
+
+
 def solid_tile(rng, color, kind):
+    if kind in ("storefront", "service"):
+        return street_podium(rng, color, kind)
     albedo = photograph_grain(rng, color)
     material = Image.new("L", albedo.size, METAL if kind in ("vent","shutters","skylight") else
                          ROOF if kind == "roof" else CONCRETE)
@@ -212,13 +267,12 @@ def solid_tile(rng, color, kind):
         for y in range(4, SURFACE, 10):
             draw.line((2, y, SURFACE - 3, y), shade(color, -20), width=2)
             draw.line((2, y + 2, SURFACE - 3, y + 2), shade(color, 12))
-    if kind in ("skylight", "plinth"):
+    if kind == "skylight":
         for col in range(3):
             left = 9 + col * 76
             draw.rectangle((left, 24, left + 62, SURFACE - 20), shade(color, -23),
                            outline=shade(color, -32), width=3)
-            if kind == "skylight":
-                finish.rectangle((left+3, 27, left+59, SURFACE-23), fill=GLASS)
+            finish.rectangle((left+3, 27, left+59, SURFACE-23), fill=GLASS)
             for y in range(32, SURFACE - 22, 16):
                 draw.line((left + 4, y, left + 58, y + 3), shade(color, -9))
     if kind == "concrete":

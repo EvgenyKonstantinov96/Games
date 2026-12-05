@@ -35,6 +35,11 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Math.Clamp(t, 0f, 1f);
         public static float InverseLerp(float a, float b, float point) =>
             a == b ? 0f : Math.Clamp((point - a) / (b - a), 0f, 1f);
+        public static float SmoothStep(float a, float b, float t)
+        {
+            t = Math.Clamp(t, 0f, 1f);
+            return Lerp(a, b, t * t * (3f - 2f * t));
+        }
         public static int RoundToInt(float x) => (int)MathF.Round(x);
         public static float MoveTowards(float a, float b, float d) =>
             Math.Abs(a - b) <= d ? b : a + Math.Sign(b - a) * d;
@@ -149,7 +154,7 @@ static class CampaignProbe
         foreach (var requested in new[] {ZSRPace.Walk,ZSRPace.Surge})
         {
             float dt = 1f/frequency;
-            float target = requested == ZSRPace.Walk ? .248f : 1.18f;
+            float target = requested == ZSRPace.Walk ? .124f : 1.18f;
             float duration = 2f;
             var pace = new ZSRRunPace();
             Require(pace.TryChange(requested) && !pace.TryChange(requested), "Start once and honour cooldown");
@@ -195,6 +200,7 @@ static class CampaignProbe
             Require(Math.Abs(rate-1.75f)<.001f,"Frame-rate independent cadence settling");
             Require(ZSRHeroGait.SettleCadence(rate,.55f,0f)==rate,"Pause holds cadence");
         }
+        float minimumRunSteps = float.MaxValue, maximumRunSteps = 0f, maximumSurgeSteps = 0f;
         foreach (int level in new[] { 1, 5, 15, 90, 1000 })
         foreach (int hero in new[] { 0, 1 })
         {
@@ -211,11 +217,16 @@ static class CampaignProbe
             float weight = ZSRHeroGait.WalkBlend(slow, true);
             float slowSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, slow, weight, 1f);
             float runSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surface, 0f, 1f);
-            // Walking keeps the former physical speed. The new authored running
-            // stride covers more ground per cycle without 300-step/min playback.
+            float surgeSurface = surface * ZSRRunPace.SurgeScale;
+            float surgeSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surgeSurface, 0f, 1f);
             Require(surge > straight && surge <= 2.1f && weight > 0f && weight < 1f && slow < surface &&
-                slow / slowSteps < surface / runSteps && runSteps >= 180f && runSteps < 225f,
-                "Distinct shorter walking stride at the requested running speed");
+                slowSteps > 0f && slowSteps < runSteps && slow / slowSteps < surface / runSteps,
+                "Distinct shorter walking stride at double running speed");
+            Require(runSteps >= 210f && runSteps <= 255f && surgeSteps > runSteps && surgeSteps <= 264.001f,
+                $"Bounded physical sprint cadence at level {level}, hero {hero}: {runSteps:F1} regular, {surgeSteps:F1} surge");
+            minimumRunSteps = Math.Min(minimumRunSteps, runSteps);
+            maximumRunSteps = Math.Max(maximumRunSteps, runSteps);
+            maximumSurgeSteps = Math.Max(maximumSurgeSteps, surgeSteps);
         }
         Require(ZSRHeroGait.Bank(4f) < ZSRHeroGait.Bank(1f) && ZSRHeroGait.Bank(1f) < 0f &&
                 ZSRHeroGait.Bank(4f) == -ZSRHeroGait.Bank(-4f) &&
@@ -227,12 +238,13 @@ static class CampaignProbe
         {
             var plan = new ZSRLevelPlan(level);
             var road = ZSRDepthMap.Surface(plan.Speed);
-            float normal = road.Travel(plan.Speed), slow = normal * ZSRRunPace.WalkScale;
-            Require(normal * 3.6f >= 17.4999f && normal * 3.6f <= 20.0001f &&
-                slow * 3.6f >= 4.3399f && slow * 3.6f <= 4.9601f &&
-                Math.Abs(slow / normal - .248f) < .00001f &&
-                Math.Abs(ZSRRunPace.SurgeScale - 1.18f) < .00001f,
-                "Requested 2.5x normal run, retained physical walk and 18% surge throughout the campaign");
+            float normal = road.Travel(plan.Speed), slow = road.Travel(plan.Speed * ZSRRunPace.WalkScale);
+            float surge = road.Travel(plan.Speed * ZSRRunPace.SurgeScale);
+            float previousRunKmh = 17.5f + 2.5f * Math.Clamp((plan.Speed - 11.7f) / 9.98f, 0f, 1f);
+            Require(Math.Abs(normal * 3.6f - previousRunKmh * 2f) < .0001f &&
+                Math.Abs(slow * 3.6f - previousRunKmh * .248f) < .0001f &&
+                Math.Abs(surge * 3.6f - previousRunKmh * 2f * 1.18f) < .0001f,
+                $"Level {level}: double the previous run, retain its physical walk, and surge 18% above the new run");
             foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             {
                 float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
@@ -257,7 +269,8 @@ static class CampaignProbe
                 }
                 bool walking = pace == ZSRRunPace.WalkScale;
                 float lateral = ZSRHeroGait.LateralLimit(pace);
-                Require(lateral >= (walking ? 3f : 5.5f) && lateral <= 6.5f, "Responsive lateral speed at every campaign pace");
+                Require(Math.Abs(lateral - (walking ? 4.4f : 8.7f)) < .0001f,
+                    "Expected lateral speed at each steady campaign pace");
                 foreach (int hz in new[] { 20, 30, 60, 120 })
                 {
                     float x = 2.9f, velocity = 0f;
@@ -276,9 +289,9 @@ static class CampaignProbe
                 }
             }
         }
-        Require(latestRunClear <= .5f && latestWalkClear <= .8f, "A timely sidestep clears the widest shipped hazard at each pace");
+        Require(latestRunClear <= .3f && latestWalkClear <= .55f, "A timely sidestep clears the widest shipped hazard at each pace");
         Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s. Widest obstacle cleared in {latestRunClear:F3}s at run/surge and {latestWalkClear:F3}s at walk.");
-        Console.WriteLine("HERO PASS: physical heading, bank and walk/run/sprint cadence for both heroes.");
+        Console.WriteLine($"HERO PASS: double running speed with the previous walk in all 1000 levels. Both heroes: {minimumRunSteps:F1}–{maximumRunSteps:F1} run steps/min, up to {maximumSurgeSteps:F1} surge, bounded heading and bank.");
     }
 
     static void Main(string[] args)

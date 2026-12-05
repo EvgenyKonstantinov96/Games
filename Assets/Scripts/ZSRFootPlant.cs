@@ -7,7 +7,7 @@ namespace ZombieSurvivalRun
     internal sealed class ZSRStrideContacts
     {
         readonly Transform pelvis, actor;
-        readonly float hipWidth, sideSign;
+        readonly float hipWidth, sideSign, centredPelvisX;
         readonly ZSRFootPlant left, right;
         float sideSpeed, sideMotion, drop;
         bool pelvisAdjusted;
@@ -19,6 +19,7 @@ namespace ZombieSurvivalRun
         {
             this.pelvis = pelvis;
             this.actor = actor;
+            centredPelvisX = pelvis.localPosition.x;
             float span = Vector3.Dot(rightAnkle.parent.parent.position - leftAnkle.parent.parent.position,
                 actor.rotation * Vector3.right);
             sideSign = Mathf.Sign(span);
@@ -54,7 +55,9 @@ namespace ZombieSurvivalRun
             // side step even while its filtered signed speed crosses zero.
             sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), settle);
             float landingLead = Mathf.Clamp(sideSpeed * .014f, -.08f, .08f);
-            float stance = Mathf.Min(authoredStance, .36f * phaseTravel / Mathf.Max(.001f, sideMotion * dt));
+            float sprint = ZSRHeroGait.SprintBlend(pavement);
+            float sideStepReach = Mathf.Lerp(.36f, .31f, sprint);
+            float stance = Mathf.Min(authoredStance, sideStepReach * phaseTravel / Mathf.Max(.001f, sideMotion * dt));
             float rightPhase = Mathf.Repeat(phase + .5f, 1f);
             LeftSupported = left.BeginStep(phase, stance);
             RightSupported = right.BeginStep(rightPhase, stance);
@@ -63,6 +66,11 @@ namespace ZombieSurvivalRun
             side = side.normalized * sideSign;
             sampledPelvis = pelvis.localPosition;
             pelvisAdjusted = true;
+            // A long sprint stride needs less side-to-side hip sway than
+            // the original run take, particularly through a rapid cut.
+            var pelvisPosition = sampledPelvis;
+            pelvisPosition.x = Mathf.Lerp(sampledPelvis.x, centredPelvisX, .30f * sprint);
+            pelvis.localPosition = pelvisPosition;
             float travel = pavement * dt;
             // Keep the fore-aft support on the road. Once a dodge exceeds
             // the stance width, let the boot slide laterally with the actor

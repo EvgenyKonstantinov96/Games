@@ -170,9 +170,10 @@ class StepContactProbe
             float phaseTravel=ZSRHeroGait.PhaseAdvance(hero,pavement,walkBlend,dt);
             phase=Mathf.Repeat(phase+phaseTravel,1f);
             contacts.Restore();
+            float runPosePhase=ZSRHeroGait.RunPosePhase(hero,phase,pavement);
             for(int i=0; i<bones.Length; i++)
-                Pose.Mix(Sample(model.run,phase,i),Sample(model.walk,phase,i),walkBlend).Set(bones[i]);
-            float stance=ZSRHeroGait.ContactStance(hero,walkBlend);
+                Pose.Mix(Sample(model.run,runPosePhase,i),Sample(model.walk,phase,i),walkBlend).Set(bones[i]);
+            float stance=ZSRHeroGait.ContactStance(hero,walkBlend,pavement);
             float[] length = new float[4];
             for (int side=0;side<2;side++)
             {
@@ -285,7 +286,7 @@ class StepContactProbe
                 throw new Exception("Crossing, overlapping, or excessively wide shuffle");
             if (scenario is "changes" or "surgeCut" or "steadyCut")
             {
-                float maxDodgeTime = scenario == "changes" ? .96f : .60f;
+                float maxDodgeTime = scenario == "changes" ? .57f : .41f;
                 if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }

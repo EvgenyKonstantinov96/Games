@@ -61,7 +61,7 @@ namespace ZombieSurvivalRun
         Vector3 aimPoint;
         float observedRecoil;
         int samples;
-        void Sample()=>samples++;
+        void Sample(float runPosePhase=0f)=>samples++;
         void ApplyUpperBodyAim(float dt)=>observedRecoil=recoil;
         void ApplyAim() {}
         void ApplySteering() {}

@@ -133,6 +133,10 @@ static class GestureProbe
             }
             Console.WriteLine($"100 ms {(touch ? "half-touch" : "keyboard")} hold: {minimum:F6}–{maximum:F6} m at 20/30/60/120 Hz");
             Need(maximum - minimum < .00001f, "Equal-duration keyboard or touch holds must move the same distance at each rate");
+            float minimumTravel = touch ? .32f : .64f;
+            float maximumTravel = touch ? .35f : .70f;
+            Need(minimum >= minimumTravel && maximum <= maximumTravel,
+                "A 100 ms hold must respond quickly without overshooting its lateral travel band");
         }
         UnityEngine.InputSystem.Keyboard.current = null;
         Console.WriteLine("STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.");
@@ -143,7 +147,7 @@ static class GestureProbe
         foreach (ZSRPace pace in Enum.GetValues<ZSRPace>())
         {
             float longest = 0f;
-            float timeLimit = pace == ZSRPace.Walk ? .95f : .55f;
+            float timeLimit = pace == ZSRPace.Walk ? .70f : .40f;
             foreach (int hz in new[] {20, 30, 60, 120})
             foreach (int direction in new[] {-1, 1})
             {
@@ -188,6 +192,41 @@ static class GestureProbe
         UnityEngine.InputSystem.Keyboard.current = null;
     }
 
+    static void CheckRoadBoundary()
+    {
+        foreach (int hz in new[] {20, 30, 60, 120})
+        foreach (int direction in new[] {-1, 1})
+        {
+            float dt = 1f / hz;
+            Point(false, false, 195f, 422f);
+            var keyboard = UnityEngine.InputSystem.Keyboard.current = new();
+            var game = new InputGame();
+            var outward = direction > 0 ? keyboard.dKey : keyboard.aKey;
+            var inward = direction > 0 ? keyboard.aKey : keyboard.dKey;
+            outward.isPressed = true;
+            for (int frame = 0; frame < hz; frame++) game.Step(dt);
+            float edge = game.X * direction;
+            Need(Math.Abs(edge - 4.3f) < .00001f && game.Velocity == 0f,
+                "A held direction holds the road edge without a residual root velocity");
+            for (int frame = 0; frame < hz / 4; frame++)
+            {
+                game.Step(dt);
+                Need(game.X * direction == edge, "The road edge must hold every frame");
+            }
+            outward.isPressed = false;
+            inward.isPressed = true;
+            game.Step(dt);
+            Need(game.X * direction < edge && game.Velocity * direction < 0f,
+                "Reversing at the road edge must move inward on the first frame");
+            inward.isPressed = false;
+            float released = game.X;
+            game.Step(dt);
+            Need(game.X == released && game.Velocity == 0f, "Releasing an inward move must stop at once");
+        }
+        UnityEngine.InputSystem.Keyboard.current = null;
+        Console.WriteLine("ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.");
+    }
+
     static void CheckSteeringAfterHitch()
     {
         foreach (int hz in new[] {20, 30, 60, 120})
@@ -222,6 +261,7 @@ static class GestureProbe
         UnityEngine.InputSystem.Touchscreen.current=new();UnityEngine.InputSystem.Mouse.current=new();
         CheckEqualTimedHolds();
         CheckAdjacentLaneTiming();
+        CheckRoadBoundary();
         CheckSteeringAfterHitch();
         int scenarios=0;
         foreach(var size in new[]{(390,844),(1080,2400),(768,1024)})
@@ -338,9 +378,11 @@ static class GestureProbe
                 key.aKey.isPressed=direction<0;key.dKey.isPressed=direction>0;
                 int frames=(int)Math.Ceiling(seconds/dt-.0001f);
                 for(int i=0;i<frames;i++)g.Step(dt);
-                float minimum = 6f * Math.Max(.012f, frames * dt - .045f);
-                Need(g.X * direction >= minimum,
-                    $"Short keyboard press lost travel during push-off: {hz} Hz/{seconds*1000:F0} ms, actual {g.X*direction:F4} m, expected at least {minimum:F4} m");
+                float held = frames * dt;
+                float minimum = 8.5f * (held - .029f);
+                float distance = g.X * direction;
+                Need(distance >= minimum && distance <= 8.701f * held,
+                    $"Short keyboard press travel at {hz} Hz/{seconds*1000:F0} ms was {distance:F4} m, expected {minimum:F4}–{8.701f*held:F4} m");
                 if(hz==60&&direction==1)Console.WriteLine($"KEYBOARD TAP {seconds*1000:F0}ms: {g.X:F4}m during{frames} held frames, no queued release travel.");
                 key.aKey.isPressed=key.dKey.isPressed=false;float released=g.X;
                 g.Step(dt);Need(g.X==released&&g.Velocity==0,"Short key release must not queue another movement frame");
@@ -368,12 +410,12 @@ static class GestureProbe
                 Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Notice.Length>0,"Keyboard starts one pace action and acknowledges it");
                 Need(g.X<0f&&g.Velocity<0f,"Combined pace and lateral keys must move on their first frame");
                 for(int i=1;i<(int)(hz*.40f);i++)g.Step(dt);
-                Need(g.X<-.9f&&g.Velocity<0f,"Lateral control remains responsive during both pace actions");
+                Need(g.X<-1.5f&&g.Velocity<0f,"Lateral control remains responsive during both pace actions");
                 float steeringStopped = g.X;
                 key.aKey.isPressed=false;
                 for(int i=(int)(hz*.40f);i<(int)(hz*.75f);i++)g.Step(dt);
                 Need(g.X==steeringStopped&&g.Velocity==0f,"Sideways release holds its position while changing pace");
-                Need(Math.Abs(g.PaceScale-(slow?ZSRRunPace.WalkScale:ZSRRunPace.SurgeScale))<.00001f,
+                Need(Math.Abs(g.Pavement*3.6f-(slow?4.34f:41.3f))<.0001f,
                     "Keyboard action must change actual pavement speed after Advance, not only Mode");
                 if(slow)Need(g.WalkBlend>.7f,"The slow action must request an actual walking pose");
                 float oldScale=g.PaceScale;
@@ -385,7 +427,7 @@ static class GestureProbe
                 for(int i=0;i<hz*2;i++)
                 {
                     g.Step(dt);
-                    if(slow&&g.Pace==ZSRPace.Run&&g.Pavement<2f)
+                    if(slow&&g.Pace==ZSRPace.Run&&g.Pavement<2.75f)
                     { Need(g.WalkBlend>0f,"Walk pose must persist while pavement is still walking during recovery");recoverySeen=true; }
                 }
                 Need(!slow||recoverySeen,"Slow recovery interval observed");

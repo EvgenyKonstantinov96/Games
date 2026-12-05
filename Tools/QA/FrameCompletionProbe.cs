@@ -13,8 +13,29 @@ using UnityEngine;
 namespace UnityEngine
 {
     class MonoBehaviour {}
-    class Transform { public Vector3 position; public Quaternion rotation; }
-    struct Quaternion { public static Quaternion Euler(float x,float y,float z) => default; }
+    class Transform
+    {
+        public Vector3 position;
+        public Quaternion rotation;
+        public int PoseCount { get; private set; }
+        public void SetPositionAndRotation(Vector3 point, Quaternion value)
+        {
+            position = point;
+            rotation = value;
+            PoseCount++;
+        }
+    }
+    struct Quaternion
+    {
+        public Vector3 Forward;
+        public static Quaternion Euler(float x,float y,float z) => default;
+        public static Quaternion LookRotation(Vector3 forward) => new() { Forward = forward.normalized };
+    }
+    class CameraObserver
+    {
+        public float aspect = .45f, fieldOfView = 56f;
+        public Transform transform = new();
+    }
     class GameObject { public Transform transform = new(); public bool activeInHierarchy = true;
         public void SetActive(bool value) => activeInHierarchy = value; }
     static class Object { public static void Destroy(GameObject obj) {} }
@@ -31,6 +52,15 @@ namespace UnityEngine
         public static float Clamp(float x,float a,float b) => RealMath.Clamp(x,a,b);
         public static int RoundToInt(float x) => RealMath.RoundToInt(x);
         public static float PerlinNoise(float x,float y) => .5f;
+        public const float Deg2Rad = RealMath.Deg2Rad, Rad2Deg = RealMath.Rad2Deg;
+        public static float Asin(float x) => RealMath.Asin(x);
+        public static float Atan(float x) => RealMath.Atan(x);
+        public static float Atan2(float a, float b) => RealMath.Atan2(a, b);
+        public static float Cos(float x) => RealMath.Cos(x);
+        public static float Exp(float x) => RealMath.Exp(x);
+        public static float Sin(float x) => RealMath.Sin(x);
+        public static float Sqrt(float x) => RealMath.Sqrt(x);
+        public static float Tan(float x) => RealMath.Tan(x);
     }
 }
 
@@ -89,9 +119,12 @@ namespace ZombieSurvivalRun
         float LevelLength=5, Elapsed, FrameStep=.05f, PavementSpeed=2f, DepthRatio=.17f, shake;
         (bool unused,float BossOvertime) Plan = (false,2f);
         int State => IsRunning ? 1 : 0;
-        int cameraFrames, finishes;
+        readonly CameraObserver camera3D = new();
+        (float Scale, bool unused) pace = (1f, false);
+        float runCameraX;
+        int cameraFrames => camera3D.transform.PoseCount;
+        int finishes;
         bool victory;
-        void FrameRunCamera(float x,float jitter) => cameraFrames++;
         void Notify(string message,float seconds) {}
         ZSRZombie FindTarget() => null;
         void Finish(bool win) { Events.Add("finish"); victory = win; IsRunning=false; finishes++; }
@@ -238,6 +271,60 @@ namespace ZombieSurvivalRun
             Console.WriteLine("CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.");
         }
 
+        static Vector3 Project(CameraObserver camera, Vector3 point)
+        {
+            Vector3 forward = camera.transform.rotation.Forward;
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            Vector3 up = Vector3.Cross(forward, right);
+            Vector3 ray = point - camera.transform.position;
+            float depth = Vector3.Dot(ray, forward);
+            float halfHeight = depth * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
+            return new Vector3(Vector3.Dot(ray, right) / (halfHeight * camera.aspect),
+                Vector3.Dot(ray, up) / halfHeight, 0f);
+        }
+
+        static void CheckRunCamera()
+        {
+            float maxAnchorError = 0f, maxLag = 0f;
+            foreach (float aspect in new[] { 390f / 844, 1080f / 2400, 414f / 1000, 16f / 9 })
+            foreach (float scale in new[] { .248f, 1f, 1.18f })
+            foreach (int hz in new[] { 20, 30, 60, 120, 0 })
+            {
+                var game = NewGame();
+                var reference = NewGame();
+                game.camera3D.aspect = reference.camera3D.aspect = aspect;
+                game.pace.Scale = reference.pace.Scale = scale;
+                game.FrameRunCamera(0f);
+                float elapsed = 0f, previousX = 0f;
+                bool settledWhileReleased = false;
+                for (int i = 0; i < 240; i++)
+                {
+                    float dt = hz == 0 ? (i % 2 == 0 ? 1f / 20f : 1f / 120f) : 1f / hz;
+                    elapsed += dt;
+                    float x = elapsed <= .45f ? elapsed * 6.2f : elapsed <= .9f ? 2.79f :
+                        Math.Max(-4.3f, 2.79f - (elapsed - .9f) * 6.2f);
+                    float shake = i % 2 == 0 ? .022f : -.022f;
+                    game.FrameRunCamera(x, shake, dt);
+                    reference.FrameRunCamera(x, shake);
+                    var anchor = new Vector3(x, RunCameraAnchorHeight, 0f);
+                    float error = (Project(game.camera3D, anchor) - Project(reference.camera3D, anchor)).magnitude;
+                    float lag = Mathf.Abs(game.runCameraX - reference.runCameraX);
+                    maxAnchorError = Math.Max(maxAnchorError, error);
+                    maxLag = Math.Max(maxLag, lag);
+                    Need(error < .00001f && lag <= RunCameraMaximumLag + .00001f &&
+                        game.camera3D.fieldOfView == reference.camera3D.fieldOfView,
+                        "Camera altered the anchor, pace framing, or lag bound.");
+                    if (elapsed > .5f && elapsed < .8f && Mathf.Abs(game.runCameraX - previousX) > .0001f)
+                        settledWhileReleased = true;
+                    previousX = game.runCameraX;
+                }
+                Need(settledWhileReleased, "No camera smoothing during a released lane hold.");
+                game.FrameRunCamera(0f);
+                Need(game.camera3D.transform.position.x == 0f && game.runCameraX == 0f, "Camera kept its lag on restart.");
+            }
+            Console.WriteLine($"CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal and release; max anchor NDC error {maxAnchorError:G5}, max lag {maxLag:F3} m, preserved FOV and reset. Managed projection, no native rendering.");
+        }
+
         public static void Main()
         {
             foreach (int order in new[] { CallbackOrders.ZSRPickup,CallbackOrders.ZSRBonusGate,
@@ -254,6 +341,7 @@ namespace ZombieSurvivalRun
             inactive.EndStep();
             Need(inactive.finishes==0, "Unbound component dispatched a frame");
             CheckHitchDebt();
+            CheckRunCamera();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })
                 foreach (bool simultaneous in new[] { false,true }) CheckMovingGrenade(fps,simultaneous);

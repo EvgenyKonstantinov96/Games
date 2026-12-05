@@ -185,8 +185,9 @@ def fitted_relief(actor, center, axis, width, length, height, front=True,
 
 
 def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
-                facing=(0, 1, 0), ratio=.42, irregularity=.10, crest_axis=None, rim_tile=None):
-    """Raise a bounded region of the actual anatomy with a rolled organic rim."""
+                facing=(0, 1, 0), ratio=.42, irregularity=.10, crest_axis=None, rim_tile=None,
+                skin_border=False):
+    """Raise a bounded region of the anatomy, with optional native skin at its edge."""
     from makehuman_body import append_reduced
     field = surface(actor)
     center, radii, facing = Vector(center), Vector(radii), Vector(facing).normalized()
@@ -241,14 +242,18 @@ def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
     geometry, tiles = [], []
     for face in chosen:
         ids = tuple(index for index, _ in face)
-        if tile is None:
+        use_skin = tile is None
+        if skin_border and tile is not None:
+            center_of_face = sum((field.points[i] for i in ids), Vector()) / len(ids)
+            use_skin = distance(center_of_face) > .76
+        if use_skin:
             coords = tuple(actor.body.uv[uv_index] for _, uv_index in face)
         else:
             coords = tuple((.5 + (field.points[i].x - center.x) / (radii.x * 2.2),
                             .5 + (field.points[i].z - center.z) / (radii.z * 2.2)) for i in ids)
             coords = tuple((max(.025, min(.975, u)), max(.025, min(.975, v))) for u, v in coords)
         geometry.append((tuple(remap[i] for i in ids), coords))
-        tiles.append(actor.body.skin_slot if tile is None else tile)
+        tiles.append(actor.body.skin_slot if use_skin else tile)
     # Close each cut edge down to the unraised skin; no exposed wafer edges.
     lower = {}
     for index in sorted(boundary):
@@ -259,7 +264,7 @@ def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
         ids = tuple(index for index, _ in face)
         for a, b in zip(ids, ids[1:] + ids[:1]):
             if edge_counts[tuple(sorted((a, b)))] == 1:
-                if tile is None and rim_tile is None:
+                if (tile is None or skin_border) and rim_tile is None:
                     native_uv = {index: actor.body.uv[uv_index] for index, uv_index in face}
                     coords = (native_uv[b], native_uv[a], native_uv[a], native_uv[b])
                 else:
@@ -267,7 +272,7 @@ def shell_patch(actor, name, center, radii, tile=None, lift=.004, bulge=.018,
                 geometry.append(((remap[b], remap[a], lower[a], lower[b]),
                                  coords))
                 tiles.append(rim_tile if rim_tile is not None else
-                             tile if tile is not None else actor.body.skin_slot)
+                             actor.body.skin_slot if tile is None or skin_border else tile)
     before = len(actor.faces)
     append_reduced(actor, name, points, geometry, tiles, weights, ratio)
     clamp_reduced_uvs(actor, before)

@@ -30,6 +30,9 @@ namespace ZombieSurvivalRun
         const float RunCameraLead = .33f;
         const float RunCameraFov = 56f;
         const float RunCameraReferenceAspect = .45f;
+        const float RunCameraAnchorHeight = 1.2f;
+        const float RunCameraFollowResponse = 13f;
+        const float RunCameraMaximumLag = .45f;
         internal const float RunLaneLimit = 4.3f;
 
         public static ZSRGame Instance { get; private set; }
@@ -170,7 +173,11 @@ namespace ZombieSurvivalRun
         ZSRCombatEffects combatEffects;
         ZSRRunMusic music;
         readonly AudioClip[] weaponAudio = new AudioClip[4];
+        const int WeaponReportCount = 3;
+        readonly AudioClip[,] weaponVariations = new AudioClip[4, WeaponReportCount - 1];
+        readonly int[] weaponReportCursor = new int[4];
         Camera camera3D;
+        float runCameraX;
         Light chapterKey, chapterFill;
         ParticleSystem chapterAir;
         VolumeProfile postProfile;
@@ -228,7 +235,11 @@ namespace ZombieSurvivalRun
 
             music = gameObject.AddComponent<ZSRRunMusic>();
             for (int i = 0; i < weaponAudio.Length; i++)
+            {
                 weaponAudio[i] = Resources.Load<AudioClip>("Audio/" + ((WeaponType)i)) ?? Synth("gun", .12f, 130, 63, .32f);
+                weaponVariations[i, 0] = Resources.Load<AudioClip>("Audio/" + ((WeaponType)i) + "_B");
+                weaponVariations[i, 1] = Resources.Load<AudioClip>("Audio/" + ((WeaponType)i) + "_C");
+            }
             biteAudio = Resources.Load<AudioClip>("Audio/Bite");
             clawAudio = Resources.Load<AudioClip>("Audio/Claw");
             acidAudio = Resources.Load<AudioClip>("Audio/AcidHit");
@@ -664,11 +675,11 @@ namespace ZombieSurvivalRun
                 CompleteRunFrame();
                 if (!IsRunning) return;
                 float jitter = Mathf.PerlinNoise(Time.unscaledTime * 20f, .37f) * 2f - 1f;
-                FrameRunCamera(Hero.PositionX, jitter * shake * .09f);
+                FrameRunCamera(Hero.PositionX, jitter * shake * .09f, Time.unscaledDeltaTime);
             }
         }
 
-        void FrameRunCamera(float heroX, float shakeOffset = 0f)
+        void FrameRunCamera(float heroX, float shakeOffset = 0f, float renderStep = 0f)
         {
             float aspect = Mathf.Max(.1f, camera3D.aspect);
             float halfAngle = (RunCameraFov + (pace.Scale - 1f) * 4f) * Mathf.Deg2Rad * .5f;
@@ -676,11 +687,46 @@ namespace ZombieSurvivalRun
             float fov = 2f * Mathf.Atan(Mathf.Tan(halfAngle) * extraWidth) * Mathf.Rad2Deg;
             if (Mathf.Abs(camera3D.fieldOfView - fov) > .01f) camera3D.fieldOfView = fov;
 
-            // Follow the hero's already damped position after movement. Aim into
-            // the road so its forward edges stay readable during a turn.
-            var position = new Vector3(heroX * RunCameraFollow + shakeOffset, RunCameraHeight, RunCameraDepth);
+            float targetX = heroX * RunCameraFollow;
+            runCameraX = renderStep > 0f
+                ? Mathf.Lerp(runCameraX, targetX, 1f - Mathf.Exp(-renderStep * RunCameraFollowResponse))
+                : targetX;
+            runCameraX = Mathf.Clamp(runCameraX, targetX - RunCameraMaximumLag, targetX + RunCameraMaximumLag);
+            if (Mathf.Abs(runCameraX - targetX) < .0001f) runCameraX = targetX;
+
+            var referencePosition = new Vector3(targetX + shakeOffset, RunCameraHeight, RunCameraDepth);
+            var position = new Vector3(runCameraX + shakeOffset, RunCameraHeight, RunCameraDepth);
             var focus = new Vector3(heroX * RunCameraLead, RunCameraLookHeight, RunCameraLookDepth);
-            camera3D.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position));
+            Vector3 forward = (focus - referencePosition).normalized;
+            if (runCameraX != targetX)
+            {
+                // Smooth the world's lateral motion without pulling the hero
+                // across the screen after the player has released steering.
+                var anchor = new Vector3(heroX, RunCameraAnchorHeight, 0f);
+                forward = KeepRunCameraAnchor(forward, anchor - referencePosition, anchor - position);
+            }
+            camera3D.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
+        }
+
+        static Vector3 KeepRunCameraAnchor(Vector3 referenceForward, Vector3 referenceRay, Vector3 actualRay)
+        {
+            Vector3 referenceRight = Vector3.Cross(Vector3.up, referenceForward).normalized;
+            Vector3 referenceUp = Vector3.Cross(referenceForward, referenceRight);
+            Vector3 direction = referenceRay.normalized;
+            var localRay = new Vector3(Vector3.Dot(direction, referenceRight),
+                Vector3.Dot(direction, referenceUp), Vector3.Dot(direction, referenceForward));
+            direction = actualRay.normalized;
+
+            // Solve pitch first because yaw leaves the vertical component
+            // unchanged. Then solve the remaining angle in the horizontal plane.
+            float yzLength = Mathf.Sqrt(localRay.y * localRay.y + localRay.z * localRay.z);
+            float pitch = Mathf.Atan2(localRay.y, localRay.z) -
+                Mathf.Asin(Mathf.Clamp(direction.y / yzLength, -1f, 1f));
+            float cosPitch = Mathf.Cos(pitch);
+            float sinPitch = Mathf.Sin(pitch);
+            float tiltedDepth = localRay.y * sinPitch + localRay.z * cosPitch;
+            float yaw = Mathf.Atan2(direction.x, direction.z) - Mathf.Atan2(localRay.x, tiltedDepth);
+            return new Vector3(Mathf.Sin(yaw) * cosPitch, -sinPitch, Mathf.Cos(yaw) * cosPitch);
         }
 
         void HandleInput(float dt)
@@ -779,6 +825,14 @@ namespace ZombieSurvivalRun
             return best;
         }
 
+        AudioClip NextWeaponReport(WeaponType weapon)
+        {
+            int index = (int)weapon;
+            int take = weaponReportCursor[index];
+            weaponReportCursor[index] = (take + 1) % WeaponReportCount;
+            return take == 0 ? weaponAudio[index] : weaponVariations[index, take - 1] ?? weaponAudio[index];
+        }
+
         void Shoot(ZSRZombie target)
         {
             if (target == null) { shootTimer = .08f; return; }
@@ -793,7 +847,7 @@ namespace ZombieSurvivalRun
             Vector3 muzzle = Hero.Muzzle;
             shake = Mathf.Max(shake, Weapon == WeaponType.Shotgun ? .29f : .15f);
             // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
-            audioSource.PlayOneShot(weaponAudio[(int)Weapon], Weapon switch
+            audioSource.PlayOneShot(NextWeaponReport(Weapon), Weapon switch
             {
                 WeaponType.Pistol => .58f, WeaponType.Rifle => .50f,
                 WeaponType.Shotgun => .70f, _ => .26f
@@ -802,7 +856,7 @@ namespace ZombieSurvivalRun
             int damage = profile.Damage(WeaponLevel) * damageMultiplier;
             var hit = target.ShotSurface(muzzle);
             bool blocked = TryShotBlock(muzzle, hit, out var end);
-            if (blocked) SpawnImpact(end, true);
+            if (blocked) SpawnImpact(end, true, end - muzzle);
             else target.TakeHit(damage, muzzle, end);
             if (Weapon == WeaponType.Shotgun)
             {
@@ -1195,7 +1249,7 @@ namespace ZombieSurvivalRun
             bool blocked = TryShotBlock(origin, target.ShotSurface(origin), out var end);
             combatEffects.Streak(origin, end, new Color(.65f, .91f, 1f), .010f);
             audioSource.PlayOneShot(droneAudio, .41f);
-            if (blocked) SpawnImpact(end, true);
+            if (blocked) SpawnImpact(end, true, end - origin);
             else target.TakeHit(DroneDamage(itemLevel), origin, end);
         }
 
@@ -1232,10 +1286,10 @@ namespace ZombieSurvivalRun
             Notify(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f);
         }
 
-        public void SpawnImpact(Vector3 position, bool armor)
+        public void SpawnImpact(Vector3 position, bool armor, Vector3 incoming = default)
         {
             if (!IsRunning) return;
-            combatEffects.Hit(position, armor);
+            combatEffects.Hit(position, armor, incoming);
             audioSource.PlayOneShot(hitAudio, .13f);
         }
 

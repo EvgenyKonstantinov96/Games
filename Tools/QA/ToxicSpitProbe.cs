@@ -187,6 +187,8 @@ namespace ZombieSurvivalRun
         bool reloading;
         int damageMultiplier = 1, WeaponLevel = 1, SelectedHero = 0;
         readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
+        readonly AudioClip[,] weaponVariations = new AudioClip[4, 2];
+        readonly int[] weaponReportCursor = new int[4];
         public int Ammo = 4;
         public WeaponType Weapon;
         public bool Reloading => reloading;
@@ -210,7 +212,7 @@ namespace ZombieSurvivalRun
         public void WarnBossStrike(float x, float z, float width, float phase, bool aimed) => Warnings.Add((x, width, aimed));
         public void BossStrike(float x, float z) => Strikes.Add(x);
         public void Notify(string message, float seconds) {}
-        public void SpawnImpact(Vector3 at, bool armor) => Impacts.Add(at);
+        public void SpawnImpact(Vector3 at, bool armor, Vector3 incoming = default) => Impacts.Add(at);
         public void OnZombieKilled(ZSRZombie zombie) {}
         public void Spawn(ZombieType kind, float z, float x = 0f)
         {
@@ -303,9 +305,7 @@ static class ToxicSpitProbe
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.ImpactShake > 0f) == (expected < 200), "Hit feedback only on successful contact");
         float flightTime = game.Elapsed - releaseTime;
-        // The slow action now retains walking speed while normal running is
-        // 2.5x faster. A fixed two-second post-impact wait no longer covers the
-        // full retreat on every level. Bound cleanup by the remaining physical
+        // Bound cleanup by the remaining physical
         // distance to the actual recycle plane and the slowest pavement speed;
         // the toxic's own forward pursuit can only shorten this bound.
         float minimumPavement = ZSRHeroGait.SurfaceSpeed(game.Plan.Speed) * ZSRRunPace.WalkScale;
@@ -336,7 +336,11 @@ static class ToxicSpitProbe
         reused = game.First;
         game.RecycleZombie(reused);
         game.Spawn(ZombieType.Walker, 38f);
-        Require(game.Live == 44 && reused.gameObject.active && reused.DistanceZ == 38f && reused.transform.position.z > 3f && reused.transform.position.z < 20f,
+        var plan = game.Plan;
+        float pursuit = ZSRDepthMap.CoursePursuit(ZombieType.Walker, plan.EnemySpeedScale);
+        var spawnMap = ZSRDepthMap.Infected(plan.Speed, ZombieType.Walker, pursuit, plan.EnemySpeedScale, .62f, .62f);
+        Require(game.Live == 44 && reused.gameObject.active && reused.DistanceZ == 38f &&
+            Math.Abs(reused.transform.position.z - spawnMap.ToMeters(38f)) < .0001f,
             "Ordinary levels honor cap and reactivate a pooled enemy");
 
         while (game.Live > 0) game.RecycleZombie(game.First);
@@ -459,7 +463,6 @@ static class ToxicSpitProbe
             game.BeginFrame(dt);
             if (dodge && firstWarningFrame >= 0)
             {
-                float walkingSpeed = ZSRHeroGait.SurfaceSpeed(game.Plan.Speed) * ZSRRunPace.WalkScale;
                 float direction = warning.x >= 0f ? -1f : 1f;
                 float x = ZSRHeroGait.MoveHeldLaterally(game.Hero.PositionX, direction, ref velocity,
                     ZSRHeroGait.LateralLimit(ZSRRunPace.WalkScale), dt, 4.3f);

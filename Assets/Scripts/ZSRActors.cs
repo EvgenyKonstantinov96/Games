@@ -401,7 +401,7 @@ namespace ZombieSurvivalRun
             stagger = Mathf.Min(1f, stagger + .40f);
             Vector3 direction = transform.position - source;
             bool flinch = motion.Hit(new Vector2(direction.x, direction.z), damage, maxHitPoints);
-            ZSRGame.Instance.SpawnImpact(impact, Kind == ZombieType.Armored);
+            ZSRGame.Instance.SpawnImpact(impact, Kind == ZombieType.Armored, impact - source);
             if (hitPoints > 0 && flinch)
             {
                 if (production != null) production.Hit();

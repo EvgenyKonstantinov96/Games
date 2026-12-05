@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun
         // The road texture spans the carriageway exactly once across and repeats every 23 m.
         // Paint, drains and cracks share UVs and therefore stay in contact under grazing light.
         public const float SurfaceRepeatLength = 23f;
-        static Mesh movingDeck, distantDeck;
+        static Mesh movingDeck, distantDeck, movingPavement, distantPavement;
         static Material paintedMetal;
         static Material shoulderGlow;
         static Mesh shoulderGlowMesh;
@@ -165,7 +165,50 @@ namespace ZombieSurvivalRun
         public static void PlaceRoadDeck(Transform track, float width, float length)
         {
             if (movingDeck == null) movingDeck = BuildDeckMesh(width, length, .45f);
-            PlaceDeck(track, movingDeck, new Vector3(0f, -.025f, 0f));
+            if (movingPavement == null) movingPavement = BuildPavementMesh(width, length);
+            PlaceSurface(track, movingDeck, ZSRVisuals.AsphaltDeluxe, -.025f, 0f);
+            PlaceSurface(track, movingPavement, ZSRVisuals.ConcreteDeluxe, 0f, 0f);
+        }
+
+        static Mesh BuildPavementMesh(float width, float length)
+        {
+            // Both sidewalks continue beneath the city blocks. A shallow
+            // drainage channel separates the raised walkway and service apron.
+            var section = new[] { new Vector2(width * .5f, -.43f), new Vector2(width * .5f, 0f),
+                new Vector2(7.15f, 0f), new Vector2(7.20f, -.055f), new Vector2(7.28f, -.055f),
+                new Vector2(7.35f, 0f), new Vector2(49f, 0f) };
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var triangles = new List<int>();
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int band = 1; band < section.Length; band++)
+                {
+                    Vector2 a = section[side > 0 ? band - 1 : band];
+                    Vector2 b = section[side > 0 ? band : band - 1];
+                    int first = vertices.Count;
+                    Corner(a, 0f);
+                    Corner(a, length);
+                    Corner(b, length);
+                    Corner(b, 0f);
+                    triangles.AddRange(new[] { first, first+1, first+2, first, first+2, first+3 });
+                }
+
+                void Corner(Vector2 point, float z)
+                {
+                    vertices.Add(new Vector3(side * point.x, point.y, z - length * .5f));
+                    // Account for the shared concrete material's 2.2 x 5 tiling.
+                    // A 46 m road module contains exactly twenty 2.3 m tiles.
+                    uv.Add(new Vector2((side * point.x + point.y) / (2.2f * 2.3f), z / (5f * 2.3f)));
+                }
+            }
+            var mesh = new Mesh { name = "Sidewalks and city foundations" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            return mesh;
         }
 
         static Mesh BuildDeckMesh(float width, float length, float thickness)
@@ -206,14 +249,14 @@ namespace ZombieSurvivalRun
             }
         }
 
-        static void PlaceDeck(Transform parent, Mesh mesh, Vector3 position)
+        static void PlaceSurface(Transform parent, Mesh mesh, Material material, float y, float z)
         {
-            var surface = new GameObject("Weathered bridge deck", typeof(MeshFilter), typeof(MeshRenderer));
+            var surface = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             surface.transform.SetParent(parent, false);
-            surface.transform.localPosition = position;
+            surface.transform.localPosition = new Vector3(0f, y, z);
             surface.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = surface.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = ZSRVisuals.AsphaltDeluxe;
+            renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -224,7 +267,9 @@ namespace ZombieSurvivalRun
             const float center = 164f, length = 156f;
             var bridge = ZSRVisuals.Pivot("Distant continuation of the bridge", world, Vector3.zero);
             if (distantDeck == null) distantDeck = BuildDeckMesh(9.7f, length, .20f);
-            PlaceDeck(bridge, distantDeck, new Vector3(0, -.06f, center));
+            if (distantPavement == null) distantPavement = BuildPavementMesh(9.7f, length);
+            PlaceSurface(bridge, distantDeck, ZSRVisuals.AsphaltDeluxe, -.06f, center);
+            PlaceSurface(bridge, distantPavement, ZSRVisuals.ConcreteDeluxe, -.09f, center);
             for (int side = -1; side <= 1; side += 2)
                 ZSRVisuals.Box("Distant bridge parapet", bridge, new Vector3(side * 4.98f, .39f, center),
                     new Vector3(.082f, .13f, length), ZSRVisuals.Armor);

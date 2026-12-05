@@ -5,11 +5,14 @@ AudioSource/mixer, device speakers and full game mix still require listening in 
 """
 import hashlib
 import json
+import argparse
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 import numpy as np
+from check_toxic import block, expression
 
 ROOT = Path(__file__).resolve().parents[2]
 RATE = 32000
@@ -27,6 +30,9 @@ def decode(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--unity-data', type=Path, help='Also execute the actual C# report selector with clip observers')
+    args = parser.parse_args()
     manifest_path = ROOT / "Tools/Art/SourceAudio/Firearms/PROVENANCE.json"
     manifest = json.loads(manifest_path.read_text())
     assert manifest["license"] == "CC0-1.0"
@@ -39,10 +45,15 @@ def main():
     lengths = (.34, .27, .52, .16, .18)
     decoded = {}
     metrics = {}
-    for name, length in zip(NAMES, lengths):
+    takes = {}
+    for family, length in zip(NAMES, lengths):
+      takes[family] = []
+      for suffix in ('', '_B', '_C') if family != 'Drone' else ('',):
+        name = family + suffix
         path = ROOT / "Assets/Resources/Audio" / (name + ".ogg")
         signal, seconds = decode(path)
         decoded[name] = signal
+        takes[family].append(signal)
         peak = float(abs(signal).max())
         dc = float(abs(signal.mean()))
         # A recorded broadband report must not regress to a dominant narrow sine/chirp.
@@ -72,22 +83,48 @@ def main():
     gain = [float(re.search(r"WeaponType\." + n + r" => ([.\d]+)f", game)[1]) for n in NAMES[:3]]
     gain.append(float(re.search(r"WeaponType\.Shotgun => [.\d]+f, _ => ([.\d]+)f", game)[1]))
     worst = 0
+    mix_cases = 0
     for name, interval, amplitude in zip(NAMES, intervals, gain):
         for hero_rate in (1., .9):
             for bonus_rate in (1., rapid):
+              for initial in range(3):
                 step = interval * hero_rate * bonus_rate
                 mix = np.zeros(RATE*4)
-                sound = decoded[name] * amplitude * volume
-                for at in np.arange(0, 3.2, step):
+                for shot, at in enumerate(np.arange(0, 3.2, step)):
+                    sound = takes[name][(initial+shot) % 3] * amplitude * volume
                     i = round(at * RATE)
                     mix[i:i+len(sound)] += sound[:len(mix)-i]
                 peak = float(abs(mix).max())
                 assert peak < .85, (name, step, peak)
                 worst = max(worst, peak)
-    print(f"GUN BUS PASS: 16 actual profile/hero/bonus-rate overlap mixes, worst peak {worst:.4f}; "
+                mix_cases += 1
+    for family in NAMES[:4]:
+        fingerprints = {metrics[family + suffix]['sha256'] for suffix in ('','_B','_C')}
+        assert len(fingerprints) == 3, (family, 'repeated report waveform')
+        assert max(abs(metrics[family+s]['onset_ms']-metrics[family]['onset_ms']) for s in ('_B','_C')) < 2., family
+    print(f"GUN BUS PASS: {mix_cases} actual profile/hero/bonus-rate/initial-take overlap mixes, worst peak {worst:.4f}; "
           "other game sounds/mixer/device not included.")
     print("PROVENANCE PASS: four pinned/hash-verified CC0 source excerpts, license and authors retained.")
+    if args.unity_data:
+        check_selector(args.unity_data, game)
     print(json.dumps({"clips": metrics, "worst_gun_only_mix_peak": worst}, indent=2))
+
+
+def check_selector(data, game):
+    runtime = data / 'NetCoreRuntime'
+    shared = max((runtime/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
+    actor=(ROOT/'Assets/Scripts/ZSRActors.cs').read_text()
+    source=('using UnityEngine; namespace ZombieSurvivalRun {'+block(actor,'public enum WeaponType')+
+        'partial class Reports {'+expression(game,'const int WeaponReportCount')+
+        block(game,'AudioClip NextWeaponReport(')+'}}')
+    with tempfile.TemporaryDirectory() as folder:
+        folder=Path(folder);exe=folder/'Reports.dll';actual=folder/'Actual.cs';actual.write_text(source)
+        exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{
+            'name':'Microsoft.NETCore.App','version':shared.name}}}))
+        subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
+            '-langversion:10',f'-out:{exe}',*[f'-r:{p}' for p in shared.glob('*.dll')],
+            actual,ROOT/'Tools/QA/WeaponAudioProbe.cs'],check=True)
+        subprocess.run([runtime/'dotnet',exe],check=True)
 
 
 if __name__ == "__main__":

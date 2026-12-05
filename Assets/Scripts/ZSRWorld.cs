@@ -74,8 +74,6 @@ namespace ZombieSurvivalRun
             ZSRTrackArt.PlaceShoulderGlows(transform, Length, RailX, ZSRCampaignStyle.For(chapter).Accent);
             for (int side = -1; side <= 1; side += 2)
             {
-                ZSRVisuals.Box("sidewalk", transform, new Vector3(side * 6.04f, -.23f, 0),
-                    new Vector3(2.23f, .46f, Length), ZSRVisuals.ConcreteDeluxe);
                 ZSRVisuals.Box("cast concrete curb", transform, new Vector3(side * RailX, .055f, 0),
                     new Vector3(.27f, .11f, Length), ZSRVisuals.Concrete);
                 ZSRVisuals.MeshPart("track_guardrail", "Weathered double bridge rail", transform,

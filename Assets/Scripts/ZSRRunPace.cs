@@ -8,9 +8,8 @@ namespace ZombieSurvivalRun
     internal sealed class ZSRRunPace
     {
         internal const float SurgeScale = 1.18f;
-        // Keep the deliberate two-second walking window at its former physical
-        // speed while the normal run is now 2.5 times faster.
-        internal const float WalkScale = .248f;
+        // Preserve the 4.34–4.96 km/h walk when the normal run doubles.
+        internal const float WalkScale = .124f;
         internal const float SurgeSeconds = 2f;
         internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
@@ -62,19 +61,46 @@ namespace ZombieSurvivalRun
         // Mean sole velocity measured on the aligned, unit-rate FBX takes, in scene metres/s.
         static float RunStride(int hero) => hero == 1 ? 3.84432f : 3.92272f;
         internal static float RunStance(int hero) => hero == 1 ? .25f : .26f;
-        internal static float ContactStance(int hero, float walkBlend)
+        const float WalkDistance = .80831f * (34f / 30f);
+        static float AuthoredRunDistance(int hero) => RunStride(hero) * (24f / 30f);
+        internal static float SprintBlend(float pavement) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5.6f, 9.6f, pavement));
+
+        static float RunDistance(int hero, float pavement)
+        {
+            // A sprint covers more ground during flight. Keep the pose rate
+            // within 264 steps/min even at the fastest campaign surge.
+            return Math.Max(AuthoredRunDistance(hero) * (1f + .72f * SprintBlend(pavement)), pavement / 2.2f);
+        }
+
+        static float SprintStance(int hero, float pavement) =>
+            RunStance(hero) * AuthoredRunDistance(hero) / RunDistance(hero, pavement);
+
+        internal static float ContactStance(int hero, float walkBlend, float pavement)
         {
             float blend = Math.Clamp(walkBlend, 0f, 1f);
-            return RunStance(hero) + (.65f - RunStance(hero)) * blend;
+            return Mathf.Lerp(SprintStance(hero, pavement), .65f, blend);
         }
-        const float WalkStride = .80831f;
-        // Map the existing campaign's course speeds to 17.5..20 km/h, then convert
+
+        internal static float RunPosePhase(int hero, float phase, float pavement)
+        {
+            float authored = RunStance(hero);
+            float support = SprintStance(hero, pavement);
+            float half = phase >= .5f ? .5f : 0f;
+            float step = phase - half;
+            // Traverse the authored heel-to-toe support keys in the shorter
+            // contact window, and spend the rest of each half-cycle in recovery.
+            return half + (step < support ? authored * step / support :
+                Mathf.Lerp(authored, .5f, (step - support) / (.5f - support)));
+        }
+
+        // Map the existing campaign's course speeds to 35..40 km/h, then convert
         // to scene metres/s shared by the road, encounters and foot contact.
         internal static float SurfaceSpeed(float courseBaseSpeed) =>
-            (17.5f + 2.5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
+            (35f + 5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
         internal static float LateralLimit(float paceScale) =>
-            Mathf.Lerp(3.4f, 6.2f, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
+            Mathf.Lerp(4.4f, 8.7f, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
 
         static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
 
@@ -86,17 +112,15 @@ namespace ZombieSurvivalRun
             // airborne leg may settle visually, but never move the root further.
             if (direction == 0f || limit <= 0f) { velocity = 0f; return position; }
             if (dt <= 0f) return position;
-            // Reverse on the first new frame and build up the new speed
-            // over a short push-off. There is no queued lane destination.
+            // Reverse on the first new frame. Integrate the exponential
+            // push-off over the frame so short holds travel the same distance
+            // at different refresh rates and the rise has no end-of-ramp snap.
             if (velocity * direction < 0f) velocity = 0f;
+            const float response = 42f;
             float target = direction * limit;
-            float acceleration = limit / .075f;
-            float ramp = Math.Min(dt, Math.Abs(target - velocity) / acceleration);
-            float next = Mathf.MoveTowards(velocity, target, acceleration * ramp);
-            // Once the push reaches its target, the remainder of this frame
-            // cruises at the held speed. Integrate that interval separately.
-            float travel = (velocity + next) * .5f * ramp + next * (dt - ramp);
-            velocity = next;
+            float blend = 1f - MathF.Exp(-response * dt);
+            float travel = target * dt + (velocity - target) * blend / response;
+            velocity = Mathf.Lerp(velocity, target, blend);
             float result = Math.Clamp(position + travel, -boundary, boundary);
             if (result != position + travel) velocity = 0f;
             return result;
@@ -111,8 +135,7 @@ namespace ZombieSurvivalRun
 
         internal static float PhaseAdvance(int hero, float physicalPavementSpeed, float walkBlend, float dt)
         {
-            float runDistance = RunStride(hero) * (24f / 30f), walkDistance = WalkStride * (34f / 30f);
-            float distancePerCycle = runDistance + (walkDistance - runDistance) * Math.Clamp(walkBlend, 0f, 1f);
+            float distancePerCycle = Mathf.Lerp(RunDistance(hero, physicalPavementSpeed), WalkDistance, walkBlend);
             return physicalPavementSpeed * Math.Max(0f, dt) / distancePerCycle;
         }
 

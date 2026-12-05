@@ -303,21 +303,50 @@ def prop_assets():
             pylon.rod((x,.16,z),(x,.18,z),.026,RIM)
     pylon.save("track_gate_pylon")
 
+    build_guardrail()
+
+
+def beam_panels(rail, heights, tile):
+    # Extrude the real folded section for each 4.18 m manufacturing bay. Shared
+    # end contours meet at exactly the same coordinates. Restart the zinc UV at
+    # each panel so the 96 texels of metal no longer stretch the full 46 m.
+    profile = [(-heights[0][1], heights[0][0])]
+    profile += [(half_width, height) for height, half_width in heights]
+    profile += [(-half_width, height) for height, half_width in reversed(heights[1:])]
+    count = len(profile)
+    for bay in range(11):
+        start = -23 + 46 * bay / 11
+        end = -23 + 46 * (bay + 1) / 11
+        vertices = [(x, y, z) for z in (start, end) for x, y in profile]
+        faces = [[i, (i + 1) % count, count + (i + 1) % count, count + i] for i in range(count)]
+        rail.add(vertices, faces, tile)
+
+
+def build_guardrail():
     rail = Prop()
-    rail.octagon([(.60,.075,23,.033,0,0),(.631,.105,23,.037,0,0),
-                  (.687,.081,23,.035,0,0),(.735,.106,23,.037,0,0),
-                  (.763,.104,23,.037,0,0),(.790,.075,23,.033,0,0)], GALVANIZED)
-    rail.octagon([(.28,.054,23,.035,0,0),(.311,.068,23,.037,0,0),
-                  (.366,.068,23,.037,0,0),(.39,.051,23,.033,0,0)], BED)
+    beam_panels(rail, [(.60, .075), (.631, .105), (.687, .081), (.735, .106),
+                       (.763, .104), (.790, .075)], GALVANIZED)
+    beam_panels(rail, [(.28, .054), (.311, .068), (.366, .068), (.39, .051)], BED)
     for i in range(11):
         z = 46*((i+.5)/11-.5)
         rail.octagon([(.05,.143,.121,.032,0,z),(.13,.143,.121,.032,0,z),
                       (.16,.084,.081,.024,0,z),(.73,.084,.081,.024,0,z),
                       (.80,.073,.072,.019,0,z)], REBAR)
-        if i % 2 == 0:
-            for x in (-.098,.098):
-                rail.octagon([(.653,.024,.064,.012,x,z),(.687,.024,.064,.012,x,z)], RIM)
-            rail.octagon([(.641,.018,.242,.012,0,z-.69),(.744,.018,.242,.012,0,z-.69)], CHEVRON)
+        for side in (-1, 1):
+            # Domed bolt heads catch the grazing light. The back is embedded
+            # in the zinc sheet, so only the six visible facets are submitted.
+            angles = np.arange(6) * np.pi / 3
+            head = [(side * .098, .666 + .022 * np.cos(a), z + .022 * np.sin(a)) for a in angles]
+            head.append((side * .117, .666, z))
+            faces = [[j, (j + 1) % 6, 6] for j in range(6)]
+            rail.add(head, [face[::side] for face in faces], RIM)
+            if i % 2 == 0:
+                # The old chevron plate was buried inside the upper beam.
+                # This chamfered plaque sits behind the runtime amber lens.
+                tab = [(-.23, .67), (-.20, .655), (.20, .655), (.23, .67),
+                       (.23, .712), (.20, .727), (-.20, .727), (-.23, .712)]
+                plate = [(side * .105, y, z - .69 + dz) for dz, y in tab]
+                rail.add(plate, [list(range(8))[::-side]], CHEVRON)
     rail.save("track_guardrail")
 
 
