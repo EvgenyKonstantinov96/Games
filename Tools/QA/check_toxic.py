@@ -38,8 +38,10 @@ def extract():
     late = "\n".join(line for line in late.splitlines()
                      if "music." not in line and "jitter" not in line)
     game_update = block(game, "void Update()")
-    recovery = next(line.strip() for line in game_update.splitlines() if line.strip().startswith("hitRecovery = Mathf.Max"))
-    prefix = game_update.split("foreach (var chunk in road)", 1)[0] + recovery + "}"
+    timers = [line.strip() for line in game_update.splitlines()
+              if line.strip().startswith(("hitRecovery = Mathf.Max", "noticeTimer = Mathf.Max"))]
+    reload = block(game_update, "if (reloading)")
+    prefix = "\n".join((game_update.split("foreach (var chunk in road)", 1)[0], *timers, reload, "}"))
     fx_tick = block(fx, "public void Tick(").split("for (int i = 0; i < traces.Length", 1)[0] + "}"
     return "\n".join((
         "using System; using System.Collections.Generic; using UnityEngine; using UnityEngine.InputSystem;",
@@ -50,6 +52,7 @@ def extract():
         block(game, "public enum ZSRState"),
         block(game, "public enum ItemType"),
         block(game, "public enum ZSRDamageKind"),
+        block(game, "internal enum ZSRNoticePriority"),
         block(world, "public enum BonusKind"),
         "partial class ZSRObstacle : MonoBehaviour {", block(world, "internal bool TraceShot("), "}",
         "public sealed partial class ZSRZombie : MonoBehaviour {",
@@ -67,10 +70,11 @@ def extract():
         expression(game, "readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd"),
         *[expression(game, member) for member in (
             "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float PavementSpeed", "internal float DepthRatio", "public float FrameStep",
-            "public float LevelLength", "public bool BossAlive", "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(")],
+            "public float LevelLength", "public bool BossAlive", "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(",
+            "public string CurrentNotice", "public void Notify(", "internal void NotifyThreat(")],
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
-        *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(",
+        *[block(game, member) for member in ("void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(", "void PostNotice(",
                                             "void PrepareCrowdSteering(", "AudioClip NextWeaponReport(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
         expression(game, "internal const float RapidFireInterval"),
         expression(game, "const int WeaponReportCount"),

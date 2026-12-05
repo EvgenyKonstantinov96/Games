@@ -60,8 +60,6 @@ namespace ZombieSurvivalRun
         internal float WalkBlend => Hero.WalkingBlend(this);
         internal float Recharge => pace.Recharge;
         internal float WorldStep => frameClock.Step;
-        internal string Notice {get;private set;}="";
-        void Notify(string message,float seconds) => Notice=message;
         internal bool Running => IsRunning;
         internal void Step(float dt=1f/60f)
         {
@@ -407,7 +405,7 @@ static class GestureProbe
                 key.sKey.isPressed=key.sKey.wasPressedThisFrame=slow;
                 key.wKey.isPressed=key.wKey.wasPressedThisFrame=!slow;
                 g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
-                Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Notice.Length>0,"Keyboard starts one pace action and acknowledges it");
+                Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Recharge>0f,"Keyboard starts one pace action and its HUD cooldown");
                 Need(g.X<0f&&g.Velocity<0f,"Combined pace and lateral keys must move on their first frame");
                 for(int i=1;i<(int)(hz*.40f);i++)g.Step(dt);
                 Need(g.X<-1.5f&&g.Velocity<0f,"Lateral control remains responsive during both pace actions");
@@ -421,8 +419,8 @@ static class GestureProbe
                 float oldScale=g.PaceScale;
                 key.sKey.wasPressedThisFrame=!slow;key.wKey.wasPressedThisFrame=slow;
                 g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
-                Need(g.PaceScale==oldScale&&g.Notice.StartsWith("РЫВОК / ШАГ:"),
-                    "Unavailable opposite pace must acknowledge cooldown without silently discarding or changing speed");
+                Need(g.PaceScale==oldScale&&g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Recharge>0f,
+                    "The opposite pace cannot replace the active mode during cooldown");
                 bool recoverySeen=false;
                 for(int i=0;i<hz*2;i++)
                 {

@@ -21,9 +21,9 @@ ATLAS_COLUMNS = 4
 PALETTE = (
     (117, 119, 116), (143, 145, 138), (56, 68, 78), (104, 115, 121),
     (70, 80, 97), (37, 53, 62), (42, 43, 46), (132, 137, 139),
-    (112, 67, 47), (153, 98, 44), (143, 49, 48), (60, 71, 81), (106, 116, 119),
+    (112, 67, 47), (153, 98, 44), (143, 49, 48), (60, 71, 81), (106, 116, 119), (90, 83, 74),
 )
-CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED = range(13)
+CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED, RUBBLE = range(14)
 
 
 def build_atlas():
@@ -39,7 +39,7 @@ def build_atlas():
         layer = np.broadcast_to(np.array(base, dtype=float), x.shape + (3,)).copy()
         relief = .0018*grit + .008*low
         metal,gloss = ((0,.15),(0,.24),(.36,.27),(.80,.58),(.12,.22),(0,.80),
-                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47))[index]
+                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47),(0,.15))[index]
         metallic=np.full(x.shape,metal);smooth=np.full(x.shape,gloss)
         if index == BARRIER:
             # Big red and off-white diagonals on a central weathered paint band.
@@ -78,13 +78,24 @@ def build_atlas():
             relief += zinc*.006-corrosion*.018
         elif index == TAILLIGHT:
             layer += (12*np.sin(y*70))[..., None]
+        elif index == RUBBLE:
+            fissure = x - (.21 + .52*y + .052*np.sin(19*y) + .019*np.sin(67*y))
+            branch = (y > .39) & (abs(x - (.81 - .39*y + .025*np.sin(41*y))) < .009)
+            cracks = (abs(fissure) < .014) | branch
+            edge = (abs(fissure - .019) < .008) & (grains > .17)
+            dust = (np.sin(x*27 + y*16)*np.cos(y*25 - x*20) > .40)
+            layer[dust] += (19, 17, 15)
+            layer[edge] += (26, 22, 18)
+            layer[cracks] *= .51
+            relief += edge*.024 - cracks*.054
+            grit *= 1.8
         elif index in (SPIKE, RIM):
             grit += 11 * np.sin(x*31)
         elif index in (BED, PYLON, REBAR):
             scratched = (abs(x + y*.16 - .3) < .009) | (abs(x + y*.15 - .65) < .006)
             layer[scratched & (grains > .33)] += 33
             relief -= scratched*.014
-        if index in (CONCRETE,BARRIER):
+        if index in (CONCRETE,BARRIER,RUBBLE):
             # Cast panel pores and chipped paint stay matte, unlike the zinc beam.
             pits=grains<.045
             relief-=pits*.028
@@ -284,7 +295,7 @@ def prop_assets():
     trap.save("track_spikes")
 
     rubble = Prop()
-    rubble.existing("lux_rubble", CONCRETE, (.86, 1., .92))
+    rubble.existing("lux_rubble", RUBBLE, (.86, 1., .92))
     for k in range(3):
         start = (-.72+k*.61,.53,-.87)
         low = (-.68+k*.60,.78,-.25)

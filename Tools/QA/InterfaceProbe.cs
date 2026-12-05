@@ -119,8 +119,18 @@ static class Program
   game.Medkits=2;game.Grenades=1;game.Drones=1;game.Hero.Health=112;Draw();
   Assert(!Find("АПТЕЧКА").interactable,"Full health preserves the medical charge");
   Dump(Path.Combine(Output,"hud.json"));
+  game.IsReloading=true;game.ReloadProgress=.5f;Draw();
+  var reloading=Active(host.transform).Single(o=>o.name=="weapon reload progress");
+  Assert(HasText("ПЕРЕЗАРЯДКА")&&((RectTransform)reloading.transform).sizeDelta.x==65f&&
+      !Active(host.transform).Any(o=>o.name=="notice contrast panel"),"Reload has one local ammo indicator and no road notice");
   game.Hero.Health=64;game.DamageFlash=.65f;game.LastDamageKind=ZSRDamageKind.Acid;game.CurrentNotice="КИСЛОТА  -6 HP";Draw();
-  Assert(HasText("ЗДОРОВЬЕ 64")&&Active(host.transform).Any(o=>o.name=="notice contrast panel"),"Damage notice remains readable on its dark panel");
+  var notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
+  Assert(HasText("ЗДОРОВЬЕ 64")&&HasText(game.CurrentNotice)&&notice.sizeDelta.x==266f&&
+      notice.anchoredPosition.y==-132f,"Compact damage notice stays by the health HUD during reload");
+  game.BossAlive=true;Draw();
+  notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
+  Assert(notice.anchoredPosition.y==-172f,"Notice clears the active boss bar");
+  game.BossAlive=game.IsReloading=false;
   Dump(Path.Combine(Output,"hud-damage.json"));
   game.CurrentNotice="";game.DamageFlash=0;game.Hero.Health=112;
   game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));

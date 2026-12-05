@@ -55,7 +55,7 @@ namespace ZombieSurvivalRun
         const float H = 844f;
         UnityEngine.UI.Image damageLeft, damageRight;
         Text hudAmmo, hudCoins, hudHealth, hudMessage, hudGrenade, hudMed, hudDrone;
-        RectTransform hpFill, hpTrail, progressFill, bossFill, bossBackdrop, noticeBackdrop;
+        RectTransform hpFill, hpTrail, progressFill, bossFill, bossBackdrop, noticeBackdrop, reloadFill;
         float shownHealth = 1f;
         Text hudBoss, hudPace;
         RectTransform paceFill;
@@ -431,7 +431,7 @@ namespace ZombieSurvivalRun
             AnimatePage(0f);
 
             hudAmmo = hudCoins = hudHealth = hudMessage = hudGrenade = hudMed = hudDrone = null;
-            hpFill = hpTrail = progressFill = bossFill = bossBackdrop = noticeBackdrop = null; hudBoss = null;
+            hpFill = hpTrail = progressFill = bossFill = bossBackdrop = noticeBackdrop = reloadFill = null; hudBoss = null;
             if (g.State == ZSRState.Briefing)
             {
                 Dialogue(g);
@@ -801,11 +801,11 @@ namespace ZombieSurvivalRun
                 bonusSeconds[i] = -1;
             }
             hudBoss = Label(g.LevelTitle, 14, 133, 362, 21, 13, Orange);
-            // The boss background and health bar appear only during the three boss encounters.
+            // The boss row is reserved only while the encounter is active.
             bossBackdrop = Block("boss hp backdrop", 35, 158, 320, 9, new Color(.24f,.08f,.10f,.85f));
             bossFill = Block("boss health red", 35, 158, 320, 9, new Color(.91f, .12f, .13f, 1));
-            noticeBackdrop = Block("notice contrast panel", 36, 169, 318, 32, new Color(.025f,.043f,.064f,.91f));
-            hudMessage = Label("", 40, 172, 310, 27, 14, Gold);
+            noticeBackdrop = Block("notice contrast panel", 62, 132, 266, 24, new Color(.025f,.043f,.064f,.88f));
+            hudMessage = Label("", 6, 0, 254, 24, 12, Gold, parent:noticeBackdrop);
             lastPaceSeconds = -1;
             float bottom = H - 107;
             Block("HUD bottom", 0, bottom - 15, W, 122, new Color(.026f, .041f, .061f, .85f));
@@ -816,6 +816,7 @@ namespace ZombieSurvivalRun
             ButtonCaption(WeaponNames[(int)g.Weapon],13,bottom+17,133,18,10,TextMuted,TextAnchor.MiddleLeft,content);
             Image(weaponArts[(int)g.Weapon],13,bottom+34,130,38,false);
             hudAmmo = ButtonCaption("",13,bottom+69,134,23,15,Color.white,TextAnchor.MiddleLeft,content);
+            reloadFill = Block("weapon reload progress", 13, bottom+92, 0, 2, Cyan);
             hudMed = Ability(ItemType.Medkit,"АПТЕЧКА",158,bottom+16,72,Cyan,g.UseMedkit,g.IsRunning);
             hudGrenade = Ability(ItemType.Grenade,"ГРАНАТА",236,bottom+16,72,Orange,g.ThrowGrenade,g.IsRunning);
             hudDrone = Ability(ItemType.Drone,"ДРОН",314,bottom+16,72,Cyan,g.UseDrone,g.IsRunning);
@@ -841,6 +842,9 @@ namespace ZombieSurvivalRun
             hudCoins.text = "● " + g.Earned;
             hudHealth.text = "ЗДОРОВЬЕ " + g.Hero.Health;
             hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
+            hudAmmo.color = g.IsReloading ? Cyan : Color.white;
+            reloadFill.gameObject.SetActive(g.IsReloading);
+            if (g.IsReloading) reloadFill.sizeDelta = new Vector2(130f * g.ReloadProgress, 2);
             hudMessage.text = g.CurrentNotice;
             bool acidHit = g.LastDamageKind == ZSRDamageKind.Acid;
             Color damageColor = acidHit ? new Color(.66f, .9f, .17f) : new Color(1f, .21f, .12f);
@@ -850,7 +854,8 @@ namespace ZombieSurvivalRun
             damageRight.color = g.DamageSourceX >= g.Hero.PositionX ? damageColor : new Color(0, 0, 0, 0);
             hudHealth.color = Color.white;
             hudMessage.color = intensity > 0f ? acidHit ? new Color(.84f,1f,.44f) : new Color(1f,.83f,.64f) : Gold;
-            if (noticeBackdrop!=null) noticeBackdrop.gameObject.SetActive(!string.IsNullOrEmpty(g.CurrentNotice));
+            noticeBackdrop.gameObject.SetActive(!string.IsNullOrEmpty(hudMessage.text));
+            noticeBackdrop.anchoredPosition = new Vector2(62, g.BossAlive ? -172 : -132);
             int rechargeSeconds = Mathf.CeilToInt(g.PaceRecharge);
             if (g.Pace != lastPace || rechargeSeconds != lastPaceSeconds)
             {
@@ -858,7 +863,7 @@ namespace ZombieSurvivalRun
                 lastPaceSeconds = rechargeSeconds;
                 hudPace.text = g.Pace switch
                 {
-                    ZSRPace.Surge => "РЫВОК",
+                    ZSRPace.Surge => "РЫВОК +18%",
                     ZSRPace.Walk => "ШАГ",
                     _ => rechargeSeconds > 0 ? "РЫВОК / ШАГ ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ШАГ"
                 };

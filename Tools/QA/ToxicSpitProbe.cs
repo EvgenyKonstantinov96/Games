@@ -183,6 +183,9 @@ namespace ZombieSurvivalRun
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
         float hitRecovery, shake, shieldTimer = 0f;
         float shootTimer, bonusTimer = 0f, reloadTimer;
+        string notice = "";
+        float noticeTimer;
+        ZSRNoticePriority noticePriority;
         BonusKind activeBonus = BonusKind.DoubleDamage;
         bool reloading;
         int damageMultiplier = 1, WeaponLevel = 1, SelectedHero = 0;
@@ -191,6 +194,7 @@ namespace ZombieSurvivalRun
         readonly int[] weaponReportCursor = new int[4];
         public int Ammo = 4;
         public WeaponType Weapon;
+        public int Magazine => ZSRWeaponProfile.For(Weapon).Magazine;
         public bool Reloading => reloading;
         public readonly List<(float x, float width, bool aimed)> Warnings = new();
         public readonly List<float> Strikes = new();
@@ -211,7 +215,6 @@ namespace ZombieSurvivalRun
         void UpdateGrenades(float dt) {}
         public void WarnBossStrike(float x, float z, float width, float phase, bool aimed) => Warnings.Add((x, width, aimed));
         public void BossStrike(float x, float z) => Strikes.Add(x);
-        public void Notify(string message, float seconds) {}
         public void SpawnImpact(Vector3 at, bool armor, Vector3 incoming = default) => Impacts.Add(at);
         public void OnZombieKilled(ZSRZombie zombie) {}
         public void Spawn(ZombieType kind, float z, float x = 0f)
@@ -248,6 +251,60 @@ static class ToxicSpitProbe
     static void Require(bool ok, string message)
     {
         if (!ok) throw new InvalidOperationException(message);
+    }
+
+    static void CheckNotices(int hz)
+    {
+        var game = new ZSRGame(4);
+        float dt = 1f / hz;
+        void Advance(float seconds)
+        {
+            for (int i = 0; i < Mathf.CeilToInt(seconds * hz); i++)
+                game.BeginFrame(dt);
+        }
+
+        game.Notify("КОМБО", 4f);
+        game.HurtPlayer(15, ZSRDamageKind.Collision);
+        string damage = game.CurrentNotice;
+        Require(damage.StartsWith("СТОЛКНОВЕНИЕ") && damage.Contains("HP"),
+            "Actual damage must replace an ordinary HUD notice");
+        game.Notify("ДРОН В БОЮ", 4f);
+        Require(game.CurrentNotice == damage, "An ordinary status must not cover an active damage notice");
+        game.TogglePause();
+        Advance(1.2f);
+        Require(game.CurrentNotice == damage, "HUD damage timeout must freeze during pause");
+        game.TogglePause();
+        Advance(.6f);
+        Require(game.CurrentNotice == damage, "Rejected status must not shorten the damage timeout");
+        Advance(.6f);
+        Require(game.CurrentNotice == "", "Expired damage should clear without replaying rejected statuses");
+        game.Notify("НОВЫЙ СТАТУС", 4f);
+        Require(game.CurrentNotice == "НОВЫЙ СТАТУС", "Damage priority should release on expiry");
+
+        game.NotifyThreat("ТОКСИН — СМЕНИ ПОЛОСУ", .4f);
+        string threat = game.CurrentNotice;
+        int health = game.Hero.Health;
+        game.HurtPlayer(8, ZSRDamageKind.Claw);
+        game.Notify("ПОДОБРАН БОНУС", 4f);
+        Require(threat == "ТОКСИН — СМЕНИ ПОЛОСУ" && game.CurrentNotice == threat && game.Hero.Health < health,
+            "An active threat must keep its warning while damage and ordinary status updates still occur");
+        Advance(.5f);
+        Require(game.CurrentNotice == "", "Expired threat should clear without replaying a lower priority notice");
+        game.Notify("НОВЫЙ СТАТУС", 4f);
+        Require(game.CurrentNotice == "НОВЫЙ СТАТУС", "Threat priority should release on expiry");
+
+        game = new ZSRGame(4) { Weapon = WeaponType.Pistol, Ammo = 1 };
+        game.Spawn(ZombieType.Armored, 20f);
+        game.Fire(game.First);
+        Require(game.Reloading && game.Ammo == 0 && game.CurrentNotice == "",
+            "Actual last-shot reload must start without a center banner");
+        var profile = ZSRWeaponProfile.For(game.Weapon);
+        Advance(profile.Reload * .5f);
+        Require(game.Reloading && game.CurrentNotice == "", "Reload must remain local to the weapon HUD");
+        Advance(profile.Reload * .5f + .1f);
+        Require(!game.Reloading && game.Ammo == profile.Magazine && game.CurrentNotice == "",
+            "Actual reload completion must restore the magazine without a center banner");
+        Console.WriteLine($"HUD NOTICE PASS {hz} Hz: damage and threat priority, pause, expiry and banner-free actual reload.");
     }
 
     static (float windup, float flight) Attack(int hz, int level, bool lateralDodge, bool paceDodge)
@@ -505,6 +562,7 @@ static class ToxicSpitProbe
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {
+            CheckNotices(hz);
             var first = Attack(hz, 5, false, false);
             Attack(hz, 5, true, false);
             var late = Attack(hz, 1000, false, false);

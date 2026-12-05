@@ -19,7 +19,8 @@ namespace ZombieSurvivalRun
 
         public static void PlaceChapterLandmark(Transform track, int chapter, int segment, bool bossLevel)
         {
-            if (segment != 1 && segment != 3) return;
+            // The second gantry in each circuit is reserved for boss runs.
+            if (segment != 1 && (segment != 3 || !bossLevel)) return;
             var style = ZSRCampaignStyle.For(chapter);
             var station = ZSRVisuals.Pivot("Chapter landmark / " + style.Landmark, track,
                 new Vector3(0f, 0f, segment == 1 ? 7f : -10f));
@@ -44,7 +45,7 @@ namespace ZombieSurvivalRun
             }
         }
 
-        public static MeshRenderer PlaceHazardMark(Transform parent, float halfWidth)
+        public static MeshRenderer PlaceHazardMark(Transform parent, float halfWidth, float leadingEdge)
         {
             if (hazardMaterial == null)
             {
@@ -56,36 +57,43 @@ namespace ZombieSurvivalRun
             {
                 var vertices = new List<Vector3>();
                 var triangles = new List<int>();
+                var colors = new List<Color>();
                 for (int side = -1; side <= 1; side += 2)
                 {
                     for (int row = 0; row < 3; row++)
                     {
-                        float z = -5.7f + row * .83f;
-                        AddStripe(side * .88f, z - .22f, side * .63f, z + .27f);
+                        float z = -4.7f + row * .86f;
+                        AddStripe(side * .91f, z - .32f, side * .61f, z + .20f, .045f, .46f + row * .16f);
                     }
-                    AddStripe(side * .967f, -4.3f, side * .967f, -2.13f);
+                    AddStripe(side * .94f, -2.30f, side * .94f, -.34f, .040f, .84f);
                 }
-                hazardMesh = new Mesh { name = "Open danger chevrons" };
+                // A bold, broken leading line remains readable at a grazing
+                // camera angle while leaving the surface texture visible.
+                for (int tile = -2; tile <= 2; tile++)
+                {
+                    float x = tile * .37f;
+                    AddStripe(x - .13f, -.56f, x + .13f, -.18f, .046f, .92f);
+                }
+                hazardMesh = new Mesh { name = "Hazard approach brackets and leading line" };
                 hazardMesh.SetVertices(vertices);
                 hazardMesh.SetTriangles(triangles, 0);
-                var colors = new Color[vertices.Count];
-                for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
-                hazardMesh.colors = colors;
+                hazardMesh.SetColors(colors);
 
-                void AddStripe(float x0, float z0, float x1, float z1)
+                void AddStripe(float x0, float z0, float x1, float z1, float width, float alpha)
                 {
                     int index = vertices.Count;
-                    const float width = .033f;
                     vertices.Add(new Vector3(x0 - width, .021f, z0));
                     vertices.Add(new Vector3(x0 + width, .021f, z0));
                     vertices.Add(new Vector3(x1 + width, .021f, z1));
                     vertices.Add(new Vector3(x1 - width, .021f, z1));
                     triangles.AddRange(new[] { index, index + 2, index + 1, index, index + 3, index + 2 });
+                    for (int i = 0; i < 4; i++) colors.Add(new Color(1f, 1f, 1f, alpha));
                 }
             }
 
             var mark = new GameObject("Road hazard guide", typeof(MeshFilter), typeof(MeshRenderer));
             mark.transform.SetParent(parent, false);
+            mark.transform.localPosition = Vector3.back * leadingEdge;
             mark.transform.localScale = new Vector3(halfWidth, 1f, 1f);
             mark.GetComponent<MeshFilter>().sharedMesh = hazardMesh;
             var renderer = mark.GetComponent<MeshRenderer>();
@@ -93,6 +101,18 @@ namespace ZombieSurvivalRun
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return renderer;
+        }
+
+        internal static Color HazardGuideTint(float gap, float pavementSpeed, bool inPath, float elapsed)
+        {
+            if (gap <= 0f || pavementSpeed <= 0f) return Color.clear;
+            // Show the warning on a time-to-contact basis in both run and walk.
+            float seconds = gap / pavementSpeed;
+            float strength = Mathf.Clamp01((1.85f - seconds) / .45f);
+            float imminent = inPath ? Mathf.Clamp01((.67f - seconds) / .52f) : 0f;
+            float pulse = .9f + .1f * Mathf.Sin(elapsed * 8f) * imminent;
+            return new Color(1f, Mathf.Lerp(.68f, .30f, imminent), .12f,
+                strength * pulse * (inPath ? .96f : .52f));
         }
 
         public static Material GuideLight(int chapter)

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from build_track_props import Prop
-from build_track_props import GALVANIZED, CHEVRON
+from build_track_props import CHEVRON, CONCRETE, GALVANIZED, RUBBLE
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--resources',type=Path,default=Path(__file__).resolve().parents[2]/'Assets/Resources')
@@ -12,6 +12,7 @@ parser.add_argument('--baseline',type=Path)
 args=parser.parse_args();art=args.resources/'ProductionArt';meshes=args.resources/'Meshes'
 normal=np.asarray(Image.open(art/'TrackPropAtlas_normal.png').convert('RGB'),dtype=float)/127.5-1
 finish=np.asarray(Image.open(art/'TrackPropAtlas_surface.png').convert('RGBA'),dtype=float)/255
+albedo=np.asarray(Image.open(art/'TrackPropAtlas.png').convert('RGB'),dtype=float)
 assert normal.shape==(512,512,3) and finish.shape==(512,512,4)
 assert np.max(np.abs(np.linalg.norm(normal,axis=-1)-1))<.015
 assert np.max(np.abs(normal[:128,:128,:2]))>.03,'Concrete relief is missing'
@@ -23,6 +24,17 @@ assert means['concrete'][0]<.01 and means['rubber'][0]<.01
 assert means['spikes'][0]>.7 and means['zinc'][0]>.4
 assert means['glass'][3]>.7 and means['concrete'][3]<.3
 print('TRACK FINISH PASS: normalized relief; concrete/rubber dielectric, zinc/spikes metallic, glass smoother than concrete.')
+
+def inner_cell(atlas, tile):
+    row, col = divmod(tile, 4)
+    return atlas[row*128+16:row*128+112, col*128+16:col*128+112]
+
+rubble_finish = inner_cell(finish, RUBBLE)
+rubble_rgb = inner_cell(albedo, RUBBLE)
+assert np.max(rubble_finish[..., 0]) == 0 and np.mean(rubble_finish[..., 3]) < .2
+assert np.mean(rubble_rgb) < np.mean(inner_cell(albedo, CONCRETE)) - 18
+assert np.percentile(rubble_rgb.mean(axis=2), 90) - np.percentile(rubble_rgb.mean(axis=2), 10) > 25
+print('RUBBLE FINISH PASS: matte concrete with darker fractures and varied local contrast.')
 for axis in ((1,0,0),(0,1,0),(0,0,1)):
     rod=Prop();rod.rod((0,0,0),axis,.03,3)
     assert np.isfinite(rod.points).all() and len(rod.faces)==8

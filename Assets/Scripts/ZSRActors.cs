@@ -506,7 +506,7 @@ namespace ZombieSurvivalRun
                     attackTimer = .42f;
                     if (production != null) production.Attack();
                     game.ToxicBurst(production != null ? production.MouthPosition : AimPoint);
-                    game.Notify("ТОКСИН — СМЕНИ ПОЛОСУ", 1.25f);
+                    game.NotifyThreat("ТОКСИН — СМЕНИ ПОЛОСУ", 1.25f);
                 }
                 else if (attackTelegraphed)
                 {
@@ -560,7 +560,7 @@ namespace ZombieSurvivalRun
                 if (attackTimer > ZSRBossStrike.WarningSeconds(aimed)) return;
                 bossStrike = new ZSRBossStrike(aimed, aimed ? game.Hero.PositionX : position.x);
                 bossWarningLocked = true;
-                game.Notify(aimed ? "ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ" : "ШИРОКИЙ УДАР — БЕГИ К КРАЮ", 1.2f);
+                game.NotifyThreat(aimed ? "ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ" : "ШИРОКИЙ УДАР — БЕГИ К КРАЮ", 1.2f);
             }
             if (!attackTelegraphed && attackTimer <= .49f)
             {

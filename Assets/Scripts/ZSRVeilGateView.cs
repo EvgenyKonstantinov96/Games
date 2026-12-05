@@ -8,8 +8,10 @@ namespace ZombieSurvivalRun
     {
         Material veilMaterial, signMaterial, accentMaterial;
         Mesh veilMesh, signMesh;
+        Transform passage, sign;
 
         static readonly int Drive = Shader.PropertyToID("_Drive");
+        static readonly int Visibility = Shader.PropertyToID("_Visibility");
         bool resolved, selected;
         float passageStart, contactU;
 
@@ -36,11 +38,13 @@ namespace ZombieSurvivalRun
         void Construct(Transform parent, BonusKind kind)
         {
             var appearance = Appearance(kind);
+            passage = ZSRVisuals.Pivot("Gate presentation", parent, Vector3.zero);
+            sign = ZSRVisuals.Pivot("Gate label", passage, new Vector3(0f, 2.65f, -.26f));
             accentMaterial = ZSRVisuals.Mat(appearance.tint, .38f, 1.25f);
             for (int side = -1; side <= 1; side += 2)
             {
                 var pillar = ZSRVisuals.Pivot(side < 0 ? "Gate pylon left" : "Gate pylon right",
-                    parent, new Vector3(side * 1.33f, 0f, 0f));
+                    passage, new Vector3(side * 1.33f, 0f, 0f));
                 ZSRVisuals.MeshPart("track_gate_pylon", "Cast steel gate pylon", pillar,
                     Vector3.zero, Vector3.one, ZSRTrackArt.Surface);
                 ZSRVisuals.Box("Recessed status light", pillar, new Vector3(-side * .092f, 1.40f, -.166f),
@@ -53,7 +57,7 @@ namespace ZombieSurvivalRun
             if (displayShader == null || !displayShader.isSupported)
             {
                 Debug.LogWarning("[ZSR ART] Bonus display shader unavailable for " + appearance.label);
-                BuildFallbackSign(parent, appearance.label);
+                BuildFallbackSign(sign, appearance.label);
                 return;
             }
 
@@ -62,13 +66,13 @@ namespace ZombieSurvivalRun
             if (veilTexture != null) veilMaterial.SetTexture("_BaseMap", veilTexture);
             veilMaterial.SetColor("_Tint", appearance.tint);
             veilMaterial.SetFloat("_IsVeil", 1f);
-            veilMesh = PlacePanel("Translucent bonus veil", parent, new Vector3(0f, 1.26f, -.015f),
+            veilMesh = PlacePanel("Translucent bonus veil", passage, new Vector3(0f, 1.26f, -.015f),
                 new Vector2(2.38f, 2.28f), veilMaterial, new Rect(0f, 0f, 1f, 1f));
 
             var labels = Resources.Load<Texture2D>("ProductionArt/TrackGateLabels");
             if (labels == null)
             {
-                BuildFallbackSign(parent, appearance.label);
+                BuildFallbackSign(sign, appearance.label);
                 return;
             }
             signMaterial = new Material(displayShader) { name = "Gate sign / " + appearance.label };
@@ -76,7 +80,7 @@ namespace ZombieSurvivalRun
             signMaterial.SetFloat("_LabelCenter", .25f + .5f * (appearance.slot % 2));
             signMaterial.renderQueue = (int)RenderQueue.Transparent + 1;
             var uv = new Rect(appearance.slot % 2 * .5f, .75f - appearance.slot / 2 * .25f, .5f, .25f);
-            signMesh = PlacePanel("Bonus sign / " + appearance.label, parent, new Vector3(0f, 2.65f, -.26f),
+            signMesh = PlacePanel("Bonus sign / " + appearance.label, sign, Vector3.zero,
                 new Vector2(2.42f, 1.20f), signMaterial, uv);
         }
 
@@ -86,8 +90,6 @@ namespace ZombieSurvivalRun
             selected = crossed;
             contactU = Mathf.Clamp01(.5f + hitX / 2.38f);
             passageStart = ZSRGame.Instance.Elapsed;
-            if (signMaterial != null) signMaterial.SetFloat("_Visibility", crossed ? .74f : .31f);
-            if (!crossed && veilMaterial != null) veilMaterial.SetFloat("_Visibility", .25f);
         }
 
         internal void ResetPassage()
@@ -95,30 +97,54 @@ namespace ZombieSurvivalRun
             resolved = selected = false;
             passageStart = 0f;
             contactU = .5f;
-            if (signMaterial != null) signMaterial.SetFloat("_Visibility", 1f);
+            passage.localPosition = Vector3.zero;
+            passage.gameObject.SetActive(true);
+            sign.localScale = Vector3.one;
+            sign.gameObject.SetActive(true);
+            if (signMaterial != null) signMaterial.SetFloat(Visibility, 1f);
             if (veilMaterial != null)
             {
-                veilMaterial.SetFloat("_Visibility", 1f);
+                veilMaterial.SetFloat(Visibility, 1f);
                 veilMaterial.SetVector(Drive, new Vector4(0f, .5f, 0f, 0f));
             }
         }
 
         internal void Tick(float elapsed, float distance, float runnerOffset)
         {
+            // Pull only the presentation below the road after the choice. The
+            // parent still owns the original crossing plane and pool lifetime.
+            if (distance <= -1.30f)
+            {
+                if (passage.gameObject.activeSelf) passage.gameObject.SetActive(false);
+                return;
+            }
+            if (distance < 0f)
+                passage.localPosition = Vector3.down * Mathf.SmoothStep(0f, 2.55f, -distance / 1.30f);
+
+            float labelOpacity = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.50f, 7f, distance));
+            bool showLabel = labelOpacity > (signMaterial != null ? .02f : .20f);
+            if (sign.gameObject.activeSelf != showLabel) sign.gameObject.SetActive(showLabel);
+            if (showLabel)
+            {
+                sign.localScale = Vector3.one * Mathf.SmoothStep(.60f, 1f, Mathf.InverseLerp(3f, 14f, distance));
+                if (signMaterial != null) signMaterial.SetFloat(Visibility, labelOpacity);
+            }
+
             if (veilMaterial == null) return;
             float contact = resolved ? contactU : Mathf.Clamp01(.5f + runnerOffset / 2.38f);
             float pressure = Mathf.Clamp01(1f - distance / 3.2f) *
                              Mathf.Clamp01((1.72f - Mathf.Abs(runnerOffset)) / .45f);
             if (resolved) pressure = selected ? 1f : 0f;
             float release = selected ? Mathf.Clamp01((elapsed - passageStart) / .32f) : 0f;
+            veilMaterial.SetFloat(Visibility, resolved && !selected ? .25f : 1f);
             veilMaterial.SetVector(Drive, new Vector4(Mathf.Repeat(elapsed * .18f, 1f), contact, pressure, release));
         }
 
         static void BuildFallbackSign(Transform parent, string label)
         {
-            ZSRVisuals.Box("Bonus sign backing", parent, new Vector3(0f, 2.65f, -.22f),
+            ZSRVisuals.Box("Bonus sign backing", parent, new Vector3(0f, 0f, .04f),
                 new Vector3(2.22f, .92f, .07f), ZSRVisuals.Gunmetal);
-            ZSRVisuals.WorldText(label, parent, new Vector3(0f, 2.65f, -.27f), .62f, Color.white)
+            ZSRVisuals.WorldText(label, parent, new Vector3(0f, 0f, -.01f), .62f, Color.white)
                 .fontStyle = FontStyle.Bold;
         }
 

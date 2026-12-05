@@ -10,6 +10,7 @@ namespace ZombieSurvivalRun
     public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing }
     public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam }
     public enum ItemType { Medkit, Grenade, Drone, Armor }
+    internal enum ZSRNoticePriority { Status, Damage, Threat }
 
     /// <summary>
     /// Zombie Survival Run 0.6.0 premium 3D prototype.
@@ -112,6 +113,7 @@ namespace ZombieSurvivalRun
         internal const float MagnetRadius = 3.6f;
         public bool MagnetActive => magnetTimer > 0;
         public bool IsReloading => reloading;
+        internal float ReloadProgress => reloading ? Mathf.Clamp01(1f - reloadTimer / ZSRWeaponProfile.For(Weapon).Reload) : 0f;
         public string CurrentNotice => noticeTimer > 0 ? notice : "";
         public int Grenades { get; private set; }
         public int Medkits { get; private set; }
@@ -193,6 +195,7 @@ namespace ZombieSurvivalRun
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
         bool reloading, bossSpawned;
         string notice = "";
+        ZSRNoticePriority noticePriority;
         BonusKind activeBonus = BonusKind.DoubleDamage;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -536,6 +539,7 @@ namespace ZombieSurvivalRun
             carTimer = 9f;
             bonusTimer = 0;
             shieldTimer = hitRecovery = DamageFlash = 0;
+            noticeTimer = 0f;
             magnetTimer = 0;
             droneTimer = 0;
             damageMultiplier = 1;
@@ -629,7 +633,7 @@ namespace ZombieSurvivalRun
                     SpawnEnemy(ZombieType.Brute, -2.7f, 37f);
                     SpawnEnemy(ZombieType.Brute, 2.7f, 39.2f);
                 }
-                if (bossSpawned) Notify("СУПЕР-БОСС НА ПОДХОДЕ!", 2.6f);
+                if (bossSpawned) NotifyThreat("СУПЕР-БОСС НА ПОДХОДЕ!", 2.6f);
             }
 
             PrepareCrowdSteering();
@@ -639,7 +643,7 @@ namespace ZombieSurvivalRun
             if (reloading)
             {
                 reloadTimer -= dt;
-                if (reloadTimer <= 0) { reloading = false; Ammo = Magazine; Notify("ПЕРЕЗАРЯЖЕНО", .55f); }
+                if (reloadTimer <= 0) { reloading = false; Ammo = Magazine; }
             }
 
             UpdateDrone(dt);
@@ -772,11 +776,7 @@ namespace ZombieSurvivalRun
 
         void RequestPace(ZSRPace request)
         {
-            if (request == ZSRPace.Run) return;
-            if (pace.TryChange(request))
-                Notify(request == ZSRPace.Surge ? "РЫВОК +18%" : "ЗАМЕДЛЕНИЕ", .8f);
-            else if (pace.Recharge > 0f)
-                Notify("РЫВОК / ШАГ: " + Mathf.CeilToInt(pace.Recharge) + " С", .8f);
+            pace.TryChange(request);
         }
 
         ZSRZombie FindTarget() => FindTarget(Hero.PositionX, .6f);
@@ -885,7 +885,6 @@ namespace ZombieSurvivalRun
                 reloading = true;
                 reloadTimer = profile.Reload;
                 Hero.Reload(reloadTimer);
-                Notify("ПЕРЕЗАРЯДКА", .9f);
             }
         }
 
@@ -1283,7 +1282,7 @@ namespace ZombieSurvivalRun
             audioSource.PlayOneShot(sound != null ? sound : hitAudio, .86f);
             combatEffects.PlayerHit(Hero.transform.position, sourceX, kind == ZSRDamageKind.Acid);
             shake = .48f;
-            Notify(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f);
+            PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);
         }
 
         public void SpawnImpact(Vector3 position, bool armor, Vector3 incoming = default)
@@ -1337,7 +1336,16 @@ namespace ZombieSurvivalRun
             PlayerPrefs.Save();
         }
 
-        public void Notify(string t, float seconds) { notice = t; noticeTimer = seconds; }
+        public void Notify(string message, float seconds) => PostNotice(message, seconds, ZSRNoticePriority.Status);
+        internal void NotifyThreat(string message, float seconds) => PostNotice(message, seconds, ZSRNoticePriority.Threat);
+
+        void PostNotice(string message, float seconds, ZSRNoticePriority priority)
+        {
+            if (noticeTimer > 0 && priority < noticePriority) return;
+            notice = message;
+            noticeTimer = seconds;
+            noticePriority = priority;
+        }
         void OnApplicationPause(bool paused) { if (paused && IsRunning) TogglePause(); }
         void OnApplicationFocus(bool focused)
         {
