@@ -509,8 +509,7 @@ namespace ZombieSurvivalRun
             bool striding = moving && motion != Motion.Death;
             float pavement = game != null ? game.PavementSpeed : 0f;
             bool playerStride = hero && game != null && game.IsRunning && game.Hero != null;
-            float sideways = playerStride ? game.Hero.LateralSpeed : 0f;
-            float targetWalkBlend = playerStride ? ZSRHeroGait.WalkBlend(pavement, sideways, walking) : 0f;
+            float targetWalkBlend = playerStride ? ZSRHeroGait.WalkBlend(pavement, walking) : 0f;
             walkBlend = Mathf.MoveTowards(walkBlend, targetWalkBlend, dt / .14f);
             legWeight = Mathf.MoveTowards(legWeight, striding ? 1f : 0f, dt / .10f);
             float phaseTravel = 0f;
@@ -518,7 +517,7 @@ namespace ZombieSurvivalRun
             {
                 rate = hero ? ZSRHeroGait.SettleCadence(rate, desiredRate, dt) : desiredRate;
                 phaseTravel = playerStride
-                    ? ZSRHeroGait.PhaseAdvance(game.Hero.Selection, pavement, sideways, walkBlend, dt)
+                    ? ZSRHeroGait.PhaseAdvance(game.Hero.Selection, pavement, walkBlend, dt)
                     : dt * rate * Fps / Durations[(int)Locomotion];
                 gaitPhase = Mathf.Repeat(gaitPhase + phaseTravel, 1f);
             }
@@ -540,7 +539,8 @@ namespace ZombieSurvivalRun
             if (playerStride && striding)
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend);
-                strideContacts?.Apply(gaitPhase, stance, pavement, sideways, phaseTravel, dt);
+                float lateralTravel = game.Hero.PositionX - game.Hero.PreviousX;
+                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt);
             }
             else strideContacts?.Reset();
             ApplySteering();

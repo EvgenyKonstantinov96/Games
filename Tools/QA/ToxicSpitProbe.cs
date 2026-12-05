@@ -462,7 +462,7 @@ static class ToxicSpitProbe
                 float walkingSpeed = ZSRHeroGait.SurfaceSpeed(game.Plan.Speed) * ZSRRunPace.WalkScale;
                 float direction = warning.x >= 0f ? -1f : 1f;
                 float x = ZSRHeroGait.MoveHeldLaterally(game.Hero.PositionX, direction, ref velocity,
-                    ZSRHeroGait.LateralLimit(0, walkingSpeed), dt, 4.3f);
+                    ZSRHeroGait.LateralLimit(ZSRRunPace.WalkScale), dt, 4.3f);
                 game.Hero.transform.position = Vector3.right * x;
             }
             int previousWarnings = game.Warnings.Count;

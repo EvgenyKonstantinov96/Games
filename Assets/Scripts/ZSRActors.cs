@@ -25,7 +25,7 @@ namespace ZombieSurvivalRun
         ZSRSkinnedArt rigged;
         ZSRProductionArt production;
         float stride, recoil, muzzleTime, velocityX, hitT, itemTime;
-        internal float LateralSpeed { get; private set; }
+        float fallbackHeading, fallbackBank;
         public Transform ItemAnchor => production != null ? production.ItemHand : null;
         public Transform MuzzleAnchor => production != null ? production.MuzzlePoint : null;
         public bool IsUsingItem => itemTime > 0f;
@@ -132,7 +132,8 @@ namespace ZombieSurvivalRun
         {
             Build(selection,weaponType);
             MaxHealth=selection==0?132:112;Health=MaxHealth;
-            lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;LateralSpeed=0;stride=0;recoil=0;hitT=0;itemTime=0;
+            lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;stride=0;recoil=0;hitT=0;itemTime=0;
+            fallbackHeading = fallbackBank = 0f;
         }
         internal void Steer(float direction)
         {
@@ -168,32 +169,32 @@ namespace ZombieSurvivalRun
             // Keep the walking blend during the physical recovery too: Mode
             // returns to Run before the road has accelerated back to running.
             bool walking = running && (g.Pace == ZSRPace.Walk || g.PaceScale < .999f);
-            // Use the last measured movement, even when Steer has already
-            // cleared the commanded velocity on this frame's release.
-            float previousVelocity = LateralSpeed;
-            if (running && dt > 0f)
+            // An input sampled this frame cannot act during earlier frames
+            // whose simulation time is being recovered after a render hitch.
+            float inputStep = Mathf.Min(dt, Time.deltaTime);
+            if (running && inputStep > 0f)
             {
                 Vector3 position = transform.position;
-                float limit = ZSRHeroGait.LateralLimit(Selection, g.PavementSpeed);
-                position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, dt,
+                float limit = ZSRHeroGait.LateralLimit(g.PaceScale);
+                position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, inputStep,
                     ZSRGame.RunLaneLimit);
                 transform.position = position;
             }
-            float sideways = running && dt > 0f ? (PositionX - PreviousX) / dt : 0f;
-            LateralSpeed = sideways;
-            float acceleration = running && dt > 0f ? (sideways - previousVelocity) / dt : 0f;
-            float gaitRate = ZSRHeroGait.Cadence(Selection, g.Plan.Speed, g.PaceScale, sideways, walking);
+            float sideways = running && inputStep > 0f ? (PositionX - PreviousX) / inputStep : 0f;
+            float gaitRate = ZSRHeroGait.Cadence(Selection, g.Plan.Speed, g.PaceScale, walking);
             if (production != null)
             {
                 production.Tick(running, gaitRate, walking);
-                production.SetLateralLean(sideways, acceleration, g.PavementSpeed, dt);
+                production.SetLateralLean(sideways, g.PavementSpeed, inputStep);
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
                 return;
             }
+            float settle = 1f - Mathf.Exp(-inputStep * 12f);
+            fallbackHeading = Mathf.Lerp(fallbackHeading, ZSRHeroGait.Heading(sideways, g.PavementSpeed), settle);
+            fallbackBank = Mathf.Lerp(fallbackBank, ZSRHeroGait.Bank(sideways), settle);
             if (rigged != null)
             {
-                rigged.transform.localEulerAngles = new Vector3(0, ZSRHeroGait.Heading(sideways, g.PavementSpeed),
-                    ZSRHeroGait.Bank(sideways, acceleration) + hitT * 4f);
+                rigged.transform.localEulerAngles = new Vector3(0, fallbackHeading, fallbackBank + hitT * 4f);
                 if (running) rigged.SetRunningSpeed(walking ? gaitRate * .60f : gaitRate);
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
                 return;
@@ -205,8 +206,8 @@ namespace ZombieSurvivalRun
             float rightLift=running?Mathf.Max(0,gait):0f;
             body.localPosition=new Vector3(0,running?(.022f+Mathf.Abs(gait)*.060f):0,0);
             float yaw=running?Mathf.Sin(stride*.5f)*2.6f:0f;
-            body.localEulerAngles=new Vector3(running?5.4f:0,Mathf.Clamp(yaw + ZSRHeroGait.Heading(sideways, g.PavementSpeed), -5f, 5f),
-                ZSRHeroGait.Bank(sideways, acceleration) + hitT*7f);
+            body.localEulerAngles=new Vector3(running?5.4f:0,Mathf.Clamp(yaw + fallbackHeading, -5f, 5f),
+                fallbackBank + hitT*7f);
             hips.localEulerAngles=new Vector3(0,0,gait*3f);
             torso.localEulerAngles=new Vector3(-2+Mathf.Abs(gait)*2,0,-gait*2.8f);
             leftHip.localEulerAngles=new Vector3(gait*35f,0,0);

@@ -39,10 +39,10 @@ namespace ZombieSurvivalRun
         public bool IsRunning=>State==ZSRState.Playing;
         public void Footstep(Vector3 point) {}
     }
-    sealed class HeroObserver { public int Selection; public float LateralSpeed; }
+    sealed class HeroObserver { public int Selection; public float PositionX, PreviousX; }
     partial class ShotActor
     {
-        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateral, float phaseTravel, float dt) {} }
+        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateralTravel, float phaseTravel, float dt) {} }
         SoleObserver strideContacts;
         readonly Transform transform=new(),weaponSocket=new(),muzzleFlash=new(),footLeft=new(),footRight=new();
         Transform barrelRotor,spine,head;

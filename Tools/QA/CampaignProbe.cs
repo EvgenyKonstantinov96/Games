@@ -32,6 +32,9 @@ namespace UnityEngine
         public static float Abs(float x) => Math.Abs(x);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Math.Clamp(t, 0f, 1f);
+        public static float InverseLerp(float a, float b, float point) =>
+            a == b ? 0f : Math.Clamp((point - a) / (b - a), 0f, 1f);
         public static int RoundToInt(float x) => (int)MathF.Round(x);
         public static float MoveTowards(float a, float b, float d) =>
             Math.Abs(a - b) <= d ? b : a + Math.Sign(b - a) * d;
@@ -196,31 +199,29 @@ static class CampaignProbe
         foreach (int hero in new[] { 0, 1 })
         {
             float road = new ZSRLevelPlan(level).Speed;
-            float straight = ZSRHeroGait.Cadence(hero, road, 1f, 0f, false);
+            float straight = ZSRHeroGait.Cadence(hero, road, 1f, false);
             foreach (float sideways in new[] { 0f, 2f, 8f, 21f })
             {
                 float heading = ZSRHeroGait.Heading(sideways, ZSRHeroGait.SurfaceSpeed(road));
                 Require(heading >= 0 && heading <= 5f && heading == -ZSRHeroGait.Heading(-sideways, ZSRHeroGait.SurfaceSpeed(road)),
                     "Subtle symmetric whole-body heading");
-                float turning = ZSRHeroGait.Cadence(hero, road, 1f, sideways, false);
-                Require(turning >= straight && turning <= 2.1f, "Diagonal stride frequency");
             }
-            float surge = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.SurgeScale, 0f, false);
+            float surge = ZSRHeroGait.Cadence(hero, road, ZSRRunPace.SurgeScale, false);
             float surface = ZSRHeroGait.SurfaceSpeed(road), slow = surface * ZSRRunPace.WalkScale;
-            float weight = ZSRHeroGait.WalkBlend(slow, 0f, true);
-            float slowSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, slow, 0f, weight, 1f);
-            float runSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surface, 0f, 0f, 1f);
+            float weight = ZSRHeroGait.WalkBlend(slow, true);
+            float slowSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, slow, weight, 1f);
+            float runSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surface, 0f, 1f);
             // Walking keeps the former physical speed. The new authored running
             // stride covers more ground per cycle without 300-step/min playback.
-            Require(surge > straight && weight > 0f && weight < 1f && slow < surface &&
+            Require(surge > straight && surge <= 2.1f && weight > 0f && weight < 1f && slow < surface &&
                 slow / slowSteps < surface / runSteps && runSteps >= 180f && runSteps < 225f,
                 "Distinct shorter walking stride at the requested running speed");
         }
-        Require(ZSRHeroGait.Bank(4f, 60f) < ZSRHeroGait.Bank(4f, 0f) &&
-                ZSRHeroGait.Bank(4f, -60f) > ZSRHeroGait.Bank(4f, 0f) &&
-                Math.Abs(ZSRHeroGait.Bank(8f, 60f)) <= 3.5f && ZSRHeroGait.Bank(0f, 0f) == 0f,
-                "Push, brace and recover balance");
-        float latestClear = 0f, maxError = 0f;
+        Require(ZSRHeroGait.Bank(4f) < ZSRHeroGait.Bank(1f) && ZSRHeroGait.Bank(1f) < 0f &&
+                ZSRHeroGait.Bank(4f) == -ZSRHeroGait.Bank(-4f) &&
+                Math.Abs(ZSRHeroGait.Bank(8f)) <= 3.5f && ZSRHeroGait.Bank(0f) == 0f,
+                "Bounded, symmetric bank during a cut and neutral bank at rest");
+        float latestRunClear = 0f, latestWalkClear = 0f, maxError = 0f;
         int cases = 0;
         foreach (int level in Enumerable.Range(1, ZSRLevelPlan.Count))
         {
@@ -254,31 +255,30 @@ static class CampaignProbe
                     if (boss) Require(ZSRHeroGait.InfectedCadence(kind, -surface, 0f) < 0 && map.ToMeters(12f)==8f, "Boss backpedal");
                     cases++;
                 }
-                foreach (int hero in new[] { 0, 1 })
+                bool walking = pace == ZSRRunPace.WalkScale;
+                float lateral = ZSRHeroGait.LateralLimit(pace);
+                Require(lateral >= (walking ? 3f : 5.5f) && lateral <= 6.5f, "Responsive lateral speed at every campaign pace");
+                foreach (int hz in new[] { 20, 30, 60, 120 })
                 {
-                    float lateral = ZSRHeroGait.LateralLimit(hero, surface);
-                    Require(lateral >= 1.8f && lateral <= 3.1f, "Attainable lane speed");
-                    // Same held-direction integrator as the hero, including the
-                    // immediate stop when that input is released.
-                    foreach (int hz in new[] { 20, 30, 60, 120 })
+                    float x = 2.9f, velocity = 0f;
+                    int ticks = 0;
+                    while (x >= 2.9f - widest && ticks < 2 * hz)
                     {
-                        float x = 2.9f, velocity = 0f;
-                        int ticks = 0;
-                        while (x >= 2.9f - widest && ticks++ < 2 * hz)
-                        {
-                            x = ZSRHeroGait.MoveHeldLaterally(x,-1f,ref velocity,lateral,1f/hz,4.3f);
-                        }
-                        latestClear = Math.Max(latestClear,(float)ticks/hz);
-                        float released=x;
-                        x=ZSRHeroGait.MoveHeldLaterally(x,0f,ref velocity,lateral,1f/hz,4.3f);
-                        Require(x==released&&velocity==0f,"No residual movement on release across every level/pace/hero/frequency");
+                        x = ZSRHeroGait.MoveHeldLaterally(x, -1f, ref velocity, lateral, 1f / hz, 4.3f);
+                        ticks++;
                     }
+                    float elapsed = (float)ticks / hz;
+                    if (walking) latestWalkClear = Math.Max(latestWalkClear, elapsed);
+                    else latestRunClear = Math.Max(latestRunClear, elapsed);
+                    float released = x;
+                    x = ZSRHeroGait.MoveHeldLaterally(x, 0f, ref velocity, lateral, 1f / hz, 4.3f);
+                    Require(x == released && velocity == 0f, "No residual movement on release across every level, pace and frequency");
                 }
             }
         }
-        Require(latestClear < 1.3f, "A single lane dodge clears the widest shipped hazard");
-        Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s; widest obstacle cleared in {latestClear:F3}s or less.");
-        Console.WriteLine("HERO PASS: physical heading, braking and walk/run/sprint cadence for both heroes.");
+        Require(latestRunClear <= .5f && latestWalkClear <= .8f, "A timely sidestep clears the widest shipped hazard at each pace");
+        Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s. Widest obstacle cleared in {latestRunClear:F3}s at run/surge and {latestWalkClear:F3}s at walk.");
+        Console.WriteLine("HERO PASS: physical heading, bank and walk/run/sprint cadence for both heroes.");
     }
 
     static void Main(string[] args)

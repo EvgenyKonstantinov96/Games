@@ -388,11 +388,11 @@ namespace ZombieSurvivalRun
             if(motion != null) motion.Running = true;
         }
 
-        public void SetLateralLean(float sideways, float acceleration, float forward, float dt)
+        public void SetLateralLean(float sideways, float forward, float dt)
         {
             if (dead) return;
             float settle = 1f - Mathf.Exp(-dt * 12f);
-            lateralLean = Mathf.Lerp(lateralLean, ZSRHeroGait.Bank(sideways, acceleration), settle);
+            lateralLean = Mathf.Lerp(lateralLean, ZSRHeroGait.Bank(sideways), settle);
             strideHeading = Mathf.Lerp(strideHeading, ZSRHeroGait.Heading(sideways, forward), settle);
             transform.localRotation = Quaternion.AngleAxis(strideHeading, Vector3.up) *
                 Quaternion.AngleAxis(lateralLean, Vector3.forward);

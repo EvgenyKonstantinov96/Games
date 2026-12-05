@@ -1,5 +1,6 @@
 extern alias engine;
 global using Vector2 = engine::UnityEngine.Vector2;
+global using Vector3 = engine::UnityEngine.Vector3;
 global using Mathf = engine::UnityEngine.Mathf;
 using System;
 using ZombieSurvivalRun;
@@ -7,6 +8,7 @@ using ZombieSurvivalRun;
 namespace UnityEngine
 {
     public static class Screen { public static int width, height; }
+    public static class Time { public static float deltaTime; }
 }
 namespace UnityEngine.InputSystem
 {
@@ -28,19 +30,13 @@ namespace ZombieSurvivalRun
     {
         sealed partial class Runner
         {
+            sealed class TransformObserver { public Vector3 position; }
+            readonly TransformObserver transform = new();
             float lateralInput,velocityX;
-            public float LateralSpeed;
-            public float X;
+            public float X => transform.position.x;
             public int Health=112;
             public float Input => lateralInput;
             public float Velocity => velocityX;
-            public void Advance(float dt,float pavement)
-            {
-                float previous=X;
-                X=ZSRHeroGait.MoveHeldLaterally(X,lateralInput,ref velocityX,
-                    ZSRHeroGait.LateralLimit(1,pavement),dt,RunLaneLimit);
-                LateralSpeed=(X-previous)/dt;
-            }
         }
         sealed class Effects { public void SetPaused(bool value) {} }
         sealed class Air { public void Pause() {} public void Play() {} }
@@ -63,17 +59,19 @@ namespace ZombieSurvivalRun
         internal float Pavement => ZSRHeroGait.SurfaceSpeed(11.7f)*pace.Scale;
         internal float WalkBlend => Hero.WalkingBlend(this);
         internal float Recharge => pace.Recharge;
+        internal float WorldStep => frameClock.Step;
         internal string Notice {get;private set;}="";
         void Notify(string message,float seconds) => Notice=message;
         internal bool Running => IsRunning;
         internal void Step(float dt=1f/60f)
         {
+            UnityEngine.Time.deltaTime = dt;
             if (!IsRunning) { frameClock = default; return; }
             float step = frameClock.Advance(dt);
             HandleInput(step);
             if (step <= 0f) return;
             pace.Advance(step);
-            Hero.Advance(step, Pavement);
+            Hero.Advance(step, this);
         }
         internal void Pause() => TogglePause();
         internal void Background() => OnApplicationPause(true);
@@ -136,15 +134,95 @@ static class GestureProbe
             Console.WriteLine($"100 ms {(touch ? "half-touch" : "keyboard")} hold: {minimum:F6}–{maximum:F6} m at 20/30/60/120 Hz");
             Need(maximum - minimum < .00001f, "Equal-duration keyboard or touch holds must move the same distance at each rate");
         }
-        Need(ZSRHeroGait.Bank(0f, -60f) == 0f && ZSRHeroGait.Bank(.3f, -60f) <= 0f &&
-            ZSRHeroGait.Bank(-.3f, 60f) >= 0f, "Braking must not tilt the body into the uncommanded direction");
         UnityEngine.InputSystem.Keyboard.current = null;
-        Console.WriteLine("STEERING PASS: eight timed mirror/release cases and no contradictory braking bank.");
+        Console.WriteLine("STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.");
     }
+
+    static void CheckAdjacentLaneTiming()
+    {
+        foreach (ZSRPace pace in Enum.GetValues<ZSRPace>())
+        {
+            float longest = 0f;
+            float timeLimit = pace == ZSRPace.Walk ? .95f : .55f;
+            foreach (int hz in new[] {20, 30, 60, 120})
+            foreach (int direction in new[] {-1, 1})
+            {
+                float dt = 1f / hz;
+                Point(false, false, 195f, 422f);
+                var keyboard = UnityEngine.InputSystem.Keyboard.current = new();
+                var game = new InputGame();
+                keyboard.wKey.wasPressedThisFrame = pace == ZSRPace.Surge;
+                keyboard.sKey.wasPressedThisFrame = pace == ZSRPace.Walk;
+                game.Step(dt);
+                keyboard.wKey.wasPressedThisFrame = keyboard.sKey.wasPressedThisFrame = false;
+                for (int i = 1; i < hz * 3 / 4; i++) game.Step(dt);
+                Need(game.Pace == pace && game.X == 0f, "Pace action contends with horizontal input before the lane change");
+
+                var key = direction > 0 ? keyboard.dKey : keyboard.aKey;
+                key.isPressed = true;
+                int frames = 0;
+                while (game.X * direction < 2.9f && frames < hz * 2)
+                {
+                    float previous = game.X;
+                    game.Step(dt);
+                    Need((game.X - previous) * direction > 0f,
+                        $"Held {pace} input must move the root in the requested direction every frame at {hz} Hz");
+                    frames++;
+                }
+                float seconds = (float)frames / hz;
+                Need(game.X * direction >= 2.9f && seconds <= timeLimit + .00001f,
+                    $"Adjacent lane took {seconds:F3}s at {hz} Hz in {pace}; expected within {timeLimit:F3}s");
+                longest = Math.Max(longest, seconds);
+
+                key.isPressed = false;
+                float released = game.X;
+                for (int i = 0; i < hz / 4; i++)
+                {
+                    game.Step(dt);
+                    Need(game.X == released && game.Velocity == 0f,
+                        $"Release drifted after reaching the adjacent lane at {hz} Hz in {pace}");
+                }
+            }
+            Console.WriteLine($"LANE TIMING PASS: {pace}, 2.9 m in at most {longest:F3}s at 20/30/60/120 Hz, left and right.");
+        }
+        UnityEngine.InputSystem.Keyboard.current = null;
+    }
+
+    static void CheckSteeringAfterHitch()
+    {
+        foreach (int hz in new[] {20, 30, 60, 120})
+        {
+            float dt = 1f / hz;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current = new();
+            var smooth = new InputGame();
+            var hitch = new InputGame();
+            smooth.Step(dt);
+            hitch.Step(.14f);
+            keyboard.dKey.isPressed = true;
+            for (int i = 0; i < 3; i++)
+            {
+                smooth.Step(dt);
+                hitch.Step(dt);
+                Need(Math.Abs(hitch.X - smooth.X) < .00001f,
+                    $"Keyboard moved using simulation time that preceded the press at {hz} Hz");
+            }
+            if (hz > 20) Need(hitch.WorldStep > dt, "Hitch replay must still have catch-up time available");
+            float released = hitch.X;
+            keyboard.dKey.isPressed = false;
+            hitch.Step(dt);
+            Need(hitch.X == released && hitch.Velocity == 0f,
+                $"Release drifted while the simulation was catching up at {hz} Hz");
+        }
+        UnityEngine.InputSystem.Keyboard.current = null;
+        Console.WriteLine("FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.");
+    }
+
     static void Main()
     {
         UnityEngine.InputSystem.Touchscreen.current=new();UnityEngine.InputSystem.Mouse.current=new();
         CheckEqualTimedHolds();
+        CheckAdjacentLaneTiming();
+        CheckSteeringAfterHitch();
         int scenarios=0;
         foreach(var size in new[]{(390,844),(1080,2400),(768,1024)})
         foreach(bool touch in new[]{true,false})
@@ -260,9 +338,9 @@ static class GestureProbe
                 key.aKey.isPressed=direction<0;key.dKey.isPressed=direction>0;
                 int frames=(int)Math.Ceiling(seconds/dt-.0001f);
                 for(int i=0;i<frames;i++)g.Step(dt);
-                float ideal=2.8f*frames*dt;
-                Need(g.X*direction>=ideal*.45f && ideal-g.X*direction<=2.8f*.05f,
-                    $"Short keyboard press must visibly respond within50ms instead of disappearing into acceleration: {hz}Hz/{seconds*1000:F0}ms actual{g.X*direction:F4}m ideal{ideal:F4}m");
+                float minimum = 6f * Math.Max(.012f, frames * dt - .045f);
+                Need(g.X * direction >= minimum,
+                    $"Short keyboard press lost travel during push-off: {hz} Hz/{seconds*1000:F0} ms, actual {g.X*direction:F4} m, expected at least {minimum:F4} m");
                 if(hz==60&&direction==1)Console.WriteLine($"KEYBOARD TAP {seconds*1000:F0}ms: {g.X:F4}m during{frames} held frames, no queued release travel.");
                 key.aKey.isPressed=key.dKey.isPressed=false;float released=g.X;
                 g.Step(dt);Need(g.X==released&&g.Velocity==0,"Short key release must not queue another movement frame");
@@ -288,11 +366,15 @@ static class GestureProbe
                 key.wKey.isPressed=key.wKey.wasPressedThisFrame=!slow;
                 g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
                 Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Notice.Length>0,"Keyboard starts one pace action and acknowledges it");
-                for(int i=1;i<(int)(hz*.75f);i++)g.Step(dt);
+                Need(g.X<0f&&g.Velocity<0f,"Combined pace and lateral keys must move on their first frame");
+                for(int i=1;i<(int)(hz*.40f);i++)g.Step(dt);
+                Need(g.X<-.9f&&g.Velocity<0f,"Lateral control remains responsive during both pace actions");
+                float steeringStopped = g.X;
+                key.aKey.isPressed=false;
+                for(int i=(int)(hz*.40f);i<(int)(hz*.75f);i++)g.Step(dt);
+                Need(g.X==steeringStopped&&g.Velocity==0f,"Sideways release holds its position while changing pace");
                 Need(Math.Abs(g.PaceScale-(slow?ZSRRunPace.WalkScale:ZSRRunPace.SurgeScale))<.00001f,
                     "Keyboard action must change actual pavement speed after Advance, not only Mode");
-                Need(g.X<-.2f&&g.Velocity<0,"Lateral control remains available during both pace actions");
-                key.aKey.isPressed=false;g.Step(dt);
                 if(slow)Need(g.WalkBlend>.7f,"The slow action must request an actual walking pose");
                 float oldScale=g.PaceScale;
                 key.sKey.wasPressedThisFrame=!slow;key.wKey.wasPressedThisFrame=slow;

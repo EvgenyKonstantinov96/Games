@@ -73,14 +73,10 @@ namespace ZombieSurvivalRun
         internal static float SurfaceSpeed(float courseBaseSpeed) =>
             (17.5f + 2.5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
-        internal static float LateralLimit(int hero, float physicalPavementSpeed)
-        {
-            float top = RunStride(hero) * 2.1f;
-            // A deliberate walking window uses a shorter lateral step too;
-            // a running-speed side cut on a walking pose crossed the shins.
-            float sideways = Math.Clamp(physicalPavementSpeed * 1.3f, 1.8f, 2.8f);
-            return Math.Min(sideways, MathF.Sqrt(Math.Max(0f, top * top - physicalPavementSpeed * physicalPavementSpeed)));
-        }
+        internal static float LateralLimit(float paceScale) =>
+            Mathf.Lerp(3.4f, 6.2f, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
+
+        static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
 
         internal static float MoveHeldLaterally(float position, float direction, ref float velocity, float limit, float dt,
             float boundary)
@@ -90,12 +86,11 @@ namespace ZombieSurvivalRun
             // airborne leg may settle visually, but never move the root further.
             if (direction == 0f || limit <= 0f) { velocity = 0f; return position; }
             if (dt <= 0f) return position;
-            // A brief key press needs an immediate useful sidestep, while a
-            // very short push-off keeps rapid reversals within the foot rig's
-            // reach. The former 12 m/s² ramp swallowed normal 50–150 ms taps.
+            // Reverse on the first new frame and build up the new speed
+            // over a short push-off. There is no queued lane destination.
             if (velocity * direction < 0f) velocity = 0f;
             float target = direction * limit;
-            float acceleration = limit / .04f;
+            float acceleration = limit / .075f;
             float ramp = Math.Min(dt, Math.Abs(target - velocity) / acceleration);
             float next = Mathf.MoveTowards(velocity, target, acceleration * ramp);
             // Once the push reaches its target, the remainder of this frame
@@ -107,41 +102,31 @@ namespace ZombieSurvivalRun
             return result;
         }
 
-        static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
-
-        internal static float WalkBlend(float physicalPavementSpeed, float sideways, bool walkRequested)
+        internal static float WalkBlend(float physicalPavementSpeed, bool walkRequested)
         {
             if (!walkRequested) return 0f;
-            // Even while slowing the road, a hard lateral cut requires a jogging step.
-            float t = Math.Clamp((2.85f - GroundSpeed(physicalPavementSpeed, sideways)) / 2.10f, 0f, 1f);
+            float t = Math.Clamp((2.85f - physicalPavementSpeed) / 2.10f, 0f, 1f);
             return t * t * (3f - 2f * t);
         }
 
-        internal static float PhaseAdvance(int hero, float physicalPavementSpeed, float sideways, float walkBlend, float dt)
+        internal static float PhaseAdvance(int hero, float physicalPavementSpeed, float walkBlend, float dt)
         {
             float runDistance = RunStride(hero) * (24f / 30f), walkDistance = WalkStride * (34f / 30f);
             float distancePerCycle = runDistance + (walkDistance - runDistance) * Math.Clamp(walkBlend, 0f, 1f);
-            return GroundSpeed(physicalPavementSpeed, sideways) * Math.Max(0f, dt) / distancePerCycle;
+            return physicalPavementSpeed * Math.Max(0f, dt) / distancePerCycle;
         }
 
-        internal static float Cadence(int hero, float courseBaseSpeed, float paceScale, float sideways, bool walking)
+        internal static float Cadence(int hero, float courseBaseSpeed, float paceScale, bool walking)
         {
             float speed = SurfaceSpeed(courseBaseSpeed) * paceScale;
-            float blend = WalkBlend(speed, sideways, walking);
-            return Math.Clamp(PhaseAdvance(hero, speed, sideways, blend, 1f) * (24f + 10f * blend) / 30f, .55f, 2.1f);
+            float blend = WalkBlend(speed, walking);
+            return Math.Clamp(PhaseAdvance(hero, speed, blend, 1f) * (24f + 10f * blend) / 30f, .55f, 2.1f);
         }
 
         internal static float Heading(float sideways, float forward) =>
             Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .085f, -5f, 5f);
 
-        // Lead with the body during an active push. Let the lean settle toward
-        // upright on release rather than swinging into an uncommanded turn.
-        internal static float Bank(float sideways, float acceleration)
-        {
-            float direction = MathF.Sign(sideways);
-            float lean = MathF.Abs(sideways) * .77f + Math.Clamp(acceleration * direction, -10f, 10f) * .12f;
-            return -direction * Math.Clamp(lean, 0f, 3.5f);
-        }
+        internal static float Bank(float sideways) => Math.Clamp(-sideways * .77f, -3.5f, 3.5f);
     }
 
     /// <summary>Classifies each press once. Deltas are expressed as fractions of screen width.</summary>

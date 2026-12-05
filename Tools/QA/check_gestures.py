@@ -7,8 +7,8 @@ ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('--unity-data',type=Path,required=True)
 parser.add_argument('--editor',action='store_true',help='Exercise the UNITY_EDITOR focus branch')
-parser.add_argument('--pace-source',type=Path,default=ROOT/'Assets/Scripts/ZSRRunPace.cs',help='Optional previous source for before/after regression replay')
-parser.add_argument('--actor-source',type=Path,default=ROOT/'Assets/Scripts/ZSRActors.cs',help='Optional previous actor source for walk-pose regression replay')
+parser.add_argument('--pace-source',type=Path,default=ROOT/'Assets/Scripts/ZSRRunPace.cs',help='Optional compatible pace source for regression replay')
+parser.add_argument('--actor-source',type=Path,default=ROOT/'Assets/Scripts/ZSRActors.cs',help='Optional compatible actor source for regression replay')
 args=parser.parse_args()
 data=args.unity_data.resolve()
 rt=data/'NetCoreRuntime'
@@ -28,9 +28,12 @@ with tempfile.TemporaryDirectory() as temp:
         ''.join(block(game,s) for s in ('void HandleInput(', 'void RequestPace(', 'void CancelGesture()',
             'public void TogglePause()', 'void OnApplicationPause(', 'void OnApplicationFocus('))+
         'partial class Runner {'+block(actor,'internal void Steer(')+
+        'public void Advance(float dt,InputGame g) { bool running=g.IsRunning; '+
+        expression(actor,'float inputStep =')+
+        block(actor,'if (running && inputStep > 0f)').replace('ZSRGame.RunLaneLimit','RunLaneLimit')+'}'+
         'internal float WalkingBlend(InputGame g) { bool running=g.IsRunning; '+
         next(line.strip() for line in actor.splitlines() if line.strip().startswith('bool walking = running'))+
-        'return ZSRHeroGait.WalkBlend(g.Pavement,LateralSpeed,walking); }'+'}}}')
+        'return ZSRHeroGait.WalkBlend(g.Pavement,walking); }'+'}}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{
         'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([rt/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
