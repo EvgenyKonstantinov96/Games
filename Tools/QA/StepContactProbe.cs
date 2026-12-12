@@ -54,6 +54,7 @@ class StepContactProbe
         public float LongitudinalSlip { get; private set; }
         public float LateralSlip { get; private set; }
         public int Contacts { get; private set; }
+        public int SupportedIntervals { get; private set; }
         public float MinHeight { get; private set; } = float.PositiveInfinity;
         public float MaxHeight { get; private set; } = float.NegativeInfinity;
         public Foot(Transform bone, Transform root)
@@ -77,6 +78,7 @@ class StepContactProbe
             }
             if (contact && planted)
             {
+                SupportedIntervals++;
                 var delta = (a.y + prevHeel.y < b.y + prevBall.y ? a - prevHeel : b - prevBall) + Vector3.forward * pavement;
                 delta.y = 0f;
                 drift += delta;
@@ -116,6 +118,8 @@ class StepContactProbe
             ? ZSRHeroGait.WalkBlend(ZSRHeroGait.SurfaceSpeed(courseSpeed)*ZSRRunPace.WalkScale,true) : 0f;
         bool steering = scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut";
         float startX=scenario=="steadyCut" ? -2.9f : 0f;
+        var visible = new ZSRRunnerPresentation();
+        visible.Reset(startX);
         float velocity = 0, x = startX, dodge = 0, previousDirection = 0;
         float commandedTarget=startX, commandedDirection=0f;
         float lowestHip = 0, priorDrop = 0, maxDropSpeed = 0;
@@ -156,11 +160,12 @@ class StepContactProbe
                 if(scenario=="releaseReverse"&&seconds-beat*.25f>=.20f)commandedDirection=0f;
             }
             x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(scale),inputStep,4.3f);
-            float lateralTravel = x - previousX;
-            if (commandedDirection == 0f && lateralTravel != 0f)
+            if (commandedDirection == 0f && x != previousX)
                 throw new Exception("Hero root moved sideways after release");
             if (steering && pressTime>=0f && x>=startX+2.9f && dodge==0f) dodge=seconds+frame-pressTime;
-            root.localPosition = Vector3.right*x;
+            float previousVisible = visible.X;
+            root.localPosition = Vector3.right * visible.Advance(x, inputStep);
+            float lateralTravel = visible.X - previousVisible;
             presentation.SetLateralLean(lateralTravel/inputStep,pavement,inputStep);
             float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
             float roll=MathF.Asin(Vector3.Dot(root.rotation*Vector3.right,Vector3.up))*Mathf.Rad2Deg;
@@ -215,6 +220,8 @@ class StepContactProbe
             }
             wall += frame;
         }
+        if (hz >= 60 && feet.Any(foot => foot.Contacts < 3 || foot.SupportedIntervals < 2))
+            throw new Exception($"Missing alternating ground contacts for {model.name} {scenario} at {hz} Hz.");
         return new ReplayMetrics(feet.Max(f => f.LongitudinalSlip), feet.Max(f => f.LateralSlip),
             feet.Sum(f => f.Contacts), dodge, feet.Min(f => f.MinHeight), feet.Max(f => f.MaxHeight),
             lowestHip, maxDropSpeed, hipSideSpeed, ankleSideSpeed, switchAnkleSideSpeed, gap.Result);
@@ -228,14 +235,15 @@ class StepContactProbe
         {
             float dt = 1f / hz;
             var steer = new BodySteering {transform=new Transform()};
+            var visible = new ZSRRunnerPresentation();
             float pavement = ZSRHeroGait.SurfaceSpeed(11.7f);
             float x = 0f, velocity = 0f;
             float lateralLimit = ZSRHeroGait.LateralLimit(1f);
             for (int i = 0; i < Math.Max(1, (int)MathF.Round(hz * heldSeconds)); i++)
             {
-                float previous = x;
+                float previous = visible.X;
                 x = ZSRHeroGait.MoveHeldLaterally(x, direction, ref velocity, lateralLimit, dt, 4.3f);
-                steer.SetLateralLean((x - previous) / dt, pavement, dt);
+                steer.SetLateralLean((visible.Advance(x, dt) - previous) / dt, pavement, dt);
             }
             float before = -direction * (steer.transform.rotation * Vector3.right).y;
             if (heldSeconds >= .10f)
@@ -244,14 +252,14 @@ class StepContactProbe
                 if (yaw * direction < 2.5f || before < MathF.Sin(2.5f * Mathf.Deg2Rad))
                     throw new Exception("Held sidestep did not produce visible yaw and bank");
             }
-            steer.SetLateralLean(0f, pavement, dt);
             for (int i = 0; i < hz; i++)
             {
+                float previous = visible.X;
+                steer.SetLateralLean((visible.Advance(x, dt) - previous) / dt, pavement, dt);
                 float after = -direction * (steer.transform.rotation * Vector3.right).y;
                 if (after < -1e-6f || ((i + 1) * dt > .12f && after > before + 1e-6f))
                     throw new Exception("Recovery after release banked the wrong way or failed to settle");
                 before = after;
-                steer.SetLateralLean(0f, pavement, dt);
             }
             if (Math.Abs((steer.transform.rotation * Vector3.right).y) > 1e-5f)
                 throw new Exception("Pose failed to settle upright");
@@ -296,7 +304,7 @@ class StepContactProbe
                 if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }
-            float lateralSlipLimit = scenario == "walkReverse" ? .305f : .30f;
+            const float lateralSlipLimit = .10f;
             if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f ||
                 lateralSlip>lateralSlipLimit ||
                 low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f)

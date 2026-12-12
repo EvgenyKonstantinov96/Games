@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as folder:
     mount=block(source,'void AttachWeapon(')
     weapon_kick=mount[mount.index('            kick = weapon switch'):mount.index('            var gun =')]
     mount=mount[:mount.index('            kick = weapon switch')]+'}'
-    code.write_text('using UnityEngine; namespace ZombieSurvivalRun { partial class AimRig {'+
+    code.write_text('using System.Collections.Generic; using UnityEngine; namespace ZombieSurvivalRun { partial class AimRig {'+
         block(source,'enum Motion')+block(source,'void RestoreSampledPose()')+block(source,'void ApplyUpperBodyAim(float dt)')+block(source,'void ApplyAim()')+block(source,'void ApplySteering()')+block(source,'void PoseForRelease()')+block(source,'void ShortenHold(')+block(source,'static void RelaxCollar(')+block(source,'Quaternion TurnToward(')+block(source,'public void TrackAim(')+
         block(source,'void RestoreSupportPose()')+block(source,'void ApplySupportGrip(float dt)')+
         ''.join(block(source,signature) for signature in ('public void Fire(', 'public void Reload(',
@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as folder:
         'void DecayRecoil(float dt) {'+next(line.strip() for line in source.splitlines()
             if line.strip().startswith('recoil = Mathf.MoveTowards(recoil'))+'}'+
         'void ConfigureWeapon(WeaponType weapon) {'+weapon_kick+'}'+
-        mount+block(source,'static Transform FindBone(')+
+        mount+block(source,'static Dictionary<string, Transform> IndexBones(')+
         next(line.strip() for line in source.splitlines() if line.strip().startswith('Motion Shooting =>'))+
         next(line.strip() for line in source.splitlines() if line.strip().startswith('static bool IsGait(Motion value)'))+
         '}}')

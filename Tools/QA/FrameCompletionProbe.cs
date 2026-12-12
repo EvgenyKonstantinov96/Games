@@ -16,7 +16,7 @@ namespace UnityEngine
     class MonoBehaviour {}
     class Transform
     {
-        public Vector3 position;
+        public Vector3 position, localPosition;
         public Quaternion rotation;
         public int PoseCount { get; private set; }
         public void SetPositionAndRotation(Vector3 point, Quaternion value)
@@ -41,7 +41,7 @@ namespace UnityEngine
         public void SetActive(bool value) => activeInHierarchy = value; }
     static class Object { public static void Destroy(GameObject obj) {} }
     class LineRenderer { public bool enabled; public int positionCount => 6; public void SetPosition(int i,Vector3 position) {} }
-    static class Time { public static int frameCount; public static float unscaledTime,unscaledDeltaTime; }
+    static class Time { public static int frameCount; public static float unscaledTime,unscaledDeltaTime,deltaTime; }
     static class Mathf
     {
         public static float Max(float a,float b) => RealMath.Max(a,b);
@@ -71,7 +71,16 @@ namespace UnityEngine
 namespace ZombieSurvivalRun
 {
     enum ZSRDamageKind { Acid }
-    class HeroState { public int Health = 5; public Transform transform = new();
+    partial class HeroState { public int Health = 5; public Transform transform = new();
+        readonly GameObject model = new();
+        ZSRRunnerPresentation presentation;
+        float VisibleTravelX;
+        internal float Show(float x, float dt)
+        {
+            transform.position = Vector3.right * x;
+            PresentRunner(dt);
+            return x + model.transform.localPosition.x;
+        }
         public float PositionX => transform.position.x;
         public Vector3 ItemOrigin => transform.position + new Vector3(0,1.35f,.3f); }
     class ZSRZombie
@@ -125,7 +134,7 @@ namespace ZombieSurvivalRun
         int State => IsRunning ? 1 : 0;
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
-        float runCameraX, runCameraTargetX, runCameraVelocity, runCameraShake;
+        float runCameraShake;
         int cameraFrames => camera3D.transform.PoseCount;
         int finishes;
         bool victory;
@@ -146,7 +155,7 @@ namespace ZombieSurvivalRun
         {
             Time.frameCount++;
             Time.unscaledTime+=FrameStep;
-            Time.unscaledDeltaTime=FrameStep;
+            Time.deltaTime=Time.unscaledDeltaTime=FrameStep;
             var dispatchCall = LateCallback.CreateDelegate<Action>(dispatch);
             // Register in reverse order. The production component's actual attribute,
             // not our insertion order, must put final damage before the result.
@@ -287,6 +296,63 @@ namespace ZombieSurvivalRun
                 Vector3.Dot(ray, up) / halfHeight, 0f);
         }
 
+        static void CheckVisibleRunner()
+        {
+            bool trace = Environment.GetEnvironmentVariable("ZSR_TRACE_STEERING") == "1";
+            float peakReturn = 0f, peakStep = 0f, maxOffset = 0f, return30 = 0f;
+            foreach (int hz in new[] { 20, 30, 60, 120 })
+            foreach (float sign in new[] { -1f, 1f })
+            foreach (float scale in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
+            foreach (bool reverse in new[] { false, true })
+            {
+                var game = NewGame();
+                game.camera3D.aspect = 390f / 844f;
+                game.pace.Scale = scale;
+                game.FrameRunCamera(0f);
+                float step = 1f / hz;
+                float x = 0f, velocity = 0f, last = 0f, maximum = float.MinValue;
+                float atRelease = 0f, stop = 0f;
+                bool returning = false;
+                int press = hz * 3 / 10;
+                int release = reverse ? 2 * press : press;
+                for (int i = 0; i < release + hz / 2; i++)
+                {
+                    if (i == release)
+                    {
+                        stop = x;
+                        maximum = atRelease = last;
+                    }
+                    float input = i < press ? sign : i < release ? -sign : 0f;
+                    x = ZSRHeroGait.MoveHeldLaterally(x, input, ref velocity, ZSRHeroGait.LateralLimit(scale), step, 4.3f);
+                    float visible = game.Hero.Show(x, step);
+                    game.FrameRunCamera(x, 0f, step);
+                    float px = Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x * 195f * sign;
+                    if (trace && hz == 30 && scale == 1f && sign > 0f)
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"STEER {(reverse ? "reverse" : "release")} {i + 1} {x:F5} {visible:F5} {px:F4}"));
+                    maxOffset = Math.Max(maxOffset, Math.Abs(visible - x));
+                    if (hz == 30 && reverse && i >= press && i < release)
+                        peakStep = Math.Max(peakStep, Math.Abs(px - last));
+                    if (i >= release)
+                    {
+                        Need(x == stop, "Gameplay position drifted on release");
+                        if (!reverse)
+                        {
+                            maximum = Math.Max(maximum, px);
+                            if (px < last - .01f) returning = true;
+                            if (returning) Need(px <= last + .01f, "Visible runner oscillated during release");
+                            if (hz >= 30) peakReturn = Math.Max(peakReturn, maximum - px);
+                            if (hz == 30 && scale == 1f) return30 = atRelease - px;
+                        }
+                    }
+                    last = px;
+                }
+            }
+            Console.WriteLine($"VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz {return30:F2}px; " +
+                $"max peak-to-rest at 30–120 Hz {peakReturn:F2}px; reversal at 30 Hz {peakStep:F2}px/frame; offset {maxOffset:F3}m.");
+            Need(peakReturn <= 12f && peakStep <= 20f && maxOffset <= .27f, "Excessive runner rebound, reversal step or visual lag");
+        }
+
         static void CheckRunCamera()
         {
             var skyline = new Vector3(0f, 6f, 80f);
@@ -323,7 +389,9 @@ namespace ZombieSurvivalRun
                     x = ZSRHeroGait.MoveHeldLaterally(x, input, ref velocity, speed, dt, 4.3f);
                     elapsed += dt;
                     game.FrameRunCamera(x, 0f, dt);
-                    float anchor = Math.Abs(Project(game.camera3D, new Vector3(x, 1.2f, 0f)).x);
+                    float visible = game.Hero.Show(x, dt);
+                    Need(Math.Abs(visible - x) <= .27f, "Rendered runner left the permitted contact envelope.");
+                    float anchor = Math.Abs(Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x);
                     maxHeroX = Math.Max(maxHeroX, anchor);
                     Need(input != 0f || x == before, "Hero drifted during a released camera follow.");
                     float sky = Project(game.camera3D, skyline).x;
@@ -344,9 +412,9 @@ namespace ZombieSurvivalRun
                     lastRoadVelocity = roadVelocity;
                     lastDt = dt;
                 }
-                Need(Math.Abs(game.runCameraX - x * RunCameraFollow) < .001f, "Camera did not settle after release.");
+                Need(Math.Abs(game.CameraX - x * RunCameraFollow) < .001f, "Camera did not settle after release.");
                 game.FrameRunCamera(0f);
-                Need(game.camera3D.transform.position.x == 0f && game.runCameraX == 0f && game.runCameraVelocity == 0f,
+                Need(game.camera3D.transform.position.x == 0f && game.CameraX == 0f && game.CameraVelocity == 0f,
                     "Camera kept momentum on restart.");
             }
             Console.WriteLine($"CAMERA PROJECTION: hero |NDC X| {maxHeroX:F3}, far skyline step at 30 Hz {skyStep30:F2}px; skyline speed {maxSkySpeed:F1}px/s; peak skyline/road acceleration {maxSkyAcceleration:F0}/{maxRoadAcceleration:F0}px/s².");
@@ -363,7 +431,7 @@ namespace ZombieSurvivalRun
             {
                 coarse.FrameRunCamera(i * .35f, 0f, .05f);
                 for (int j = 1; j <= 5; j++) fine.FrameRunCamera(((i - 1) * 5 + j) * .07f, 0f, .01f);
-                Need(Math.Abs(coarse.runCameraX - fine.runCameraX) < .0002f &&
+                Need(Math.Abs(coarse.CameraX - fine.CameraX) < .0002f &&
                     (coarse.camera3D.transform.rotation.Forward - fine.camera3D.transform.rotation.Forward).magnitude < .0001f,
                     "The same tracked path produces a different camera pose when split into shorter frames.");
             }
@@ -403,6 +471,7 @@ namespace ZombieSurvivalRun
             inactive.EndStep();
             Need(inactive.finishes==0, "Unbound component dispatched a frame");
             CheckHitchDebt();
+            CheckVisibleRunner();
             CheckRunCamera();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })

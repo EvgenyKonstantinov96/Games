@@ -8,38 +8,32 @@ namespace ZombieSurvivalRun
     /// This is intentional parallax, not a second procedural road.</summary>
     public sealed class ZSRParallaxCity : MonoBehaviour
     {
-        sealed class Cluster
-        {
-            public Transform visual;
-            public float multiplier;
-        }
-        readonly List<Cluster> pieces = new List<Cluster>(36);
-        Material panoramaMaterial;
-        int chapter;
-        float drift;
+        readonly List<(Transform visual, Vector3 origin, float multiplier)> pieces = new(36);
         const float RepeatLength = 180f;
         const float WrapZ = -27f;
 
-        public static ZSRParallaxCity Create(Transform world, int chapter, GameObject panorama, Color fog)
+        // All levels of a district share its first level's deterministic scenery.
+        // Indexed rolls keep building choices independent of combat and spawn order.
+        internal static ZSRLevelPlan DistrictSeed(int sector) =>
+            new ZSRLevelPlan(sector * ZSRLevelPlan.SectorSize + 1);
+
+        public static ZSRParallaxCity Create(Transform world, int chapter, GameObject panorama, Color fog, int sector = 0)
         {
             var go = new GameObject("SCENERY / independent parallax city (0.06x to 0.18x)");
             go.transform.SetParent(world, false);
             var city = go.AddComponent<ZSRParallaxCity>();
-            city.chapter = chapter;
-            if (panorama != null)
+            if (panorama != null && panorama.TryGetComponent<Renderer>(out var renderer) &&
+                renderer.sharedMaterial.HasProperty("_HorizonColor"))
             {
-                if (panorama.TryGetComponent<Renderer>(out var renderer))
-                {
-                    city.panoramaMaterial = new Material(renderer.sharedMaterial);
-                    if (city.panoramaMaterial.HasProperty("_HorizonColor")) city.panoramaMaterial.SetColor("_HorizonColor", fog);
-                    renderer.sharedMaterial = city.panoramaMaterial;
-                }
+                var horizon = new MaterialPropertyBlock();
+                horizon.SetColor("_HorizonColor", fog);
+                renderer.SetPropertyBlock(horizon);
             }
-            city.Construct();
+            city.Construct(chapter, DistrictSeed(sector));
             return city;
         }
 
-        void Construct()
+        void Construct(int chapter, ZSRLevelPlan district)
         {
             // The street row, mid-rise districts and distant towers pass at different speeds.
             for (int layer = 0; layer < 2; layer++)
@@ -51,18 +45,29 @@ namespace ZombieSurvivalRun
                 {
                     for (int i = 0; i < count; i++)
                     {
-                        float h = (layer == 0 ? 13f : 24f) + ((i * 7 + side + 23) % 6) * 2.8f;
+                        int slot = layer * 20 + (side > 0 ? 10 : 0) + i;
+                        // Group the taller towers on one bank, leaving breaks in
+                        // the opposing roofline for the chapter sky to show through.
+                        bool highBank = (district.Sector % 2 == 0) == (side > 0);
+                        float rise = district.Roll(20, slot) * (highBank ? 1f : .65f);
+                        float h = layer == 0 ? 11f + 19f * rise : 19f + 29f * rise;
                         float z = WrapZ + (i + (side < 0 ? .27f : .76f)) * RepeatLength / count;
-                        float x = side * (sideBase + (i % 3) * 3.1f);
-                        var pivot = ZSRVisuals.Pivot("Parallax city district", transform, new Vector3(x, 0, z));
-                        pieces.Add(new Cluster { visual = pivot, multiplier = speed });
-                        float w = (layer == 0 ? 8f : 10f) + (i % 3) * 1.2f;
+                        float x = side * (sideBase + district.Roll(21, slot) * 6.2f);
+                        var origin = new Vector3(x, 0, z);
+                        var pivot = ZSRVisuals.Pivot("Parallax city district", transform, origin);
+                        pieces.Add((pivot, origin, speed));
+                        float w = (layer == 0 ? 8f : 10f) + district.Roll(22, slot) * 2.4f;
                         float d = layer == 0 ? 8.4f : 11f;
-                        int profile = (i * 3 + chapter + layer + (side > 0 ? 2 : 0)) % 4;
+                        int profile = (int)(district.Roll(23, slot) * 4f);
                         ZSRCityArchitecture.Place(pivot, chapter, profile, i % 2, Vector3.zero, new Vector3(w, h, d));
                     }
                 }
             }
+        }
+
+        internal void ResetLayout()
+        {
+            foreach (var cluster in pieces) cluster.visual.localPosition = cluster.origin;
         }
 
         void Update()
@@ -78,19 +83,6 @@ namespace ZombieSurvivalRun
                 if (p.z < WrapZ) p.z += RepeatLength;
                 cluster.visual.localPosition = p;
             }
-            if (panoramaMaterial != null)
-            {
-                drift = Mathf.Min(.025f, drift + travel * .00004f);
-                Vector2 uv = new Vector2(drift, 0);
-                panoramaMaterial.mainTextureOffset = uv;
-                if (panoramaMaterial.HasProperty("_BaseMap"))
-                    panoramaMaterial.SetTextureOffset("_BaseMap",uv);
-            }
-        }
-
-        void OnDestroy()
-        {
-            if (panoramaMaterial != null) Destroy(panoramaMaterial);
         }
     }
 }

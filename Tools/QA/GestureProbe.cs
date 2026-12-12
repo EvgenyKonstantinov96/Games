@@ -30,7 +30,12 @@ namespace ZombieSurvivalRun
     {
         sealed partial class Runner
         {
-            sealed class TransformObserver { public Vector3 position; }
+            sealed class TransformObserver { public Vector3 position, localPosition; }
+            sealed class ModelObserver { public TransformObserver transform = new(); }
+            readonly ModelObserver model = new();
+            ZSRRunnerPresentation presentation;
+            float VisibleTravelX;
+            float PositionX => X;
             readonly TransformObserver transform = new();
             float lateralInput,velocityX;
             public float X => transform.position.x;

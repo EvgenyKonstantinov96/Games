@@ -25,9 +25,10 @@ with tempfile.TemporaryDirectory() as temp:
     clock = (ROOT/'Assets/Scripts/ZSRRunFrame.cs').read_text()
     extracted.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun {'+
         block(clock,'internal struct ZSRFrameClock')+
-        block(source,'public enum ItemType')+block(source,'public enum ZSRState')+' partial class MedicalGame {'+
+        block(source,'public enum ItemType')+block(source,'public enum ZSRState')+
+        block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+' partial class MedicalGame {'+
         ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(',
-            'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
+            'public void StartDrone()', 'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
         medical_member+'}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{
         'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))

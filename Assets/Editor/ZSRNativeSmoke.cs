@@ -179,6 +179,8 @@ namespace ZombieSurvivalRun.EditorTools
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             smokeKeyboard = InputSystem.AddDevice<Keyboard>("ZSR isolated smoke keyboard");
+            var projection = ExerciseSteeringProjection(game);
+            while (projection.MoveNext()) yield return null;
             foreach (Key key in new[] { Key.D, Key.LeftArrow })
             {
                 float before = game.Hero.PositionX;
@@ -299,6 +301,101 @@ namespace ZombieSurvivalRun.EditorTools
             steps.Add("actual shooting encounter, enabled tracer geometry inside gameplay camera; not pixel/occlusion acceptance");
             RestoreInput();
             RestoreSpawnTimers();
+        }
+
+        static IEnumerator ExerciseSteeringProjection(ZSRGame game)
+        {
+            const float dt = 1f / 30f;
+            const float width = 390f;
+            const float height = 844f;
+            var camera = Camera.main;
+            Require(camera != null, "Missing run camera during steering.");
+            Transform model = null;
+            // These names contain a slash, so Transform.Find would interpret them as paths.
+            foreach (Transform child in game.Hero.transform)
+                if (child.gameObject.activeInHierarchy &&
+                    (child.name == "MAX / skeletal character" || child.name == "EVA / skeletal character"))
+                    model = child;
+            Require(model != null && model.GetComponentInChildren<SkinnedMeshRenderer>() != null,
+                "Missing active skeletal model for steering projection.");
+
+            float ProjectModel()
+            {
+                // Use the presentation parent at chest height. Bone sway should
+                // not count as a camera bounce. Unity applies the live lens here.
+                Vector3 p = camera.WorldToViewportPoint(model.position + Vector3.up * 1.2f);
+                Require(p.z > camera.nearClipPlane && p.y > 0f && p.y < 1f && Mathf.Abs(2f * p.x - 1f) < .84f,
+                    $"Hero left the safe portrait frame at {p}.");
+                return width * p.x;
+            }
+
+            float previousStep = Time.captureDeltaTime;
+            float maxReturn = 0f, maxStep = 0f, maxOffset = 0f;
+            try
+            {
+                Time.captureDeltaTime = dt;
+                camera.aspect = width / height;
+                // Drain any simulation debt left by importing and entering the scene.
+                for (int i = 0; i < 32; i++) yield return null;
+                float screenX = ProjectModel();
+                int lastFrame = Time.frameCount;
+                // Each push lasts 300 ms. A change of sign without a zero in
+                // between queues the key-up and opposite key-down together.
+                foreach (int direction in new[] { 1, 0, -1, 0, 1, -1, 0, -1, 1, 0 })
+                {
+                    float startX = game.Hero.PositionX;
+                    float startPixel = screenX;
+                    float previousX = startX;
+                    int lastSign = 0;
+                    int turns = 0;
+                    InputSystem.QueueStateEvent(smokeKeyboard, direction == 0 ? new KeyboardState() :
+                        new KeyboardState(direction > 0 ? Key.D : Key.A));
+                    for (int i = 0; i < (direction == 0 ? 15 : 9); i++)
+                    {
+                        yield return null;
+                        Require(game.IsRunning && Time.frameCount == lastFrame + 1 &&
+                            Mathf.Abs(Time.deltaTime - dt) < .00001f && Mathf.Abs(game.FrameStep - dt) < .00001f,
+                            "Steering replay requires every consecutive 30 Hz game frame.");
+                        lastFrame = Time.frameCount;
+                        Require(smokeKeyboard[Key.D].isPressed == (direction > 0) &&
+                            smokeKeyboard[Key.A].isPressed == (direction < 0), "Unexpected keyboard state during projection.");
+                        float x = game.Hero.PositionX;
+                        float pixel = ProjectModel();
+                        float delta = pixel - screenX;
+                        maxStep = Mathf.Max(maxStep, Mathf.Abs(delta));
+                        maxOffset = Mathf.Max(maxOffset, Mathf.Abs(model.position.x - x));
+                        if (direction == 0)
+                        {
+                            Require(Mathf.Abs(x - startX) < .00001f, "Root drifted during model settling.");
+                            maxReturn = Mathf.Max(maxReturn, Mathf.Abs(pixel - startPixel));
+                            if (Mathf.Abs(delta) > .05f)
+                            {
+                                int sign = Math.Sign(delta);
+                                if (lastSign != 0 && lastSign != sign) turns++;
+                                lastSign = sign;
+                                Require(turns <= 1, "The model oscillated after release.");
+                            }
+                        }
+                        else Require((x - previousX) * direction > 0f, "The root did not follow the current key.");
+                        previousX = x;
+                        screenX = pixel;
+                    }
+                    if (direction == 0)
+                        Require(Mathf.Abs(model.position.x - startX) < .001f, "Model failed to settle within 500 ms.");
+                    else
+                        Require(Mathf.Abs((previousX - startX) * direction - 2.403f) < .005f,
+                            "Incorrect 300 ms steering displacement.");
+                }
+                steps.Add($"30 Hz A/D model projection at 390x844, peak release {maxReturn:F2}px, " +
+                    $"peak frame {maxStep:F2}px, model offset {maxOffset:F4}m.");
+                Require(maxReturn <= 12f && maxStep <= 20f && maxOffset <= .27f,
+                    $"Steering exceeded limits. Release {maxReturn:F2}px, step {maxStep:F2}px, offset {maxOffset:F4}m.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousStep;
+                camera.ResetAspect();
+            }
         }
 
         static IEnumerator AwaitKey(Key key, bool pressed)

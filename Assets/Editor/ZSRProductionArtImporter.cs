@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun.EditorTools
     {
         const string Folder = "Assets/Resources/ProductionArt/";
 
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
 
         void OnPreprocessModel()
         {
@@ -20,6 +20,7 @@ namespace ZombieSurvivalRun.EditorTools
             importer.importAnimation = true;
             importer.optimizeGameObjects = false;
             importer.preserveHierarchy = true;
+            importer.skinWeights = ModelImporterSkinWeights.Standard;
             importer.bakeAxisConversion = true;
             importer.useFileScale = true;
             importer.globalScale = 1f;
@@ -37,6 +38,12 @@ namespace ZombieSurvivalRun.EditorTools
             string name = Path.GetFileNameWithoutExtension(assetPath);
             importer.textureType = name.EndsWith("_normal") ? TextureImporterType.NormalMap : TextureImporterType.Default;
             if (name.EndsWith("_surface")) importer.sRGBTexture = false;
+            if (name.StartsWith("CharacterAtlas"))
+            {
+                importer.maxTextureSize = 2048;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.sRGBTexture = name == "CharacterAtlas" || name == "CharacterAtlas_emission";
+            }
             importer.wrapMode = name.StartsWith("Highway") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.mipmapEnabled = true;
             importer.npotScale = TextureImporterNPOTScale.None;

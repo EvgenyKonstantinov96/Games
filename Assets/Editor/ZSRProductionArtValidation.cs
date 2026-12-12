@@ -25,6 +25,9 @@ namespace ZombieSurvivalRun.EditorTools
                     continue;
                 }
 
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer == null || importer.skinWeights != ModelImporterSkinWeights.Standard)
+                    errors.Add(name + ": expected four-bone FBX import");
                 var skins = asset.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 if (skins.Length != 3) errors.Add(name+": expected three distance models");
                 for (int lod = 0; lod < 3; lod++)
@@ -59,8 +62,13 @@ namespace ZombieSurvivalRun.EditorTools
             foreach (string name in new[] { "CharacterAtlas", "CharacterAtlas_normal", "CharacterAtlas_surface", "CharacterAtlas_emission", "Highway", "Highway_normal", "Horizon",
                          "Horizon_Industrial", "Horizon_Evacuation", "Highway_surface", "ParticleSoft",
                          "CombatAtlas", "CombatAtlas_normal", "CombatAtlas_surface" })
-                if (Resources.Load<Texture2D>("ProductionArt/" + name) == null)
+            {
+                var texture = Resources.Load<Texture2D>("ProductionArt/" + name);
+                if (texture == null)
                     errors.Add(name + ": Texture2D missing");
+                else if (name.StartsWith("CharacterAtlas"))
+                    CheckCharacterMap(name, texture, errors);
+            }
 
             foreach (string name in new[] { "combat_drone", "combat_rotor", "combat_grenade", "combat_medkit", "track_guardrail",
                          "track_chapter_ruins", "track_chapter_industrial", "track_chapter_evacuation",
@@ -94,6 +102,26 @@ namespace ZombieSurvivalRun.EditorTools
             Debug.Log("[ZSR ART] Nine character rigs, environment, combat meshes and audio loaded.");
         }
 
+        static void CheckCharacterMap(string name, Texture2D texture, List<string> errors)
+        {
+            var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture)) as TextureImporter;
+            if (importer == null)
+            {
+                errors.Add(name + ": missing texture importer");
+                return;
+            }
+            if (texture.width != 2048 || texture.height != 2048 || texture.mipmapCount < 2 ||
+                texture.filterMode != FilterMode.Trilinear || texture.wrapMode != TextureWrapMode.Clamp)
+                errors.Add(name + ": expected 2048² atlas with clamped trilinear mipmaps");
+            bool color = name == "CharacterAtlas" || name == "CharacterAtlas_emission";
+            bool normal = name == "CharacterAtlas_normal";
+            if (importer.sRGBTexture != color || (importer.textureType == TextureImporterType.NormalMap) != normal)
+                errors.Add(name + ": wrong color space or normal map import mode");
+            var android = importer.GetPlatformTextureSettings("Android");
+            if (!android.overridden || android.maxTextureSize != 2048 || android.format != TextureImporterFormat.ASTC_6x6)
+                errors.Add(name + ": missing Android 2048 ASTC 6×6 override");
+        }
+
         static void CheckGameplayRig(string name, List<string> errors)
         {
             var host = new GameObject("Character frame calibration check");
@@ -109,6 +137,12 @@ namespace ZombieSurvivalRun.EditorTools
                 }
 
                 var skin = rig.PrimarySkin;
+                foreach (var renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var expected = renderer.name.EndsWith("_LOD0") ? SkinQuality.Bone4 : SkinQuality.Auto;
+                    if (renderer.quality != expected)
+                        errors.Add(name + ": wrong skin weights on " + renderer.name);
+                }
                 skin.BakeMesh(baked);
                 Vector3 lo = Vector3.one * float.PositiveInfinity;
                 Vector3 hi = Vector3.one * float.NegativeInfinity;

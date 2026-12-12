@@ -362,7 +362,7 @@ namespace ZombieSurvivalRun
                     rig.transform.localPosition=new(8,2,-4);
                     rig.transform.localRotation=Quaternion.AngleAxis(37,Vector3.up);
                     rig.transform.localScale=Vector3.one*actorScale;
-                    var instance=new Transform{parent=rig.transform,localScale=Vector3.one*unitScale};
+                    var instance=new Transform{name="FBX root",parent=rig.transform,localScale=Vector3.one*unitScale};
                     var bones=poses[0].GetProperty("bones").EnumerateArray().ToDictionary(
                         bone=>bone.GetProperty("name").GetString(),bone=>new Transform{name=bone.GetProperty("name").GetString()});
                     foreach(var bone in poses[0].GetProperty("bones").EnumerateArray())
@@ -372,7 +372,11 @@ namespace ZombieSurvivalRun
                     }
                     rig.LoadPose(poses[0],bones,unitScale);
                     var grip=bones["WeaponGrip"];var barrel=bones["WeaponForward"];var hand=bones["HandR"];
-                    rig.AttachWeapon(grip,barrel,hand,weapon);
+                    var duplicate = new Transform { name = "HandL", parent = instance };
+                    var index = IndexBones(instance.GetComponentsInChildren<Transform>(true));
+                    Need(index["HandL"] == bones["HandL"] && index["HandL"] != duplicate,
+                        "A later duplicate bone cannot replace the original support hand");
+                    rig.AttachWeapon(grip,barrel,hand,weapon,index);
                     rig.ConfigureWeapon(weapon);
                     Need((rig.weaponSocket.position-grip.position).magnitude/actorScale<.0001f,"First authored pose calibrates wrist mount at marker");
                     Need(Vector3.Dot(rig.weaponSocket.forward,(barrel.position-grip.position).normalized)>.99999f,"First-pose barrel direction preserved");

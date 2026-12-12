@@ -39,7 +39,7 @@ namespace ZombieSurvivalRun
         public bool IsRunning=>State==ZSRState.Playing;
         public void Footstep(Vector3 point) {}
     }
-    sealed class HeroObserver { public int Selection; public float PositionX, PreviousX; }
+    sealed class HeroObserver { public int Selection; public float VisibleTravelX; }
     partial class ShotActor
     {
         sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateralTravel, float phaseTravel, float dt) {} }

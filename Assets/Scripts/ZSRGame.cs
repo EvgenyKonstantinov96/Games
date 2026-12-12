@@ -12,6 +12,44 @@ namespace ZombieSurvivalRun
     public enum ItemType { Medkit, Grenade, Drone, Armor }
     internal enum ZSRNoticePriority { Status, Damage, Threat }
 
+    // A test campaign inherits the current inventory, then keeps all edits in
+    // this game instance. Leaving the session discards the overlay at once.
+    internal sealed class ZSRProgressStore
+    {
+#if UNITY_EDITOR
+        Dictionary<string, int> preview;
+        internal bool IsTesting => preview != null;
+        internal void ToggleTestMode() => preview = IsTesting ? null : new Dictionary<string, int>();
+#endif
+        internal int GetInt(string key, int fallback)
+        {
+#if UNITY_EDITOR
+            if (IsTesting && preview.TryGetValue(key, out int value)) return value;
+#endif
+            return PlayerPrefs.GetInt(key, fallback);
+        }
+
+        internal void SetInt(string key, int value)
+        {
+#if UNITY_EDITOR
+            if (IsTesting)
+            {
+                preview[key] = value;
+                return;
+            }
+#endif
+            PlayerPrefs.SetInt(key, value);
+        }
+
+        internal void Save()
+        {
+#if UNITY_EDITOR
+            if (IsTesting) return;
+#endif
+            PlayerPrefs.Save();
+        }
+    }
+
     /// <summary>
     /// Zombie Survival Run 0.6.0 premium 3D prototype.
     /// Self-contained vertical Unity prototype with a 1,000-level campaign, improved visuals,
@@ -27,12 +65,12 @@ namespace ZombieSurvivalRun
         const float RunCameraDepth = -6.82f;
         const float RunCameraLookHeight = .85f;
         const float RunCameraLookDepth = 15.8f;
-        const float RunCameraFollow = 1f;
-        const float RunCameraLead = .38f;
+        const float RunCameraFollow = .88f;
+        const float RunCameraLead = .35f;
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        const float RunCameraFollowResponse = 34f;
+        const float RunCameraFollowResponse = 40f;
         const float RunCameraZoomResponse = 9f;
         const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
@@ -130,7 +168,7 @@ namespace ZombieSurvivalRun
         public int WeaponLevel => WeaponLevelFor(Weapon);
         public int UpgradeCost => WeaponUpgradeCost(Weapon);
         internal int WeaponLevelFor(WeaponType weapon) =>
-            Mathf.Clamp(PlayerPrefs.GetInt("zsr40_weapon_level_" + (int)weapon, 1), 1, MaxUpgradeLevel);
+            Mathf.Clamp(progressStore.GetInt("zsr40_weapon_level_" + (int)weapon, 1), 1, MaxUpgradeLevel);
         internal int CampaignUpgradeCap => ZSRLevelPlan.UpgradeCap(UnlockedLevel);
         internal int ItemUpgradeCap(ItemType item) => item == ItemType.Medkit
             ? Mathf.Min(CampaignUpgradeCap, ZSRLevelPlan.MedicalRank) : CampaignUpgradeCap;
@@ -143,6 +181,7 @@ namespace ZombieSurvivalRun
             "ЭВАКУАЦИЯ", "ВОЕННЫЙ КОРИДОР", "ПОСЛЕДНИЙ КОНВОЙ", "ПЕПЕЛ И СИРЕНЫ", "ПОВЕЛИТЕЛЬ ОРДЫ"
         };
 
+        readonly ZSRProgressStore progressStore = new();
         readonly ZSRRunPace pace = new();
         readonly ZSRStrideGesture gesture = new();
         enum RunPointer { None, Touch, Mouse }
@@ -171,7 +210,7 @@ namespace ZombieSurvivalRun
         readonly List<Vector2> trafficSpans = new List<Vector2>(8);
         readonly List<ZSRRoadChunk> road = new List<ZSRRoadChunk>();
         readonly List<ZSRGrenadeFlight> grenadesInFlight = new();
-        GameObject worldRoot, skyline, distantDeck;
+        GameObject worldRoot, streetRoot, distantDeck;
         ZSRSupportDrone drone;
         ZSRCombatEffects combatEffects;
         ZSRRunMusic music;
@@ -180,7 +219,8 @@ namespace ZombieSurvivalRun
         readonly AudioClip[,] weaponVariations = new AudioClip[4, WeaponReportCount - 1];
         readonly int[] weaponReportCursor = new int[4];
         Camera camera3D;
-        float runCameraX, runCameraTargetX, runCameraVelocity, runCameraShake;
+        ZSRRunnerPresentation cameraTrack;
+        float runCameraShake;
         Light chapterKey, chapterFill;
         ParticleSystem chapterAir;
         VolumeProfile postProfile;
@@ -225,13 +265,7 @@ namespace ZombieSurvivalRun
 #if UNITY_ANDROID
             Screen.orientation = ScreenOrientation.Portrait;
 #endif
-            Coins = Mathf.Clamp(PlayerPrefs.GetInt("zsr40_coins", 2200), 0, 999999999);
-            (UnlockedLevel, ClearedLevel) = ZSRLevelPlan.RestoreProgress(
-                PlayerPrefs.GetInt("zsr40_unlocked", 1), PlayerPrefs.GetInt("zsr40_story_cleared", -1));
-            SelectLevel(ClearedLevel + 1);
-            SelectedHero = Mathf.Clamp(PlayerPrefs.GetInt("zsr40_hero", 0), 0, 1);
-            Weapon = (WeaponType)Mathf.Clamp(PlayerPrefs.GetInt("zsr40_weapon", 0), 0, 3);
-            Weapon = ZSRWeaponProfile.RestoreSelection(Weapon, UnlockedLevel, WeaponOwned(Weapon));
+            LoadProgress();
 
             ZSRVisuals.Init();
             BuildScene();
@@ -255,6 +289,17 @@ namespace ZombieSurvivalRun
             winAudio = Synth("win", .28f, 360, 770, .32f);
         }
 
+        void LoadProgress()
+        {
+            Coins = Mathf.Clamp(progressStore.GetInt("zsr40_coins", 2200), 0, 999999999);
+            (UnlockedLevel, ClearedLevel) = ZSRLevelPlan.RestoreProgress(
+                progressStore.GetInt("zsr40_unlocked", 1), progressStore.GetInt("zsr40_story_cleared", -1));
+            SelectLevel(ClearedLevel + 1);
+            SelectedHero = Mathf.Clamp(progressStore.GetInt("zsr40_hero", 0), 0, 1);
+            Weapon = (WeaponType)Mathf.Clamp(progressStore.GetInt("zsr40_weapon", 0), 0, 3);
+            Weapon = ZSRWeaponProfile.RestoreSelection(Weapon, UnlockedLevel, WeaponOwned(Weapon));
+        }
+
         public int WeaponUnlockLevel(WeaponType t) => ZSRWeaponProfile.For(t).UnlockLevel;
 
         public int WeaponPrice(WeaponType t) => ZSRWeaponProfile.For(t).Price;
@@ -262,10 +307,10 @@ namespace ZombieSurvivalRun
         public bool WeaponLevelUnlocked(WeaponType t) => UnlockedLevel >= WeaponUnlockLevel(t);
 
         public bool WeaponOwned(WeaponType t)
-            => WeaponPrice(t) == 0 || PlayerPrefs.GetInt("zsr40_weapon_owned_" + (int)t, 0) == 1;
+            => WeaponPrice(t) == 0 || progressStore.GetInt("zsr40_weapon_owned_" + (int)t, 0) == 1;
 
         public int ItemLevel(ItemType item) =>
-            Mathf.Clamp(PlayerPrefs.GetInt("zsr40_item_level_" + (int)item, 1), 1, MaximumItemRank(item));
+            Mathf.Clamp(progressStore.GetInt("zsr40_item_level_" + (int)item, 1), 1, MaximumItemRank(item));
         internal static int MaximumItemRank(ItemType item) =>
             item == ItemType.Medkit ? ZSRLevelPlan.MedicalRank : MaxUpgradeLevel;
 
@@ -384,8 +429,7 @@ namespace ZombieSurvivalRun
             var heroObject = new GameObject("PLAYABLE MAX / EVA");
             heroObject.transform.SetParent(worldRoot.transform, false);
             Hero = heroObject.AddComponent<ZSRHero>();
-            Hero.Build(SelectedHero, Weapon);
-
+            // ResetHero builds the selected model once the player starts a run.
             Hero.gameObject.SetActive(false);
             worldRoot.SetActive(false);
         }
@@ -480,25 +524,41 @@ namespace ZombieSurvivalRun
         }
 
         ZSRParallaxCity parallaxCity;
+        (int chapter, int district, bool boss) streetLayout;
 
         void RebuildRoad()
         {
             var style = ZSRCampaignStyle.For(Chapter);
-            if (parallaxCity != null) Destroy(parallaxCity.gameObject);
-            if (skyline != null) Destroy(skyline);
+            var layout = (Chapter, Plan.Sector, Plan.IsBoss);
+            if (streetRoot != null && streetLayout == layout)
+            {
+                foreach (var chunk in road) chunk.ResetLayout();
+                parallaxCity.ResetLayout();
+                ApplyChapterAtmosphere(style);
+                return;
+            }
+
+            if (streetRoot != null)
+            {
+                // Deferred destruction must not leave the old street in this frame.
+                streetRoot.SetActive(false);
+                Destroy(streetRoot);
+                road.Clear();
+            }
             if (distantDeck == null) distantDeck = ZSRTrackArt.BuildDistantDeck(worldRoot.transform);
-            skyline = ZSRVisuals.CityPanorama(worldRoot.transform, Chapter);
-            parallaxCity = ZSRParallaxCity.Create(worldRoot.transform, Chapter, skyline, style.Fog);
-            foreach (var r in road) if (r != null) Destroy(r.gameObject);
-            road.Clear();
+            streetRoot = new GameObject("District street and skyline");
+            streetRoot.transform.SetParent(worldRoot.transform, false);
+            var skyline = ZSRVisuals.CityPanorama(streetRoot.transform, Chapter);
+            parallaxCity = ZSRParallaxCity.Create(streetRoot.transform, Chapter, skyline, style.Fog, Plan.Sector);
             for (int i = 0; i < 4; i++)
             {
                 var o = new GameObject("Infinite ruined highway segment " + i);
-                o.transform.SetParent(worldRoot.transform, false);
+                o.transform.SetParent(streetRoot.transform, false);
                 var r = o.AddComponent<ZSRRoadChunk>();
                 r.Build(i, Level);
                 road.Add(r);
             }
+            streetLayout = layout;
             ApplyChapterAtmosphere(style);
         }
 
@@ -680,7 +740,7 @@ namespace ZombieSurvivalRun
                 CompleteRunFrame();
                 if (!IsRunning) return;
                 float jitter = Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f;
-                FrameRunCamera(Hero.PositionX, jitter * shake * .035f, Time.unscaledDeltaTime);
+                FrameRunCamera(Hero.PositionX, jitter * shake * .035f, Mathf.Min(FrameStep, Time.deltaTime));
             }
         }
 
@@ -694,30 +754,18 @@ namespace ZombieSurvivalRun
             if (renderStep > 0f)
             {
                 float step = Mathf.Min(renderStep, .05f);
-                // Follow the segment traversed during this frame as a ramp.
-                // Treating only its final position as the target applies the
-                // movement early by different amounts at different frame rates.
-                float targetVelocity = (targetX - runCameraTargetX) / step;
-                float steadyLag = 2f * targetVelocity / RunCameraFollowResponse;
-                float offset = runCameraX - runCameraTargetX + steadyLag;
-                float relativeVelocity = runCameraVelocity - targetVelocity;
-                float decay = Mathf.Exp(-RunCameraFollowResponse * step);
-                float travel = (relativeVelocity + RunCameraFollowResponse * offset) * step;
-                runCameraX = targetX - steadyLag + (offset + travel) * decay;
-                runCameraVelocity = targetVelocity + (relativeVelocity - RunCameraFollowResponse * travel) * decay;
+                cameraTrack.Advance(targetX, step, RunCameraFollowResponse);
                 runCameraShake = Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
                 camera3D.fieldOfView = Mathf.Lerp(camera3D.fieldOfView, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
             }
             else
             {
-                runCameraX = targetX;
-                runCameraVelocity = runCameraShake = 0f;
+                cameraTrack.Reset(targetX);
+                runCameraShake = 0f;
                 camera3D.fieldOfView = targetFov;
             }
-            runCameraTargetX = targetX;
-
-            var position = new Vector3(runCameraX, RunCameraHeight, RunCameraDepth);
-            var focus = new Vector3(runCameraX * (RunCameraLead / RunCameraFollow),
+            var position = new Vector3(cameraTrack.X, RunCameraHeight, RunCameraDepth);
+            var focus = new Vector3(cameraTrack.X * (RunCameraLead / RunCameraFollow),
                 RunCameraLookHeight, RunCameraLookDepth);
             camera3D.transform.SetPositionAndRotation(position + Vector3.right * runCameraShake,
                 Quaternion.LookRotation(focus - position));
@@ -1243,7 +1291,7 @@ namespace ZombieSurvivalRun
 
         public void UseDrone()
         {
-            if (!IsRunning || Hero.Health <= 0 || Drones <= 0) return;
+            if (!IsRunning || Hero.Health <= 0 || Drones <= 0 || droneTimer > 0f) return;
             Drones--;
             StartDrone();
             Notify("ДРОН В БОЮ", 1.5f);
@@ -1317,12 +1365,12 @@ namespace ZombieSurvivalRun
             {
                 UnlockedLevel = Mathf.Max(UnlockedLevel, Mathf.Min(MaxLevels, Level + 1));
                 ClearedLevel = Mathf.Max(ClearedLevel, Level);
-                PlayerPrefs.SetInt("zsr40_story_cleared", ClearedLevel);
-                PlayerPrefs.SetInt("zsr40_unlocked", UnlockedLevel);
+                progressStore.SetInt("zsr40_story_cleared", ClearedLevel);
+                progressStore.SetInt("zsr40_unlocked", UnlockedLevel);
                 audioSource.PlayOneShot(winAudio, .56f);
             }
-            PlayerPrefs.SetInt("zsr40_coins", Coins);
-            PlayerPrefs.Save();
+            progressStore.SetInt("zsr40_coins", Coins);
+            progressStore.Save();
         }
 
         public void Notify(string message, float seconds) => PostNotice(message, seconds, ZSRNoticePriority.Status);
@@ -1362,7 +1410,16 @@ namespace ZombieSurvivalRun
                 else chapterAir.Play();
             }
         }
-        public void GoMenu() { ClearRun(); State = ZSRState.Menu; Hero.gameObject.SetActive(false); worldRoot.SetActive(false); }
+        public void GoMenu()
+        {
+            // Keep the result screen tied to the completed run until the player leaves it.
+            if (State == ZSRState.Victory && !Replaying && Level < UnlockedLevel)
+                SelectLevel(Level + 1);
+            ClearRun();
+            State = ZSRState.Menu;
+            Hero.gameObject.SetActive(false);
+            worldRoot.SetActive(false);
+        }
         public void GoHeroes() { State = ZSRState.Heroes; }
         public void GoArsenal()
         {
@@ -1376,8 +1433,8 @@ namespace ZombieSurvivalRun
         public void SelectHero(int index)
         {
             SelectedHero = Mathf.Clamp(index, 0, 1);
-            PlayerPrefs.SetInt("zsr40_hero", SelectedHero);
-            PlayerPrefs.Save();
+            progressStore.SetInt("zsr40_hero", SelectedHero);
+            progressStore.Save();
         }
 
         public void SelectLevel(int index) { Plan = new ZSRLevelPlan(Mathf.Clamp(index, 1, UnlockedLevel)); }
@@ -1392,17 +1449,17 @@ namespace ZombieSurvivalRun
             if (WeaponOwned(chosen))
             {
                 Weapon = chosen;
-                PlayerPrefs.SetInt("zsr40_weapon", (int)Weapon);
-                PlayerPrefs.Save();
+                progressStore.SetInt("zsr40_weapon", (int)Weapon);
+                progressStore.Save();
             }
             else if (Coins >= WeaponPrice(chosen))
             {
                 Coins -= WeaponPrice(chosen);
-                PlayerPrefs.SetInt("zsr40_weapon_owned_" + (int)chosen, 1);
+                progressStore.SetInt("zsr40_weapon_owned_" + (int)chosen, 1);
                 Weapon = chosen;
-                PlayerPrefs.SetInt("zsr40_weapon", (int)Weapon);
-                PlayerPrefs.SetInt("zsr40_coins", Coins);
-                PlayerPrefs.Save();
+                progressStore.SetInt("zsr40_weapon", (int)Weapon);
+                progressStore.SetInt("zsr40_coins", Coins);
+                progressStore.Save();
             }
             else Notify("НУЖНО БОЛЬШЕ МОНЕТ", 1.3f);
         }
@@ -1415,9 +1472,9 @@ namespace ZombieSurvivalRun
             int cost = WeaponUpgradeCost(weapon);
             if (!WeaponLevelUnlocked(weapon) || !WeaponOwned(weapon) || level >= CampaignUpgradeCap || Coins < cost) return;
             Coins -= cost;
-            PlayerPrefs.SetInt("zsr40_weapon_level_" + (int)weapon, level + 1);
-            PlayerPrefs.SetInt("zsr40_coins", Coins);
-            PlayerPrefs.Save();
+            progressStore.SetInt("zsr40_weapon_level_" + (int)weapon, level + 1);
+            progressStore.SetInt("zsr40_coins", Coins);
+            progressStore.Save();
         }
 
         public void UpgradeItem(ItemType item)
@@ -1426,9 +1483,9 @@ namespace ZombieSurvivalRun
             int cost = ItemUpgradeCost(item);
             if (level >= ItemUpgradeCap(item) || Coins < cost) return;
             Coins -= cost;
-            PlayerPrefs.SetInt("zsr40_item_level_" + (int)item, level + 1);
-            PlayerPrefs.SetInt("zsr40_coins", Coins);
-            PlayerPrefs.Save();
+            progressStore.SetInt("zsr40_item_level_" + (int)item, level + 1);
+            progressStore.SetInt("zsr40_coins", Coins);
+            progressStore.Save();
         }
 
         public string ItemDescription(ItemType item)
@@ -1446,12 +1503,14 @@ namespace ZombieSurvivalRun
         public void NextLevel() { StartLevel(Mathf.Min(MaxLevels, Level + 1)); }
         public void Retry() { StartLevel(Level); }
 #if UNITY_EDITOR
-        public void UnlockForTesting()
+        internal bool IsTesting => progressStore.IsTesting;
+
+        public void ToggleTestProgress()
         {
-            UnlockedLevel = MaxLevels;
-            PlayerPrefs.SetInt("zsr40_story_cleared", ClearedLevel);
-            PlayerPrefs.SetInt("zsr40_unlocked", MaxLevels);
-            PlayerPrefs.Save();
+            if (State != ZSRState.Levels) return;
+            progressStore.ToggleTestMode();
+            if (IsTesting) UnlockedLevel = MaxLevels;
+            else LoadProgress();
         }
 #endif
 

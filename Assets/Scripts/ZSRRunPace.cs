@@ -152,6 +152,39 @@ namespace ZombieSurvivalRun
         internal static float Bank(float sideways) => Math.Clamp(-sideways * .58f, -3.5f, 3.5f);
     }
 
+    // Both the camera and the visible runner track the same piecewise-linear
+    // gameplay path. Integrating a ramp avoids applying a late input to the
+    // entire frame, especially when consecutive frame lengths differ.
+    internal struct ZSRRunnerPresentation
+    {
+        float target, velocity;
+        internal float X { get; private set; }
+        internal float Velocity => velocity;
+
+        internal void Reset(float x)
+        {
+            X = target = x;
+            velocity = 0f;
+        }
+
+        // At the fastest 8.7 m/s strafe, 2 * speed / response limits the
+        // visual lead/lag to 0.256 m. Collision queries always use the root.
+        internal float Advance(float next, float step, float response = 68f)
+        {
+            if (step <= 0f) return X;
+            float speed = (next - target) / step;
+            float lag = 2f * speed / response;
+            float offset = X - target + lag;
+            float relative = velocity - speed;
+            float travel = (relative + response * offset) * step;
+            float decay = MathF.Exp(-response * step);
+            X = next - lag + (offset + travel) * decay;
+            velocity = speed + (relative - response * travel) * decay;
+            target = next;
+            return X;
+        }
+    }
+
     internal struct ZSRSteeringPose
     {
         float speed, acceleration;
@@ -161,7 +194,7 @@ namespace ZombieSurvivalRun
             if (step <= 0f) return;
             // A cut changes the target immediately while the body transfers
             // its weight over several frames. This never moves the gameplay root.
-            const float response = 28f;
+            const float response = 38f;
             float offset = speed - target;
             float decay = MathF.Exp(-response * step);
             float travel = (acceleration + response * offset) * step;

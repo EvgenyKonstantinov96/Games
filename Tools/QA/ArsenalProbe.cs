@@ -9,6 +9,8 @@ namespace UnityEngine
     public static class Mathf
     {
         public static int Clamp(int x,int a,int b)=>Math.Clamp(x,a,b);
+        public static int Min(int a,int b)=>Math.Min(a,b);
+        public static int Max(int a,int b)=>Math.Max(a,b);
         public static int RoundToInt(float x)=>(int)MathF.Round(x);
     }
     // Explicit persistence stand-in. No native PlayerPrefs or Unity scene is used.
@@ -26,7 +28,20 @@ namespace ZombieSurvivalRun
 {
     partial class ZSRGame
     {
-        public const int MaxUpgradeLevel=20;
+        public const int MaxUpgradeLevel = ZSRLevelPlan.MaximumRank, MaxLevels = ZSRLevelPlan.Count;
+        public ZSRState State = ZSRState.Levels;
+        public ZSRLevelPlan Plan = new(1);
+        int Level => Plan.Level;
+        public int ClearedLevel, SelectedHero, Payout;
+        int Earned => 300;
+        float Progress => 1f;
+        bool Replaying => Level <= ClearedLevel;
+        class NoScene { public void Die() {} public void PlayOneShot(object sound, float volume) {} }
+        readonly NoScene Hero = new(), audioSource = new();
+        readonly object winAudio = new();
+        void ClearCombat() {}
+        public void Win() => Finish(true);
+        public void Load() => LoadProgress();
         public int UnlockedLevel=1,Coins=999999;
         public WeaponType Weapon=WeaponType.Pistol;
         internal int CampaignUpgradeCap=>ZSRLevelPlan.UpgradeCap(UnlockedLevel);
@@ -37,8 +52,48 @@ namespace ZombieSurvivalRun
 static class ArsenalProbe
 {
     static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
+    static void CheckTestSession()
+    {
+        PlayerPrefs.Reset();
+        PlayerPrefs.SetInt("zsr40_unlocked", 26);
+        PlayerPrefs.SetInt("zsr40_story_cleared", 25);
+        PlayerPrefs.SetInt("zsr40_coins", 250000);
+        PlayerPrefs.SetInt("zsr40_weapon", 1);
+        PlayerPrefs.SetInt("zsr40_item_level_0", 2);
+        var saved = new Dictionary<string, int>(PlayerPrefs.Values);
+        var game = new ZSRGame();
+        game.Load();
+        game.ToggleTestProgress();
+        Require(game.IsTesting && game.UnlockedLevel == 1000, "Test play did not unlock the map");
+        game.SelectLevel(1000);
+        game.SelectHero(1);
+        game.SelectWeapon(WeaponType.Minigun);
+        game.UpgradeWeapon(WeaponType.Minigun);
+        game.UpgradeItem(ItemType.Medkit);
+        game.Win();
+        Require(game.ClearedLevel == 1000 && game.WeaponOwned(WeaponType.Minigun) &&
+            game.WeaponLevelFor(WeaponType.Minigun) == 2 && game.ItemLevel(ItemType.Medkit) == 3,
+            "Test purchases or victory were dropped");
+        var next = new ZSRGame();
+        next.Load();
+        game.State = ZSRState.Levels;
+        game.ToggleTestProgress();
+        foreach (var restored in new[] { game, next })
+            Require(!restored.IsTesting && restored.UnlockedLevel == 26 && restored.ClearedLevel == 25 &&
+                restored.Plan.Level == 26 && restored.Coins == 250000 && restored.SelectedHero == 0 &&
+                restored.Weapon == WeaponType.Rifle && !restored.WeaponOwned(WeaponType.Minigun) &&
+                restored.ItemLevel(ItemType.Medkit) == 2, "Test data escaped its session");
+        Require(PlayerPrefs.Saves == 0 && PlayerPrefs.Values.Count == saved.Count, "Test wrote permanent keys");
+        foreach (var pair in saved) Require(PlayerPrefs.Values[pair.Key] == pair.Value, "Changed " + pair.Key);
+        game.Win();
+        Require(PlayerPrefs.GetInt("zsr40_story_cleared", 0) == 26 && PlayerPrefs.Saves == 1,
+            "Normal save did not resume after leaving test mode");
+        Console.WriteLine("PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.");
+    }
+
     static void Main()
     {
+        CheckTestSession();
         int checks=0;
         foreach(WeaponType gun in new[]{WeaponType.Rifle,WeaponType.Shotgun,WeaponType.Minigun})
         foreach(bool purchased in new[]{false,true})

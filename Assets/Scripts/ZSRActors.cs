@@ -10,6 +10,8 @@ namespace ZombieSurvivalRun
     public sealed class ZSRHero : MonoBehaviour
     {
         float lateralInput;
+        ZSRRunnerPresentation presentation;
+        internal float VisibleTravelX { get; private set; }
         internal float PreviousX { get; private set; }
         public float PositionX => transform.position.x;
         public int MaxHealth { get; private set; } = 132;
@@ -134,6 +136,8 @@ namespace ZombieSurvivalRun
             MaxHealth=selection==0?132:112;Health=MaxHealth;
             lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;stride=0;recoil=0;hitT=0;itemTime=0;
             fallbackSteering = default;
+            presentation.Reset(0f);
+            VisibleTravelX = 0f;
         }
         internal void Steer(float direction)
         {
@@ -158,6 +162,15 @@ namespace ZombieSurvivalRun
         public void Hit(){hitT=.20f;if(production!=null)production.Hit();}
         public void Reload(float seconds) { if (production != null) production.Reload(seconds); }
         public void Die() { if (production != null) production.Die(); }
+
+        void PresentRunner(float step)
+        {
+            float previous = presentation.X;
+            float visible = presentation.Advance(PositionX, step);
+            model.transform.localPosition = Vector3.right * (visible - PositionX);
+            VisibleTravelX = visible - previous;
+        }
+
         void Update()
         {
             PreviousX = PositionX;
@@ -172,6 +185,7 @@ namespace ZombieSurvivalRun
             // An input sampled this frame cannot act during earlier frames
             // whose simulation time is being recovered after a render hitch.
             float inputStep = Mathf.Min(dt, Time.deltaTime);
+            VisibleTravelX = 0f;
             if (running && inputStep > 0f)
             {
                 Vector3 position = transform.position;
@@ -179,8 +193,9 @@ namespace ZombieSurvivalRun
                 position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, inputStep,
                     ZSRGame.RunLaneLimit);
                 transform.position = position;
+                PresentRunner(inputStep);
             }
-            float sideways = running && inputStep > 0f ? (PositionX - PreviousX) / inputStep : 0f;
+            float sideways = inputStep > 0f ? VisibleTravelX / inputStep : 0f;
             float gaitRate = ZSRHeroGait.Cadence(Selection, g.Plan.Speed, g.PaceScale, walking);
             if (production != null)
             {

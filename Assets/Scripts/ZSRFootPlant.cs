@@ -10,6 +10,7 @@ namespace ZombieSurvivalRun
         readonly float hipWidth, sideSign, centredPelvisX;
         readonly ZSRFootPlant left, right;
         float sideSpeed, sideMotion, drop;
+        float leftCorrectionShare = .5f;
         bool pelvisAdjusted;
         Vector3 sampledPelvis;
         internal bool LeftSupported { get; private set; }
@@ -42,6 +43,7 @@ namespace ZombieSurvivalRun
             left.Reset();
             right.Reset();
             sideSpeed = sideMotion = drop = 0f;
+            leftCorrectionShare = .5f;
             LeftSupported = RightSupported = false;
         }
 
@@ -49,14 +51,19 @@ namespace ZombieSurvivalRun
         {
             if (dt <= 0f) return;
             float sideways = lateralTravel / dt;
-            float settle = 1f - Mathf.Exp(-dt * 14f);
-            sideSpeed = Mathf.Lerp(sideSpeed, sideways, settle);
+            // Aim the landing boot into a reversal before the hips finish
+            // transferring their weight. Limit its lead to the front of the shoe.
+            const float maxLead = .04f;
+            sideSpeed = Mathf.Lerp(sideSpeed, sideways, 1f - Mathf.Exp(-dt * 34f));
+            float landingLead = Mathf.Clamp(sideSpeed * .008f, -maxLead, maxLead);
             // A reversal changes the landing direction, but is still a quick
             // side step even while its filtered signed speed crosses zero.
-            sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), settle);
-            float landingLead = Mathf.Clamp(sideSpeed * .014f, -.08f, .08f);
+            sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), 1f - Mathf.Exp(-dt * 14f));
             float sprint = ZSRHeroGait.SprintBlend(pavement);
-            float sideStepReach = Mathf.Lerp(.29f, .28f, sprint);
+            // End support once the hip has passed the foot by a usable
+            // fraction of this rig's stance. Eva has a narrower pelvis.
+            float sideReach = hipWidth * .87f;
+            float sideStepReach = sideReach + maxLead;
             // Use this frame's actual travel when a cut starts. The filtered
             // travel only keeps the next heel placement stable as it lets up.
             float lateralStep = Mathf.Max(Mathf.Abs(lateralTravel), sideMotion * dt);
@@ -75,12 +82,11 @@ namespace ZombieSurvivalRun
             pelvisPosition.x = Mathf.Lerp(sampledPelvis.x, centredPelvisX, .30f * sprint);
             pelvis.localPosition = pelvisPosition;
             float travel = pavement * dt;
-            // Keep the fore-aft support on the road. Once a dodge exceeds
-            // the stance width, let the boot slide laterally with the actor
-            // before the knee is forced across the other leg.
-            float sideReach = hipWidth * .32f;
-            float requiredDrop = Mathf.Max(LeftSupported ? left.PrepareSupport(travel, sideReach) : 0f,
-                RightSupported ? right.PrepareSupport(travel, sideReach) : 0f);
+            // A sprint cut can carry the hip sideways faster than a boot
+            // can follow. Yield only the excess travel during that pivot.
+            float pivot = Mathf.MoveTowards(lateralTravel, 0f, 5.6f * dt);
+            float requiredDrop = Mathf.Max(LeftSupported ? left.PrepareSupport(travel, sideReach, pivot) : 0f,
+                RightSupported ? right.PrepareSupport(travel, sideReach, pivot) : 0f);
             drop = Mathf.MoveTowards(drop, requiredDrop, dt * (requiredDrop < drop ? .32f : 1.15f));
             pelvis.localPosition -= pelvis.parent.InverseTransformVector(Vector3.up * drop);
             bool leftSupport = LeftSupported, rightSupport = RightSupported;
@@ -88,12 +94,14 @@ namespace ZombieSurvivalRun
             float rightLift = SwingLift(rightPhase, authoredStance, right.StepStance);
             Vector3 a = left.Target(phase, left.StepStance, leftLift, landingLead);
             Vector3 b = right.Target(rightPhase, right.StepStance, rightLift, landingLead);
-            // Put the airborne shoe on its own side. During single support the
-            // grounded target stays put; during flight the feet share the adjustment.
+            // Keep the planted foot fixed. Ease the correction back to equal
+            // shares in flight so neither ankle snaps sideways on toe-off.
             float width = Vector3.Dot(b-a, side);
             Vector3 correction = side * (Mathf.Clamp(width, .65f * hipWidth, 1.6f * hipWidth) - width);
-            if (!leftSupport) a -= correction * (rightSupport ? 1f : .5f);
-            if (!rightSupport) b += correction * (leftSupport ? 1f : .5f);
+            if (leftSupport || rightSupport) leftCorrectionShare = leftSupport ? 0f : 1f;
+            else leftCorrectionShare = Mathf.MoveTowards(leftCorrectionShare, .5f, 8f * dt);
+            if (!leftSupport) a -= correction * leftCorrectionShare;
+            if (!rightSupport) b += correction * (1f - leftCorrectionShare);
             left.Place(a, leftSupport, leftLift);
             right.Place(b, rightSupport, rightLift);
         }
@@ -167,13 +175,13 @@ namespace ZombieSurvivalRun
             return phase < StepStance;
         }
 
-        internal float PrepareSupport(float roadTravel, float lateralReach)
+        internal float PrepareSupport(float roadTravel, float lateralReach, float pivot)
         {
             // Track the same sole patch across both ends of a heel-to-toe roll.
             Vector3 heel = ankle.TransformPoint(heelLocal), ball = ankle.TransformPoint(ballLocal);
             bool onHeel = heel.y + previousHeel.y <= ball.y + previousBall.y;
             Vector3 offset = planted ? (onHeel ? previousHeel - heel : previousBall - ball) +
-                Vector3.back * roadTravel : appliedOffset;
+                new Vector3(pivot, 0f, -roadTravel) : appliedOffset;
             offset.y = 0f;
             offset.x = Mathf.Clamp(offset.x, -lateralReach, lateralReach);
             // Once support is established the patch is a road-space anchor.

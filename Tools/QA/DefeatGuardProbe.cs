@@ -27,6 +27,10 @@ namespace ZombieSurvivalRun
     {
         public ZSRGrenadeFlight(Pose parent,Effects effects,Vector3 hand,int level,float ratio=1f) { }
     }
+    sealed class ZSRSupportDrone
+    {
+        public static ZSRSupportDrone Launch(Pose parent, Vector3 position) => new();
+    }
     sealed class Air
     {
         public bool Paused;
@@ -38,12 +42,14 @@ namespace ZombieSurvivalRun
         ZSRState State=ZSRState.Playing;
         ZSRFrameClock frameClock;
         bool IsRunning => State==ZSRState.Playing;
-        int Medkits=2, Grenades=2, Drones=2, droneLaunches, canceledGestures;
+        int Medkits=2, Grenades=2, Drones=2, canceledGestures;
         readonly HeroState worldRoot=new();
         readonly Air chapterAir=new();
         readonly List<ZSRGrenadeFlight> grenadesInFlight=new();
         float DepthRatio=>.3f;
-        void StartDrone() => droneLaunches++;
+        ZSRSupportDrone drone;
+        float droneTimer, droneShotTimer;
+        float BonusDuration(BonusKind kind) => kind == BonusKind.Turret ? 12f : 0f;
         void CancelGesture() => canceledGestures++;
         readonly HeroState Hero=new();
         readonly Effects combatEffects=new();
@@ -80,7 +86,7 @@ namespace ZombieSurvivalRun
             g.ThrowGrenade(); g.UseDrone(); g.TogglePause();
             Need(g.Grenades==2 && g.grenadesInFlight.Count==0 && g.Hero.Uses==0,
                 "Zero-HP runner consumed/threw a grenade");
-            Need(g.Drones==2 && g.droneLaunches==0,"Zero-HP runner deployed a drone");
+            Need(g.Drones==2 && g.drone==null,"Zero-HP runner deployed a drone");
             Need(g.IsRunning && g.canceledGestures==0 && g.combatEffects.PauseCalls==0 && !g.chapterAir.Paused,
                 "Pause intercepted the pending defeat");
             g=new MedicalGame();
@@ -90,14 +96,29 @@ namespace ZombieSurvivalRun
                 "Living runner cannot pause normally");
             Need(g.frameClock.Step==0f,"Pause kept a stale simulation step");
             g.ThrowGrenade();g.UseDrone();
-            Need(g.Grenades==2 && g.Drones==2 && g.droneLaunches==0 && g.grenadesInFlight.Count==0,
+            Need(g.Grenades==2 && g.Drones==2 && g.drone==null && g.grenadesInFlight.Count==0,
                 "Paused callbacks consumed equipment");
             g.TogglePause();g.ThrowGrenade();g.UseDrone();
             Need(Math.Abs(g.frameClock.Advance(.02f)-.02f)<.00001f,"A pre-pause hitch still drives the resumed run");
             Need(g.IsRunning && !g.combatEffects.Paused && !g.chapterAir.Paused && g.canceledGestures==2,
                 "Resume failed to restore the running state");
-            Need(g.Grenades==1 && g.grenadesInFlight.Count==1 && g.Hero.Uses==1 && g.Drones==1 && g.droneLaunches==1,
+            Need(g.Grenades==1 && g.grenadesInFlight.Count==1 && g.Hero.Uses==1 && g.Drones==1 && g.drone!=null,
                 "Living runner could not use equipment exactly once");
+            Need(g.droneTimer == 12f && g.droneShotTimer == .25f, "First launch must start both timers");
+            var support = g.drone;
+            g.droneTimer = 4f;
+            g.droneShotTimer = .1f;
+            g.UseDrone();
+            Need(g.drone == support && g.Drones == 1 && g.droneTimer == 4f && g.droneShotTimer == .1f,
+                "Duplicate manual deployment consumed a charge or reset active support");
+            g.StartDrone();
+            Need(g.drone == support && g.Drones == 1 && g.droneTimer == 12f,
+                "A support gate must refresh the existing drone for free");
+            g.droneTimer = 0f;
+            g.drone = null;
+            g.UseDrone();
+            Need(g.drone != null && g.Drones == 0 && g.droneTimer == 12f, "Expired support blocked a fresh charge");
+            Console.WriteLine("DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.");
             g.TogglePause();g.Hero.Health=0;g.TogglePause();
             Need(g.IsRunning,"Already-paused zero-HP state cannot resume to process defeat");
             Console.WriteLine("DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.");

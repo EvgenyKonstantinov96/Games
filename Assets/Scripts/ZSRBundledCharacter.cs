@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -13,7 +14,7 @@ namespace ZombieSurvivalRun
         static readonly int[] Starts = { 0, 32, 58, 84, 116, 126, 146, 170, 198, 218, 254 };
         static readonly int[] Durations = { 30, 24, 24, 30, 8, 18, 21, 24, 18, 34, 34 };
         static Material atlasMaterial;
-        static readonly System.Collections.Generic.Dictionary<string, AnimationClip> Takes = new();
+        static readonly Dictionary<string, AnimationClip> Takes = new();
 
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
@@ -70,7 +71,7 @@ namespace ZombieSurvivalRun
         public SkinnedMeshRenderer PrimarySkin { get; private set; }
         public Transform Mouth { get; private set; }
         public Transform Muzzle { get; private set; }
-        public Transform ItemHand { get; private set; }
+        public Transform ItemHand => supportHand;
 
         public static ZSRBundledCharacter Create(Transform parent, string name, bool hero, WeaponType weapon)
         {
@@ -100,14 +101,17 @@ namespace ZombieSurvivalRun
             SkinnedMeshRenderer skin = null;
             foreach (var candidate in skins)
                 if (skin == null || candidate.name.EndsWith("_LOD0")) skin = candidate;
-            var pelvis = FindBone(instance.transform, "Pelvis");
-            var forward = FindBone(instance.transform, "ForwardMarker");
-            var grip = hero ? FindBone(instance.transform, "WeaponGrip") : null;
-            var barrel = hero ? FindBone(instance.transform, "WeaponForward") : null;
-            var gripHand = hero ? FindBone(instance.transform, "HandR") : null;
-            var head = FindBone(instance.transform, "Head");
-            var leftAnkle = FindBone(instance.transform, "FootL");
-            var rightAnkle = FindBone(instance.transform, "FootR");
+            // Capture the authored hierarchy before adding runtime effects or equipment.
+            var hierarchy = instance.GetComponentsInChildren<Transform>(true);
+            var bones = IndexBones(hierarchy);
+            var pelvis = bones.GetValueOrDefault("Pelvis");
+            var forward = bones.GetValueOrDefault("ForwardMarker");
+            var grip = hero ? bones.GetValueOrDefault("WeaponGrip") : null;
+            var barrel = hero ? bones.GetValueOrDefault("WeaponForward") : null;
+            var gripHand = hero ? bones.GetValueOrDefault("HandR") : null;
+            var head = bones.GetValueOrDefault("Head");
+            var leftAnkle = bones.GetValueOrDefault("FootL");
+            var rightAnkle = bones.GetValueOrDefault("FootR");
             if (skin == null || pelvis == null || forward == null || head == null ||
                 leftAnkle == null || rightAnkle == null || (hero && (grip == null || barrel == null || gripHand == null)) ||
                 !AlignRig(placement, name, pelvis, forward, head, leftAnkle, rightAnkle))
@@ -155,23 +159,22 @@ namespace ZombieSurvivalRun
             actor.Mouth = mouth;
             if (hero)
             {
-                actor.spine = FindBone(instance.transform, "Spine");
+                actor.spine = bones.GetValueOrDefault("Spine");
                 actor.head = head;
-                actor.chest = FindBone(instance.transform, "Chest");
-                actor.clavicleLeft = FindBone(instance.transform, "ClavicleL");
-                actor.clavicleRight = FindBone(instance.transform, "ClavicleR");
-                actor.upperRight = FindBone(instance.transform, "UpperArmR");
-                actor.forearmRight = FindBone(instance.transform, "ForearmR");
+                actor.chest = bones.GetValueOrDefault("Chest");
+                actor.clavicleLeft = bones.GetValueOrDefault("ClavicleL");
+                actor.clavicleRight = bones.GetValueOrDefault("ClavicleR");
+                actor.upperRight = bones.GetValueOrDefault("UpperArmR");
+                actor.forearmRight = bones.GetValueOrDefault("ForearmR");
                 actor.footLeft = leftAnkle;
                 actor.footRight = rightAnkle;
                 actor.strideContacts = new ZSRStrideContacts(leftAnkle, rightAnkle, pelvis, root.transform);
                 ZSRSecondaryMotion.Attach(root.transform, head,
-                    FindBone(instance.transform,"HairTie"), FindBone(instance.transform,"HairTail"),
-                    FindBone(instance.transform,"Pack"));
+                    bones.GetValueOrDefault("HairTie"), bones.GetValueOrDefault("HairTail"),
+                    bones.GetValueOrDefault("Pack"));
             }
             actor.hasItemClips = hero && take.length >= 7.16f;
             actor.hasWalkClips = hero && take.length >= 9.59f;
-            if (hero) actor.ItemHand = FindBone(instance.transform, "HandL");
             // Calibrate from the first authored pose, not the imported bind pose.
             // The runtime gun follows the deforming wrist directly; auxiliary
             // aim markers must not cancel the hand's running rotation.
@@ -179,10 +182,10 @@ namespace ZombieSurvivalRun
             if (Application.isPlaying)
             {
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                actor.CreateGraph(animator, take, hero ? actor.spine : FindBone(instance.transform, "Spine"),
-                    name == "Crawler" ? FindBone(instance.transform, "ClavicleL") : null);
+                actor.CreateGraph(animator, take, hierarchy, hero ? actor.spine : bones.GetValueOrDefault("Spine"),
+                    name == "Crawler" ? bones.GetValueOrDefault("ClavicleL") : null);
             }
-            if (hero) actor.AttachWeapon(grip, barrel, gripHand, weapon);
+            if (hero) actor.AttachWeapon(grip, barrel, gripHand, weapon, bones);
             animator.cullingMode = culling;
             return actor;
         }
@@ -198,6 +201,8 @@ namespace ZombieSurvivalRun
                 foreach (var candidate in skins)
                     if (candidate.name.EndsWith("_LOD" + index)) renderer = candidate;
                 if (renderer == null) return;
+                // Keep elbow, hip and knee weights close up, even on Android Medium (two bones).
+                renderer.quality = index == 0 ? SkinQuality.Bone4 : SkinQuality.Auto;
                 levels[index] = new LOD(coverage[index], new Renderer[] { renderer });
             }
             var group = model.GetComponent<LODGroup>();
@@ -238,14 +243,16 @@ namespace ZombieSurvivalRun
             return true;
         }
 
-        static Transform FindBone(Transform root, string name)
+        static Dictionary<string, Transform> IndexBones(Transform[] hierarchy)
         {
-            foreach (var bone in root.GetComponentsInChildren<Transform>(true))
-                if (bone.name == name) return bone;
-            return null;
+            var bones = new Dictionary<string, Transform>(hierarchy.Length);
+            // Preserve the first depth-first match when an FBX repeats a name.
+            foreach (var bone in hierarchy) bones.TryAdd(bone.name, bone);
+            return bones;
         }
 
-        void AttachWeapon(Transform grip, Transform barrel, Transform hand, WeaponType weapon)
+        void AttachWeapon(Transform grip, Transform barrel, Transform hand, WeaponType weapon,
+            Dictionary<string, Transform> bones)
         {
             var socket = new GameObject("Weapon grip").transform;
             socket.SetParent(hand, false);
@@ -265,9 +272,9 @@ namespace ZombieSurvivalRun
                 referenceScale.x / Mathf.Max(.0001f, Mathf.Abs(socketScale.x)),
                 referenceScale.y / Mathf.Max(.0001f, Mathf.Abs(socketScale.y)),
                 referenceScale.z / Mathf.Max(.0001f, Mathf.Abs(socketScale.z)));
-            supportUpper = FindBone(transform,"UpperArmL");
-            supportLower = FindBone(transform,"ForearmL");
-            supportHand = FindBone(transform,"HandL");
+            supportUpper = bones.GetValueOrDefault("UpperArmL");
+            supportLower = bones.GetValueOrDefault("ForearmL");
+            supportHand = bones.GetValueOrDefault("HandL");
             if (supportHand != null)
             {
                 supportPoint = socket.InverseTransformPoint(supportHand.position);
@@ -327,7 +334,8 @@ namespace ZombieSurvivalRun
             muzzleFlash.gameObject.SetActive(false);
         }
 
-        void CreateGraph(Animator animator, AnimationClip take, Transform spineBone, Transform supportClavicle)
+        void CreateGraph(Animator animator, AnimationClip take, Transform[] hierarchy, Transform spineBone,
+            Transform supportClavicle)
         {
             graph = PlayableGraph.Create(name);
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -356,7 +364,7 @@ namespace ZombieSurvivalRun
                 }
                 else graph.Connect(legRun, 0, heroLayers, 1);
                 heroLayers.SetInputWeight(0, 1f);
-                legMask = CreateLegMask(animator.transform, spineBone, supportClavicle);
+                legMask = CreateLegMask(animator.transform, hierarchy, spineBone, supportClavicle);
                 heroLayers.SetLayerMaskFromAvatarMask(1, legMask);
                 output.SetSourcePlayable(heroLayers);
             }
@@ -365,13 +373,12 @@ namespace ZombieSurvivalRun
             Sample(gaitPhase);
         }
 
-        static AvatarMask CreateLegMask(Transform root, Transform spine, Transform supportClavicle)
+        static AvatarMask CreateLegMask(Transform root, Transform[] bones, Transform spine, Transform supportClavicle)
         {
             var mask = new AvatarMask();
             // These shipped FBXs use generic transform bindings relative to the Animator.
             // In particular the pelvis moves, while the entire Spine branch belongs to the action.
             Transform pelvis = spine.parent;
-            var bones = root.GetComponentsInChildren<Transform>(true);
             mask.transformCount = bones.Length;
             for (int i = 0; i < bones.Length; i++)
             {
@@ -540,7 +547,7 @@ namespace ZombieSurvivalRun
             if (playerStride && striding)
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
-                float lateralTravel = game.Hero.PositionX - game.Hero.PreviousX;
+                float lateralTravel = game.Hero.VisibleTravelX;
                 strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt);
             }
             else strideContacts?.Reset();

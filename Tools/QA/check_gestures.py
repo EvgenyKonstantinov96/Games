@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as temp:
         ''.join(block(game,s) for s in ('void HandleInput(', 'void RequestPace(', 'void CancelGesture()',
             'public void TogglePause()', 'void OnApplicationPause(', 'void OnApplicationFocus('))+
         'partial class Runner {'+block(actor,'internal void Steer(')+
+        (block(actor,'void PresentRunner(') if 'void PresentRunner(' in actor else '')+
         'public void Advance(float dt,InputGame g) { bool running=g.IsRunning; '+
         expression(actor,'float inputStep =')+
         block(actor,'if (running && inputStep > 0f)').replace('ZSRGame.RunLaneLimit','RunLaneLimit')+'}'+

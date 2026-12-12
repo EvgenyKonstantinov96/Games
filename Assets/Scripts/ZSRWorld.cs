@@ -62,14 +62,17 @@ namespace ZombieSurvivalRun
         const float Length = 46f;
         const float DeckWidth = 9.7f;
         const float RailX = 4.98f;
-        int level, chapter;
+        int chapter;
+        Vector3 origin;
+        ParticleSystem[] landmarkEffects;
 
         public void Build(int index, int sourceLevel)
         {
-            level = sourceLevel;
             var plan = new ZSRLevelPlan(sourceLevel);
+            var district = ZSRParallaxCity.DistrictSeed(plan.Sector);
             chapter = plan.Environment;
-            transform.position = new Vector3(0, 0, Length * (index - .5f));
+            origin = new Vector3(0, 0, Length * (index - .5f));
+            transform.position = origin;
             ZSRTrackArt.PlaceRoadDeck(transform, DeckWidth, Length);
             ZSRTrackArt.PlaceShoulderGlows(transform, Length, RailX, ZSRCampaignStyle.For(chapter).Accent);
             for (int side = -1; side <= 1; side += 2)
@@ -78,25 +81,37 @@ namespace ZombieSurvivalRun
                     new Vector3(.27f, .11f, Length), ZSRVisuals.Concrete);
                 ZSRVisuals.MeshPart("track_guardrail", "Weathered double bridge rail", transform,
                     new Vector3(side * RailX, 0, 0), Vector3.one, ZSRTrackArt.FixtureSurface(chapter));
-                for (int b = 0; b < 2; b++) BuildBuilding(side, index, b);
+                for (int b = 0; b < 2; b++) BuildBuilding(side, index, b, district);
                 BuildLamp(side, side < 0 ? -10f : 12f);
             }
 
             // Distant skyline is authored once as a separately scrolling parallax layer.
-            BuildSurfaceDetails();
+            BuildSurfaceDetails(index, district);
             BuildStreetSetDressing();
             ZSRTrackArt.PlaceChapterLandmark(transform, chapter, index, plan.IsBoss);
+            landmarkEffects = GetComponentsInChildren<ParticleSystem>(true);
         }
 
-        void BuildBuilding(int side, int segment, int row)
+        internal void ResetLayout()
         {
-            int variant = segment * 2 + row;
-            int profile = (variant + chapter + (side > 0 ? 2 : 0)) % 4;
-            float h = (row == 0 ? 11f : 15.5f) + (variant % 3) * 2.3f + chapter * 1.6f;
-            float width = (row == 0 ? 5.8f : 7.4f) + (variant % 2) * .65f;
+            transform.position = origin;
+            foreach (var effect in landmarkEffects)
+            {
+                effect.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                effect.Play(false);
+            }
+        }
+
+        void BuildBuilding(int side, int segment, int row, ZSRLevelPlan district)
+        {
+            int slot = segment * 4 + (side > 0 ? 2 : 0) + row;
+            int variant = (int)(district.Roll(24, slot) * 8f);
+            int profile = (variant / 2 + chapter) % 4;
+            float h = (row == 0 ? 8f : 13f) + district.Roll(25, slot) * 10f + chapter * 1.6f;
+            float width = (row == 0 ? 5.8f : 7.4f) + district.Roll(26, slot) * 1.6f;
             float depth = row == 0 ? 5.75f : 6.85f;
             float x = side * (row == 0 ? 9.9f : 13.35f);
-            float z = (row == 0 ? -12.5f : 12.6f) + side * 2.45f;
+            float z = (row == 0 ? -12.5f : 12.6f) + side * 2.45f + (district.Roll(27, slot) - .5f) * 3f;
             var root = ZSRVisuals.Pivot("Street-facing city block", transform, new Vector3(x, 0, z));
             if (ZSRPolyforkWorld.TryBuilding(root, variant, width, h))
             {
@@ -104,7 +119,7 @@ namespace ZombieSurvivalRun
                 return;
             }
 
-            ZSRCityArchitecture.Place(root, chapter, profile, (segment + (side < 0 ? 1 : 0)) % 2,
+            ZSRCityArchitecture.Place(root, chapter, profile, variant % 2,
                 Vector3.zero, new Vector3(width, h, depth));
         }
 
@@ -143,13 +158,14 @@ namespace ZombieSurvivalRun
             }
         }
 
-        void BuildSurfaceDetails()
+        void BuildSurfaceDetails(int segment, ZSRLevelPlan district)
         {
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int i = 0; i < 2; i++)
                 {
-                    float z = -17f + i * 25f + side * 2.2f;
+                    int slot = segment * 4 + (side > 0 ? 2 : 0) + i;
+                    float z = -17f + i * 25f + side * 2.2f + (district.Roll(28, slot) - .5f) * 2.4f;
                     ZSRVisuals.MeshPart("lux_rubble", "Broken shoulder masonry", transform,
                         new Vector3(side * (5.95f + i * .42f), 0, z), new Vector3(.33f, .25f, .34f),
                         ZSRVisuals.ConcreteDeluxe, new Vector3(0, side * (18f + i * 47f), 0));

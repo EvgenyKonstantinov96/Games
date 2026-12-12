@@ -51,9 +51,16 @@ static class Program
   }
  }
  static void Tap(string label) { var button=Find(label);Assert(button.interactable,label);button.onClick.Invoke();Draw(); }
+ static void CheckHudChanges(int writes, string expected)
+ {
+  Text.Writes = 0;
+  Invoke("UpdateHUD", game);
+  Assert(Text.Writes == writes && HasText(expected), $"Expected {writes} text writes and '{expected}', got {Text.Writes}");
+ }
  public static void Main(){
   host=new GameObject("host");ui=host.AddComponent<ZSRInterface>();Invoke("Awake");Draw();
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("СЮЖЕТ")),"No story control on home");
+  Assert(Resources.FallbackCoversLoaded == 0, "Home loaded redundant fallback art alongside the full cover");
   Assert(Find("ПРОДОЛЖИТЬ").transform.children.Select(t=>t.gameObject.GetComponent<Text>())
        .Any(a=>a?.font?.path=="UI/ZSRButtonFont"),"Button uses the bundled bold font");
   Dump(Path.Combine(Output,"home.json"));
@@ -91,10 +98,18 @@ static class Program
   Assert(Find("1").interactable&&!Find("7").interactable,"Unlocked and locked levels");
   Tap("+100");
   Assert(HasText("Уровни 101–125")&&!Find("105").interactable&&game.Level==2,"Jump across locked districts");
+  Assert(HasText("Район закрыт") && HasText("Для открытия пройдите уровень 100.") &&
+         !Buttons().Any(b=>b.gameObject.name.Contains("ИГРАТЬ УРОВЕНЬ") || b.gameObject.name.Contains("ЗАРАБОТАТЬ")),
+         "Locked pages must not start a run from a different district");
+  Dump(Path.Combine(Output,"district-locked.json"));
+  Tap("К ВЫБРАННОМУ УРОВНЮ  •  2");
+  Assert(game.State==ZSRState.Levels && game.Level==2 && HasText("Уровни 1–25"), "Return to selection without launching");
+  Tap("+100");
   Tap("К ФРОНТУ");
   Assert(HasText("Уровни 1–25")&&game.Level==6,"Return to the frontier");
   Tap("5");
   Assert(HasText("5  •  МУТАНТ У ВОРОТ"),"Select an unlocked boss");
+  Dump(Path.Combine(Output,"district-selected.json"));
   Tap("ИГРАТЬ УРОВЕНЬ 5");
   game.State=ZSRState.Briefing;game.DialogueIndex=0;Draw();
   Assert(HasText("МАКС")&&HasText(game.Briefing.Max), "Readable opening Max");
@@ -106,11 +121,38 @@ static class Program
   game.State=ZSRState.Victory;Draw();Assert(HasText(game.StoryBeat.After),"Victory shows the aftermath");
   game.UnlockedLevel=1000;game.ClearedLevel=999;game.StartLevel(1000);Draw();
   Assert(HasText("УРОВЕНЬ 1000 / 1000")&&!game.HasStoryBeat,"Final boss HUD and no out-of-cadence story");
+  game.State=ZSRState.Victory;
+  foreach (int cleared in new[]{999, 1000})
+  {
+   game.ClearedLevel=cleared;
+   Draw();
+   Assert(HasText(ZSRStory.Epilogue) && HasText("КАМПАНИЯ ПРОЙДЕНА") && Find("ПОВТОРИТЬ").interactable,
+          "A cleared finale and its replay must show the epilogue");
+  }
+  Dump(Path.Combine(Output,"finale.json"));
+  game.State=ZSRState.Defeat;Draw();
+  Assert(!HasText(ZSRStory.Epilogue), "Do not give away the ending on defeat");
+  game.ClearedLevel=999;game.StartLevel(1000);Draw();
   foreach(string item in new[]{"medkit","grenade","drone"})
     Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/kit_"+item),"Rendered field-kit image "+item);
   Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="Artwork/Weapons/pistol"),
          "HUD keeps the accepted compact weapon icon rather than a dark studio portrait");
   game.Hero.Health=80;Draw();
+  CheckHudChanges(0, "ЗДОРОВЬЕ 80");
+  game.Earned++;CheckHudChanges(1, "● " + game.Earned);
+  game.Hero.Health++;CheckHudChanges(1, "ЗДОРОВЬЕ 81");
+  game.Ammo--;CheckHudChanges(1, game.Ammo + " / " + game.Magazine);
+  game.Medkits++;CheckHudChanges(1, game.Medkits.ToString());
+  game.Grenades++;CheckHudChanges(1, game.Grenades.ToString());
+  game.DroneSeconds=.8f;CheckHudChanges(1, "1с");
+  Assert(!Find("ДРОН").interactable, "Active drone must disable paid redeployment");
+  game.DroneSeconds=.1f;CheckHudChanges(0, "1с");
+  game.DroneSeconds=0f;CheckHudChanges(1, "1");
+  Assert(Find("ДРОН").interactable,"Drone control must recover when the countdown ends");
+  Draw();
+  CheckHudChanges(0, "ЗДОРОВЬЕ 81");
+  Assert(HasText("● " + game.Earned) && HasText(game.Ammo + " / " + game.Magazine),
+         "New HUD must initialize every numeric field");
   Assert(Find("АПТЕЧКА").interactable&&Find("ГРАНАТА").interactable&&Find("ДРОН").interactable,"Available items accept input");
   Find("АПТЕЧКА").onClick.Invoke();Find("ГРАНАТА").onClick.Invoke();Find("ДРОН").onClick.Invoke();
   Assert(game.MedkitCalls==1&&game.GrenadeCalls==1&&game.DroneCalls==1,"Field-kit controls preserve exactly one callback");
@@ -144,10 +186,23 @@ static class Program
    int low=(page-1)*25+1, high=page*25;
    Assert(HasText("Уровни "+low+"–"+high) && Find(low.ToString()).interactable && Find(high.ToString()).interactable,
           "Accessible page "+page);
+   if(page<40) Assert(HasText("Выберите уровень") && HasText("Пройдено 25 / 25") &&
+        !Buttons().Any(b=>b.gameObject.name.Contains("ИГРАТЬ УРОВЕНЬ") || b.gameObject.name.Contains("ПОВТОРИТЬ УРОВЕНЬ")),
+        "Unselected page controls at " + page);
    if(page>1){Buttons().Last(b=>b.gameObject.name=="BUTTON: ‹").onClick.Invoke();Draw();}
   }
   Assert(!Find("−100").interactable && Find("1").interactable,"First page caps at level 1");
   Tap("К ФРОНТУ");Assert(HasText("Уровни 976–1000"),"Frontier return from page 1");
+
+  const string temporaryNotice="Тестовый режим без сохранения";
+  Tap("ТЕСТ");Assert(HasText(temporaryNotice),"Temporary campaign notice");
+  Tap("Главная");Assert(HasText(temporaryNotice),"Home must disclose temporary progress");
+  Tap("Арсенал");Assert(HasText(temporaryNotice),"Temporary purchase notice");
+  game.StartLevel(1000);Draw();Assert(HasText(temporaryNotice),"Temporary run notice");
+  game.State=ZSRState.Victory;Draw();
+  Assert(HasText("ТЕСТ  •  +"+game.Payout+" без сохранения"),"Temporary reward notice");
+  Tap("В МЕНЮ");Tap("Уровни");Tap("ВЫЙТИ");Tap("Главная");
+  Assert(!HasText(temporaryNotice),"Test mode exit restores normal home");
 
   game.Weapon=WeaponType.Rifle;game.GoArsenal();game.Coins=24500;game.SetWeaponRank(WeaponType.Rifle,8);Draw();
   Dump(Path.Combine(Output,"arsenal.json"));
@@ -203,6 +258,8 @@ static class Program
    }
   }
   Assert(dialoguePages==92, "Opening plus 45 scheduled scenes");
+  Console.WriteLine("HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.");
+  Console.WriteLine("CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.");
   Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");
   Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 176x66 selectors, unchanged wallet/equipment on inspection, legacy HUD icon preserved. Managed UI observers, not native Unity rendering.");
   Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");

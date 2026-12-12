@@ -61,6 +61,9 @@ namespace ZombieSurvivalRun
         RectTransform paceFill;
         ZSRPace lastPace;
         int lastPaceSeconds;
+        int lastEarned, lastHealth, lastMedkits, lastGrenades;
+        (int ammo, int magazine, bool reloading)? shownAmmo;
+        (int value, bool countdown)? shownDrone;
 
         void Awake()
         {
@@ -326,11 +329,19 @@ namespace ZombieSurvivalRun
             return button;
         }
 
+#if UNITY_EDITOR
+        const string TestNotice = "Тестовый режим без сохранения";
+#endif
+
         void TitleBar(string name, ZSRGame g)
         {
             Block("section header", 0, 0, W, 96, new Color(.025f, .040f, .060f, .97f));
             Button("‹", 14, 16, 48, 50, Cyan, g.GoMenu, 30);
             Label(name, 76, 15, 297, 51, 22, Color.white, TextAnchor.MiddleLeft);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+                Label(TestNotice, 76, 65, 295, 20, 12, Gold, TextAnchor.MiddleLeft);
+#endif
             Block("section divider", 14, 86, 362, 1, new Color(.33f, .45f, .54f, .61f));
         }
 
@@ -480,7 +491,7 @@ namespace ZombieSurvivalRun
             var style = ZSRCampaignStyle.For(g.Chapter);
             string heroName = g.SelectedHero == 0 ? "МАКС" : "ЕВА";
             int selected = g.SelectedHero;
-            if (heroCovers[selected] == null)
+            if (survivorsArt == null && heroCovers[selected] == null)
                 heroCovers[selected] = Resources.Load<Texture2D>("UI/campaign_cover_" + (selected == 0 ? "max" : "eva"));
             Block("wallet card", 15, 15, 152, 44, new Color(.075f, .107f, .14f, .98f));
             Icon(Symbol.Coin, 24, 23, 27, Gold);
@@ -494,6 +505,13 @@ namespace ZombieSurvivalRun
             ButtonCaption("RUN", 288, 68, 85, 49, 35, style.Accent, TextAnchor.MiddleRight, content);
             Block("hero portrait frame", 15, 123, 360, 369, Color.Lerp(Dark, style.Accent, .25f));
             Image(survivorsArt ?? heroCovers[selected] ?? (selected == 0 ? artMax : artEva), 15, 123, 360, 369);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+            {
+                Block("test session", 15, 123, 360, 28, Dark);
+                Label(TestNotice, 20, 124, 350, 26, 13, Gold);
+            }
+#endif
             Block("hero nameplate panel", 24, 421, 342, 61, new Color(.035f,.055f,.079f,.94f));
             ButtonCaption("МАКС И ЕВА", 37, 425, 203, 30, 21, Color.white, TextAnchor.MiddleLeft, content);
             Label("В забеге  •  " + heroName, 38, 452, 203, 23, 13, TextMuted, TextAnchor.MiddleLeft, false);
@@ -729,18 +747,27 @@ namespace ZombieSurvivalRun
         {
             TitleBar("КАМПАНИЯ", g);
 #if UNITY_EDITOR
-            Button("ТЕСТ", 295, 16, 77, 50, Cyan, g.UnlockForTesting, 11);
+            Button(g.IsTesting ? "ВЫЙТИ" : "ТЕСТ", 295, 16, 77, 50, g.IsTesting ? Orange : Cyan, () =>
+            {
+                g.ToggleTestProgress();
+                levelPage = g.Plan.Sector;
+            }, 11);
 #endif
             const int pageSize = ZSRLevelPlan.SectorSize;
             int lower = levelPage * pageSize + 1, upper = lower + pageSize - 1;
-            int environment = new ZSRLevelPlan(lower).Environment;
+            bool selectedHere = g.Level >= lower && g.Level <= upper;
+            int environment = selectedHere ? g.Chapter : new ZSRLevelPlan(lower).Environment;
             var style = ZSRCampaignStyle.For(environment);
+            int completed = Mathf.Clamp(g.ClearedLevel - lower + 1, 0, pageSize);
             Block("district card", 14, 105, 362, 69, Color.Lerp(Panel, style.Accent, .18f));
             Image(ChapterSky(environment), 16, 107, 358, 65, alpha: .34f);
-            Label(ZSRLevelPlan.SectorName(levelPage), 26, 111, 337, 28, 18, Color.white, TextAnchor.MiddleLeft);
+            Label(ZSRLevelPlan.SectorName(levelPage), 26, 109, 251, 28, 18, Color.white, TextAnchor.MiddleLeft);
+            Label((levelPage + 1) + " / " + ZSRLevelPlan.SectorCount, 278, 109, 83, 28, 13, Color.white, TextAnchor.MiddleRight);
             string range = "Уровни " + lower + "–" + upper;
-            Label(range, 26, 141, 221, 23, 13, style.Accent, TextAnchor.MiddleLeft);
-            Label((levelPage + 1) + " / " + ZSRLevelPlan.SectorCount, 260, 141, 101, 23, 12, TextMuted, TextAnchor.MiddleRight);
+            Label(range, 26, 136, 176, 23, 13, Color.white, TextAnchor.MiddleLeft, false);
+            Label("Пройдено " + completed + " / " + pageSize, 204, 136, 157, 23, 12, TextMuted, TextAnchor.MiddleRight);
+            Block("district progress track", 26, 162, 335, 4, Dark);
+            if (completed > 0) Block("district progress", 26, 162, 335f * completed / pageSize, 4, Green);
 
             Button("−100", 15, 182, 60, 44, Cyan, () => levelPage = Mathf.Max(0, levelPage - 4), 13, levelPage > 0);
             Button("‹", 81, 182, 48, 44, Cyan, () => levelPage--, 24, levelPage > 0);
@@ -766,11 +793,26 @@ namespace ZombieSurvivalRun
                     Accent(x + 17, y + 42, 34, tint);
             }
 
-            Block("selected level card", 15, 529, 360, 140, Panel);
-            Label(g.Level + "  •  " + g.LevelTitle, 26, 535, 337, 29, 15, Color.white, TextAnchor.MiddleLeft);
+            if (!selectedHere)
+            {
+                bool locked = lower > g.UnlockedLevel;
+                Block("district selection card", 15, 529, 360, 140, Panel);
+                Label(locked ? "Район закрыт" : "Выберите уровень", 29, 535, 332, 29, 17,
+                    locked ? Gold : Cyan, TextAnchor.MiddleLeft);
+                Label(locked ? "Для открытия пройдите уровень " + (lower - 1) + "." :
+                    "Нажмите на доступный номер в этом районе.", 29, 566, 332, 28, 13, TextMuted, TextAnchor.MiddleLeft, false);
+                Button("К ВЫБРАННОМУ УРОВНЮ  •  " + g.Level, 24, 604, 342, 54, Cyan,
+                    () => levelPage = g.Plan.Sector, 14);
+                return;
+            }
+
             bool replay = g.Level <= g.ClearedLevel;
+            Color missionTint = g.IsBossLevel ? Orange : replay ? Green : Cyan;
+            Block("selected level card", 15, 529, 360, 140, Color.Lerp(Panel, missionTint, .08f));
+            Block("mission stripe", 24, 540, 3, 49, missionTint);
+            Label(g.Level + "  •  " + g.LevelTitle, 36, 535, 329, 29, 15, Color.white, TextAnchor.MiddleLeft);
             string earnings = (replay ? " + 65% добычи" : " + добыча") + (g.IsBossLevel ? "  •  БОСС" : "");
-            Label("● " + Money(g.Plan.VictoryGrant(!replay)) + earnings, 26, 570, 337, 26, 13, Gold, TextAnchor.MiddleLeft);
+            Label("● " + Money(g.Plan.VictoryGrant(!replay)) + earnings, 36, 568, 329, 26, 13, Gold, TextAnchor.MiddleLeft);
             Button(replay ? "ПОВТОРИТЬ УРОВЕНЬ " + g.Level : "ИГРАТЬ УРОВЕНЬ " + g.Level, 24, 604, 342, 54, Orange,
                 () => g.StartLevel(g.Level), 18);
 
@@ -781,11 +823,18 @@ namespace ZombieSurvivalRun
 
         void DrawHUD(ZSRGame g)
         {
+            lastEarned = lastHealth = lastMedkits = lastGrenades = -1;
+            shownAmmo = null;
+            shownDrone = null;
             damageLeft = Block("left damage feedback", 0, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             damageRight = Block("right damage feedback", 383, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             Block("HUD top", 0, 0, W, 107, new Color(.026f, .041f, .061f, .87f));
             Accent(9, 104, 372, Orange);
             Label("УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels, 62, 13, 210, 31, 16, Color.white);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+                Label(TestNotice, 65, 39, 207, 18, 11, Gold);
+#endif
             hudCoins = Label("●", 275, 14, 98, 32, 15, Gold);
             Button("Ⅱ", 9, 10, 48, 46, Cyan, g.TogglePause, 18, g.IsRunning, redraw: false);
             Block("run progression bg", 78, 59, 289, 8, new Color(.20f, .25f, .28f, 1));
@@ -836,16 +885,28 @@ namespace ZombieSurvivalRun
             return Label("",width-29,2,26,19,11,Gold,parent:button.transform);
         }
 
+        static void SetCounter(Text label, int value, ref int previous, string prefix = "")
+        {
+            if (value == previous) return;
+            previous = value;
+            label.text = prefix + value.ToString();
+        }
+
         void UpdateHUD(ZSRGame g)
         {
             if (hudAmmo == null) return;
-            hudCoins.text = "● " + g.Earned;
-            hudHealth.text = "ЗДОРОВЬЕ " + g.Hero.Health;
-            hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
-            hudAmmo.color = g.IsReloading ? Cyan : Color.white;
-            reloadFill.gameObject.SetActive(g.IsReloading);
+            SetCounter(hudCoins, g.Earned, ref lastEarned, "● ");
+            SetCounter(hudHealth, g.Hero.Health, ref lastHealth, "ЗДОРОВЬЕ ");
+            var ammo = (g.Ammo, g.Magazine, g.IsReloading);
+            if (shownAmmo != ammo)
+            {
+                shownAmmo = ammo;
+                hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
+                hudAmmo.color = g.IsReloading ? Cyan : Color.white;
+                reloadFill.gameObject.SetActive(g.IsReloading);
+            }
             if (g.IsReloading) reloadFill.sizeDelta = new Vector2(130f * g.ReloadProgress, 2);
-            hudMessage.text = g.CurrentNotice;
+            if (hudMessage.text != g.CurrentNotice) hudMessage.text = g.CurrentNotice;
             bool acidHit = g.LastDamageKind == ZSRDamageKind.Acid;
             Color damageColor = acidHit ? new Color(.66f, .9f, .17f) : new Color(1f, .21f, .12f);
             float intensity = Mathf.Clamp01(g.DamageFlash / .65f);
@@ -889,12 +950,18 @@ namespace ZombieSurvivalRun
                 bossFill.gameObject.SetActive(g.BossAlive);
                 bossFill.sizeDelta = new Vector2(320f * g.BossHealthFraction, 9f);
             }
-            hudMed.text = g.Medkits.ToString();
-            hudGrenade.text = g.Grenades.ToString();
-            hudDrone.text = g.DroneSeconds > 0f ? Mathf.CeilToInt(g.DroneSeconds) + "с" : g.Drones.ToString();
+            SetCounter(hudMed, g.Medkits, ref lastMedkits);
+            SetCounter(hudGrenade, g.Grenades, ref lastGrenades);
+            bool droneActive = g.DroneSeconds > 0f;
+            int droneValue = droneActive ? Mathf.CeilToInt(g.DroneSeconds) : g.Drones;
+            if (shownDrone != (droneValue, droneActive))
+            {
+                shownDrone = (droneValue, droneActive);
+                hudDrone.text = droneActive ? droneValue + "с" : droneValue.ToString();
+            }
             itemButtons[0].interactable = g.IsRunning && g.Medkits>0 && g.Hero.Health<g.Hero.MaxHealth && !g.Hero.IsUsingItem;
             itemButtons[1].interactable = g.IsRunning && g.Grenades>0 && !g.Hero.IsUsingItem;
-            itemButtons[2].interactable = g.IsRunning && g.Drones>0;
+            itemButtons[2].interactable = g.IsRunning && g.Drones > 0 && !droneActive;
             if (progressFill != null) progressFill.sizeDelta = new Vector2(289 * g.Progress, 8);
             float health = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
             if (health >= shownHealth) shownHealth = health;
@@ -953,34 +1020,40 @@ namespace ZombieSurvivalRun
 
         void ResultScreen(ZSRGame g, bool victory)
         {
-            float top = ModalDark(428);
             bool lastLevel = g.Level == ZSRGame.MaxLevels;
+            bool canAdvance = victory && !lastLevel;
+            int previous = g.ReplayLevel;
+            bool offerReplay = canAdvance || (!victory && previous > 0);
+            float top = ModalDark(offerReplay ? 428 : 370);
             string title = victory ? (lastLevel ? "КАМПАНИЯ ПРОЙДЕНА" : "ПОБЕДА") : "ПОРАЖЕНИЕ";
             Label(title, 28, top + 20, 334, 44, lastLevel && victory ? 24 : 31, victory ? Gold : Orange);
             string reward = "ЗОМБИ: " + g.Eliminated + "   •   ● +" + Money(g.Payout);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+                reward = "ТЕСТ  •  +" + Money(g.Payout) + " без сохранения";
+#endif
             Label(reward, 28, top + 66, 334, 27, 16, Gold);
 
-            int previous = g.ReplayLevel;
-            if (victory && g.HasStoryBeat)
-                Label(g.StoryBeat.After, 37, top + 97, 316, 65, 14, Color.white, TextAnchor.MiddleCenter, false);
+            if (victory && (lastLevel || g.HasStoryBeat))
+                Label(lastLevel ? ZSRStory.Epilogue : g.StoryBeat.After, 37, top + 97, 316, 65, 14,
+                    Color.white, TextAnchor.MiddleCenter, false);
             else if (!victory && previous > 0 && g.WeaponLevel < g.CampaignUpgradeCap && g.Coins < g.UpgradeCost)
                 Label("До улучшения оружия не хватает " + Money(g.UpgradeCost - g.Coins) +
                     " монет. Их можно заработать на пройденном уровне.", 37, top + 97, 316, 65, 14,
                     TextMuted, TextAnchor.MiddleCenter, false);
             else if (victory)
-                Label(lastLevel ? "Финальный рубеж взят." : g.Replaying ? "Монеты за повтор зачислены." : "Следующий рубеж открыт.", 37, top + 103, 316, 43, 14, TextMuted);
+                Label(g.Replaying ? "Монеты за повтор зачислены." : "Следующий рубеж открыт.", 37, top + 103, 316, 43, 14, TextMuted);
             else
                 Label("В Арсенале можно сменить оружие или улучшить его.", 37, top + 103, 316, 57, 14, TextMuted);
 
-            bool canAdvance = victory && !lastLevel;
             Button(canAdvance ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "ПОВТОРИТЬ", 39, top + 175, 312, 59, Orange,
                 canAdvance ? new Action(g.NextLevel) : g.Retry, 18);
             Button("АРСЕНАЛ", 39, top + 244, 312, 49, Cyan, g.GoArsenal, 16);
             int replay = victory ? g.Level : previous;
-            if (replay > 0 && (canAdvance || !victory))
+            if (offerReplay)
                 Button("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. " + replay, 39, top + 301, 312, 49, Cyan,
                     () => g.StartLevel(replay), 13);
-            Button("В МЕНЮ", 39, top + 359, 312, 49, Cyan, g.GoMenu, 16);
+            Button("В МЕНЮ", 39, top + (offerReplay ? 359 : 301), 312, 49, Cyan, g.GoMenu, 16);
         }
     }
 }

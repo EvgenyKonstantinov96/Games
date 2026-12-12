@@ -196,6 +196,29 @@ namespace ZombieSurvivalRun
 
         public static void Check()
         {
+            foreach (int level in new[] { 1, 15, 999, 1000 })
+            foreach (bool viaArsenal in new[] { false, true })
+            foreach (bool replay in new[] { false, true })
+            foreach (bool won in new[] { false, true })
+            {
+                var game = new ZSRGame { ClearedLevel = replay ? level : level - 1 };
+                game.StartLevel(level);
+                game.State = won ? ZSRState.Victory : ZSRState.Defeat;
+                game.UnlockedLevel = Math.Min(1000, level + 1);
+                if (won) game.ClearedLevel = level;
+                if (viaArsenal)
+                {
+                    game.GoArsenal();
+                    Assert(game.State == ZSRState.Arsenal, "result to arsenal");
+                }
+                game.GoMenu();
+                int expected = won && !replay ? Math.Min(level + 1, 1000) : level;
+                Assert(game.Level == expected && game.State == ZSRState.Menu, "result to home at " + level);
+                game.SelectLevel(1);
+                game.GoMenu();
+                Assert(game.Level == 1, "explicit mission overridden after leaving results");
+            }
+            Console.WriteLine("CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.");
             for (int level = 1; level <= 1000; level++)
             {
                 var game = new ZSRGame();

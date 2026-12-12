@@ -1,6 +1,7 @@
 """Run actual end-of-frame dispatch, flight, explosion and final acid hit with scene observers."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -14,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity-data", required=True, type=Path)
     parser.add_argument("--camera-source", type=Path, help="Camera source override for a before/after regression")
+    parser.add_argument("--trace", action="store_true", help="Print 30 Hz case, frame, root X (m), visible X (m), projected X (px from center)")
     args = parser.parse_args()
     editor = args.unity_data.resolve()
     game = (SCRIPTS / "ZSRGame.cs").read_text()
@@ -44,6 +46,18 @@ def main():
     game_methods = [method(game, sig) for sig in ("void CompleteRunFrame()", "internal void LateRunFrame()",
                     "void UpdateGrenades(", "void Detonate(", "internal static float ExplosionDistance(")]
     game_methods.append(method(camera, "void FrameRunCamera("))
+    actor = (SCRIPTS / "ZSRActors.cs").read_text()
+    if "cameraTrack.Advance(" in camera:
+        assert "PresentRunner(inputStep)" in method(actor, "void Update()")
+        presentation = method(actor, "void PresentRunner(")
+        game_methods.extend(["ZSRRunnerPresentation cameraTrack;",
+                             "float CameraX => cameraTrack.X;", "float CameraVelocity => cameraTrack.Velocity;"])
+    else:
+        # Historically the visible anchor was the gameplay root.
+        assert args.camera_source and "runCameraVelocity" in camera
+        presentation = "void PresentRunner(float step) {}"
+        game_methods.extend(["float runCameraX, runCameraTargetX, runCameraVelocity;",
+                             "float CameraX => runCameraX;", "float CameraVelocity => runCameraVelocity;"])
     if "static Vector3 KeepRunCameraAnchor(" in camera:
         game_methods.append(method(camera, "static Vector3 KeepRunCameraAnchor("))
     game_methods.extend(re.findall(r"const float RunCamera\w+\s*=\s*[^;]+;", camera))
@@ -60,7 +74,8 @@ def main():
         exe = output / "FrameCompletion.dll"
         generated = output / "ActualCallbacks.cs"
         generated.write_text("using UnityEngine; namespace ZombieSurvivalRun { partial class ZSRGame {\n"
-                             + "\n".join(game_methods) + "\n} partial class ZSRCombatEffects {\n"
+                             + "\n".join(game_methods) + "\n} partial class HeroState {" + presentation +
+                             "\n} partial class ZSRCombatEffects {\n"
                              + "\n".join(effects) + "\n} static class CallbackOrders {\n" +
                              "\n".join(f"public const int {key} = {value};" for key,value in priorities.items()) + "\n} }")
         exe.with_suffix(".runtimeconfig.json").write_text(json.dumps({
@@ -71,7 +86,8 @@ def main():
                         f"-out:{exe}", f"-r:engine={core}", *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
                         SCRIPTS/"ZSRGrenadeFlight.cs", SCRIPTS/"ZSRRunFrame.cs", SCRIPTS/"ZSRRunPace.cs",
                         generated, ROOT/"Tools/QA/FrameCompletionProbe.cs"], check=True)
-        subprocess.run([dotnet,exe], check=True)
+        env = dict(os.environ, ZSR_TRACE_STEERING="1" if args.trace else "0")
+        subprocess.run([dotnet,exe], check=True, env=env)
 
 
 if __name__ == "__main__":

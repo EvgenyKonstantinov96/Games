@@ -35,7 +35,9 @@ namespace UnityEngine
  public class Canvas:Component {public RenderMode renderMode;public int sortingOrder;}
  public class CanvasGroup:Component {public float alpha=1;public bool blocksRaycasts=true,interactable=true;}
  public static class Resources {
+   public static int FallbackCoversLoaded;
    public static T Load<T>(string p) where T:Object,new() {
+     if(p.StartsWith("UI/campaign_cover_")) FallbackCoversLoaded++;
      if(typeof(T)==typeof(Font))return new Font{path=p} as T;
      int w=256,h=96; if(p.Contains("campaign_cover_")){w=720;h=738;} else if(p.Contains("Horizon")){w=1024;h=512;} else if(p.Contains("wallpaper")){w=780;h=1688;} else if(p.EndsWith("eva")){w=444;h=668;} else if(p.EndsWith("max")){w=432;h=645;}
      string file=System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("ZSR_QA_RESOURCES"),p+".png");
@@ -53,7 +55,12 @@ namespace UnityEngine.UI {
  public class Graphic:Component{public bool raycastTarget=true;public Color color;public RectTransform rectTransform=>(RectTransform)transform;}
  public class Image:Graphic{public enum Type{Sliced} public Sprite sprite; public Type type;}
  public class RawImage:Graphic{public Texture2D texture;public Rect uvRect=new(0,0,1,1);}
- public class Text:Graphic{public Font font;public string text;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;}
+ public class Text:Graphic{
+   public static int Writes;
+   string valueText;
+   public string text { get=>valueText; set { Writes++; valueText=value; } }
+   public Font font;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;
+ }
  public struct ColorBlock{public Color normalColor,highlightedColor,pressedColor,selectedColor,disabledColor;public float fadeDuration,colorMultiplier;}
  public class Button:Component{public Graphic targetGraphic;public bool interactable=true;public ColorBlock colors;public readonly Listener onClick=new(); public class Listener {Action callback;public void AddListener(Action action)=>callback+=action;public void Invoke()=>callback?.Invoke();}}
  public class GraphicRaycaster:Component{}
@@ -101,7 +108,9 @@ namespace ZombieSurvivalRun {
    public float BonusRemaining(BonusKind k)=>State==ZSRState.Playing&&k==BonusKind.Shield?7:0;
    public void SelectHero(int value)=>SelectedHero=value;public void SelectWeapon(WeaponType w){if(!WeaponLevelUnlocked(w))return; if(!WeaponOwned(w)){if(Coins<WeaponPrice(w))return;Coins-=WeaponPrice(w);ownedWeapons.Add(w);} Weapon=w;}public void SelectLevel(int l)=>Level=Math.Clamp(l,1,UnlockedLevel);public void StartLevel(int l){if(l>UnlockedLevel)return;SelectLevel(l);State=ZSRState.Playing;}
    public void GoMenu()=>State=ZSRState.Menu;public void GoHeroes()=>State=ZSRState.Heroes;public void GoArsenal()=>State=ZSRState.Arsenal;public void GoBonuses()=>State=ZSRState.Bonuses;public void GoItems()=>State=ZSRState.Items;public void GoLevels()=>State=ZSRState.Levels;
-   public void TogglePause()=>State=State==ZSRState.Playing?ZSRState.Paused:ZSRState.Playing;public void Retry()=>StartLevel(Level);public void NextLevel()=>StartLevel(Level+1);public void UnlockForTesting()=>UnlockedLevel=1000;
+   public void TogglePause()=>State=State==ZSRState.Playing?ZSRState.Paused:ZSRState.Playing;public void Retry()=>StartLevel(Level);public void NextLevel()=>StartLevel(Level+1);
+   public bool IsTesting { get; private set; }
+   public void ToggleTestProgress()=>IsTesting=!IsTesting;
    public int ItemLevel(ItemType i)=>items.GetValueOrDefault(i,1);public int ItemUpgradeCost(ItemType i)=>(i switch {ItemType.Medkit=>950,ItemType.Grenade=>1100,ItemType.Drone=>1350,_=>1500})*ItemLevel(i);public string ItemDescription(ItemType i)=>"Уровень модуля";public void UpgradeItem(ItemType i){Coins-=ItemUpgradeCost(i);items[i]=ItemLevel(i)+1;} public void UpgradeWeapon(){} public bool WeaponLevelUnlocked(WeaponType w)=>UnlockedLevel>=WeaponUnlockLevel(w); public bool WeaponOwned(WeaponType w)=>ownedWeapons.Contains(w); public int WeaponUnlockLevel(WeaponType w)=>ZSRWeaponProfile.For(w).UnlockLevel; public int WeaponPrice(WeaponType w)=>ZSRWeaponProfile.For(w).Price;
    public int MedkitCalls,GrenadeCalls,DroneCalls;
    public void CycleMusic()=>MusicLabel="МУЗЫКА ВЫКЛ";

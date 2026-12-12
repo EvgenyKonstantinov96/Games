@@ -2,6 +2,9 @@ namespace ZombieSurvivalRun
 {
     internal static class ZSRStory
     {
+        internal const string Epilogue = "Баржи вышли в море. Ева вернула детям бумажную рыбу. " +
+            "Макс трижды стукнул по борту. С каждой баржи ответили.";
+
         internal readonly struct Beat
         {
             internal readonly string Title, Max, Eva, After;
