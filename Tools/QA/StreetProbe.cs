@@ -62,6 +62,13 @@ namespace ZombieSurvivalRun
         public static Material FixtureSurface(int chapter) => null;
         public static void PlaceRoadDeck(params object[] args) {}
         public static void PlaceShoulderGlows(params object[] args) {}
+        public static readonly List<int> Banks = new();
+        public static void PlaceBridgeRepairs(Transform road, float length, float rail, int chapter, int variant)
+        {
+            if (length != 46f || rail != 4.98f || chapter < 0 || chapter >= 3 || variant < 0 || variant > 1)
+                throw new Exception("Invalid shoulder geometry configuration");
+            Banks.Add(variant);
+        }
         public static void PlaceChapterLandmark(params object[] args) {}
         public static GameObject BuildDistantDeck(Transform parent) => new("Deck");
     }
@@ -111,12 +118,19 @@ namespace ZombieSurvivalRun
                 var next = new ZSRLevelPlan(level);
                 bool compatible = previous != null && Plan.Sector == next.Sector &&
                     Plan.Environment == next.Environment && Plan.IsBoss == next.IsBoss;
-                if (!compatible) buildings.Clear();
+                if (!compatible)
+                {
+                    buildings.Clear();
+                    ZSRTrackArt.Banks.Clear();
+                }
                 Plan = next;
                 RebuildRoad();
                 Require(compatible == (previous == streetRoot), "Route replacement key");
                 if (compatible) reused++;
                 Require(road.Count == 4 && buildings.Count == 52, "Unexpected street density");
+                Require(ZSRTrackArt.Banks.Count == 4 && ZSRTrackArt.Banks
+                    .SequenceEqual(Enumerable.Range(0, 4).Select(i => (i + Plan.Sector) & 1)),
+                    "Shoulder variants lost their 2-section stagger");
                 var positions = buildings.Select(b => b.root.localPosition).ToArray();
                 string Signature(int start, int count) => string.Join("/", buildings.Skip(start).Take(count)
                     .Select(b => $"{b.profile}-{b.wear}-{b.size.y:R}-{b.root.localPosition.z:R}"));
@@ -147,6 +161,7 @@ namespace ZombieSurvivalRun
                 }
                 RebuildRoad();
                 Require(GameObject.Created == created && atmosphereChanges == level * 2, "Retry rebuilt objects or skipped atmosphere");
+                Require(ZSRTrackArt.Banks.Count == 4, "Retry rebuilt the bridge details");
                 Require(ParticleSystem.Cleared - cleared == 4 && ParticleSystem.Played == ParticleSystem.Cleared, "Stale effects");
                 Require(positions.SequenceEqual(buildings.Select(b => b.root.localPosition)), "Parallax did not reset");
                 for (int i = 0; i < 4; i++)

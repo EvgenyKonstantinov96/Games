@@ -1,9 +1,11 @@
 """Blender 4.3: validate Pack and waist placement on shipped FBX poses and optionally render.
 
 blender -b -t 2 --python-exit-code 1 -P Tools/Art/check_pack_gear.py -- --out /tmp/pack.jpg
-Paired views use identical assets, poses and lighting. Not Unity screenshots.
+Optional --before DIR reads reference pack_*.obj files for the left column
+of each pair. Views use identical FBXs, poses and lighting. Not Unity screenshots.
 """
 import argparse
+from math import radians
 from pathlib import Path
 import sys
 
@@ -18,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[2] / 'Assets/Resources'
 FBX = ROOT/'ProductionArt'
 
 
-def gear_mesh(name):
+def gear_mesh(name, directory=None):
     points, triangles, tex, indices, normals = [], [], [], [], []
-    for line in (ROOT/'Meshes'/f'pack_{name.lower()}.obj').read_text().splitlines():
+    for line in ((directory or ROOT/'Meshes')/f'pack_{name.lower()}.obj').read_text().splitlines():
         if line.startswith('v '):
             x, y, z = map(float, line.split()[1:])
             points.append((x,z,y))
@@ -46,6 +48,17 @@ def gear_mesh(name):
     assert not mesh.validate() and len(mesh.polygons)<=1000
     assert min(f.area for f in mesh.polygons)>1e-7
     assert all(f.normal.dot(mesh.corner_normals[i].vector) > .2 for f in mesh.polygons for i in f.loop_indices)
+    # Writing custom split normals can relocate Blender's loop data.
+    layer = mesh.uv_layers.active
+    for face in mesh.polygons:
+        a,b,c = [layer.data[i].uv.copy() for i in face.loop_indices]
+        assert abs((b-a).cross(c-a)) > 1e-9, (name, face.index, 'UV singularity')
+    if directory is None:
+        # Position, texture and normal splits bound the source geometry.
+        # Unity may still split other attributes at import (e.g. tangents).
+        tri_cap,corner_cap = {'max':(800,1250),'eva':(786,1050),'waist':(226,440)}[name.lower()]
+        assert len(mesh.polygons) <= tri_cap and len(set(indices)) <= corner_cap
+    print(f'OBJ {name}: {len(set(indices))} distinct position/uv/normal combinations.')
     return mesh
 
 
@@ -105,18 +118,29 @@ def validate(name, rig, skin, geo):
                     remaining += int(depth is None or depth > hit)
         points = [transform @ p for p in local]
         gear = BVHTree.FromPolygons(points,geo_faces,all_triangles=True)
-        overlaps = gear.overlap(BVHTree.FromPolygons(verts,body_faces))
+        body = BVHTree.FromPolygons(verts,body_faces)
+        overlaps = gear.overlap(body)
         assert not overlaps,(name, frame, len(overlaps),'body intersects gear')
+        # Stress both ends of the secondary-motion envelope. The held
+        # FBX pose remains fixed and the accessories rotate about Pack.
+        for pitch in (-2.2, 2.2):
+            for bank in (-2.5, 2.5):
+                swing = transform @ Matrix.Rotation(radians(pitch),4,'X') @ Matrix.Rotation(radians(bank),4,'Z')
+                tilted = BVHTree.FromPolygons([swing@p for p in local],geo_faces,all_triangles=True)
+                assert not tilted.overlap(body),(name,frame,pitch,bank,'body intersects tilted pack')
         contact.append(len(gear.overlap(BVHTree.FromPolygons(verts,pack_faces))))
     if name=='Eva':
         print(f'YOKE: {len(yoke.polygons)} triangles, {len(rays)*len(frames)} rear seam rays, exposed skin {seen} -> {remaining}.')
         assert seen>0 and remaining==0, (seen,remaining)
     assert min(contact)>0, (name,'gear lost pack contact')
     print(f'GEAR {name}: {len(geo.polygons)} triangles, {len(frames)} FBX poses, pack contact maintained, no body intersection.')
+    print(f'GEAR TILT {name}: {4*len(frames)} pitch/bank limit combinations clear of body.')
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path)
+parser.add_argument('--before', type=Path)
+parser.add_argument('--samples',type=int,default=14)
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 for hero in ('Max','Eva'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -127,7 +151,7 @@ def review(out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
-    scene.cycles.samples=14
+    scene.cycles.samples=args.samples
     scene.cycles.use_denoising=False
     scene.render.resolution_x,scene.render.resolution_y=1280,660
     scene.render.resolution_percentage=100
@@ -164,9 +188,9 @@ def review(out):
         skin.data.materials.clear()
         skin.data.materials.append(atlas)
         scene.frame_set(41)
-        if i%2:
+        if i%2 or args.before:
             for key,bone in ([(name,'Pack'),('Waist','Pelvis')] if name=='Eva' else [(name,'Pack')]):
-                obj=bpy.data.objects.new('Field kit',gear_mesh(key))
+                obj=bpy.data.objects.new('Field kit',gear_mesh(key, None if i%2 else args.before))
                 obj.data.materials.append(atlas)
                 bpy.context.collection.objects.link(obj)
                 obj.parent=rig

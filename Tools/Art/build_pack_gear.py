@@ -28,12 +28,12 @@ class Gear:
         table = self.channels[key]
         return table.setdefault(tuple(round(float(c), 7) for c in values), len(table)+1)
 
-    def face(self, slot, points, normals=None):
+    def face(self, slot, points, normals=None, coords=None):
         if normals is None:
             a, b, c = np.array(points[:3])
             normals = [unit(np.cross(b-a, c-a))] * len(points)
         corners = []
-        for (x,y,z), normal, (s,t) in zip(points, normals, [(0,0), (1,0), (1,1), (0,1)]):
+        for (x,y,z), normal, (s,t) in zip(points, normals, coords or [(0,0), (1,0), (1,1), (0,1)]):
             nx,ny,nz = normal
             corners.append("%d/%d/%d" % (self.index("v", (x*.001, z*.001, -y*.001)),
                 self.index("vt", uv(slot, s, t)), self.index("vn", (nx,nz,-ny))))
@@ -51,9 +51,12 @@ class Gear:
                 (w,h-bevel),(w,-h+bevel),(w-bevel,-h),(-w+bevel,-h)]
         ring = [np.array((x+u, y, z+v)) for u,v in path]
         outer = [np.array((x+u*1.07, y-depth, z+v*1.07)) for u,v in path]
-        for i in range(8):
-            self.face(slot, [(x,y,z), ring[i-1], ring[i]])
-            if depth:
+        # Three coplanar quads share eight corners without a fan centre.
+        for ids in ((0,1,4,5),(1,2,3,4),(5,6,7,0)):
+            self.face(slot, [ring[i] for i in ids],
+                      coords=[(.5+path[i][0]/width,.5+path[i][1]/height) for i in ids])
+        if depth:
+            for i in range(8):
                 self.face(slot, [ring[i], ring[i-1], outer[i-1], outer[i]])
 
     def cable(self, path, radii, slots, sides=10, closed=False):
@@ -72,6 +75,8 @@ class Gear:
             u = np.cross(v,axis)
             normals.append([u*cos(tau*j/sides)+v*sin(tau*j/sides) for j in range(sides)])
             rings.append([p+r*n for n in normals[-1]])
+        # Use one continuous UV island around the rolled canvas, hose, cord
+        # or flask. Splitting every cell forced four copies at each seam.
         for i,slot in enumerate(slots):
             if slot is None:
                 continue
@@ -83,33 +88,98 @@ class Gear:
                 # A steep change of diameter should catch light along the folded edge.
                 if abs(radii[i]-radii[k]) > np.linalg.norm(points[k]-points[i])*.5:
                     radial = None
-                self.face(slot, vertices, radial)
+                u,v = j/sides, i/len(slots)
+                u1,v1 = (j+1)/sides,(i+1)/len(slots)
+                self.face(slot, vertices, radial, [(u,v),(u1,v),(u1,v1),(u,v1)])
         if not closed:
             for i in (0,-1):
                 for j in range(sides):
                     edge = [rings[i][j-1],rings[i][j]]
-                    self.face(slots[i], [points[i], *(edge if i else reversed(edge))])
+                    coords=[(.5+.5*cos(tau*k/sides), .5+.5*sin(tau*k/sides)) for k in (j-1,j)]
+                    self.face(slots[i], [points[i], *(edge if i else reversed(edge))],
+                              coords=[(.5,.5),*(coords if i else reversed(coords))])
 
     def export(self, name):
         lines = [f"o pack_{name}"]
         for key,table in self.channels.items():
             lines.extend(key+" "+" ".join(f"{x:.7f}" for x in values) for values in table)
         lines.extend("f "+" ".join(corners) for corners in self.faces)
-        print(name, len(self.channels['v']), 'positions,',len(self.faces),'triangles')
-        assert len(self.faces) <= 1700
+        print(name, len(self.channels['v']), 'positions,',len(self.faces),'triangles,',
+              len({c for f in self.faces for c in f}),'distinct position/uv/normal combinations')
+        assert len(self.faces) <= 1000
         (OUT/f"pack_{name}.obj").write_text("\n".join(lines)+"\n")
+
+
+def storm_flap(gear, scout):
+    """A fitted storm cover folded across the lid, tucked under two straps.
+
+    The high centre ridge is canvas under tension. The narrow hem drops
+    between the clips, then rolls back into the front pocket. Leave room for
+    the existing handle, hanging antenna and central badge.
+    """
+    cap = 152 if scout else 169
+    half = 129 if scout else 149
+    cloth = RED if scout else HIDE
+    trim = CANVAS if scout else AMBER
+    # rear depth, height down from lid, width and material to the next fold
+    rows = [(52, 9, .92, cloth), (67,-11,.94,cloth), (95,-10,.97,cloth),
+            (119,5,.99,cloth), (122,31,1,cloth), (124,50,.98,trim),
+            (124,56,.97,WEB), (120,64,.96,WEB), (80,62,.93,WEB)]
+    columns = [-1,-.84,-.62,-.42,0,.42,.62,.84,1]
+    def point(i,j):
+        y, drop, width, _ = rows[i]
+        t = columns[j]
+        edge = max(0, (abs(t)-.84)/.16)
+        cinch = 1 if abs(t)==.62 else 0
+        return np.array((t*width*half, y - 32*edge - 6*cinch,
+                         cap-drop - 12*edge - 5*cinch - max(0,1-1.6*abs(t))*max(0,i-2)*3))
+    for i,(*_,slot) in enumerate(rows[:-1]):
+        for j in range(len(columns)-1):
+            ids=[(i+1,j),(i,j),(i,j+1),(i+1,j+1)]
+            gear.face(slot, [point(a,b) for a,b in ids],
+                      coords=[(.5+.5*columns[b], 1-a/(len(rows)-1)) for a,b in ids])
+    # One continuous strap per side. Each passes round the fold and
+    # through the clasp, covering the shallow trough under compression.
+    for side in (-1,1):
+        x = side*(76 if scout else 88)
+        # Fold the underside of each load lifter back into the front of
+        # the bag. Anchor both ends on Pack so chest movement cannot pull
+        # them apart. Clear the shoulder straps and hair during turns.
+        shoulder = side*(104 if scout else 121)
+        end = -56 if scout else -94
+        strap=[(x,-8,cap-35,WEB),(shoulder,end+27,cap+20,WEB),
+               (shoulder,end+2,cap+43,WEB),(shoulder,end,cap+53,WEB),
+               (shoulder,end+17,cap+49,AMBER),
+               (shoulder,end+29,cap+46,WEB),(shoulder,end+37,cap+43,METAL),
+               (shoulder-5*side,end+49,cap+38,WEB),
+               (x,62,cap+13,WEB),(x,94,cap+13,WEB),(x,122,cap-5,WEB),
+               (x,127,cap-50,GRAPHITE),(x,127,cap-68,WEB),
+               (x,115,cap-99,WEB),(x,106,cap-111,WEB)]
+        def pt(j,d):
+            cx,y,z,_ = strap[j]
+            return cx+d*(19 if j<8 else 12),y,z
+        for i,(*_,slot) in enumerate(strap[:-1]):
+            gear.face(slot,[pt(i+1,-1),pt(i,-1),pt(i,1),pt(i+1,1)])
+        gear.panel(x,131,cap-69,34,34,METAL,5,16)
+        gear.panel(x,132,cap-69,23,23,WEB)
+        gear.panel(x,133,cap-69,23,9,AMBER)
+    # A three-tab rescue stripe picked out in contrasting sewn patches.
+    for i,slot in enumerate((AMBER,IVORY,IVORY) if scout else (WEB,WEB,AMBER)):
+        x=(i-1)*22
+        gear.face(slot,[(x-14,124,cap-46),(x,122,cap-18),
+                        (x+14,122,cap-18),(x,124,cap-46)])
 
 
 def max_gear():
     gear = Gear()
     # A waxed canvas roll is trapped under the last two webbing loops.
     # Pinched bands and darker folded endcaps give a separate silhouette.
-    profile = [(-161,30,HIDE),(-158,39,CANVAS),(-149,43,HIDE),(-144,43,CANVAS),
-               (-102,42,WEB),(-98,40,WEB),(-77,40,CANVAS),(-71,42,CANVAS),(0,43,CANVAS),
-               (71,42,CANVAS),(77,40,WEB),(98,40,WEB),(102,42,CANVAS),(144,43,HIDE),
-               (149,43,CANVAS),(158,39,HIDE),(161,30,HIDE)]
+    profile = [(-161,30,HIDE),(-152,43,HIDE),(-145,43,CANVAS),
+               (-102,42,WEB),(-98,40,WEB),(-77,40,CANVAS),(-71,42,CANVAS),
+               (71,42,CANVAS),(77,40,WEB),(98,40,WEB),(102,42,CANVAS),(145,43,HIDE),
+               (152,43,HIDE),(161,30,HIDE)]
     gear.cable([(x,101,-165+3*cos(.03*x)) for x,r,m in profile],
-               [r for x,r,m in profile],[m for x,r,m in profile[:-1]],12)
+               [r for x,r,m in profile],[m for x,r,m in profile[:-1]],8)
     for x in (-88,88):
         gear.panel(x,114,-103,21,86,WEB)
         gear.panel(x,118,-92,29,28,METAL,4,4)
@@ -119,9 +189,9 @@ def max_gear():
     # existing side pocket, keeping its bottom half behind the webbing.
     def upright(x, y, sections):
         gear.cable([(x,y,z) for z,r,m in sections], [r for z,r,m in sections],
-                   [m for z,r,m in sections[:-1]],10)
-    upright(169,41,[(20,29,WEB),(36,33,WEB),(50,33,TEAL),(54,31,TEAL),
-                   (112,31,METAL),(115,31,TEAL),(130,22,WEB),(148,23,AMBER),
+                   [m for z,r,m in sections[:-1]],8)
+    upright(169,41,[(20,29,WEB),(50,33,TEAL),(112,31,METAL),
+                   (115,31,TEAL),(130,22,WEB),(148,23,AMBER),
                    (151,23,WEB),(159,22,GRAPHITE),(162,20,WEB)])
     # Field radio wraps around the antenna already modelled on Max's pack.
     gear.panel(-159,62,79,55,90,WEB,7,40)
@@ -136,6 +206,7 @@ def max_gear():
         for side in (-1,1):
             pts = [(0,114,z+18),(0,114,z+34),(side*36,114,z+16),(side*36,114,z)]
             gear.face(slot,pts if side==1 else pts[::-1])
+    storm_flap(gear,False)
     return gear
 
 
@@ -152,8 +223,8 @@ def eva_gear():
     # Two loops of rescue cord wind around the left side pocket.
     for x,y,r in ((-133,75,3.5),(-144,80,4),(-155,74,3.5)):
         path = [(x+25*cos(a)+9*sin(a),y+3*cos(a),-18+83*sin(a))
-                for a in (tau*i/16 for i in range(16))]
-        gear.cable(path,[r]*16,[AMBER]*16,5,True)
+                for a in (tau*i/12 for i in range(12))]
+        gear.cable(path,[r]*12,[AMBER]*12,4,True)
     for z in (14,-45):
         gear.panel(-143,88,z,51,15,HIDE,3,25)
         gear.panel(-143,89,z,24,8,WEB)
@@ -163,11 +234,7 @@ def eva_gear():
             (154,85,-42),(144,85,-47),(131,85,-45),(122,85,-33),(104,85,20)]
     gear.cable(clip,[5]*9,[METAL,METAL,AMBER,METAL,METAL,METAL,METAL,METAL,METAL],6,True)
     gear.cable([(150,85,18),(155,85,-10)],[7,7],[CANVAS],8)
-    # Reflective runners on the two straps flank the hair, clear of the zip.
-    for x in (-76,76):
-        gear.panel(x,113,66,18,45,HIDE,3,11)
-        gear.panel(x,114,64,15,23,CANVAS)
-        gear.panel(x,114,81,15,5,AMBER)
+    storm_flap(gear,True)
     return gear
 
 

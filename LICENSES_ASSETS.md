@@ -48,3 +48,5 @@ The existing Polyfork license and source notes in the repository continue to app
 | `ZSRInfectedRelief`, bridge markers, lookout towers and gate effects | Original procedural geometry and shader code for the project. | Uses existing project textures. Shader includes and six Lit material references resolve through the project's Unity packages. |
 | `docs/design/dec12-*-blender.jpg` | Blender inspection renders using the project's meshes, textures and test lighting. | Comparison evidence only. |
 | `docs/design/dec12-{menu,hud}-layout.jpg` | Reconstructed from UI probe output, the existing menu font and game assets with `Tools/Art/preview_interface.py`. | Layout evidence only. |
+
+The follow-up motion and performance pass uses project-authored pack flaps, straps, buckle geometry and bridge details with the existing atlases. The updated OBJ sources and the C# mesh builder are included. The two `docs/design/dec12-motion-*-blender.jpg` comparisons use those assets with Blender inspection lighting. No new external art assets were added.

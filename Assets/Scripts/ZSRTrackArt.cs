@@ -24,6 +24,7 @@ namespace ZombieSurvivalRun
         static Material paintedMetal;
         static Material shoulderGlow;
         static Mesh shoulderGlowMesh;
+        static readonly Mesh[] bridgeRepairs = new Mesh[2];
         static Material hazardMaterial;
         static Mesh hazardMesh;
         static readonly Material[] landscapeLenses = new Material[3];
@@ -143,11 +144,114 @@ namespace ZombieSurvivalRun
             {
                 material = new Material(material) { name = "Street fixtures / " + (chapter + 1) };
                 material.SetTexture("_EmissionMap", optics);
-                material.SetColor("_EmissionColor", ZSRCampaignStyle.For(chapter).Accent * 1.18f);
+                // Brighten the optical tiles only. Concrete, rust and safety
+                // paint still take their lighting entirely from the scene.
+                material.SetColor("_EmissionColor", ZSRCampaignStyle.For(chapter).Accent * 1.55f);
                 material.EnableKeyword("_EMISSION");
             }
             streetFixtures[chapter] = material;
             return material;
+        }
+
+        // Both banks scroll with the same 46 m section. Keep the two layouts
+        // shared across districts, with no readable copies of imported meshes.
+        internal static void PlaceBridgeRepairs(Transform road, float length, float railX, int chapter, int variant)
+        {
+            if (bridgeRepairs[variant] == null)
+                bridgeRepairs[variant] = BuildBridgeRepairs(length, railX, variant);
+            PlaceSurface(road, bridgeRepairs[variant], FixtureSurface(chapter), 0f, 0f);
+        }
+
+        static Mesh BuildBridgeRepairs(float length, float railX, int variant)
+        {
+            const int concrete = 0, steel = 2, rust = 8, stripe = 9, zinc = 12, cracked = 13, glass = 14;
+            var vertices = new List<Vector3>(1600);
+            var uv = new List<Vector2>(1600);
+            var indices = new List<int>(2400);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Work in positive bank coordinates, reversing winding on the left.
+                Vector3 P(float x, float y, float z) => new Vector3(side * (railX + x), y, z);
+                void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int tile)
+                {
+                    int i = vertices.Count;
+                    vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+                    int second = side > 0 ? i + 1 : i + 3, last = side > 0 ? i + 3 : i + 1;
+                    indices.Add(i); indices.Add(second); indices.Add(i + 2);
+                    indices.Add(i); indices.Add(i + 2); indices.Add(last);
+                    // Preserve the 16 px gutter of the shared 128 px atlas cells.
+                    float u = (tile % 4 + .13f) * .25f, v = (3 - tile / 4 + .13f) * .25f;
+                    const float span = .74f * .25f;
+                    uv.Add(new Vector2(u, v)); uv.Add(new Vector2(u + span, v));
+                    uv.Add(new Vector2(u + span, v + span)); uv.Add(new Vector2(u, v + span));
+                }
+
+                // Canted blocks share the same profile, from slumped concrete to
+                // the inset signal hoods. Offset the top ring to lean broken edges.
+                void Block(float x, float z, float y0, float y1, float rx, float rz, int tile,
+                    float taper = 1f, float drift = 0f, int inward = -1, int front = -1)
+                {
+                    Vector3 A(float i, float j) => P(x + i * rx, y0, z + j * rz);
+                    Vector3 B(float i, float j) => P(x + i * rx * taper, y1, z + drift + j * rz * taper);
+                    var a = A(-1,-1); var b = A(-1,1); var c = A(1,1); var d = A(1,-1);
+                    var e = B(-1,-1); var f = B(-1,1); var g = B(1,1); var h = B(1,-1);
+                    Quad(a,b,f,e,inward < 0 ? tile : inward);
+                    Quad(b,c,g,f,tile);
+                    Quad(c,d,h,g,tile);
+                    Quad(d,a,e,h,front < 0 ? tile : front);
+                    Quad(e,f,g,h,tile);
+                    if (y0 > 0) Quad(d,c,b,a,tile);
+                }
+
+                // Align the chamfered curb and dark expansion joints with
+                // the eleven guardrail bays. No end caps at the module seams.
+                for (int bay = 0; bay < 11; bay++)
+                {
+                    float z0 = length * (bay / 11f - .5f);
+                    float z1 = length * ((bay + 1) / 11f - .5f);
+                    int tile = (bay + variant) % 3 == 0 ? cracked : concrete;
+                    void Strip(float x, float y, float x1, float y1, int cell)
+                    {
+                        Quad(P(x,y,z0), P(x,y,z1), P(x1,y1,z1), P(x1,y1,z0), cell);
+                    }
+                    Strip(-.13f, 0f, -.13f, .085f, tile);
+                    Strip(-.13f, .085f, -.106f, .11f, zinc);
+                    Strip(-.106f, .11f, .13f, .11f, tile);
+                    Strip(.13f, .11f, .13f, 0f, tile);
+                    if (bay > 0) Block(0f, z0, 0f, .125f, .137f, .052f, steel);
+                }
+
+                // Keep installations beyond the rail and clear of the lamp,
+                // gantry, tower and buildings for every chapter. Stagger the
+                // high and broken ends so the two banks do not mirror.
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    bool high = end * side == (variant == 0 ? 1 : -1);
+                    float z = end * (high ? 17.4f : 18.55f);
+                    float top = high ? 1.33f : .88f;
+                    Block(.66f, z, 0, .41f, .39f, 1.68f, cracked, .84f);
+                    Block(.66f, z, .38f, top, .31f, 1.38f, concrete, .79f, .13f, cracked);
+                    Block(.66f, z + .13f, top - .03f, top + .08f, .264f, 1.12f, zinc);
+                    // Sagging steel and fragments from the damaged end.
+                    Block(.53f, z - 1.9f, 0f, .34f, .28f, .35f, cracked, .71f, .13f);
+                    Block(.76f, z - 2.42f, 0f, .15f, .22f, .24f, concrete, .46f, -.09f);
+                    Block(.74f, z - 1.93f, .10f, .74f, .047f, .048f, rust, 1f, -.46f);
+                    if (high)
+                    {
+                        Block(.66f, z - .29f, top, 1.95f, .107f, .54f, steel, 1f, -.09f, stripe);
+                        Block(.66f, z - .38f, 1.93f, 2.13f, .159f, .64f, steel, 1f, 0f, glass, glass);
+                        Block(.66f, z - .38f, 2.11f, 2.19f, .21f, .68f, zinc, .89f);
+                    }
+                }
+            }
+            var mesh = new Mesh { name = "Bridge curbs, damaged parapets and emergency beacons" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.UploadMeshData(true);
+            return mesh;
         }
 
         public static void PlaceShoulderGlows(Transform road, float length, float outerX, Color chapterTint)
@@ -269,6 +373,7 @@ namespace ZombieSurvivalRun
             mesh.SetUVs(0, uv);
             mesh.SetColors(tint);
             mesh.SetTriangles(triangles, 0);
+            mesh.UploadMeshData(true);
             return mesh;
 
             void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color, float v0 = -1f, float v1 = -1f)
@@ -336,6 +441,7 @@ namespace ZombieSurvivalRun
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
+            mesh.UploadMeshData(true);
             return mesh;
         }
 
@@ -360,6 +466,7 @@ namespace ZombieSurvivalRun
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
+            mesh.UploadMeshData(true);
             return mesh;
 
             void Face(Vector3 a, Vector3 b, float u0, float u1)

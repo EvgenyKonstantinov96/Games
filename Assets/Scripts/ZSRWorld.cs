@@ -75,10 +75,9 @@ namespace ZombieSurvivalRun
             transform.position = origin;
             ZSRTrackArt.PlaceRoadDeck(transform, DeckWidth, Length);
             ZSRTrackArt.PlaceShoulderGlows(transform, Length, RailX, ZSRCampaignStyle.For(chapter).Accent);
+            ZSRTrackArt.PlaceBridgeRepairs(transform, Length, RailX, chapter, (index + district.Sector) & 1);
             for (int side = -1; side <= 1; side += 2)
             {
-                ZSRVisuals.Box("cast concrete curb", transform, new Vector3(side * RailX, .055f, 0),
-                    new Vector3(.27f, .11f, Length), ZSRVisuals.Concrete);
                 ZSRVisuals.MeshPart("track_guardrail", "Weathered double bridge rail", transform,
                     new Vector3(side * RailX, 0, 0), Vector3.one, ZSRTrackArt.FixtureSurface(chapter));
                 for (int b = 0; b < 2; b++) BuildBuilding(side, index, b, district);
@@ -86,7 +85,6 @@ namespace ZombieSurvivalRun
             }
 
             // Distant skyline is authored once as a separately scrolling parallax layer.
-            BuildSurfaceDetails(index, district);
             BuildStreetSetDressing();
             ZSRTrackArt.PlaceChapterLandmark(transform, chapter, index, plan.IsBoss);
             ZSRCityArchitecture.PlaceWatchtower(transform, chapter, index);
@@ -159,34 +157,15 @@ namespace ZombieSurvivalRun
             }
         }
 
-        void BuildSurfaceDetails(int segment, ZSRLevelPlan district)
-        {
-            for (int side = -1; side <= 1; side += 2)
-            {
-                for (int i = 0; i < 2; i++)
-                {
-                    int slot = segment * 4 + (side > 0 ? 2 : 0) + i;
-                    float z = -17f + i * 25f + side * 2.2f + (district.Roll(28, slot) - .5f) * 2.4f;
-                    ZSRVisuals.MeshPart("lux_rubble", "Broken shoulder masonry", transform,
-                        new Vector3(side * (5.95f + i * .42f), 0, z), new Vector3(.33f, .25f, .34f),
-                        ZSRVisuals.ConcreteDeluxe, new Vector3(0, side * (18f + i * 47f), 0));
-                    ZSRVisuals.MeshPart("barrier_shell", "Abandoned shoulder barrier", transform,
-                        new Vector3(side * 6.38f, .32f, z + 1.48f), new Vector3(.60f, .60f, .72f),
-                        ZSRVisuals.ConcreteDark, new Vector3(0, side * 23f, 0));
-                }
-            }
-        }
         void BuildStreetSetDressing()
         {
             // Roadside-only props: strictly outside playable lanes, zero gameplay collision.
             for(int side=-1;side<=1;side+=2)
             {
                 float z=side<0 ? -8.5f : 13f;
-                var area=ZSRVisuals.Pivot("crash debris scene",transform,
-                    new Vector3(side*7.90f,0f,z));
-                ZSRVisuals.MeshPart("track_maintenance", "Abandoned maintenance cases", area,
-                    Vector3.zero, Vector3.one, ZSRTrackArt.Surface, new Vector3(0,side*11f,0));
-
+                ZSRVisuals.MeshPart("track_maintenance", "Abandoned maintenance cases", transform,
+                    new Vector3(side * 7.90f, 0f, z), Vector3.one, ZSRTrackArt.Surface,
+                    new Vector3(0, side * 11f, 0));
             }
         }
 
