@@ -129,6 +129,45 @@ def check_banks(banks, track, world, length, rail):
           f'Per 46 m module {old} -> {len(tri)} triangles, 10 -> 1 shoulder renderer. Managed geometry only.')
 
 
+def check_footprints(track, rows, indices):
+    # Each wet polygon should shrink in world space and keep the same mapping,
+    # including across the section joint. Test pixels of the actual ripple.
+    wet = rows[indices]
+    assert not np.any(np.ptp((wet[:, :, 4] < 0).astype(int), axis=1))
+    wet = wet[wet[:, 0, 4] >= 0]
+
+    def area(points):
+        a, b, c = points.transpose(1, 0, 2)
+        return np.abs((b-a)[:, 0]*(c-a)[:, 1] - (b-a)[:, 1]*(c-a)[:, 0])*.5
+
+    world = area(wet[:, :, [0, 2]])
+    uv = area(wet[:, :, 3:5])
+    rail = 4*float(setting(track, "RailReflectionWidth"))*float(setting(track, "RailReflectionLength"))
+    lamp = 4*float(setting(track, "LampReflectionWidth"))*float(setting(track, "LampReflectionLength"))
+    close = 4*.46*.89
+    baseline = 12*(rail+close)+2*lamp
+    assert (uv > 0).all() and world.sum()/baseline < .82
+    assert np.all(np.isclose((world/uv)[:, None], [rail, lamp, close], rtol=.001).any(axis=1))
+    ripple = np.asarray(Image.open(ROOT/'Assets/Resources/ProductionArt/RoadReflection.png'))[::-1]/255.
+    weight = ripple[:, :, 3]*(.14+.86*ripple[:, :, 0])
+    y, x = np.indices(weight.shape)
+    u, v = (x+.5)/weight.shape[1], (y+.5)/weight.shape[0]
+    count = np.zeros_like(x)
+    # Half-open V intervals avoid double counting at the section joint.
+    for quad in wet.reshape(-1, 2, 3, 11):
+        near, far, right = quad[0, :, 3:5]
+        assert near[1] < far[1] and right[1] == near[1] and np.isclose(near[0]+right[0], 1)
+        top = [1-far[0], far[1]]
+        assert np.allclose(quad[1, :, 3:5], [near, top, far])
+        left = near[0]+(v-near[1])/(far[1]-near[1]) * (top[0]-near[0])
+        count += (v >= near[1]) & (v < far[1]) & (u >= left) & (u <= 1-left)
+    assert count.max() == 26 and np.all((count == 0) | (count == 26))
+    loss = weight[count == 0].sum()/weight.sum()
+    assert loss < .0001 and weight[count == 0].max() < 2/255
+    print(f'RIPPLE PASS: {baseline:.2f} -> {world.sum():.2f} m² summed planar coverage, '
+          f'{loss:.4%} lost source mask weight, 26 unscaled patterns. No GPU timing.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity-data", type=Path, required=True)
@@ -142,10 +181,12 @@ def main():
     check_banks(result["banks"], track, world, length, rail)
     rows = np.array(result['rows'])
     positions = rows[:, :3]
-    triangles = positions[np.reshape(result['indices'], (-1, 3))]
+    indices = np.reshape(result['indices'], (-1, 3))
+    check_footprints(track, rows, indices)
+    triangles = positions[indices]
     a, b, c = triangles.transpose((1, 0, 2))
     assert np.isfinite(rows).all() and np.all(np.linalg.norm(np.cross(b-a, c-a), axis=1) > .0001)
-    assert len(triangles) <= 320 and np.abs(positions[:, 2]).max() <= length * .5
+    assert len(triangles) <= 300 and np.abs(positions[:, 2]).max() <= length * .5
     wet = rows[rows[:, 4] >= 0]
     assert np.allclose(wet[:, 5], .5 + wet[:, 0]/width, atol=1e-6)
     assert np.allclose(wet[:, 6], (wet[:, 2] + length*.5)/repeat, atol=1e-6)
@@ -155,7 +196,11 @@ def main():
     assert edge(-length*.5) and edge(-length*.5) == edge(length*.5)
     lights = rows[(rows[:, 4] < 0) & (rows[:, 1] > .1)]
     assert np.abs(lights[:, 0]).min() > width/2
-    cores = lights[lights[:, 8] > .85].reshape(-1, 4, 11).mean(axis=1)
+    lenses = lights[lights[:, 4] < -1.5].reshape(-1, 4, 11)
+    assert len(lenses) == 24 and np.all(lenses[:, :, 8] > .85)
+    assert np.allclose(lenses[:, :, 3:5], [[0, -3], [1, -3], [1, -2], [0, -2]])
+    cores = lenses[np.ptp(lenses[:, :, 2], axis=1) > .5].mean(axis=1)
+    assert len(cores) == 12
     for side in (-1, 1):
         centers = cores[cores[:, 0]*side > 0, 2]
         assert np.allclose(centers, length*((np.arange(0, 11, 2)+.5)/11-.5)-.69)

@@ -47,7 +47,8 @@ namespace ZombieSurvivalRun
             LeftSupported = RightSupported = false;
         }
 
-        internal void Apply(float phase, float authoredStance, float pavement, float lateralTravel, float phaseTravel, float dt)
+        internal void Apply(float phase, float authoredStance, float pavement, float lateralTravel,
+            float phaseTravel, float dt, float inputStep)
         {
             if (dt <= 0f) return;
             float sideways = lateralTravel / dt;
@@ -82,12 +83,17 @@ namespace ZombieSurvivalRun
             pelvisPosition.x = Mathf.Lerp(sampledPelvis.x, centredPelvisX, .30f * sprint);
             pelvis.localPosition = pelvisPosition;
             float travel = pavement * dt;
-            // A sprint cut can carry the hip sideways faster than a boot
-            // can follow. Yield only the excess travel during that pivot.
-            float pivot = Mathf.MoveTowards(lateralTravel, 0f, 5.6f * dt);
-            float requiredDrop = Mathf.Max(LeftSupported ? left.PrepareSupport(travel, sideReach, pivot) : 0f,
-                RightSupported ? right.PrepareSupport(travel, sideReach, pivot) : 0f);
-            drop = Mathf.MoveTowards(drop, requiredDrop, dt * (requiredDrop < drop ? .32f : 1.15f));
+            // The road catches up after a stall. A supporting leg can only
+            // transfer weight during the actual time available for steering.
+            const float maxLateralTransfer = 6.8f;
+            float pivot = Mathf.MoveTowards(lateralTravel, 0f, maxLateralTransfer * inputStep);
+            // On reversal, a boot may have landed with its lead pointing
+            // against the new cut. Allow that margin on the anchor only,
+            // keeping the same toe-off phase and two-bone reach.
+            float anchorRange = sideStepReach + maxLead;
+            float requiredDrop = Mathf.Max(LeftSupported ? left.PrepareSupport(travel, anchorRange, pivot) : 0f,
+                RightSupported ? right.PrepareSupport(travel, anchorRange, pivot) : 0f);
+            drop = Mathf.MoveTowards(drop, requiredDrop, inputStep * (requiredDrop < drop ? .32f : 1.15f));
             pelvis.localPosition -= pelvis.parent.InverseTransformVector(Vector3.up * drop);
             bool leftSupport = LeftSupported, rightSupport = RightSupported;
             float leftLift = SwingLift(phase, authoredStance, left.StepStance, sprint);

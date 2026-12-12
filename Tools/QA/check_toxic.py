@@ -62,6 +62,7 @@ def extract():
             "internal Vector3 ShotSurface(", "internal void TakeHit(")],
         "}",
         "sealed partial class ZSRCombatEffects {",
+        expression(fx, "float particleSpeed ="),
         fx[fx.index("readonly SpitSlot[] spits"):fx.index("int nextTrace")],
         *[block(fx, member) for member in ("public void LaunchSpit(", "static void SetSpitMark(", "public void TickSpits(", "public void SetPaused(")],
         fx_tick, "}",

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace ZombieSurvivalRun
@@ -8,9 +7,62 @@ namespace ZombieSurvivalRun
     /// This is intentional parallax, not a second procedural road.</summary>
     public sealed class ZSRParallaxCity : MonoBehaviour
     {
-        readonly List<(Transform visual, Vector3 origin, float multiplier)> pieces = new(36);
+        readonly SkylineLayer[] layers = new SkylineLayer[2];
         const float RepeatLength = 180f;
         const float WrapZ = -27f;
+
+        // Scroll each depth as a unit. A building only needs a local transform
+        // change when it passes behind the camera or the layer starts a new lap.
+        sealed class SkylineLayer
+        {
+            public readonly Transform Root;
+            public readonly (Transform visual, Vector3 origin)[] Pieces;
+            readonly float multiplier;
+            double distance;
+            int next;
+
+            public SkylineLayer(Transform parent, int count, float speed)
+            {
+                Root = ZSRVisuals.Pivot("Skyline layer", parent, Vector3.zero);
+                Pieces = new (Transform, Vector3)[count * 2];
+                multiplier = speed;
+            }
+
+            void RestoreWrapped()
+            {
+                while (next > 0)
+                {
+                    var piece = Pieces[--next];
+                    if (piece.visual != null) piece.visual.localPosition = piece.origin;
+                }
+            }
+
+            public void Reset()
+            {
+                distance = 0;
+                RestoreWrapped();
+                Root.localPosition = Vector3.zero;
+            }
+
+            public void Advance(float travel)
+            {
+                // Keep a bounded shared phase, independent of each building's
+                // starting depth and of rounding in the previous frame's pose.
+                distance += (double)travel * multiplier;
+                if (distance >= RepeatLength)
+                {
+                    distance %= RepeatLength;
+                    RestoreWrapped();
+                }
+                Root.localPosition = Vector3.back * (float)distance;
+                while (next < Pieces.Length && Pieces[next].origin.z - distance < WrapZ)
+                {
+                    var piece = Pieces[next++];
+                    if (piece.visual != null)
+                        piece.visual.localPosition = piece.origin + Vector3.forward * RepeatLength;
+                }
+            }
+        }
 
         // All levels of a district share its first level's deterministic scenery.
         // Indexed rolls keep building choices independent of combat and spawn order.
@@ -36,11 +88,12 @@ namespace ZombieSurvivalRun
         void Construct(int chapter, ZSRLevelPlan district)
         {
             // The street row, mid-rise districts and distant towers pass at different speeds.
-            for (int layer = 0; layer < 2; layer++)
+            for (int layer = 0; layer < layers.Length; layer++)
             {
                 float speed = layer == 0 ? .18f : .06f;
                 float sideBase = layer == 0 ? 17.5f : 31f;
                 int count = layer == 0 ? 8 : 10;
+                var skyline = layers[layer] = new SkylineLayer(transform, count, speed);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     for (int i = 0; i < count; i++)
@@ -54,8 +107,9 @@ namespace ZombieSurvivalRun
                         float z = WrapZ + (i + (side < 0 ? .27f : .76f)) * RepeatLength / count;
                         float x = side * (sideBase + district.Roll(21, slot) * 6.2f);
                         var origin = new Vector3(x, 0, z);
-                        var pivot = ZSRVisuals.Pivot("Parallax city district", transform, origin);
-                        pieces.Add((pivot, origin, speed));
+                        var pivot = ZSRVisuals.Pivot("Parallax city district", skyline.Root, origin);
+                        // The .27/.76 bank offsets interleave in wrap order.
+                        skyline.Pieces[2 * i + (side < 0 ? 0 : 1)] = (pivot, origin);
                         float w = (layer == 0 ? 8f : 10f) + district.Roll(22, slot) * 2.4f;
                         float d = layer == 0 ? 8.4f : 11f;
                         int profile = (int)(district.Roll(23, slot) * 4f);
@@ -67,22 +121,16 @@ namespace ZombieSurvivalRun
 
         internal void ResetLayout()
         {
-            foreach (var cluster in pieces) cluster.visual.localPosition = cluster.origin;
+            foreach (var layer in layers) layer?.Reset();
         }
 
         void Update()
         {
-            if (ZSRGame.Instance == null || !ZSRGame.Instance.IsRunning) return;
-            float frame = ZSRGame.Instance.FrameStep;
-            float travel = ZSRGame.Instance.PavementSpeed * frame;
-            foreach (var cluster in pieces)
-            {
-                if (cluster.visual == null) continue;
-                Vector3 p = cluster.visual.localPosition;
-                p.z -= travel * cluster.multiplier;
-                if (p.z < WrapZ) p.z += RepeatLength;
-                cluster.visual.localPosition = p;
-            }
+            var game = ZSRGame.Instance;
+            if (game == null || !game.IsRunning) return;
+            float travel = game.PavementSpeed * game.FrameStep;
+            if (travel <= 0f) return;
+            foreach (var layer in layers) layer?.Advance(travel);
         }
     }
 }

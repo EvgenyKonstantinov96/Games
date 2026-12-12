@@ -50,3 +50,5 @@ The existing Polyfork license and source notes in the repository continue to app
 | `docs/design/dec12-{menu,hud}-layout.jpg` | Reconstructed from UI probe output, the existing menu font and game assets with `Tools/Art/preview_interface.py`. | Layout evidence only. |
 
 The follow-up motion and performance pass uses project-authored pack flaps, straps, buckle geometry and bridge details with the existing atlases. The updated OBJ sources and the C# mesh builder are included. The two `docs/design/dec12-motion-*-blender.jpg` comparisons use those assets with Blender inspection lighting. No new external art assets were added.
+
+The close-range Armored harness and shoulder shells, the torn Runner jacket, the bridge lens and reflection geometry are original code-generated additions. They reuse the existing character and road atlases. The comparison in `docs/design/dec12-armored-runner-blender.jpg` renders the shipped FBXs with and without the additions in Blender. No new external assets are required.

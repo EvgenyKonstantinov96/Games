@@ -215,7 +215,7 @@ class StepContactProbe
                 length[side*2]=a; length[side*2+1]=b;
             }
             float sampledHip = bones[0].position.y;
-            contacts.Apply(phase,stance,pavement,lateralTravel,phaseTravel,dt);
+            contacts.Apply(phase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
             gap.Measure(dt);
             float drop = sampledHip - bones[0].position.y;
             lowestHip = Math.Max(lowestHip,drop);
@@ -304,7 +304,7 @@ class StepContactProbe
         foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut","rapidCut","walkReverse","surgeReverse","releaseReverse"})
         {
             var gap = new FootSpacingProbe.Summary();
-            string worstCase="";
+            string worstCase="", worstLateralCase="";
             float worst=0, lateralSlip=0, dodge=0, drop=0, dropSpeed=0, low=float.PositiveInfinity, high=float.NegativeInfinity;
             float hipSideSpeed=0, ankleSideSpeed=0, switchAnkleSideSpeed=0;
             float kneeSpeed=0, bendRate=0, peakBend=0, peakAnkle=0;
@@ -316,7 +316,12 @@ class StepContactProbe
                 var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase,irregular);
                 gap.Include(trace.Spacing);
                 if(trace.LongitudinalSlip>worst) {worst=trace.LongitudinalSlip;worstCase=$"course {road}, {hz}Hz, initial phase {phase}";}
-                lateralSlip=Math.Max(lateralSlip,trace.LateralSlip);
+                if (!float.IsFinite(trace.LateralSlip)) throw new Exception("Invalid lateral contact drift");
+                if (trace.LateralSlip > lateralSlip)
+                {
+                    lateralSlip=trace.LateralSlip;
+                    worstLateralCase=$"course {road}, {hz}Hz, initial phase {phase}";
+                }
                 dodge=Math.Max(dodge,trace.Dodge);contacts+=trace.Contacts;
                 low=Math.Min(low,trace.Low); high=Math.Max(high,trace.High);
                 drop=Math.Max(drop,trace.Drop);dropSpeed=Math.Max(dropSpeed,trace.DropSpeed);
@@ -330,6 +335,7 @@ class StepContactProbe
             }
             Console.WriteLine($"SOLE REPLAY {model.name} {scenario}: {contacts} plant entries; max accumulated sole drift roadwise {worst*1000:F3} mm, sideways {lateralSlip*1000:F3} mm; support height {low*1000:F1}..{high*1000:F1} mm; 2.9 m dodge {dodge:F3}s; hip lowering up to {drop*1000:F1} mm (peak {dropSpeed:F2} m/s); fixed bone lengths.");
             Console.WriteLine("WORST ROADWISE CONTACT INPUT: "+worstCase);
+            if (worstLateralCase.Length>0) Console.WriteLine("WORST LATERAL CONTACT INPUT: "+worstLateralCase);
             Console.WriteLine($"KNEE REPLAY {model.name} {scenario}: knee {kneeSpeed:F2} m/s, flexion rate {bendRate:F0} deg/s, swing peak {peakBend:F1} deg, ankle {peakAnkle:F3} m.");
             if (!float.IsFinite(kneeSpeed) || !float.IsFinite(bendRate) || kneeSpeed > 19f || bendRate > 2600f)
                 throw new Exception("Discontinuous knee travel during support or recovery");
@@ -344,8 +350,10 @@ class StepContactProbe
                 if (irregular) maxDodgeTime += .12f;
                 if (dodge <= 0f || dodge > maxDodgeTime) throw new Exception("A held input did not cross a lane in time");
             }
-            const float lateralSlipLimit = .10f;
-            if (!float.IsFinite(worst) || !float.IsFinite(lateralSlip) || contacts==0 || worst>.050f ||
+            // Only a fast cut can exceed the lateral grip of a planted boot.
+            // In Walk even a hard reversal must keep the sole on its patch.
+            float lateralSlipLimit = scenario is "walkReverse" or "walk" or "run" or "surge" ? .002f : .060f;
+            if (!float.IsFinite(worst) || contacts==0 || worst>.002f ||
                 lateralSlip>lateralSlipLimit ||
                 low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f)
                 throw new Exception("Foot replay bounds");

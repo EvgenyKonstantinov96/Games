@@ -156,9 +156,14 @@ namespace ZombieSurvivalRun.EditorTools
                 {
                     int expectedParts = 1;
                     if (hero && i == 0) expectedParts += name == "Eva" ? 2 : 1;
+                    bool closeKit = (name == "Armored" || name == "Runner") && i == 0;
+                    if (closeKit) expectedParts++;
                     if ((name == "Toxic" || name == "Boss") && i < 2) expectedParts++;
                     if (levels[i].renderers.Length != expectedParts)
                         errors.Add(name + ": missing or extra attachments in LOD" + i);
+                    else if (closeKit && (levels[i].renderers[1] is not MeshRenderer kit ||
+                            kit.sharedMaterial != skin.sharedMaterial || kit.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off))
+                        errors.Add(name + ": close gear must reuse the skin atlas and skip the shadow pass");
                 }
                 foreach (var renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {

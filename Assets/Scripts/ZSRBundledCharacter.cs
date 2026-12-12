@@ -149,9 +149,9 @@ namespace ZombieSurvivalRun
             foreach (var renderer in skins) renderer.sharedMaterial = atlasMaterial;
             var gear = hero
                 ? ZSRPackGear.Attach(name, bones.GetValueOrDefault("Pack"), pelvis, forward, head, atlasMaterial)
-                : ZSRInfectedRelief.Attach(name, root.transform, bones);
+                : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
             var waist = hero && name == "Eva" ? ZSRPackGear.AttachWaist(pelvis, forward, head, atlasMaterial) : null;
-            ConfigureDistanceModels(instance, skins, gear, hero ? 0 : 1, waist);
+            ConfigureDistanceModels(instance, skins, gear, name == "Boss" || name == "Toxic" ? 1 : 0, waist);
 
             var animator = instance.GetComponent<Animator>();
             if (animator == null) animator = instance.AddComponent<Animator>();
@@ -563,7 +563,7 @@ namespace ZombieSurvivalRun
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
                 float lateralTravel = game.Hero.VisibleTravelX;
-                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt);
+                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt, Mathf.Min(dt, Time.deltaTime));
             }
             else strideContacts?.Reset();
             ApplySteering();

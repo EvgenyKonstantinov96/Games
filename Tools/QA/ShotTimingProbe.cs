@@ -42,7 +42,7 @@ namespace ZombieSurvivalRun
     sealed class HeroObserver { public int Selection; public float VisibleTravelX; }
     partial class ShotActor
     {
-        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateralTravel, float phaseTravel, float dt) {} }
+        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(float p, float s, float rate, float lateralTravel, float phaseTravel, float dt, float inputStep) {} }
         SoleObserver strideContacts;
         readonly Transform transform=new(),weaponSocket=new(),muzzleFlash=new(),footLeft=new(),footRight=new();
         Transform barrelRotor,spine,head;

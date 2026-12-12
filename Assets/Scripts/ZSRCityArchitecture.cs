@@ -155,7 +155,9 @@ namespace ZombieSurvivalRun
             if (emissive != null && material.HasProperty("_EmissionMap"))
             {
                 material.SetTexture("_EmissionMap", emissive);
-                material.SetColor("_EmissionColor", new Color(.67f, .67f, .67f));
+                // Lift the warm interiors against the cool skyline without
+                // brightening masonry, service doors or unlit panes.
+                material.SetColor("_EmissionColor", new Color(.90f, .87f, .82f));
                 material.EnableKeyword("_EMISSION");
             }
             ChapterMaterials[chapter] = material;

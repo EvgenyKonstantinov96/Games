@@ -336,34 +336,39 @@ namespace ZombieSurvivalRun
                     var c = P(.119f, .249f, .46f);
                     var d = P(.119f, .249f, -.46f);
                     var e = P(-.04f, .249f, -.46f);
-                    Face(a, b, c, d, new Color(.11f, .14f, .19f));
+                    // V = [-3, -2] maps the whole lens, including its metal bezel.
+                    // One surface per face avoids alpha stacking during the distance fade.
+                    var core = new Color(1f, .92f, .66f);
+                    Face(a, b, c, d, core, -3f, -2f);
                     Face(d, c, P(-.04f, .249f, .46f), e, new Color(.44f, .50f, .56f));
-                    Face(a, d, e, P(-.04f, .108f, -.55f), new Color(.31f, .32f, .33f));
-                    Face(P(.124f, .129f, -.44f), P(.124f, .129f, .44f),
-                         P(.124f, .224f, .39f), P(.124f, .224f, -.39f), new Color(1f, .42f, .07f));
-                    Face(P(.126f, .156f, -.38f), P(.126f, .156f, .38f),
-                         P(.126f, .199f, .36f), P(.126f, .199f, -.36f), new Color(1f, .89f, .62f));
-                    Face(P(.104f, .130f, -.54f), P(.104f, .22f, -.483f),
-                         P(-.015f, .22f, -.483f), P(-.015f, .130f, -.54f), new Color(1f, .72f, .18f));
+                    Face(a, P(-.04f, .108f, -.55f), e, d, core, -3f, -2f);
                 }
 
                 void Spill(float offset, float z, float w, float h, float strength)
                 {
-                    // Split footprints at the joint instead of clamping the
-                    // first lens to a different offset or cutting off its tail.
-                    float near = z - h, far = z + h;
-                    if (near < -half) Slice(near + length, half, 0f, (-half - near) / (2f * h));
-                    Slice(Mathf.Max(-half, near), far, Mathf.Max(0f, -half - near) / (2f * h), 1f);
+                    // The 128 px ripple narrows at both ends. Follow its silhouette
+                    // without rescaling either the reflection or the asphalt UVs.
+                    const float trim = 3f / 128f;
+                    float near = z - h;
+                    float joint = (-half - near) / (2f * h);
+                    Band(trim, .5f);
+                    Band(.5f, 1f - trim);
 
-                    void Slice(float z0, float z1, float v0, float v1)
+                    void Band(float v0, float v1)
                     {
-                        float x = side * offset;
-                        // Angle the streaks toward the camera on either shoulder.
-                        float Left(float v) => x - w + side * (v - .5f) * .24f;
-                        const float y = -.015f;
-                        Face(new Vector3(Left(v0), y, z0), new Vector3(Left(v0) + w * 2f, y, z0),
-                             new Vector3(Left(v1) + w * 2f, y, z1), new Vector3(Left(v1), y, z1),
-                             new Color(1f, 1f, 1f, strength), v0, v1);
+                        if (joint > v0) Slice(v0, Mathf.Min(joint, v1), length);
+                        if (joint < v1) Slice(Mathf.Max(joint, v0), v1, 0f);
+                    }
+
+                    void Slice(float v0, float v1, float wrap)
+                    {
+                        float u0 = Mathf.Abs(v0 - .5f) * (40f / 128f);
+                        float u1 = Mathf.Abs(v1 - .5f) * (40f / 128f);
+                        Vector3 Point(float u, float v) => new Vector3(
+                            side * (offset + (v - .5f) * .24f) + (2f * u - 1f) * w,
+                            -.015f, near + 2f * h * v + wrap);
+                        Face(Point(u0, v0), Point(1f - u0, v0), Point(1f - u1, v1), Point(u1, v1),
+                            new Color(1f, 1f, 1f, strength), v0, v1, u0, u1);
                     }
                 }
             }
@@ -376,13 +381,14 @@ namespace ZombieSurvivalRun
             mesh.UploadMeshData(true);
             return mesh;
 
-            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color, float v0 = -1f, float v1 = -1f)
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color,
+                float v0 = -1f, float v1 = -1f, float inset0 = 0f, float inset1 = 0f)
             {
                 int i = vertices.Count;
-                Add(a, 0f, v0);
-                Add(b, 1f, v0);
-                Add(c, 1f, v1);
-                Add(d, 0f, v1);
+                Add(a, inset0, v0);
+                Add(b, 1f - inset0, v0);
+                Add(c, 1f - inset1, v1);
+                Add(d, inset1, v1);
                 triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 1);
                 triangles.Add(i); triangles.Add(i + 3); triangles.Add(i + 2);
 

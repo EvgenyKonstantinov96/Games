@@ -5,15 +5,20 @@ using UnityEngine.Rendering;
 
 namespace ZombieSurvivalRun
 {
-    /// <summary>Chest-anchored reliefs for the bundled Boss and Toxic FBXs.</summary>
+    /// <summary>Chest-anchored reliefs for the bundled infected FBXs.</summary>
     internal static class ZSRInfectedRelief
     {
-        static Mesh bossMesh, toxicMesh;
+        static readonly Dictionary<string, Mesh> Meshes = new(4);
         static Material material;
 
-        internal static MeshRenderer Attach(string kind, Transform actor, Dictionary<string, Transform> bones)
+        internal static MeshRenderer Attach(string kind, Transform actor, Dictionary<string, Transform> bones, Material atlas)
         {
-            if (kind != "Boss" && kind != "Toxic") return null;
+            // Bind-pose distances in the shipped rigs, before Unity unit conversion.
+            float reference = kind switch
+            {
+                "Boss" => .41975f, "Toxic" => .36205f, "Armored" => .39078f, "Runner" => .37219f, _ => 0f
+            };
+            if (reference == 0f) return null;
             if (!bones.TryGetValue("Chest", out var chest) || !bones.TryGetValue("Head", out var head) ||
                 !bones.TryGetValue("ClavicleL", out var left) || !bones.TryGetValue("ClavicleR", out var right)) return null;
 
@@ -24,32 +29,33 @@ namespace ZombieSurvivalRun
             var normal = Vector3.Cross(across.normalized, up.normalized).normalized;
             if (normal.sqrMagnitude < .5f) return null;
             float sign = Vector3.Dot(chest.TransformVector(normal), actor.forward) < 0f ? -1f : 1f;
-            bool boss = kind == "Boss";
-            float scale = up.magnitude / (boss ? .41975f : .36205f);
-            var part = new GameObject(boss ? "Ruptured sternum" : "Acid bloom");
+            float scale = up.magnitude / reference;
+            bool wardrobe = kind == "Armored" || kind == "Runner";
+            if (!Meshes.TryGetValue(kind, out var mesh) || mesh == null)
+                Meshes[kind] = mesh = Build(kind, wardrobe);
+            if (!wardrobe && material == null) material = MakeMaterial();
+            var part = new GameObject(mesh.name);
             part.transform.SetParent(chest, false);
             part.transform.localRotation = Quaternion.LookRotation(normal * sign, up);
             part.transform.localScale = new Vector3(sign * scale, scale, scale);
-            if (boss && bossMesh == null) bossMesh = Build(true);
-            if (!boss && toxicMesh == null) toxicMesh = Build(false);
-            if (material == null) material = MakeMaterial();
-            part.AddComponent<MeshFilter>().sharedMesh = boss ? bossMesh : toxicMesh;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = part.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            renderer.sharedMaterial = wardrobe ? atlas : material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             return renderer;
         }
 
-        static Mesh Build(bool boss)
+        static Mesh Build(string kind, bool wardrobe)
         {
-            var relief = new Relief(boss);
-            var mesh = new Mesh { name = boss ? "Boss / sternal plates" : "Toxic / ruptured glands" };
+            var relief = new Relief(kind);
+            var mesh = new Mesh { name = kind + " / chest relief" };
             mesh.SetVertices(relief.vertices);
             mesh.SetUVs(0, relief.uv);
             mesh.SetTriangles(relief.indices, 0);
             mesh.RecalculateNormals();
+            if (wardrobe) mesh.RecalculateTangents(); // Normal-mapped character atlas.
             mesh.UploadMeshData(true);
             return mesh;
         }
@@ -96,11 +102,16 @@ namespace ZombieSurvivalRun
             };
 
             readonly float row;
-            internal Relief(bool boss)
+            internal Relief(string kind)
             {
-                row = boss ? .25f : .75f;
-                if (boss) Sternum();
-                else Glands();
+                row = kind == "Boss" ? .25f : .75f;
+                switch (kind)
+                {
+                    case "Boss": Sternum(); break;
+                    case "Toxic": Glands(); break;
+                    case "Armored": ShoulderPlates(); break;
+                    case "Runner": TornJacket(); break;
+                }
             }
 
             void Vertex(Vector3 v, float colour)
@@ -208,6 +219,141 @@ namespace ZombieSurvivalRun
                     Triangle(a+1,b+1,b+2);
                     Triangle(a+1,b+2,a+2);
                     Triangle(a+2,b+2,tip);
+                }
+            }
+
+            // Join two contour lines. Split vertices at fabric/metal seams so a
+            // triangle never samples across different cells of CharacterAtlas.
+            // Slots 0..23 in Tools/Art/character_atlas.py have a 16 px mip gutter.
+            void Strip(int side, int tile, Vector3[] inner, Vector3[] outer)
+            {
+                int start = vertices.Count;
+                for (int i = 0; i < inner.Length; i++)
+                {
+                    for (int j = 0; j < 2; j++)
+                    {
+                        var p = j == 0 ? inner[i] : outer[i];
+                        vertices.Add(new Vector3(p.x * side, p.y, p.z));
+                        uv.Add(new Vector2((528 + tile % 8 * 64 + j * 32) / 2048f,
+                            (464 - tile / 8 * 64 + 32f * i / (inner.Length - 1)) / 2048f));
+                    }
+                    if (i == 0) continue;
+                    int a = start + (i - 1) * 2;
+                    if (side > 0)
+                    {
+                        Triangle(a, a+1, a+2);
+                        Triangle(a+1, a+3, a+2);
+                    }
+                    else
+                    {
+                        Triangle(a, a+2, a+1);
+                        Triangle(a+1, a+2, a+3);
+                    }
+                }
+            }
+
+            void ShoulderPlates()
+            {
+                // A single arched shell wraps each shoulder from the breastplate
+                // to the back. Rolled edges and a worn amber band follow the bend.
+                Vector3[] Arch(int side, float x, float y, float z)
+                {
+                    // The right shell is cut back at the rear, where the rig
+                    // rolls onto this shoulder in the final death keyframes.
+                    float trim = side > 0 ? Math.Max(0f, x - .16f) : 0f;
+                    return new Vector3[] {
+                        new(x-.026f-trim*.22f, y+.194f, z+.118f),
+                        new(x-.019f-trim*.21f, y+.202f, z+.153f),
+                        new(x-.012f-trim*.20f, y+.232f, z+.168f),
+                        new(x-trim*.26f, y+.326f, z+.130f),
+                        new(x-trim*.36f, y+.387f, z+.056f),
+                        new(x-trim*.47f, y+.393f, z-.036f),
+                        new(x-.004f-trim*.55f, y+.335f, z-.124f),
+                        new(x-.015f-trim*.53f, y+.247f, z-.139f),
+                        new(x-.025f-trim*.46f, y+.220f, z-.100f)
+                    };
+                }
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float wear = s == 1 ? .002f : -.019f;
+                    var rim = Arch(s, .102f, -.056f, -.038f);
+                    var lip = Arch(s, .136f, .002f, .008f);
+                    var crown = Arch(s, .166f, .011f, .012f);
+                    var panel = Arch(s, .227f, .007f, .006f);
+                    var stripe = Arch(s, .263f, -.008f, -.002f);
+                    var edge = Arch(s, .304f, -.038f + wear, -.018f);
+                    var fold = Arch(s, .322f, -.064f + wear, -.035f);
+                    var hem = Arch(s, .264f, -.096f + wear, -.058f);
+                    Strip(s, 3, rim, lip);
+                    Strip(s, 23, lip, crown);
+                    Strip(s, 4, crown, panel);
+                    Strip(s, 5, panel, stripe);
+                    Strip(s, 4, stripe, edge);
+                    Strip(s, 23, edge, fold);
+                    Strip(s, 3, fold, hem);
+
+                    // Upper harness sweeps down over the existing padded vest.
+                    Vector3[] Web(float x, float z) => new Vector3[] {
+                        new(.034f+x,.035f,.206f+z), new(.035f+x,.051f,.248f+z),
+                        new(.063f+x,.121f,.253f+z), new(.099f+x,.205f,.231f+z),
+                        new(.115f+x,.243f,.213f+z), new(.127f+x,.302f,.156f+z),
+                        new(.125f+x,.354f,.089f+z)
+                    };
+                    var seam = Web(-.006f,-.006f);
+                    var strap = Web(.004f,.008f);
+                    var binding = Web(.041f,.004f);
+                    Strip(s, 23, seam, strap);
+                    Strip(s, 3, strap, binding);
+                    Strip(s, 8, binding, Web(.049f,-.015f));
+                    Strip(s, 5,
+                        new Vector3[] { strap[2], new(.071f,.125f,.268f), new(.080f,.147f,.264f), new(.083f,.157f,.252f) },
+                        new Vector3[] { binding[2], new(.108f,.125f,.264f), new(.117f,.147f,.260f), new(.120f,.157f,.248f) });
+                }
+            }
+
+            void TornJacket()
+            {
+                // The runner keeps the hood and ripped shoulder. Open the front
+                // into uneven lapels with a dark lining and a frayed undershirt.
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float sag = s == 1 ? .018f : -.009f;
+                    var shirt = new Vector3[] {
+                        new(0,-.070f,.167f), new(0,.003f,.196f), new(0,.058f,.200f),
+                        new(0,.092f,.194f), new(0,.133f,.193f), new(0,.187f,.174f),
+                        new(0,.236f,.150f), new(0,.270f,.103f)
+                    };
+                    var torn = new Vector3[] {
+                        new(.039f,-.049f,.162f), new(.038f+sag,.005f,.200f), new(.062f,.049f,.194f),
+                        new(.042f+sag,.091f,.201f), new(.082f,.129f,.201f), new(.079f,.186f,.187f),
+                        new(.061f+sag,.239f,.154f), new(.045f,.289f,.083f)
+                    };
+                    var fold = new Vector3[] {
+                        new(.037f,-.097f+sag,.159f), new(.055f,.001f,.224f), new(.088f,.028f+sag,.221f),
+                        new(.076f+sag,.080f,.220f), new(.114f,.122f,.221f), new(.101f,.176f,.220f),
+                        new(.083f+sag,.248f,.192f), new(.064f,.313f,.095f)
+                    };
+                    var flap = new Vector3[] {
+                        new(.090f,-.078f,.136f), new(.089f,-.022f,.195f), new(.127f,.041f,.172f),
+                        new(.107f+sag,.085f,.202f), new(.155f,.096f,.165f), new(.123f,.186f,.174f),
+                        new(.133f+sag,.260f,.145f), new(.094f,.336f,.063f)
+                    };
+                    var lining = new Vector3[] {
+                        new(.102f,-.048f,.141f), new(.119f,-.019f,.160f), new(.135f,.060f,.150f),
+                        new(.126f,.091f,.160f), new(.164f,.126f,.120f), new(.147f,.192f,.131f),
+                        new(.152f,.263f,.071f), new(.115f,.296f,.015f)
+                    };
+                    Strip(s, 19, shirt, torn);
+                    // The dark stain runs into the lining at the broken zip.
+                    if (s > 0)
+                        Strip(s, 15,
+                            new Vector3[] { torn[2], new(.009f,.088f,.202f), new(-.018f,.123f,.203f),
+                                new(-.033f,.163f,.190f), new(-.039f,.200f,.163f) },
+                            new Vector3[] { new(.055f,.060f,.202f), new(.044f,.076f,.210f),
+                                new(.005f,.118f,.212f), new(-.023f,.162f,.198f), new(-.037f,.201f,.163f) });
+                    Strip(s, 17, torn, fold);
+                    Strip(s, 1, fold, flap);
+                    Strip(s, 15, flap, lining);
                 }
             }
 

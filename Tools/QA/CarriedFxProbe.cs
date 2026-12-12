@@ -17,7 +17,10 @@ namespace UnityEngine
     {
         public readonly GameObject gameObject;
         public Transform knuckle;
-        public Vector3 position, localScale = Vector3.one;
+        public static int moves;
+        Vector3 origin;
+        public Vector3 position { get => origin; set { origin=value; moves++; } }
+        public Vector3 localScale = Vector3.one;
         public Quaternion rotation = Quaternion.identity;
         public Vector3 forward => rotation * Vector3.forward;
         public Transform(GameObject owner) { gameObject = owner; }
@@ -37,19 +40,33 @@ namespace UnityEngine
     {
         public readonly GameObject gameObject = new();
         public Transform transform => gameObject.transform;
-        public bool enabled, loop, useWorldSpace;
-        public float startWidth, endWidth, widthMultiplier;
+        public static int reads, writes, uploads;
+        bool visible;
+        float firstWidth, lastWidth;
+        Color firstColor, lastColor;
+        public bool enabled { get { reads++; return visible; } set { visible=value; writes++; } }
+        public bool loop, useWorldSpace=true;
+        public float startWidth { get => firstWidth; set { firstWidth=value; writes++; } }
+        public float endWidth { get => lastWidth; set { lastWidth=value; writes++; } }
+        public float widthMultiplier;
         public Material sharedMaterial;
-        public Color startColor, endColor;
+        public Color startColor { get => firstColor; set { firstColor=value; writes++; } }
+        public Color endColor { get => lastColor; set { lastColor=value; writes++; } }
         public Vector3[] points;
+        public int positionCount { get { reads++; return points.Length; } }
         public LineRenderer(int count) { points=new Vector3[count]; }
-        public void SetPosition(int i, Vector3 point) => points[i]=point;
-        public void SetPositions(Vector3[] values) => values.CopyTo(points,0);
+        public void SetPosition(int i, Vector3 point) { points[i]=point; uploads++; }
+        public void SetPositions(Vector3[] values) { values.CopyTo(points,0); uploads++; }
     }
     public enum ParticleSystemStopBehavior { StopEmittingAndClear }
     public class ParticleSystem
     {
-        public class Flow { public float z; }
+        public class Flow
+        {
+            public int writes;
+            float speed;
+            public float z { get => speed; set { speed=value; writes++; } }
+        }
         public Flow velocityOverLifetime = new();
         public bool isPaused;
         public void Pause() => isPaused=true;
@@ -94,13 +111,79 @@ namespace ZombieSurvivalRun
             Console.WriteLine("BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.");
         }
         static void Burst(Vector3 pos, Color color, int count, float size, float speed, float life) {}
-        static void UpdateShield(float dt,float seconds,Vector3 pos) {}
         static void ClearBossWarning() {}
         static void Destroy(GameObject go) => go.SetActive(false);
         void RenderPose() {
 #if FINAL_POSE
             LateUpdate();
 #endif
+        }
+        internal static bool CheckPoolTraffic()
+        {
+            const float dt=1f/60f;
+            var fx=new ProbeEffects { lineMaterial=new Material(), particles=new ParticleSystem() };
+            var flow=fx.particles.velocityOverLifetime;
+            for (int i=0; i<TraceCount; ++i)
+                fx.Streak(Vector3.zero, Vector3.forward, Color.white, .01f);
+            fx.Tick(.2f, 10f, Vector3.zero);
+            if (fx.traces.Any(s=>s.Line.enabled)) throw new Exception("Expired trace still visible");
+            var feet=new Vector3(.5f,.03f,1f);
+            fx.UpdateShield(dt,8f,feet);
+            var edges=fx.shieldEdges.ToArray();
+            void CheckArc(float flash,float fade)
+            {
+                for (int i=0; i<2; ++i)
+                {
+                    var line=edges[i];
+                    if (fx.shieldEdges[i]!=line || !line.enabled || line.points.Length!=6 ||
+                        Mathf.Abs(line.startWidth-(.038f+flash*.12f))>1e-6f || line.endWidth!=.012f ||
+                        Mathf.Abs(line.startColor.a-fade*(.65f+flash))>1e-6f || Mathf.Abs(line.endColor.a-.08f*fade)>1e-6f)
+                        throw new Exception("Shield pooling, visibility or fade changed");
+                    for (int j=0; j<6; ++j)
+                    {
+                        float t=j/5f;
+                        var expected=feet+new Vector3((i==0?-1:1)*(.65f+.23f*Mathf.Sin(t*Mathf.PI)),.08f+t*.92f,.15f+t*.73f);
+                        var world=line.points[j]+(line.useWorldSpace ? Vector3.zero : line.transform.position);
+                        if (Vector3.Distance(world,expected)>1e-6f) throw new Exception("Shield arc detached");
+                    }
+                }
+            }
+            bool ok=true;
+            void Measure(string label,bool visible,bool moving)
+            {
+                LineRenderer.reads=LineRenderer.writes=LineRenderer.uploads=Transform.moves=flow.writes=0;
+                for (int frame=0; frame<120; ++frame)
+                {
+                    if (moving) feet.x+=frame<60?.01f:-.01f;
+                    fx.Tick(dt,10f,feet);
+                    fx.UpdateShield(dt,visible?4f-frame*dt:0f,feet);
+                    fx.RenderPose();
+                    // Do not count observation reads as calls from the game.
+                    int reads=LineRenderer.reads;
+                    if (visible) CheckArc(0f,1f);
+                    else if (edges.Any(line=>line.enabled)) throw new Exception("Expired shield visible");
+                    LineRenderer.reads=reads;
+                }
+                Console.WriteLine($"FX {label}, 120 frames: renderer reads={LineRenderer.reads}, setters={LineRenderer.writes}, " +
+                    $"point uploads={LineRenderer.uploads}, position writes={Transform.moves}, particle flow writes={flow.writes}");
+                ok &= LineRenderer.reads+LineRenderer.writes+LineRenderer.uploads+flow.writes==0 &&
+                    Transform.moves<=(moving?240:0);
+            }
+            Measure("steady",true,false);
+            Measure("strafe",true,true);
+            fx.ShieldImpact(feet);
+            fx.UpdateShield(.02f,1f,feet); CheckArc(.20f,1f);
+            fx.UpdateShield(.3f,.2f,feet); CheckArc(0f,.34f);
+            fx.UpdateShield(dt,0f,feet);
+            Measure("expired",false,false);
+            fx.Tick(dt,14f,feet);
+            if (flow.z!=-14f) throw new Exception("Flow ignored a speed change");
+            fx.UpdateShield(0f,6f,feet); CheckArc(0f,1f);
+            fx.Clear();
+            if (edges.Any(line=>line.enabled)) throw new Exception("Clear left a shield visible");
+            fx.Tick(dt,0f,feet);
+            if (flow.z!=0f) throw new Exception("Flow lost its restart speed");
+            return ok;
         }
         static float[] ReadComponents(JsonElement row,string field) =>
             row.GetProperty(field).EnumerateArray().Select(value=>value.GetSingle()).ToArray();
@@ -234,7 +317,7 @@ class CarriedFxProbe
     {
         ProbeEffects.CheckBlastReuse();
         using var dataset=JsonDocument.Parse(File.ReadAllText(args[0]));
-        bool ok=true;
+        bool ok=ProbeEffects.CheckPoolTraffic();
         foreach(var model in dataset.RootElement.GetProperty("models").EnumerateArray())
             foreach(float scale in new[]{.78f,1.20f}) foreach(int hz in new[]{20,30,60,120})
                 ok &= ProbeEffects.Run(model,hz,scale,float.Parse(args[1],System.Globalization.CultureInfo.InvariantCulture));

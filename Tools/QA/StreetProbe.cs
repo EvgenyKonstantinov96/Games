@@ -8,8 +8,28 @@ namespace ZombieSurvivalRun
     // Observe the actual road/sky transforms and placement calls without a Unity scene.
     public class Transform
     {
-        public Vector3 position, localPosition;
-        public void SetParent(Transform parent, bool keep) {}
+        public static int Reads, Writes;
+        Transform parent;
+        Vector3 local;
+        // All street roots use translation only. Sample the hierarchy separately
+        // so observing it in the probe does not count as game transform traffic.
+        public Vector3 World => parent == null ? local : parent.World + local;
+        public Vector3 position
+        {
+            get { Reads++; return World; }
+            set { Writes++; local = parent == null ? value : value - parent.World; }
+        }
+        public Vector3 localPosition
+        {
+            get { Reads++; return local; }
+            set { Writes++; local = value; }
+        }
+        public void SetParent(Transform next, bool keep)
+        {
+            var old = World;
+            parent = next;
+            if (keep) position = old;
+        }
     }
 
     public class GameObject
@@ -51,7 +71,12 @@ namespace ZombieSurvivalRun
     {
         public static readonly Material Concrete = new(), ConcreteDeluxe = new(), ConcreteDark = new(),
             Gunmetal = new(), MetalWorn = new(), BlueGlow = new(), OrangeGlow = new(), Yellow = new();
-        public static Transform Pivot(string name, Transform parent, Vector3 pos) => new() { localPosition = pos };
+        public static Transform Pivot(string name, Transform parent, Vector3 pos)
+        {
+            var pivot = new Transform { localPosition = pos };
+            pivot.SetParent(parent, false);
+            return pivot;
+        }
         public static GameObject CityPanorama(Transform parent, int chapter) => new("Panorama");
         public static void MeshPart(params object[] args) {}
         public static void Box(params object[] args) {}
@@ -88,9 +113,9 @@ namespace ZombieSurvivalRun
     partial class ZSRGame
     {
         public static readonly ZSRGame Instance = new();
-        public bool IsRunning => true;
-        public float FrameStep => .05f;
-        public float PavementSpeed => 10f;
+        public bool IsRunning { get; set; } = true;
+        public float FrameStep { get; set; } = .05f;
+        public float PavementSpeed { get; set; } = 10f;
         readonly GameObject worldRoot = new("World");
         GameObject streetRoot, distantDeck;
         readonly List<ZSRRoadChunk> road = new();
@@ -103,6 +128,53 @@ namespace ZombieSurvivalRun
         static void Require(bool ok, string error) { if (!ok) throw new Exception(error); }
 
         static void Main() => Instance.CheckRoutes();
+
+        void CheckParallax(Action tick)
+        {
+            var roots = ZSRCityArchitecture.Buildings.Take(36).Select(b => b.root).ToArray();
+            var origins = roots.Select(root => root.World).ToArray();
+            var steps = new[] { 1f / 120, 1f / 30, 1f / 90, .05f, 1f / 60, .011f };
+            const int frames = 24000;
+            double distance = 0, maxError = 0;
+            int nearWraps = 0, farWraps = 0, seamErrors = 0;
+            Transform.Reads = Transform.Writes = 0;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                FrameStep = steps[frame % steps.Length];
+                PavementSpeed = (frame / 73 % 3) switch { 0 => 12f, 1 => 6.4f, _ => 17.5f };
+                distance += FrameStep * PavementSpeed;
+                tick();
+                for (int i = 0; i < roots.Length; i++)
+                {
+                    var point = roots[i].World;
+                    Require(point.x == origins[i].x && point.y == origins[i].y, "Skyline lateral drift");
+                    Require(point.z >= -27f && point.z <= 153f, "Skyline outside loop");
+                    double z = origins[i].z - distance * (i < 16 ? .18f : .06f);
+                    int wraps = (int)Math.Ceiling((-27 - z) / 180);
+                    if (i < 16) nearWraps = Math.Max(nearWraps, wraps);
+                    else farWraps = Math.Max(farWraps, wraps);
+                    double error = Math.Abs(point.z - (z + wraps * 180));
+                    if (error > 90) seamErrors++;
+                    maxError = Math.Max(maxError, Math.Min(error, 180 - error));
+                }
+            }
+            Console.WriteLine($"PARALLAX: {frames} mixed steps, {nearWraps}/{farWraps} wraps, " +
+                $"{Transform.Reads} position reads, {Transform.Writes} writes, " +
+                $"{seamErrors} seam errors, max phase error {maxError:G4} m.");
+            Require(nearWraps >= 5 && farWraps >= 2 && maxError < .00004 && seamErrors == 0, "Skyline phase or wrap error");
+            Require(Transform.Reads == 0 && Transform.Writes <= 2.015 * frames, "Skyline transform budget");
+            Transform.Reads = Transform.Writes = 0;
+            IsRunning = false;
+            tick();
+            IsRunning = true;
+            FrameStep = 0;
+            tick();
+            Require(Transform.Reads == 0 && Transform.Writes == 0, "Inactive skyline moved");
+            FrameStep = .05f;
+            PavementSpeed = 10f;
+            parallaxCity.ResetLayout();
+            Require(origins.SequenceEqual(roots.Select(root => root.World)), "Skyline retry lost phase");
+        }
 
         void CheckRoutes()
         {
@@ -143,7 +215,7 @@ namespace ZombieSurvivalRun
                 foreach (var chunk in road) chunk.Tick(1f);
                 skyTick.Invoke(parallaxCity, null);
                 for (int i = 0; i < 36; i++)
-                    Require(Math.Abs(positions[i].z - buildings[i].root.localPosition.z - (i < 16 ? .09f : .03f)) < .00002f,
+                    Require(Math.Abs(positions[i].z - buildings[i].root.World.z - (i < 16 ? .09f : .03f)) < .00002f,
                         "Incorrect layer speed");
                 if (level == 1)
                 {
@@ -155,8 +227,10 @@ namespace ZombieSurvivalRun
                         var deck = road.Select(chunk => chunk.transform.position.z).OrderBy(z => z).ToArray();
                         for (int i = 1; i < deck.Length; i++)
                             Require(deck[i] - deck[i - 1] == 46f, "Deck seam during wrap");
+                        // A freshly wrapped depth just under 153 can round to
+                        // exactly 153 in the float world transform.
                         for (int i = 0; i < 36; i++)
-                            Require(buildings[i].root.localPosition.z is >= -27f and < 153f, "Parallax wrap");
+                            Require(buildings[i].root.World.z is >= -27f and <= 153f, "Parallax wrap");
                     }
                 }
                 RebuildRoad();
@@ -164,6 +238,7 @@ namespace ZombieSurvivalRun
                 Require(ZSRTrackArt.Banks.Count == 4, "Retry rebuilt the bridge details");
                 Require(ParticleSystem.Cleared - cleared == 4 && ParticleSystem.Played == ParticleSystem.Cleared, "Stale effects");
                 Require(positions.SequenceEqual(buildings.Select(b => b.root.localPosition)), "Parallax did not reset");
+                if (level == 1) CheckParallax(skyTick.CreateDelegate<Action>(parallaxCity));
                 for (int i = 0; i < 4; i++)
                     Require(road[i].transform.position.z == 46f * (i - .5f), "Deck seam at restart");
             }

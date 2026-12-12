@@ -1,4 +1,4 @@
-"""Check actual tracer, medkit and blast methods with shipped FBX hand poses and scene stand-ins."""
+"""Check tracer, shield, medkit and blast methods with shipped FBX hand poses and scene stand-ins."""
 import argparse
 import hashlib
 import json
@@ -38,6 +38,7 @@ def main():
     source = args.source.read_text()
     fixed = "void PoseMedkit(" in source
     members = ["public void Heal(", "public void Streak(", "static void UpdateTrace(", "public void Explode(",
+               "public void UpdateShield(", "public void ShieldImpact(", "public void BonusPickup(",
                "public void Tick(", "public void SetPaused(", "public void Clear(", "static Vector3[] BuildCircle()"]
     if fixed:
         members += ["void BindMedkit()", "void PoseMedkit()", "void ReleaseMedkit()", "void LateUpdate()"]

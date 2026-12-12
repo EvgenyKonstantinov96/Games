@@ -65,13 +65,13 @@ namespace ZombieSurvivalRun
         const float RunCameraDepth = -6.82f;
         const float RunCameraLookHeight = .85f;
         const float RunCameraLookDepth = 15.8f;
-        const float RunCameraFollow = .865f;
+        const float RunCameraFollow = .86f;
         const float RunCameraLead = .36f;
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        // Same filter as the model. Keep the difference in delay under 12 ms.
-        const float RunCameraFollowResponse = 73.5f;
+        // Mean pan lag (2 * .46 + 6 * .54) / 105 = 39.6 ms, 10.3 ms behind the body.
+        const float RunCameraFollowResponse = 105f;
         const float RunCameraZoomResponse = 9f;
         const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
@@ -750,16 +750,26 @@ namespace ZombieSurvivalRun
         void FrameRunCamera(float heroX, float shakeOffset = 0f, float renderStep = 0f)
         {
             float aspect = Mathf.Max(.1f, camera3D.aspect);
-            float halfAngle = (RunCameraFov + (pace.Scale - 1f) * RunCameraPaceFov) * Mathf.Deg2Rad * .5f;
-            float extraWidth = Mathf.Max(1f, RunCameraReferenceAspect / aspect);
-            float targetFov = 2f * Mathf.Atan(Mathf.Tan(halfAngle) * extraWidth) * Mathf.Rad2Deg;
+            float baseFov = RunCameraFov + (pace.Scale - 1f) * RunCameraPaceFov;
+            float targetFov = aspect >= RunCameraReferenceAspect ? baseFov :
+                2f * Mathf.Atan(Mathf.Tan(baseFov * Mathf.Deg2Rad * .5f) * (RunCameraReferenceAspect / aspect)) * Mathf.Rad2Deg;
             float targetX = heroX * RunCameraFollow;
             if (renderStep > 0f)
             {
                 float step = Mathf.Min(renderStep, .05f);
-                cameraTrack.Advance(targetX, step, RunCameraFollowResponse);
-                runCameraShake = Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
-                camera3D.fieldOfView = Mathf.Lerp(camera3D.fieldOfView, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
+                float previousX = cameraTrack.X, previousShake = runCameraShake;
+                cameraTrack.Advance(targetX, step, RunCameraFollowResponse, camera: true);
+                if (runCameraShake != shakeOffset)
+                    runCameraShake = Mathf.Abs(runCameraShake - shakeOffset) < .000001f ? shakeOffset :
+                        Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
+                float currentFov = camera3D.fieldOfView;
+                // A native degrees/radians round trip may leave a few ULPs.
+                float fovError = Mathf.Abs(currentFov - targetFov);
+                if (fovError > .00001f)
+                    camera3D.fieldOfView = fovError < .0001f ? targetFov :
+                        Mathf.Lerp(currentFov, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
+                // Zoom can still change on a straight run. Leave the pose alone.
+                if (previousX == cameraTrack.X && previousShake == runCameraShake) return;
             }
             else
             {

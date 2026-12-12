@@ -176,23 +176,31 @@ namespace ZombieSurvivalRun
     // entire frame, especially when consecutive frame lengths differ.
     internal struct ZSRRunnerPresentation
     {
-        float target, first, second, third, fourth;
+        float target, first, second, third, fourth, fifth, sixth;
         internal float X { get; private set; }
         internal float Velocity { get; private set; }
 
         internal void Reset(float x)
         {
-            X = target = first = second = third = fourth = x;
+            X = target = first = second = third = fourth = fifth = sixth = x;
             Velocity = 0f;
         }
 
-        // Four cascaded first-order stages. Mix the early response with the
+        // The model uses four stages. Mix the early response with the
         // fourth stage to spread a reversal over time without adding delay.
         // The weights have mean delay (2*1 + 1*2 + 5*4) / (8*response).
         // At 8.7 m/s the model therefore stays within 0.256 m of the root.
-        internal float Advance(float next, float step, float response = 102.4f)
+        internal float Advance(float next, float step, float response = 102.4f, bool camera = false)
         {
             if (step <= 0f) return X;
+            // Avoid residual sub-micron motion when an input is released.
+            if (target == next && MathF.Abs(first - next) < 1e-6f && MathF.Abs(second - next) < 1e-6f &&
+                MathF.Abs(third - next) < 1e-6f && MathF.Abs(fourth - next) < 1e-6f &&
+                (!camera || (MathF.Abs(fifth - next) < 1e-6f && MathF.Abs(sixth - next) < 1e-6f)))
+            {
+                Reset(next);
+                return X;
+            }
             // Exact solution for a linear input over this frame. Subtract
             // each stage's steady ramp before advancing the residuals.
             float u = response * step;
@@ -206,8 +214,23 @@ namespace ZombieSurvivalRun
             second = next - 2f * lag + decay * (b + u * a);
             third = next - 3f * lag + decay * (c + u * (b + .5f * u * a));
             fourth = next - 4f * lag + decay * (d + u * (c + .5f * u * (b + u * a / 3f)));
-            X = .25f * first + .125f * second + .625f * fourth;
-            Velocity = response * (.25f * (next - first) + .125f * (first - second) + .625f * (third - fourth));
+            if (camera)
+            {
+                // Share the same ramp, but ease the tail of the pan independently
+                // of the body. No raw input term can kick the camera on a cut.
+                float e = fifth - target + 5f * lag;
+                float f = sixth - target + 6f * lag;
+                fifth = next - 5f * lag + decay * (e + u * (d + u / 2f * (c + u / 3f * (b + u / 4f * a))));
+                sixth = next - 6f * lag + decay * (f + u * (e + u / 2f * (d + u / 3f * (c + u / 4f * (b + u / 5f * a)))));
+                const float tail = .54f;
+                X = second + tail * (sixth - second);
+                Velocity = response * ((1f - tail) * (first - second) + tail * (fifth - sixth));
+            }
+            else
+            {
+                X = .25f * first + .125f * second + .625f * fourth;
+                Velocity = response * (.25f * (next - first) + .125f * (first - second) + .625f * (third - fourth));
+            }
             target = next;
             return X;
         }

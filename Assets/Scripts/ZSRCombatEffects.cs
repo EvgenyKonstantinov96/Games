@@ -35,6 +35,7 @@ namespace ZombieSurvivalRun
         Material lineMaterial, particleMaterial;
         Camera viewCamera;
         ParticleSystem particles;
+        float particleSpeed = float.NaN;
         GameObject medkit;
         float medkitLeft;
         Transform medkitHand;
@@ -45,7 +46,9 @@ namespace ZombieSurvivalRun
         const float HandleHeight = .1475f;
         readonly LineRenderer[] shieldEdges = new LineRenderer[2];
         LineRenderer bossWarning;
-        float shieldFlash;
+        bool shieldVisible;
+        Vector3 shieldFeet;
+        float shieldFlash, displayedFlash, displayedFade;
 
         struct TraceSlot
         {
@@ -55,6 +58,7 @@ namespace ZombieSurvivalRun
             public Color Color;
             public float Age, Width;
             public Camera View;
+            public bool Active;
         }
 
         internal void BindCamera(Camera camera) => viewCamera = camera;
@@ -137,6 +141,7 @@ namespace ZombieSurvivalRun
             slot.Color = color;
             slot.Age = 0;
             slot.View = viewCamera;
+            slot.Active = true;
             slot.Line.enabled = true;
             UpdateTrace(ref slot);
         }
@@ -144,7 +149,12 @@ namespace ZombieSurvivalRun
         static void UpdateTrace(ref TraceSlot slot)
         {
             float t = slot.Age / TraceSeconds;
-            if (t >= 1f) { slot.Line.enabled = false; return; }
+            if (t >= 1f)
+            {
+                slot.Active = false;
+                slot.Line.enabled = false;
+                return;
+            }
             Vector3 delta = slot.End - slot.Start;
             float distance = delta.magnitude;
             Vector3 direction = delta / Mathf.Max(distance, .0001f);
@@ -152,18 +162,25 @@ namespace ZombieSurvivalRun
             // lifetime is an afterimage, not a projectile crawling for110ms.
             float head = Mathf.Min(distance, Mathf.Min(TraceLength, distance * .4f) + slot.Age * TraceSpeed);
             float length = TraceLength;
-            if (slot.View != null)
+            bool hasView = slot.View != null;
+            Vector3 eye = default, forward = default;
+            float tangent = 0f;
+            if (hasView)
             {
-                Vector3 localHead = slot.Start + direction * head - slot.View.transform.position;
+                var view = slot.View.transform;
+                eye = view.position;
+                forward = view.forward;
+                tangent = Mathf.Tan(slot.View.fieldOfView * Mathf.Deg2Rad * .5f);
+                Vector3 localHead = slot.Start + direction * head - eye;
                 Vector3 previous = localHead - direction;
-                float depth = Vector3.Dot(localHead, slot.View.transform.forward);
-                float previousDepth = Vector3.Dot(previous, slot.View.transform.forward);
+                float depth = Vector3.Dot(localHead, forward);
+                float previousDepth = Vector3.Dot(previous, forward);
                 if (depth > .1f && previousDepth > .1f)
                 {
                     // Preserve a short readable stroke at distant, nearly
                     // camera-aligned impacts as well as at the muzzle.
                     float projectedMetre = (localHead / depth - previous / previousDepth).magnitude;
-                    float desired = 2f * Mathf.Tan(slot.View.fieldOfView * Mathf.Deg2Rad * .5f) * TraceStrokeFraction;
+                    float desired = 2f * tangent * TraceStrokeFraction;
                     length = Mathf.Clamp(desired / Mathf.Max(.0001f, projectedMetre), TraceLength, TraceMaximumLength);
                 }
             }
@@ -174,15 +191,14 @@ namespace ZombieSurvivalRun
             slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .52f * fade);
             slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .94f * fade);
             float width = slot.Width;
-            if (slot.View != null)
+            if (hasView)
             {
                 Vector3 center = slot.Start + direction * ((tail + head) * .5f);
-                float depth = Vector3.Dot(center - slot.View.transform.position, slot.View.transform.forward);
+                float depth = Vector3.Dot(center - eye, forward);
                 // This is an optical effect. Guarantee a small readable width
                 // at the reference portrait size instead of shrinking below one
                 // pixel at the same depths at which the game actually fires.
-                float minimum = 2f * Mathf.Max(.1f, depth) *
-                    Mathf.Tan(slot.View.fieldOfView * Mathf.Deg2Rad * .5f) * TracePixelFraction;
+                float minimum = 2f * Mathf.Max(.1f, depth) * tangent * TracePixelFraction;
                 width = Mathf.Max(width, minimum);
             }
             slot.Line.startWidth = width * .72f;
@@ -248,30 +264,49 @@ namespace ZombieSurvivalRun
         public void UpdateShield(float dt, float seconds, Vector3 feet)
         {
             shieldFlash = Mathf.Max(0f, shieldFlash - dt);
+            if (seconds <= 0f)
+            {
+                if (!shieldVisible) return;
+                foreach (var edge in shieldEdges)
+                    if (edge != null) edge.enabled = false;
+                shieldVisible = false;
+                return;
+            }
+            if (lineMaterial == null) return;
+            float fade = Mathf.Clamp01(seconds * 1.7f);
+            bool moved = !shieldVisible || !shieldFeet.Equals(feet);
+            bool changed = !shieldVisible || displayedFlash != shieldFlash || displayedFade != fade;
+            if (!moved && !changed) return;
             for (int i = 0; i < shieldEdges.Length; i++)
             {
-                if (seconds <= 0f)
-                {
-                    if (shieldEdges[i] != null) shieldEdges[i].enabled = false;
-                    continue;
-                }
-                if (lineMaterial == null) continue;
-                if (shieldEdges[i] == null) shieldEdges[i] = MakeLine("Shield flank arc", 6);
                 var line = shieldEdges[i];
-                line.enabled = true;
-                float side = i == 0 ? -1f : 1f;
-                for (int j = 0; j < line.positionCount; j++)
+                if (line == null)
                 {
-                    float t = j / (line.positionCount - 1f);
-                    line.SetPosition(j, feet + new Vector3(side * (.65f + .23f * Mathf.Sin(t * Mathf.PI)),
-                        .08f + t * .92f, .15f + t * .73f));
+                    // Like the blast rings, both arcs are rigid shapes under the unscaled world root.
+                    const int count = 6;
+                    shieldEdges[i] = line = MakeLine("Shield flank arc", count);
+                    line.useWorldSpace = false;
+                    line.endWidth = .012f;
+                    float side = i == 0 ? -1f : 1f;
+                    for (int j = 0; j < count; j++)
+                    {
+                        float t = j / (count - 1f);
+                        line.SetPosition(j, new Vector3(side * (.65f + .23f * Mathf.Sin(t * Mathf.PI)),
+                            .08f + t * .92f, .15f + t * .73f));
+                    }
+                    moved = changed = true;
                 }
-                float fade = Mathf.Clamp01(seconds * 1.7f);
+                if (!shieldVisible) line.enabled = true;
+                if (moved) line.transform.position = feet;
+                if (!changed) continue;
                 line.startWidth = .038f + shieldFlash * .12f;
-                line.endWidth = .012f;
                 line.startColor = new Color(.30f, .68f, 1f, fade * (.65f + shieldFlash));
                 line.endColor = new Color(.47f, .77f, 1f, .08f * fade);
             }
+            shieldVisible = true;
+            shieldFeet = feet;
+            displayedFlash = shieldFlash;
+            displayedFade = fade;
         }
 
         public void WarnBossStrike(float center, float depth, float halfWidth, float charge, bool aimed)
@@ -393,7 +428,7 @@ namespace ZombieSurvivalRun
             for (int i = 0; i < traces.Length; i++)
             {
                 ref var slot = ref traces[i];
-                if (slot.Muzzle == null) continue;
+                if (!slot.Active || slot.Muzzle == null) continue;
                 if (slot.Muzzle.gameObject.activeInHierarchy) slot.Start = slot.Muzzle.position;
                 slot.Muzzle = null; // Subsequent frames follow the fired shot, even when the barrel turns.
                 UpdateTrace(ref slot);
@@ -531,16 +566,18 @@ namespace ZombieSurvivalRun
 
         public void Tick(float dt, float speed, Vector3 hand)
         {
-            if (particles != null)
+            if (particleSpeed != speed && particles != null)
             {
                 // Give dust, fragments and impact smoke the same road-relative motion as their source.
                 var flow = particles.velocityOverLifetime;
                 flow.z = -speed;
+                particleSpeed = speed;
             }
             for (int i = 0; i < traces.Length; i++)
             {
                 ref var slot = ref traces[i];
-                if (slot.Line == null || !slot.Line.enabled || slot.Muzzle != null) continue;
+                // The pool owns both visibility and expiry. Skip retired slots before crossing into Unity.
+                if (!slot.Active || slot.Line == null || slot.Muzzle != null) continue;
                 slot.Age += dt;
                 UpdateTrace(ref slot);
             }
@@ -587,8 +624,10 @@ namespace ZombieSurvivalRun
             ClearBossWarning();
             for (int i = 0; i < traces.Length; i++)
             {
-                traces[i].Muzzle = null;
-                if (traces[i].Line != null) traces[i].Line.enabled = false;
+                ref var slot = ref traces[i];
+                slot.Muzzle = null;
+                if (slot.Active && slot.Line != null) slot.Line.enabled = false;
+                slot.Active = false;
             }
             foreach (var shot in spits)
             {
@@ -601,6 +640,7 @@ namespace ZombieSurvivalRun
                 blastLines.Push(blast.Line);
             }
             blasts.Clear();
+            particleSpeed = float.NaN;
             if (particles != null) particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ReleaseMedkit();
         }

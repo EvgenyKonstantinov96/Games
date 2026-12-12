@@ -1,9 +1,10 @@
-"""Compile and inspect the actual relief vertices against the two shipped FBXs.
+"""Compile and inspect the actual relief vertices against the four shipped FBXs.
 
 blender -b -t 2 --python-exit-code 1 -P Tools/Art/check_infected_relief.py -- \
     --unity-data /path/to/Editor/Data --out /tmp/relief.jpg
 
-Optional output pairs the original and augmented rigs per actor. This uses
+Optional output pairs the original and augmented rigs per actor.
+Use --wardrobe for Armored and Runner instead of Boss and Toxic. This uses
 Blender with matching light/material settings, not Unity rendering or import.
 """
 import argparse
@@ -24,6 +25,7 @@ ART = ROOT / 'Assets/Resources/ProductionArt'
 parser = argparse.ArgumentParser()
 parser.add_argument('--unity-data', type=Path, required=True)
 parser.add_argument('--out', type=Path)
+parser.add_argument('--wardrobe', action='store_true')
 parser.add_argument('--samples', type=int, default=24)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
@@ -46,8 +48,8 @@ class ZSRVisuals {
 }
 class ReadRelief {
     static void Main() {
-        foreach (bool boss in new[]{ true, false }) {
-            var r = new ZSRInfectedRelief.Relief(boss);
+        foreach (string kind in new[]{ "Boss", "Toxic", "Armored", "Runner" }) {
+            var r = new ZSRInfectedRelief.Relief(kind);
             var positions = r.vertices.Select(p => new[]{p.x,p.y,p.z});
             var uv = r.uv.Select(p => new[]{p.x,p.y});
             var colours = ZSRInfectedRelief.Relief.Pigment;
@@ -69,8 +71,8 @@ class ReadRelief {
                         '-r:'+core, *['-r:'+str(f) for f in shared.glob('*.dll')],
                         str(source), str(ROOT/'Assets/Scripts/ZSRInfectedRelief.cs')], check=True)
         rows = subprocess.check_output([str(dotnet),str(target)], text=True).splitlines()
-        assert len(rows) == 2
-        return dict(zip(('Boss','Toxic'), map(json.loads, rows)))
+        assert len(rows) == 4
+        return dict(zip(('Boss','Toxic','Armored','Runner'), map(json.loads, rows)))
 
 
 def import_actor(kind):
@@ -89,7 +91,7 @@ def anchor(rig, kind):
         return rig.matrix_world @ rig.pose.bones[key].head
     origin = point('Chest')
     up = point('Head') - origin
-    scale = up.length / (.41975 if kind == 'Boss' else .36205)
+    scale = up.length / {'Boss':.41975, 'Toxic':.36205, 'Armored':.39078, 'Runner':.37219}[kind]
     expected = rig.parent.scale.x if rig.parent else 1.
     assert abs(scale - expected) < .001, (kind, scale)
     up.normalize()
@@ -110,7 +112,8 @@ def centre_camera(rig, kind):
     up = rise.normalized()
     f = pos('ForwardMarker') - pos('Pelvis')
     front = (f - up * f.dot(up)).normalized()
-    height, scale = (2.14,2.60) if kind == 'Boss' else (1.84,1.09)
+    height, scale = {'Boss':(2.14,2.60), 'Toxic':(1.84,1.09),
+                     'Armored':(1.98,1.14), 'Runner':(1.86,.97)}[kind]
     world_unit = (height * .86 - .095) / rise.length
     return ankles + (up * (2.96/scale - .095) + front * ((8 + 6.82)/scale)) / world_unit
 
@@ -122,25 +125,47 @@ def inspect(kind, data):
     faces = [indices[i:i+3][::-1] for i in range(0,len(indices),3)]
     assert len(data['uv']) == len(points) and len(faces) < 1200
     # Limits within the source shoulders and well below the top of the head.
-    half_width, max_rise = (.46,.51) if kind == 'Boss' else (.32,.44)
+    wardrobe = kind in ('Armored','Runner')
+    half_width, max_rise = {'Boss':(.46,.51),'Toxic':(.32,.44),
+                            'Armored':(.36,.41),'Runner':(.18,.35)}[kind]
     assert all(abs(p.x)<half_width and -.14<p.y<max_rise and -.27<p.z<.43 for p in points)
-    assert all(0 < u < 1 and v == (.25 if kind == 'Boss' else .75) for u,v in data['uv'])
+    if wardrobe:
+        assert len(faces) <= 320
+        # Each triangle remains in a single padded atlas cell even at mip 5.
+        for face in faces:
+            coords = [(2048*u-512, 2048*(1-v)-1536) for u,v in (data['uv'][k] for k in face)]
+            assert len({(x//64,y//64) for x,y in coords}) == 1
+            assert all(0 < x < 512 and 0 < y < 192 and 16 <= x%64 <= 48 and 16 <= y%64 <= 48
+                       for x,y in coords)
+    else:
+        assert all(0 < u < 1 and v == (.25 if kind == 'Boss' else .75) for u,v in data['uv'])
     # Every physically separate patch has to intersect the actual skin and
     # the complete set must retain exposed highlight vertices.
-    patches = []
+    # Weld positions across UV seams for this connectivity check only.
+    seen = {}
+    parent = list(range(len(faces)))
+
+    def component(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
     for i,face in enumerate(faces):
         a,b,c = [points[k] for k in face]
         assert (b-a).cross(c-a).length_squared > 1.e-14, (kind,i,'degenerate face')
-        if not patches or min(face) > patches[-1][1]:
-            patches.append([i,max(face)])
-        patches[-1][1] = max(patches[-1][1],max(face))
+        for k in face:
+            key = tuple(points[k])
+            parent[component(i)] = component(seen.setdefault(key, i))
+    patches = {component(i) for i in range(len(faces))}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig, skin = import_actor(kind)
     scene = bpy.context.scene
     graph = bpy.context.evaluated_depsgraph_get()
     relief = BVHTree.FromPolygons(points,faces,all_triangles=True)
     lower, = (obj for obj in scene.objects if obj.type=='MESH' and obj.name.endswith('_LOD1'))
-    frames = (1,33,39,45,51,117,121,128,132,138,142,146,151,159,168)
+    frames = (1,33,39,45,51,117,121,128,132,138,142,146)
+    frames += tuple(range(147,169)) if wardrobe else (151,159,168)
     camera = centre_camera(rig, kind)
     min_sighted = len(points)
     min_clearance = 1.
@@ -149,7 +174,7 @@ def inspect(kind, data):
         scene.frame_set(frame)
         basis = anchor(rig,kind)
         min_clearance = min(min_clearance, min((basis @ p).z for p in points))
-        for target in (skin, lower):
+        for target in ((skin,) if wardrobe else (skin, lower)):
             model = target.evaluated_get(graph)
             local = basis.inverted() @ model.matrix_world
             # The change from Z-up to Y-up reflects the coordinate system.
@@ -157,16 +182,15 @@ def inspect(kind, data):
             assert local.to_3x3().determinant() < 0
             body = BVHTree.FromPolygons([local @ v.co for v in model.data.vertices],
                                         [p.vertices[:][::-1] for p in model.data.polygons])
-            hits = set(i for i,j in relief.overlap(body))
-            for start,end in patches:
-                assert any(i >= start and max(faces[i])<=end for i in hits), (kind,frame,start,end,'floating')
+            hits = {component(i) for i,j in relief.overlap(body)}
+            assert hits == patches, (kind,frame,patches-hits,'floating')
             # Check both skin clearance and actual lines of sight through the
             # moving arms and crest geometry on four approach frames.
             eye = basis.inverted() @ camera
             visible = 0
             exposed = 0
             for p,(u,v) in zip(points, data['uv']):
-                if p.z < .1 or u < .80:
+                if p.z < .1 or (not wardrobe and u < .80):
                     continue
                 nearest, normal, idx, dist = body.find_nearest(p)
                 if normal.z > .1 and normal.dot(p-nearest) > .002:
@@ -179,8 +203,9 @@ def inspect(kind, data):
             if frame in (33,39,45,51):
                 min_sighted = min(min_sighted, visible)
             min_exposed = min(exposed, min_exposed)
-    print(f'{kind}: {len(points)} vertices, {len(faces)} triangles, {len(patches)} patches '
-          f'attached across {len(frames)} FBX poses at LOD0/1. Minimum exposed highlights '
+    levels = 'LOD0' if wardrobe else 'LOD0/1'
+    print(f'{kind}: {len(points)} vertices, {len(faces)} triangles, {len(patches)} patch(es) '
+          f'attached across {len(frames)} FBX poses at {levels}. Minimum exposed samples '
           f'{min_exposed}, approach line of sight {min_sighted}, road clearance {min_clearance:.3f}m.',flush=True)
     assert min_clearance > .01 and min_exposed > 0 and min_sighted > 0
 
@@ -238,7 +263,8 @@ def preview():
     shader.inputs['Emission Strength'].default_value = 1.65
     shader.inputs['Roughness'].default_value = .46
 
-    for i,name in enumerate(('Boss','Boss','Toxic','Toxic')):
+    pair = ('Armored','Armored','Runner','Runner') if args.wardrobe else ('Boss','Boss','Toxic','Toxic')
+    for i,name in enumerate(pair):
         rig, skin = import_actor(name)
         skin.data.materials.clear()
         skin.data.materials.append(atlas)
@@ -246,8 +272,11 @@ def preview():
         bpy.context.collection.objects.link(offset)
         rig.parent = offset
         offset.rotation_euler.z = math.pi * 1.075
-        offset.scale *= 1 if name=='Boss' else 1.35
-        offset.location = ((-1.77,-.48,.78,1.73)[i], 0, 0 if name=='Boss' else -.30)
+        offset.scale *= 1.15 if args.wardrobe else (1 if name=='Boss' else 1.35)
+        if args.wardrobe:
+            offset.location = ((-1.89,-.56,.74,1.83)[i], 0, -.16 if name=='Armored' else -.07)
+        else:
+            offset.location = ((-1.77,-.48,.78,1.73)[i], 0, 0 if name=='Boss' else -.30)
         scene.frame_set(39)
         bpy.context.view_layer.update()
         if i % 2 == 0:
@@ -263,7 +292,7 @@ def preview():
             uv.data[loop.index].uv = model['uv'][loop.vertex_index]
         for poly in mesh.polygons:
             poly.use_smooth = True
-        mesh.materials.append(mat)
+        mesh.materials.append(atlas if args.wardrobe else mat)
         obj = bpy.data.objects.new(name+' Relief',mesh)
         bpy.context.collection.objects.link(obj)
     for pos, colour, strength, size in (((-3,-5,5),(.78,.84,1),600,4),
