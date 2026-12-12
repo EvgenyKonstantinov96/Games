@@ -48,9 +48,15 @@ namespace ZombieSurvivalRun
 
         internal static float CrowdPush(float dx, float depthDelta, float clearance)
         {
-            float depthWeight = 1f - Mathf.Abs(depthDelta) / (clearance + .28f);
-            float overlap = 1f - Mathf.Abs(dx) / clearance;
-            if (depthWeight <= 0f || overlap <= 0f) return 0f;
+            // Most pairs belong to different waves. Only normalize distances
+            // inside the contact rectangle (up to 946 pairs for 44 actors).
+            float depth = Mathf.Abs(depthDelta);
+            float reach = clearance + .28f;
+            if (depth >= reach) return 0f;
+            float side = Mathf.Abs(dx);
+            if (side >= clearance) return 0f;
+            float depthWeight = 1f - depth / reach;
+            float overlap = 1f - side / clearance;
             // Exact overlaps split consistently according to the ordered pair.
             return (dx > 0f ? 1f : -1f) * overlap * depthWeight * 1.15f;
         }

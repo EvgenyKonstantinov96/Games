@@ -65,12 +65,13 @@ namespace ZombieSurvivalRun
         const float RunCameraDepth = -6.82f;
         const float RunCameraLookHeight = .85f;
         const float RunCameraLookDepth = 15.8f;
-        const float RunCameraFollow = .88f;
-        const float RunCameraLead = .35f;
+        const float RunCameraFollow = .865f;
+        const float RunCameraLead = .36f;
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        const float RunCameraFollowResponse = 40f;
+        // Same filter as the model. Keep the difference in delay under 12 ms.
+        const float RunCameraFollowResponse = 73.5f;
         const float RunCameraZoomResponse = 9f;
         const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
@@ -154,6 +155,7 @@ namespace ZombieSurvivalRun
         public bool IsReloading => reloading;
         internal float ReloadProgress => reloading ? Mathf.Clamp01(1f - reloadTimer / ZSRWeaponProfile.For(Weapon).Reload) : 0f;
         public string CurrentNotice => noticeTimer > 0 ? notice : "";
+        internal ZSRNoticePriority CurrentNoticePriority => noticeTimer > 0f ? noticePriority : ZSRNoticePriority.Status;
         public int Grenades { get; private set; }
         public int Medkits { get; private set; }
         public int Drones { get; private set; }
@@ -740,7 +742,7 @@ namespace ZombieSurvivalRun
                 combatEffects.UpdateShield(FrameStep, shieldTimer, Hero.VisualFeet);
                 CompleteRunFrame();
                 if (!IsRunning) return;
-                float jitter = Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f;
+                float jitter = shake > 0f ? Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f : 0f;
                 FrameRunCamera(Hero.PositionX, jitter * shake * .035f, Mathf.Min(FrameStep, Time.deltaTime));
             }
         }
@@ -852,12 +854,16 @@ namespace ZombieSurvivalRun
         {
             ZSRZombie best = null;
             float score = float.MaxValue;
+            bool droneTarget = turret != null;
             foreach (var z in enemies)
             {
                 if (z == null || !z.Alive || !z.gameObject.activeInHierarchy || z.DistanceZ > 52) continue;
-                if (turret != null ? z.AimPoint.z < minDepth : z.DistanceZ < minDepth) continue;
-                float dist = Mathf.Abs(z.X - lateralCenter);
-                if (dist > 7.3f || (turret != null && !turret.CanReach(z.AimPoint))) continue;
+                // AimPoint only adds vertical height. Sample the transform once
+                // for the drone's depth, lane and reach checks.
+                var aim = droneTarget ? z.AimPoint : default;
+                if ((droneTarget ? aim.z : z.DistanceZ) < minDepth) continue;
+                float dist = Mathf.Abs((droneTarget ? aim.x : z.X) - lateralCenter);
+                if (dist > 7.3f || (droneTarget && !turret.CanReach(aim))) continue;
                 float s = z.DistanceZ + dist * .5f;
                 if (s < score) { score = s; best = z; }
             }

@@ -445,6 +445,43 @@ static class ToxicSpitProbe
         }
     }
 
+    static void CheckCrowdRejection()
+    {
+        var random = new System.Random(20261212);
+        int pairs = 0, outside = 0;
+        float[] radii = { .37f, .47f, .61f, 1.12f };
+        // Compare the shipped push with the previous unculled response.
+        void Compare(float dx, float dz, float clearance)
+        {
+            float depth = 1f - Math.Abs(dz) / (clearance + .28f);
+            float lane = 1f - Math.Abs(dx) / clearance;
+            float expected = depth <= 0f || lane <= 0f ? 0f :
+                (dx > 0f ? 1f : -1f) * lane * depth * 1.15f;
+            Require(ZSRInfectedMotion.CrowdPush(dx, dz, clearance) == expected,
+                "Rejecting separated waves changed the crowd response");
+            pairs++;
+            if (Math.Abs(dx) >= clearance || Math.Abs(dz) >= clearance + .28f) outside++;
+        }
+        foreach (float a in radii)
+        foreach (float b in radii)
+        foreach (float x in new[]{-1f, -.9999f, 0f, .9999f, 1f})
+        foreach (float z in new[]{-1f, -.9999f, 0f, .9999f, 1f})
+            Compare(x * (a+b), z * (a+b+.28f), a+b);
+
+        var actors = new (float x, float z, float r)[44];
+        for (int sample=0; sample<100; sample++)
+        for (int i=0; i<actors.Length; i++)
+        {
+            // Alternate a tightly packed group and actors spread along the road.
+            float x = (float)random.NextDouble() * 8.6f - 4.3f;
+            float z = (float)random.NextDouble() * (sample % 2 == 0 ? 2f : 36f);
+            float r = radii[random.Next(3)];
+            actors[i] = (x,z,r);
+            for (int j=0; j<i; j++) Compare(x-actors[j].x, z-actors[j].z, r+actors[j].r);
+        }
+        Console.WriteLine($"CROWD REJECTION PASS: {pairs} comparisons, {outside} outside the contact rectangle, identical push throughout.");
+    }
+
     static void CoverAndCrowd()
     {
         var game = new ZSRGame(4) { Weapon = WeaponType.Pistol };
@@ -565,6 +602,7 @@ static class ToxicSpitProbe
 
     static void Main()
     {
+        CheckCrowdRejection();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {

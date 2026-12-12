@@ -90,10 +90,15 @@ namespace ZombieSurvivalRun
             drop = Mathf.MoveTowards(drop, requiredDrop, dt * (requiredDrop < drop ? .32f : 1.15f));
             pelvis.localPosition -= pelvis.parent.InverseTransformVector(Vector3.up * drop);
             bool leftSupport = LeftSupported, rightSupport = RightSupported;
-            float leftLift = SwingLift(phase, authoredStance, left.StepStance);
-            float rightLift = SwingLift(rightPhase, authoredStance, right.StepStance);
+            float leftLift = SwingLift(phase, authoredStance, left.StepStance, sprint);
+            float rightLift = SwingLift(rightPhase, authoredStance, right.StepStance, sprint);
             Vector3 a = left.Target(phase, left.StepStance, leftLift, landingLead);
             Vector3 b = right.Target(rightPhase, right.StepStance, rightLift, landingLead);
+            // Land closer to the midline in a straight sprint. Widen before
+            // a cut, and never move a supporting sole to correct track width.
+            float narrow = .09f * hipWidth * sprint * (1f - Mathf.Clamp01(sideMotion * .5f));
+            if (!leftSupport) a += side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, phase)));
+            if (!rightSupport) b -= side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, rightPhase)));
             // Keep the planted foot fixed. Ease the correction back to equal
             // shares in flight so neither ankle snaps sideways on toe-off.
             float width = Vector3.Dot(b-a, side);
@@ -106,13 +111,24 @@ namespace ZombieSurvivalRun
             right.Place(b, rightSupport, rightLift);
         }
 
-        float SwingLift(float phase, float authoredStance, float stepStance)
+        float SwingLift(float phase, float authoredStance, float stepStance, float sprint)
         {
-            if (phase <= stepStance || stepStance >= authoredStance) return drop;
+            if (phase <= stepStance) return drop;
+            float clearance = drop;
+            // Fold the trailing leg after push-off. Peak before mid-flight so
+            // the shin has time to unfold before the next heel strike.
+            if (sprint > 0f && phase > authoredStance)
+            {
+                float flight = (phase - authoredStance) / (1f - authoredStance);
+                float fold = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .37f, flight));
+                float extend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.37f, .94f, flight));
+                clearance += .13f * sprint * fold * (1f - extend);
+            }
+            if (stepStance >= authoredStance) return clearance;
             float cut = Mathf.Clamp01((authoredStance - stepStance) / .20f);
             float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(stepStance, authoredStance, phase));
             float settle = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(authoredStance, authoredStance + .16f, phase));
-            return drop + .045f * cut * lift * settle;
+            return clearance + .045f * cut * lift * settle;
         }
     }
 
@@ -169,7 +185,10 @@ namespace ZombieSurvivalRun
             // A longer next stance must not replant a foot already recovering
             // through the air when steering is released or Walk fades in.
             if (!phaseKnown || phase < previousPhase) StepStance = desiredStance;
-            else StepStance = Mathf.Min(StepStance, desiredStance);
+            // A cut can end contact now. It cannot move toe-off back through
+            // frames already displayed, skipping the start of swing and
+            // releasing the boot offset in one frame.
+            else StepStance = Mathf.Min(StepStance, Mathf.Max(previousPhase, desiredStance));
             previousPhase = phase;
             phaseKnown = true;
             return phase < StepStance;

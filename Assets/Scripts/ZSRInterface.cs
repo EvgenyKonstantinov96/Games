@@ -57,10 +57,16 @@ namespace ZombieSurvivalRun
         const float H = 844f;
         UnityEngine.UI.Image damageLeft, damageRight;
         Text hudAmmo, hudCoins, hudHealth, hudMessage, hudGrenade, hudMed, hudDrone;
-        RectTransform hpFill, hpTrail, progressFill, bossFill, bossBackdrop, noticeBackdrop, reloadFill;
-        float shownHealth = 1f;
-        Text hudBoss, hudPace;
-        RectTransform paceFill;
+        RectTransform bossBackdrop, noticeBackdrop;
+        UnityEngine.UI.Image noticeAccent, healthInk;
+        int healthBand;
+        Meter hpFill, hpTrail, progressFill, bossFill, reloadFill, paceFill;
+        float shownHealth = 1f, progressSteps;
+        Text hudPace;
+        bool? shownBoss;
+        (ZSRNoticePriority priority, bool acid, bool boss)? shownAlert;
+        (float intensity, float side, bool acid)? shownFlash;
+        static readonly string SurgeLabel = "↑ РЫВОК +" + Mathf.RoundToInt(100f * (ZSRRunPace.SurgeScale - 1f)) + "%";
         ZSRPace lastPace;
         int lastPaceSeconds;
         int lastEarned, lastHealth, lastMedkits, lastGrenades;
@@ -145,10 +151,10 @@ namespace ZombieSurvivalRun
             {
                 if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
             }
-            float hh = root.rect.height;
-            if (refresh || lastState != g.State || (g.State != ZSRState.Playing && lastCoins != g.Coins) || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(hh - lastHeight) > 1.5f || Mathf.Abs(root.rect.width - lastWidth) > 1.5f || Screen.safeArea != lastSafeArea)
-                Draw();
-            if (g.State == ZSRState.Playing || g.State == ZSRState.Paused) UpdateHUD(g);
+            var viewport = root.rect;
+            if (refresh || lastState != g.State || (g.State != ZSRState.Playing && lastCoins != g.Coins) || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(viewport.height - lastHeight) > 1.5f || Mathf.Abs(viewport.width - lastWidth) > 1.5f || Screen.safeArea != lastSafeArea)
+                Draw(); // DrawHUD already paints the first state of a rebuilt view.
+            else if (g.State == ZSRState.Playing || g.State == ZSRState.Paused) UpdateHUD(g);
             AnimatePage(Time.unscaledDeltaTime);
         }
         void Invalidate() { refresh = true; }
@@ -453,7 +459,8 @@ namespace ZombieSurvivalRun
             AnimatePage(0f);
 
             hudAmmo = hudCoins = hudHealth = hudMessage = hudGrenade = hudMed = hudDrone = null;
-            hpFill = hpTrail = progressFill = bossFill = bossBackdrop = noticeBackdrop = reloadFill = null; hudBoss = null;
+            hpFill = hpTrail = progressFill = bossFill = reloadFill = paceFill = default;
+            bossBackdrop = noticeBackdrop = null; noticeAccent = healthInk = null;
             if (g.State == ZSRState.Briefing)
             {
                 Dialogue(g);
@@ -461,6 +468,9 @@ namespace ZombieSurvivalRun
             }
             if (inBattle)
             {
+                // A half-physical-pixel step on the slow mission bar. Larger displays
+                // and changes of safe area automatically get a new resolution.
+                progressSteps = Mathf.Max(1, Mathf.RoundToInt(2f * ProgressWidth * contentScale / unitsX));
                 DrawHUD(g);
                 firstButton = null;
                 if (g.State == ZSRState.Paused) PauseScreen(g);
@@ -833,11 +843,45 @@ namespace ZombieSurvivalRun
                 Button("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. " + previous, 24, 680, 342, 49, Cyan, () => g.StartLevel(previous), 13);
         }
 
+        const float ProgressWidth = 175f;
+
+        // Track the last fraction in managed memory, without querying the native
+        // RectTransform every frame. Fast-changing combat meters retain full precision.
+        struct Meter
+        {
+            readonly RectTransform rect;
+            readonly float width, height;
+            float shown;
+
+            internal Meter(RectTransform rect, float width, float height)
+            {
+                this.rect = rect;
+                this.width = width;
+                this.height = height;
+                shown = -1f;
+            }
+
+            internal void Set(float fraction)
+            {
+                if (fraction == shown) return;
+                shown = fraction;
+                rect.sizeDelta = new Vector2(width * fraction, height);
+            }
+
+            internal void Show(bool active) => rect.gameObject.SetActive(active);
+        }
+
+        Meter Bar(string name, float x, float y, float width, float height, Color color, Transform parent = null) =>
+            new Meter(Block(name, x, y, width, height, color, parent), width, height);
+
         void DrawHUD(ZSRGame g)
         {
             lastEarned = lastHealth = lastMedkits = lastGrenades = -1;
             shownAmmo = null;
             shownDrone = null;
+            shownBoss = null;
+            shownAlert = null;
+            shownFlash = null;
             damageLeft = Block("left damage feedback", 0, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             damageRight = Block("right damage feedback", 383, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             if (hudPanel != null) Image(hudPanel, 0, 0, W, 107, false);
@@ -850,13 +894,16 @@ namespace ZombieSurvivalRun
 #endif
             hudCoins = ButtonCaption("", 266, 10, 105, 31, 14, Gold, TextAnchor.MiddleCenter, content);
             Button("Ⅱ", 9, 10, 48, 46, Cyan, g.TogglePause, 18, g.IsRunning, redraw: false);
-            Block("run progression bg", 68, 42, 175, 5, PanelLight);
-            progressFill = Block("run progression", 68, 42, 1, 5, Orange);
+            Block("run progression bg", 68, 42, ProgressWidth, 5, PanelLight);
+            progressFill = Bar("run progression", 68, 42, ProgressWidth, 5, Orange);
             hudHealth = ButtonCaption("HP", 35, 57, 105, 24, 12, Color.white, TextAnchor.MiddleLeft, content);
             Block("health bar", 145, 64, 222, 10, new Color(.28f, .13f, .14f, 1));
-            hpTrail = Block("health damage trail", 145, 64, 222, 10, new Color(.96f,.30f,.16f));
+            hpTrail = Bar("health damage trail", 145, 64, 222, 10, new Color(.96f,.30f,.16f));
             shownHealth = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
-            hpFill = Block("health fill", 145, 64, 1, 10, Green);
+            var healthBar = Block("health fill", 145, 64, 222, 10, Green);
+            hpFill = new Meter(healthBar, 222, 10);
+            healthInk = healthBar.GetComponent<UnityEngine.UI.Image>();
+            healthBand = 0;
             for (int i = 1; i < 10; i++)
                 Block("health notch", 145 + 22.2f * i, 64, 1.5f, 10, Dark);
             for (int i = 0; i < hudBonuses.Length; i++)
@@ -871,23 +918,25 @@ namespace ZombieSurvivalRun
             bossBackdrop = Block("boss hp backdrop panel", 32, 132, 326, 37, new Color(.075f,.036f,.052f,.93f));
             // After the first chapter the level title names a district, not the enemy.
             string bossName = g.Level <= 15 ? g.LevelTitle : "ПОВЕЛИТЕЛЬ ОРДЫ";
-            hudBoss = ButtonCaption("БОСС  •  " + bossName, 7, 0, 312, 23, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
+            ButtonCaption("БОСС  •  " + bossName, 7, 0, 312, 23, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
             // The boss row is reserved only while the encounter is active.
             Block("boss life track", 8, 25, 310, 7, new Color(.28f,.07f,.09f,.9f), bossBackdrop);
-            bossFill = Block("boss health red", 8, 25, 310, 7, new Color(.97f, .18f, .11f, 1), bossBackdrop);
+            bossFill = Bar("boss health red", 8, 25, 310, 7, new Color(.97f, .18f, .11f, 1), bossBackdrop);
             noticeBackdrop = Block("notice contrast panel", 62, 132, 266, 24, new Color(.025f,.043f,.064f,.88f));
-            hudMessage = Label("", 6, 0, 254, 24, 12, Gold, parent:noticeBackdrop);
+            noticeAccent = Block("notice signal", 4, 5, 3, 14, Gold, noticeBackdrop).GetComponent<UnityEngine.UI.Image>();
+            hudMessage = ButtonCaption("", 8, 0, 252, 24, 12, Gold, TextAnchor.MiddleCenter, noticeBackdrop);
+            noticeBackdrop.gameObject.SetActive(false);
             lastPaceSeconds = -1;
             float bottom = H - 107;
             if (hudDock != null) Image(hudDock, 0, bottom - 15, W, 122, false);
             else Block("HUD bottom", 0, bottom - 15, W, 122, Dark);
             hudPace = ButtonCaption("", 15, bottom - 6, 248, 19, 10, Cyan, TextAnchor.MiddleLeft, content);
             Block("pace track", 289, bottom + 2, 84, 5, Dark);
-            paceFill = Block("pace ready", 289, bottom + 2, 84, 5, Cyan);
+            paceFill = Bar("pace ready", 289, bottom + 2, 84, 5, Cyan);
             ButtonCaption(WeaponNames[(int)g.Weapon],14,bottom+17,133,18,11,TextMuted,TextAnchor.MiddleLeft,content);
             Image(weaponArts[(int)g.Weapon],13,bottom+32,133,40,false);
             hudAmmo = ButtonCaption("",13,bottom+69,134,23,16,Color.white,TextAnchor.MiddleLeft,content);
-            reloadFill = Block("weapon reload progress", 13, bottom+91, 0, 3, Cyan);
+            reloadFill = Bar("weapon reload progress", 13, bottom+91, 130, 3, Cyan);
             hudMed = Ability(ItemType.Medkit,"АПТЕЧКА",158,bottom+16,72,Cyan,g.UseMedkit,g.IsRunning);
             hudGrenade = Ability(ItemType.Grenade,"ГРАНАТА",236,bottom+16,72,Orange,g.ThrowGrenade,g.IsRunning);
             hudDrone = Ability(ItemType.Drone,"ДРОН",314,bottom+16,72,Cyan,g.UseDrone,g.IsRunning);
@@ -924,56 +973,43 @@ namespace ZombieSurvivalRun
             var ammo = (g.Ammo, g.Magazine, g.IsReloading);
             if (shownAmmo != ammo)
             {
+                if (shownAmmo?.reloading != g.IsReloading) reloadFill.Show(g.IsReloading);
                 shownAmmo = ammo;
                 hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
                 hudAmmo.fontSize = g.IsReloading ? 12 : 16;
                 hudAmmo.color = g.IsReloading ? Cyan : Color.white;
-                reloadFill.gameObject.SetActive(g.IsReloading);
             }
-            if (g.IsReloading) reloadFill.sizeDelta = new Vector2(130f * g.ReloadProgress, 3);
-            if (hudMessage.text != g.CurrentNotice) hudMessage.text = g.CurrentNotice;
-            bool acidHit = g.LastDamageKind == ZSRDamageKind.Acid;
-            Color damageColor = acidHit ? new Color(.66f, .9f, .17f) : new Color(1f, .21f, .12f);
-            float intensity = Mathf.Clamp01(g.DamageFlash / .65f);
-            damageColor.a = intensity * .85f;
-            damageLeft.color = g.DamageOffsetX <= 0f ? damageColor : Color.clear;
-            damageRight.color = g.DamageOffsetX >= 0f ? damageColor : Color.clear;
-            hudHealth.color = Color.white;
-            hudMessage.color = intensity > 0f ? acidHit ? new Color(.84f,1f,.44f) : new Color(1f,.83f,.64f) : Gold;
-            noticeBackdrop.gameObject.SetActive(!string.IsNullOrEmpty(hudMessage.text));
-            noticeBackdrop.anchoredPosition = new Vector2(62, g.BossAlive ? -172 : -132);
-            int rechargeSeconds = Mathf.CeilToInt(g.PaceRecharge);
-            if (g.Pace != lastPace || rechargeSeconds != lastPaceSeconds)
+            if (g.IsReloading) reloadFill.Set(g.ReloadProgress);
+
+            bool boss = g.BossAlive;
+            if (shownBoss != boss)
             {
-                lastPace = g.Pace;
-                lastPaceSeconds = rechargeSeconds;
-                hudPace.text = g.Pace switch
-                {
-                    ZSRPace.Surge => "РЫВОК +18%",
-                    ZSRPace.Walk => "ШАГ",
-                    _ => rechargeSeconds > 0 ? "РЫВОК / ШАГ ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ШАГ"
-                };
+                shownBoss = boss;
+                bossBackdrop.gameObject.SetActive(boss);
             }
-            paceFill.sizeDelta = new Vector2(84f * (1f - g.PaceRecharge / ZSRRunPace.RechargeSeconds), 5f);
+            if (boss) bossFill.Set(g.BossHealthFraction);
+            UpdateAlert(g, boss);
+            UpdatePace(g);
+
             int active = 0;
+            bool reflow = false;
             for (int i = 0; i < hudBonuses.Length; i++)
             {
                 int seconds = Mathf.CeilToInt(g.BonusRemaining(TimedBonuses[i]));
-                Text tag = hudBonuses[i];
-                if (bonusSeconds[i] != seconds)
+                int previous = bonusSeconds[i];
+                if (previous != seconds)
                 {
                     bonusSeconds[i] = seconds;
-                    bonusPlates[i].gameObject.SetActive(seconds > 0);
-                    if (seconds > 0) tag.text = ZSRVeilGateView.Appearance(TimedBonuses[i]).label + " " + seconds;
+                    if (previous < 0 || (previous > 0) != (seconds > 0))
+                    {
+                        bonusPlates[i].gameObject.SetActive(seconds > 0);
+                        reflow = true;
+                    }
+                    if (seconds > 0) hudBonuses[i].text = ZSRVeilGateView.Appearance(TimedBonuses[i]).label + " " + seconds;
                 }
-                if (seconds > 0) bonusPlates[i].anchoredPosition = new Vector2(9 + active++ * 75, -108);
-            }
-            if (hudBoss != null) hudBoss.gameObject.SetActive(g.BossAlive);
-            if (bossBackdrop != null) bossBackdrop.gameObject.SetActive(g.BossAlive);
-            if (bossFill != null)
-            {
-                bossFill.gameObject.SetActive(g.BossAlive);
-                bossFill.sizeDelta = new Vector2(310f * g.BossHealthFraction, 7f);
+                if (seconds <= 0) continue;
+                if (reflow) bonusPlates[i].anchoredPosition = new Vector2(9 + active * 75, -108);
+                active++;
             }
             SetCounter(hudMed, g.Medkits, ref lastMedkits);
             SetCounter(hudGrenade, g.Grenades, ref lastGrenades);
@@ -984,16 +1020,90 @@ namespace ZombieSurvivalRun
                 shownDrone = (droneValue, droneActive);
                 hudDrone.text = droneActive ? droneValue + "с" : droneValue.ToString();
             }
-            itemButtons[0].interactable = g.IsRunning && g.Medkits>0 && g.Hero.Health<g.Hero.MaxHealth && !g.Hero.IsUsingItem;
-            itemButtons[1].interactable = g.IsRunning && g.Grenades>0 && !g.Hero.IsUsingItem;
-            itemButtons[2].interactable = g.IsRunning && g.Drones > 0 && !droneActive;
-            if (progressFill != null) progressFill.sizeDelta = new Vector2(175 * g.Progress, 5);
+            bool canUse = g.IsRunning && g.Hero.Health > 0;
+            SetEnabled(itemButtons[0], canUse && g.Medkits>0 && g.Hero.Health<g.Hero.MaxHealth && !g.Hero.IsUsingItem);
+            SetEnabled(itemButtons[1], canUse && g.Grenades>0 && !g.Hero.IsUsingItem);
+            SetEnabled(itemButtons[2], canUse && g.Drones > 0 && !droneActive);
+            progressFill.Set(Mathf.RoundToInt(progressSteps * g.Progress) / progressSteps);
             float health = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
             if (health >= shownHealth) shownHealth = health;
             else if (g.DamageFlash < .43f && g.IsRunning)
                 shownHealth = Mathf.MoveTowards(shownHealth, health, Time.unscaledDeltaTime*.9f);
-            if (hpTrail != null) hpTrail.sizeDelta = new Vector2(222f*shownHealth,10);
-            if (hpFill != null) hpFill.sizeDelta = new Vector2(222f*health,10);
+            hpTrail.Set(shownHealth);
+            hpFill.Set(health);
+            // Keep the health number white and the damage trail orange. Only
+            // the remaining segments change tone at four and two segments left.
+            int band = health <= .2f ? 2 : health <= .4f ? 1 : 0;
+            if (band != healthBand)
+            {
+                healthBand = band;
+                healthInk.color = band == 0 ? Green : band == 1 ? Gold : new Color(1f, .14f, .22f);
+            }
+        }
+
+        static void SetEnabled(UnityEngine.UI.Button button, bool enabled)
+        {
+            if (button.interactable != enabled) button.interactable = enabled;
+        }
+
+        void UpdateAlert(ZSRGame g, bool boss)
+        {
+            string message = g.CurrentNotice;
+            if (hudMessage.text != message)
+            {
+                bool wasVisible = !string.IsNullOrEmpty(hudMessage.text);
+                bool visible = !string.IsNullOrEmpty(message);
+                if (visible != wasVisible) noticeBackdrop.gameObject.SetActive(visible);
+                hudMessage.text = message;
+            }
+            bool acid = g.LastDamageKind == ZSRDamageKind.Acid;
+            // The flash is shorter than a notice. Keep the actual alert type
+            // readable even when a boss warning overrides a recent hit.
+            var priority = g.CurrentNoticePriority;
+            var alert = (priority, acid, boss);
+            if (shownAlert != alert)
+            {
+                shownAlert = alert;
+                // Allow a full line for evasive instructions in the bold face.
+                bool threat = priority == ZSRNoticePriority.Threat;
+                noticeBackdrop.anchoredPosition = new Vector2(threat ? 32 : 62, boss ? -172 : -132);
+                noticeBackdrop.sizeDelta = new Vector2(threat ? 326 : 266, 24);
+                hudMessage.rectTransform.sizeDelta = new Vector2(threat ? 312 : 252, 24);
+                Color ink = priority switch
+                {
+                    ZSRNoticePriority.Damage => acid ? new Color(.84f,1f,.44f) : new Color(1f,.83f,.64f),
+                    ZSRNoticePriority.Threat => new Color(1f,.76f,.62f),
+                    _ => Gold
+                };
+                hudMessage.color = ink;
+                noticeAccent.color = threat ? new Color(1f,.26f,.10f) : ink;
+            }
+            float intensity = Mathf.Clamp01(g.DamageFlash / .65f);
+            var flash = (intensity, g.DamageOffsetX, acid);
+            if (shownFlash == flash) return;
+            shownFlash = flash;
+            Color damageColor = acid ? new Color(.66f, .9f, .17f) : new Color(1f, .21f, .12f);
+            damageColor.a = intensity * .85f;
+            damageLeft.color = g.DamageOffsetX <= 0f ? damageColor : Color.clear;
+            damageRight.color = g.DamageOffsetX >= 0f ? damageColor : Color.clear;
+        }
+
+        void UpdatePace(ZSRGame g)
+        {
+            int rechargeSeconds = g.Pace == ZSRPace.Run ? Mathf.CeilToInt(g.PaceRecharge) : 0;
+            if (g.Pace != lastPace || rechargeSeconds != lastPaceSeconds)
+            {
+                lastPace = g.Pace;
+                lastPaceSeconds = rechargeSeconds;
+                hudPace.text = g.Pace switch
+                {
+                    ZSRPace.Surge => SurgeLabel,
+                    ZSRPace.Walk => "↓ БЫСТРЫЙ ШАГ",
+                    _ => rechargeSeconds > 0 ? "РЫВОК / ШАГ ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ШАГ"
+                };
+                hudPace.color = g.Pace == ZSRPace.Surge ? Gold : Cyan;
+            }
+            paceFill.Set(1f - g.PaceRecharge / ZSRRunPace.RechargeSeconds);
         }
 
         float ModalDark(float height)

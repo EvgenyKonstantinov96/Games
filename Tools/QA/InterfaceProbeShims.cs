@@ -4,6 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 namespace UnityEngine
 {
+ // Count setter calls made by the real interface, independent of native uGUI internals.
+ public static class HudWrites {
+  public static int Size,Position,Visibility,Color,Interactable;
+  public static void Clear() { Size=Position=Visibility=Color=Interactable=UI.Text.Writes=0; }
+  public static int Total=>Size+Position+Visibility+Color+Interactable+UI.Text.Writes;
+ }
  public class Object { protected static void Destroy(Object obj) {} protected static T FindFirstObjectByType<T>() where T:class => null; }
  public class Component:Object { public GameObject gameObject; public Transform transform=>gameObject.transform; public T GetComponent<T>() where T:class=>gameObject.GetComponent<T>(); }
  public class MonoBehaviour:Component {}
@@ -11,11 +17,14 @@ namespace UnityEngine
    public string name; public Transform transform; public bool activeSelf=true; public readonly List<Component> components=new();
    public GameObject(string name,params Type[] types) {this.name=name;transform=types.Contains(typeof(RectTransform))?new RectTransform():new Transform(); transform.gameObject=this;components.Add(transform); foreach(var type in types.Where(t=>t!=typeof(RectTransform))) Add(type);}
    Component Add(Type t) {var c=(Component)Activator.CreateInstance(t);c.gameObject=this;components.Add(c);return c;}
-   public T AddComponent<T>() where T:Component,new()=>(T)Add(typeof(T)); public T GetComponent<T>() where T:class=>components.OfType<T>().FirstOrDefault(); public void SetActive(bool value)=>activeSelf=value;
+   public T AddComponent<T>() where T:Component,new()=>(T)Add(typeof(T)); public T GetComponent<T>() where T:class=>components.OfType<T>().FirstOrDefault(); public void SetActive(bool value){HudWrites.Visibility++;activeSelf=value;}
  }
  public class Transform:Component { public Transform parent; public List<Transform> children=new(); public Vector3 localScale=Vector3.one; public void SetParent(Transform p,bool stays) {parent?.children.Remove(this);parent=p;parent.children.Add(this);} }
  public class RectTransform:Transform {
-  public Vector2 anchorMin,anchorMax,offsetMin,offsetMax,pivot,anchoredPosition,sizeDelta;
+  public Vector2 anchorMin,anchorMax,offsetMin,offsetMax,pivot;
+  Vector2 position,size;
+  public Vector2 anchoredPosition {get=>position;set{HudWrites.Position++;position=value;}}
+  public Vector2 sizeDelta {get=>size;set{HudWrites.Size++;size=value;}}
   public bool Stretch=>anchorMin.x==0 && anchorMin.y==0 && anchorMax.x==1 && anchorMax.y==1;
   public Rect rect=>Stretch?(parent is RectTransform rt?rt.rect:new Rect(0,0,390f*Screen.width/Screen.height*844f/390f,844f)):new Rect(0,0,sizeDelta.x,sizeDelta.y);
  }
@@ -24,7 +33,7 @@ namespace UnityEngine
  public struct Vector4 {public Vector4(float a,float b,float c,float d) {}}
  public record struct Rect(float x,float y,float width,float height) { public float xMin=>x; public float yMax=>y+height; }
  public struct Color {public float r,g,b,a; public Color(float r,float g,float b,float a=1){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color clear=>new(0,0,0,0); public static Color white=>new(1,1,1); public static Color Lerp(Color a,Color b,float t)=>new(a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t,a.a+(b.a-a.a)*t);}
- public static class Mathf {public static float Clamp01(float a)=>Math.Clamp(a,0,1); public static float MoveTowards(float a,float b,float d)=>Math.Abs(a-b)<=d?b:a+Math.Sign(b-a)*d; public static int Min(int a,int b)=>Math.Min(a,b); public static float Abs(float v)=>Math.Abs(v); public static int Clamp(int value,int a,int b)=>Math.Clamp(value,a,b); public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b); public static float Min(float a,float b)=>Math.Min(a,b);public static int RoundToInt(float a)=>(int)Math.Round(a);public static int CeilToInt(float a)=>(int)Math.Ceiling(a);}
+ public static class Mathf {public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);public static float Clamp01(float a)=>Math.Clamp(a,0,1); public static float MoveTowards(float a,float b,float d)=>Math.Abs(a-b)<=d?b:a+Math.Sign(b-a)*d; public static int Min(int a,int b)=>Math.Min(a,b); public static float Abs(float v)=>Math.Abs(v); public static int Clamp(int value,int a,int b)=>Math.Clamp(value,a,b); public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b); public static float Min(float a,float b)=>Math.Min(a,b);public static int RoundToInt(float a)=>(int)Math.Round(a);public static int CeilToInt(float a)=>(int)Math.Ceiling(a);}
  public static class Screen {public static int width=390,height=844;public static Rect safeArea=new(0,0,390,844);}
  public static class Time {public static float unscaledDeltaTime=1f/60;}
  public class Texture2D:Object {public string path;public int width,height;}
@@ -52,7 +61,7 @@ namespace UnityEngine
 }
 namespace UnityEngine.UI {
  using UnityEngine;
- public class Graphic:Component{public bool raycastTarget=true;public Color color;public RectTransform rectTransform=>(RectTransform)transform;}
+ public class Graphic:Component{public bool raycastTarget=true;Color tint; public Color color {get=>tint;set{HudWrites.Color++;tint=value;}} public RectTransform rectTransform=>(RectTransform)transform;}
  public class Image:Graphic{public enum Type{Sliced} public Sprite sprite; public Type type;}
  public class RawImage:Graphic{public Texture2D texture;public Rect uvRect=new(0,0,1,1);}
  public class Text:Graphic{
@@ -62,7 +71,7 @@ namespace UnityEngine.UI {
    public Font font;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;
  }
  public struct ColorBlock{public Color normalColor,highlightedColor,pressedColor,selectedColor,disabledColor;public float fadeDuration,colorMultiplier;}
- public class Button:Component{public Graphic targetGraphic;public bool interactable=true;public ColorBlock colors;public readonly Listener onClick=new(); public class Listener {Action callback;public void AddListener(Action action)=>callback+=action;public void Invoke()=>callback?.Invoke();}}
+ public class Button:Component{public Graphic targetGraphic;bool enabled=true; public bool interactable {get=>enabled;set{HudWrites.Interactable++;enabled=value;}}public ColorBlock colors;public readonly Listener onClick=new(); public class Listener {Action callback;public void AddListener(Action action)=>callback+=action;public void Invoke()=>callback?.Invoke();}}
  public class GraphicRaycaster:Component{}
  public class CanvasScaler:Component{public enum ScaleMode{ScaleWithScreenSize} public enum ScreenMatchMode{MatchWidthOrHeight}; public ScaleMode uiScaleMode;public Vector2 referenceResolution;public ScreenMatchMode screenMatchMode;public float matchWidthOrHeight;}
 }
@@ -72,6 +81,7 @@ namespace UnityEngine.InputSystem.UI {public class InputSystemUIInputModule:Unit
 namespace ZombieSurvivalRun {
  using UnityEngine;
  public enum ZSRState{Menu,Heroes,Arsenal,Bonuses,Items,Levels,Playing,Paused,Victory,Defeat,Briefing}
+ internal enum ZSRNoticePriority{Status,Damage,Threat}
  public enum ZSRDamageKind{Bite,Claw,Acid,Collision,Slam}
  public enum ZombieType{Walker,Runner,Armored,Brute,Toxic,Crawler,Boss}
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor} public enum BonusKind{DoubleDamage,RapidFire,Shield,Heal,Magnet,Turret}
@@ -82,7 +92,7 @@ namespace ZombieSurvivalRun {
    internal ZSRLevelPlan Plan=>new(Level); public bool IsBossLevel=>Plan.IsBoss;
    internal bool HasStoryBeat=>ZSRStory.TryGet(Level,out _);
    internal ZSRStory.Beat StoryBeat { get { ZSRStory.TryGet(Level,out var beat); return beat; } }
-   public int DialogueIndex; public float DamageFlash,DamageOffsetX;public ZSRDamageKind LastDamageKind;
+   internal ZSRNoticePriority CurrentNoticePriority; public int DialogueIndex; public float DamageFlash,DamageOffsetX;public ZSRDamageKind LastDamageKind;
    internal ZSRStory.Beat Briefing { get {ZSRStory.TryBriefing(Level,out var b);return b;} }
    public void AdvanceDialogue(){if(DialogueIndex++==1)State=ZSRState.Playing;}
    public int ReplayLevel { get {int candidate=Math.Min(ClearedLevel, Level-1);return candidate>1&&new ZSRLevelPlan(candidate).IsBoss?candidate-1:candidate;} }
@@ -105,7 +115,8 @@ namespace ZombieSurvivalRun {
    public bool IsReloading=false,BossAlive=false;public bool IsRunning=>State==ZSRState.Playing; public float BossHealthFraction=.62f,DroneSeconds=0,Progress=.57f,ReloadProgress;
    public string MusicLabel="МУЗЫКА ВКЛ",CurrentNotice="";public int Chapter=>Plan.Environment;public string LevelTitle=>Level>15?Plan.District.ToUpperInvariant():Level switch {5=>"МУТАНТ У ВОРОТ",7=>"ПРОРЫВ К КВАРТАЛАМ",12=>"ВОЕННЫЙ КОРИДОР",_=>"ТЁМНЫЙ ПРОСПЕКТ"};
    public float BonusDuration(BonusKind k)=>k switch{BonusKind.DoubleDamage=>10,BonusKind.RapidFire=>11,BonusKind.Shield=>8,BonusKind.Magnet=>12,BonusKind.Turret=>12,_=>0};
-   public float BonusRemaining(BonusKind k)=>State==ZSRState.Playing&&k==BonusKind.Shield?7:0;
+   public float DamageSeconds;
+   public float BonusRemaining(BonusKind k)=>State==ZSRState.Playing?(k==BonusKind.Shield?7:k==BonusKind.DoubleDamage?DamageSeconds:0):0;
    public void SelectHero(int value)=>SelectedHero=value;public void SelectWeapon(WeaponType w){if(!WeaponLevelUnlocked(w))return; if(!WeaponOwned(w)){if(Coins<WeaponPrice(w))return;Coins-=WeaponPrice(w);ownedWeapons.Add(w);} Weapon=w;}public void SelectLevel(int l)=>Level=Math.Clamp(l,1,UnlockedLevel);public void StartLevel(int l){if(l>UnlockedLevel)return;SelectLevel(l);State=ZSRState.Playing;}
    public void GoMenu()=>State=ZSRState.Menu;public void GoHeroes()=>State=ZSRState.Heroes;public void GoArsenal()=>State=ZSRState.Arsenal;public void GoBonuses()=>State=ZSRState.Bonuses;public void GoItems()=>State=ZSRState.Items;public void GoLevels()=>State=ZSRState.Levels;
    public void TogglePause()=>State=State==ZSRState.Playing?ZSRState.Paused:ZSRState.Playing;public void Retry()=>StartLevel(Level);public void NextLevel()=>StartLevel(Level+1);

@@ -256,8 +256,8 @@ namespace ZombieSurvivalRun.EditorTools
                 while (game.Elapsed < pressed + .7f)
                 {
                     yield return null;
-                    reached |= key == Key.W ? game.PavementSpeed > normal * 1.10f :
-                        game.PavementSpeed < normal * .35f;
+                    float expected = key == Key.W ? 1.26f : .155f;
+                    reached |= Mathf.Abs(game.PavementSpeed / normal - expected) < .0001f;
                 }
                 InputSystem.QueueStateEvent(smokeKeyboard, new KeyboardState());
                 var released = AwaitKey(key, false);
@@ -388,7 +388,7 @@ namespace ZombieSurvivalRun.EditorTools
                 }
                 steps.Add($"30 Hz A/D model projection at 390x844, peak release {maxReturn:F2}px, " +
                     $"peak frame {maxStep:F2}px, model offset {maxOffset:F4}m.");
-                Require(maxReturn <= 12f && maxStep <= 20f && maxOffset <= .27f,
+                Require(maxReturn <= 6f && maxStep <= 14f && maxOffset <= .26f,
                     $"Steering exceeded limits. Release {maxReturn:F2}px, step {maxStep:F2}px, offset {maxOffset:F4}m.");
             }
             finally

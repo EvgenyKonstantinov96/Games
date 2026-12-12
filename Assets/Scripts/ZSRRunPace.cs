@@ -7,9 +7,9 @@ namespace ZombieSurvivalRun
 
     internal sealed class ZSRRunPace
     {
-        internal const float SurgeScale = 1.18f;
-        // Preserve the 4.34–4.96 km/h walk when the normal run doubles.
-        internal const float WalkScale = .124f;
+        internal const float SurgeScale = 1.26f;
+        // A brisk 5.43–6.20 km/h walk, with the same two-second tactical window.
+        internal const float WalkScale = .155f;
         internal const float SurgeSeconds = 2f;
         internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
@@ -17,39 +17,56 @@ namespace ZombieSurvivalRun
         internal ZSRPace Mode { get; private set; }
         internal float Scale { get; private set; } = 1f;
         internal float Recharge { get; private set; }
-        float remaining;
+        float elapsed;
+        ZSRPace action;
 
         internal bool TryChange(ZSRPace next)
         {
             if (next == ZSRPace.Run || Recharge > 0f) return false;
-            Mode = next;
-            remaining = next == ZSRPace.Surge ? SurgeSeconds : WalkSeconds;
+            action = Mode = next;
+            elapsed = 0f;
             Recharge = RechargeSeconds;
             return true;
         }
 
+        // Integrate a trapezoidal rate. Both joins are tangent to the plateau,
+        // so the road, pose and FOV do not kick on the first/last frame.
+        static float Ramp(float time, float duration, float shoulder)
+        {
+            if (time >= duration) return 1f;
+            float area = duration - shoulder;
+            if (time < shoulder) return time * time / (2f * shoulder * area);
+            float end = duration - time;
+            if (end < shoulder) return 1f - end * end / (2f * shoulder * area);
+            return (time - .5f * shoulder) / area;
+        }
+
         internal void Advance(float step)
         {
+            if (step <= 0f) return;
             Recharge = Mathf.Max(0f, Recharge - step);
-            float active = Mathf.Min(remaining, step);
-            float target = Mode == ZSRPace.Surge ? SurgeScale : Mode == ZSRPace.Walk ? WalkScale : 1f;
-            // The new run-to-walk gap is much larger. Give it a short braking
-            // transition instead of snapping from a sprint to a stroll.
-            float entryRate = Mode == ZSRPace.Walk ? 2.2f : 2.8f;
-            Scale = Mathf.MoveTowards(Scale, target, active * entryRate);
-            remaining -= active;
-            if (remaining <= 0f)
+            if (action == ZSRPace.Run) return;
+            elapsed += step;
+            bool walk = action == ZSRPace.Walk;
+            float duration = walk ? WalkSeconds : SurgeSeconds;
+            float target = walk ? WalkScale : SurgeScale;
+            if (elapsed < duration)
             {
-                Mode = ZSRPace.Run;
-                Scale = Mathf.MoveTowards(Scale, 1f, (step - active) * 2.4f);
+                float blend = walk ? Ramp(elapsed, .4f, .04f) : Ramp(elapsed, .14f, .035f);
+                Scale = blend == 1f ? target : Mathf.Lerp(1f, target, blend);
+                return;
             }
+            Mode = ZSRPace.Run;
+            float recovery = Ramp(elapsed - duration, walk ? .4f : .16f, .04f);
+            Scale = Mathf.Lerp(target, 1f, recovery);
+            if (recovery == 1f) action = ZSRPace.Run;
         }
 
         internal void Reset()
         {
-            Mode = ZSRPace.Run;
+            action = Mode = ZSRPace.Run;
             Scale = 1f;
-            Recharge = remaining = 0f;
+            Recharge = elapsed = 0f;
         }
     }
 
@@ -129,7 +146,9 @@ namespace ZombieSurvivalRun
         internal static float WalkBlend(float physicalPavementSpeed, bool walkRequested)
         {
             if (!walkRequested) return 0f;
-            float t = Math.Clamp((2.85f - physicalPavementSpeed) / 2.10f, 0f, 1f);
+            // Keep the brisk 5.43–6.20 km/h plateau in the walk take (80–93%).
+            // A half-run here overextends the trailing leg and drives the hip down.
+            float t = Math.Clamp((3.35f - physicalPavementSpeed) / 2.22f, 0f, 1f);
             return t * t * (3f - 2f * t);
         }
 
@@ -149,7 +168,7 @@ namespace ZombieSurvivalRun
         internal static float Heading(float sideways, float forward) =>
             Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .12f, -5.5f, 5.5f);
 
-        internal static float Bank(float sideways) => Math.Clamp(-sideways * .58f, -3.5f, 3.5f);
+        internal static float Bank(float sideways) => Math.Clamp(-sideways * .60f, -3.5f, 3.5f);
     }
 
     // Both the camera and the visible runner track the same piecewise-linear
@@ -157,29 +176,38 @@ namespace ZombieSurvivalRun
     // entire frame, especially when consecutive frame lengths differ.
     internal struct ZSRRunnerPresentation
     {
-        float target, velocity;
+        float target, first, second, third, fourth;
         internal float X { get; private set; }
-        internal float Velocity => velocity;
+        internal float Velocity { get; private set; }
 
         internal void Reset(float x)
         {
-            X = target = x;
-            velocity = 0f;
+            X = target = first = second = third = fourth = x;
+            Velocity = 0f;
         }
 
-        // At the fastest 8.7 m/s strafe, 2 * speed / response limits the
-        // visual lead/lag to 0.256 m. Collision queries always use the root.
-        internal float Advance(float next, float step, float response = 68f)
+        // Four cascaded first-order stages. Mix the early response with the
+        // fourth stage to spread a reversal over time without adding delay.
+        // The weights have mean delay (2*1 + 1*2 + 5*4) / (8*response).
+        // At 8.7 m/s the model therefore stays within 0.256 m of the root.
+        internal float Advance(float next, float step, float response = 102.4f)
         {
             if (step <= 0f) return X;
-            float speed = (next - target) / step;
-            float lag = 2f * speed / response;
-            float offset = X - target + lag;
-            float relative = velocity - speed;
-            float travel = (relative + response * offset) * step;
-            float decay = MathF.Exp(-response * step);
-            X = next - lag + (offset + travel) * decay;
-            velocity = speed + (relative - response * travel) * decay;
+            // Exact solution for a linear input over this frame. Subtract
+            // each stage's steady ramp before advancing the residuals.
+            float u = response * step;
+            float lag = (next - target) / u;
+            float decay = MathF.Exp(-u);
+            float a = first - target + lag;
+            float b = second - target + 2f * lag;
+            float c = third - target + 3f * lag;
+            float d = fourth - target + 4f * lag;
+            first = next - lag + decay * a;
+            second = next - 2f * lag + decay * (b + u * a);
+            third = next - 3f * lag + decay * (c + u * (b + .5f * u * a));
+            fourth = next - 4f * lag + decay * (d + u * (c + .5f * u * (b + u * a / 3f)));
+            X = .25f * first + .125f * second + .625f * fourth;
+            Velocity = response * (.25f * (next - first) + .125f * (first - second) + .625f * (third - fourth));
             target = next;
             return X;
         }

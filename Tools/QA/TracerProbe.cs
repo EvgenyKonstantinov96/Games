@@ -84,11 +84,11 @@ namespace ZombieSurvivalRun
             int cases=0,failures=0;
             float minimumWidth=float.MaxValue,minimumAlpha=1f,minimumPreviewWidth=float.MaxValue,minimumPreviewLength=float.MaxValue;
             foreach(var dimensions in new[]{(390f,844f),(1080f,2400f)})
-            foreach(float scale in new[]{.124f,.248f,1f,1.18f})
+            foreach(float scale in new[]{values[7],.248f,1f,values[8],.124f,1.18f})
             foreach(float distance in new[]{3f,7f,14f,24f})
             foreach(float targetX in new[]{-2.9f,0f,2.9f})
             {
-                float half=(baseFov+(scale-1)*4)*Mathf.Deg2Rad*.5f;
+                float half=(baseFov+(scale-1)*values[6])*Mathf.Deg2Rad*.5f;
                 float fov=2*Mathf.Atan(Mathf.Tan(half)*Mathf.Max(1,referenceAspect/(dimensions.Item1/dimensions.Item2)))*Mathf.Rad2Deg;
                 var camera=new Camera{fieldOfView=fov};
                 camera.transform.position=new Vector3(0,cameraHeight,cameraDepth);

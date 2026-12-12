@@ -374,7 +374,54 @@ namespace ZombieSurvivalRun
             }
             Console.WriteLine($"VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz {return30:F2}px; " +
                 $"max peak-to-rest at 30–120 Hz {peakReturn:F2}px; reversal at 30 Hz {peakStep:F2}px/frame; offset {maxOffset:F3}m.");
-            Need(peakReturn <= 12f && peakStep <= 20f && maxOffset <= .27f, "Excessive runner rebound, reversal step or visual lag");
+            Need(peakReturn <= 5f && peakStep <= 13f && maxOffset <= .26f, "Excessive runner rebound, reversal step or visual lag");
+        }
+
+        // Alternating short holds are especially sensitive to leftover velocity.
+        // Drive the actual input integrator, pace changes, model and camera together.
+        static void CheckRepeatedCuts()
+        {
+            int routes=0;
+            float maxAcceleration=0f, maxSeparation=0f;
+            float[] varied={1f/120,1f/40,1f/60,.014f,.14f,.006f,1f/60,.021f};
+            foreach(int hz in new[]{20,30,60,120,0})
+            foreach(var mode in new[]{ZSRPace.Run,ZSRPace.Walk,ZSRPace.Surge})
+            foreach(int first in new[]{-1,1})
+            foreach(float hold in new[]{.1f,.2f})
+            {
+                var game=NewGame();
+                game.camera3D.aspect=390f/844f;
+                game.FrameRunCamera(0f);
+                var pace=new ZSRRunPace();
+                if(mode!=ZSRPace.Run) Need(pace.TryChange(mode),"Pace did not start");
+                var clock=new ZSRFrameClock();
+                float x=0f, velocity=0f, lastPixel=0f, lastVelocity=0f, elapsed=0f, priorDt=0f;
+                for (int i=0; elapsed<3.5f; i++)
+                {
+                    float frame=hz>0?1f/hz:varied[i%varied.Length];
+                    float dt=clock.Advance(frame);
+                    float inputStep=Math.Min(dt,frame);
+                    pace.Advance(dt);
+                    game.pace.Scale=pace.Scale;
+                    int cut=(int)((elapsed+.00001f)/hold);
+                    int input=elapsed>=2.8f || cut%5==4 ? 0 : (cut%2==0?first:-first);
+                    float previous=x;
+                    x=ZSRHeroGait.MoveHeldLaterally(x,input,ref velocity,ZSRHeroGait.LateralLimit(pace.Scale),inputStep,4.3f);
+                    Need(input==0 ? x==previous : (x-previous)*input>=0f,"Carried the last command across a release or reversal");
+                    float visible=game.Hero.Show(x,inputStep);
+                    game.FrameRunCamera(x,0f,inputStep);
+                    float px=Project(game.camera3D,new Vector3(visible,1.2f,0f)).x*195f;
+                    float speed=(px-lastPixel)/inputStep;
+                    if (i>0) maxAcceleration=Math.Max(maxAcceleration,Math.Abs(speed-lastVelocity)*2f/(priorDt+inputStep));
+                    maxSeparation=Math.Max(maxSeparation,Math.Abs(visible-x));
+                    lastPixel=px; lastVelocity=speed; priorDt=inputStep; elapsed+=frame;
+                }
+                Need(Math.Abs(game.CameraX-x*RunCameraFollow)<.0001f && Math.Abs(game.CameraVelocity)<.001f &&
+                    Math.Abs(game.Hero.VisualFeet.x-x)<.0001f, "Repeated cuts did not settle");
+                routes++;
+            }
+            Console.WriteLine($"CUTS: {routes} coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak {maxAcceleration:F0}px/s², offset {maxSeparation:F4}m.");
+            Need(maxSeparation<=.26f && maxAcceleration<17500f, "A repeated cut exceeded the contact or acceleration budget");
         }
 
         static void CheckRunCamera()
@@ -382,7 +429,7 @@ namespace ZombieSurvivalRun
             var skyline = new Vector3(0f, 6f, 80f);
             var pavementMark = new Vector3(4.6f, 0f, 5f);
             float maxHeroX = 0f, maxSkySpeed = 0f, maxSkyAcceleration = 0f, maxRoadAcceleration = 0f;
-            float skyStep30 = 0f;
+            float skyStep30 = 0f, maxBodyAcceleration = 0f;
             foreach (float aspect in new[] { 390f / 844, 1080f / 2400, 414f / 1000, 16f / 9 })
             foreach (float scale in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             foreach (int hz in new[] { 20, 30, 60, 120, 0 })
@@ -402,6 +449,7 @@ namespace ZombieSurvivalRun
                 float lastSky = Project(game.camera3D, skyline).x;
                 float lastRoad = Project(game.camera3D, pavementMark).x;
                 float lastSkyVelocity = 0f, lastRoadVelocity = 0f, lastDt = 0f;
+                float lastBody = 0f, lastBodyVelocity = 0f;
                 float x = 0f, velocity = 0f, elapsed = 0f;
                 float speed = ZSRHeroGait.LateralLimit(scale);
                 for (int i = 0; elapsed < 3.25f; i++)
@@ -415,8 +463,9 @@ namespace ZombieSurvivalRun
                     game.FrameRunCamera(x, 0f, dt);
                     float visible = game.Hero.Show(x, dt);
                     Need(Math.Abs(visible - x) <= .27f, "Rendered runner left the permitted contact envelope.");
-                    float anchor = Math.Abs(Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x);
-                    maxHeroX = Math.Max(maxHeroX, anchor);
+                    float body = Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x;
+                    float bodyVelocity = (body - lastBody) * pixelsPerNdc / dt;
+                    maxHeroX = Math.Max(maxHeroX, Math.Abs(body));
                     Need(input != 0f || x == before, "Hero drifted during a released camera follow.");
                     float sky = Project(game.camera3D, skyline).x;
                     float road = Project(game.camera3D, pavementMark).x;
@@ -427,9 +476,12 @@ namespace ZombieSurvivalRun
                     if (lastDt > 0f)
                     {
                         float interval = (dt + lastDt) * .5f;
+                        maxBodyAcceleration = Math.Max(maxBodyAcceleration, Math.Abs(bodyVelocity - lastBodyVelocity) / interval);
                         maxSkyAcceleration = Math.Max(maxSkyAcceleration, Math.Abs(skyVelocity - lastSkyVelocity) / interval);
                         maxRoadAcceleration = Math.Max(maxRoadAcceleration, Math.Abs(roadVelocity - lastRoadVelocity) / interval);
                     }
+                    lastBody = body;
+                    lastBodyVelocity = bodyVelocity;
                     lastSky = sky;
                     lastRoad = road;
                     lastSkyVelocity = skyVelocity;
@@ -442,6 +494,8 @@ namespace ZombieSurvivalRun
                     "Camera kept momentum on restart.");
             }
             Console.WriteLine($"CAMERA PROJECTION: hero |NDC X| {maxHeroX:F3}, far skyline step at 30 Hz {skyStep30:F2}px; skyline speed {maxSkySpeed:F1}px/s; peak skyline/road acceleration {maxSkyAcceleration:F0}/{maxRoadAcceleration:F0}px/s².");
+            Console.WriteLine($"PROJECTED BODY: peak acceleration {maxBodyAcceleration:F0}px/s² at 844px reference height.");
+            Need(maxBodyAcceleration < 17000f, "A direction change made the runner jump relative to the camera.");
             Need(maxHeroX < .84f, "Hero approached the unsafe edge of the portrait camera.");
             Need(skyStep30 < 5.5f && maxSkySpeed < 165f && maxSkyAcceleration < 6200f,
                 "A lane reversal sends the skyline across the frame too quickly.");
@@ -498,6 +552,7 @@ namespace ZombieSurvivalRun
             CheckVisibleRunner();
             CheckShieldAnchor();
             CheckRunCamera();
+            CheckRepeatedCuts();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })
                 foreach (bool simultaneous in new[] { false,true }) CheckMovingGrenade(fps,simultaneous);

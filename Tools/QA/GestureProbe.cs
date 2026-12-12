@@ -285,6 +285,10 @@ static class GestureProbe
                 Need(g.Pace==(direction>0?ZSRPace.Surge:ZSRPace.Walk)&&g.X==0,"Vertical gesture must select exactly its action");
                 Point(touch,true,x+w*.35f,y-direction*w*.30f);g.Step();
                 Need(g.X==0&&g.Pace==(direction>0?ZSRPace.Surge:ZSRPace.Walk),"Consumed vertical gesture must not drag or retrigger");scenarios++;
+                Point(touch,false,x,y);
+                for(int frame=0;frame<30;frame++)g.Step();
+                Need(g.X==0f && Math.Abs(g.Pavement*3.6f-(direction>0?44.1f:5.425f))<.0001f,
+                    "Vertical swipe must reach the same level-one speed as keyboard after pointer release");
             }
             {
                 var g=new InputGame();Point(touch,true,x,y);g.Step();
@@ -418,7 +422,7 @@ static class GestureProbe
                 key.aKey.isPressed=false;
                 for(int i=(int)(hz*.40f);i<(int)(hz*.75f);i++)g.Step(dt);
                 Need(g.X==steeringStopped&&g.Velocity==0f,"Sideways release holds its position while changing pace");
-                Need(Math.Abs(g.Pavement*3.6f-(slow?4.34f:41.3f))<.0001f,
+                Need(Math.Abs(g.Pavement*3.6f-(slow?5.425f:44.1f))<.0001f,
                     "Keyboard action must change actual pavement speed after Advance, not only Mode");
                 if(slow)Need(g.WalkBlend>.7f,"The slow action must request an actual walking pose");
                 float oldScale=g.PaceScale;

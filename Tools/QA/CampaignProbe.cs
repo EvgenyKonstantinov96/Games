@@ -48,6 +48,11 @@ namespace UnityEngine
 
 static class CampaignProbe
 {
+    // Independent acceptance values. A stale or accidentally changed gameplay
+    // multiplier must not change the expected speed of every test with it.
+    const float ExpectedWalk = .155f;
+    const float ExpectedSurge = 1.26f;
+
     static void Require(bool ok, string message)
     {
         if (!ok) throw new InvalidOperationException(message);
@@ -57,13 +62,14 @@ static class CampaignProbe
     {
         int checks = 0;
         foreach (int fps in new[] { 20, 30, 60, 120 })
-        foreach (float speed in new[] { 4.4f, 9f, 16.5f })
-        foreach (float steering in new[] { -8.3f, 0f, 8.3f })
+        foreach (float speed in new[] { new ZSRLevelPlan(1).Speed * ExpectedWalk, 4.4f, 9f, 16.5f,
+            new ZSRLevelPlan(ZSRLevelPlan.Count).Speed * ExpectedSurge })
+        foreach (float steering in new[] { -8.7f, 0f, 8.7f })
         foreach (float crossingX in new[] { -2.5f, -1.23f, 0f, 1.23f, 2.5f })
         {
             const float start = 5.73f;
             int left = 0, right = 0;
-            for (int i = 0; i < fps * 2; i++)
+            for (int i = 0; i <= (int)MathF.Ceiling(start * fps / speed); i++)
             {
                 float z0 = start - speed*i/fps, z1 = start - speed*(i+1)/fps;
                 float x0 = crossingX - steering*z0/speed, x1 = crossingX - steering*z1/speed;
@@ -150,11 +156,59 @@ static class CampaignProbe
 
     static void CheckPaceInput()
     {
+        float peakJoinRate = 0f;
+        foreach (var requested in new[] { ZSRPace.Walk, ZSRPace.Surge })
+        {
+            bool walk = requested == ZSRPace.Walk;
+            float target = walk ? ExpectedWalk : ExpectedSurge;
+            float entry = walk ? .4f : .14f, exit = walk ? .4f : .16f;
+            float Sample(float t)
+            {
+                var action = new ZSRRunPace();
+                Require(action.TryChange(requested), "Pace test setup");
+                action.Advance(t);
+                return action.Scale;
+            }
+            // A linear ramp also passes a speed cap. Check that movement actually
+            // eases at each join, and still reaches the midpoint on time.
+            const float slice = .005f;
+            foreach (float t in new[] { 0f, entry, 2f, 2f + exit })
+            {
+                float rate = Math.Max(Math.Abs(Sample(t) - Sample(Math.Max(0f, t - slice))),
+                    Math.Abs(Sample(t + slice) - Sample(t))) / slice;
+                peakJoinRate = Math.Max(peakJoinRate, rate);
+                Require(rate < .21f, $"Abrupt {requested} speed change at {t}s ({rate}/s)");
+            }
+            float midpoint = (1f + target) * .5f;
+            Require(Math.Abs(Sample(.5f * entry) - midpoint) < .00001f &&
+                Math.Abs(Sample(2f + .5f * exit) - midpoint) < .00001f &&
+                Sample(entry) == target && Sample(2f + exit) == 1f, "Pace entry and exit timing");
+
+            // Cross both ramp boundaries on uneven frames, then restart in
+            // recovery. No stale interpolation should survive the restart.
+            var mixed = new ZSRRunPace();
+            Require(mixed.TryChange(requested), "Uneven pace start");
+            float[] steps = { .033f, .008f, .05f, .016f, .011f };
+            float elapsed = 0f;
+            for (int frame = 0; elapsed < 2f + .5f * exit; frame++)
+            {
+                float step = steps[frame % steps.Length];
+                mixed.Advance(step);
+                elapsed += step;
+                float beforePause = mixed.Scale, recharge = mixed.Recharge;
+                mixed.Advance(0f);
+                Require(mixed.Scale == beforePause && mixed.Recharge == recharge &&
+                    Math.Abs(mixed.Scale - Sample(elapsed)) < .00001f, "Pace depends on frame subdivision or pause");
+            }
+            mixed.Reset();
+            mixed.Advance(.02f);
+            Require(mixed.Scale == 1f && mixed.Mode == ZSRPace.Run && mixed.Recharge == 0f, "Reset during pace recovery");
+        }
         foreach (int frequency in new[] {20,30,60,120})
         foreach (var requested in new[] {ZSRPace.Walk,ZSRPace.Surge})
         {
             float dt = 1f/frequency;
-            float target = requested == ZSRPace.Walk ? .124f : 1.18f;
+            float target = requested == ZSRPace.Walk ? ExpectedWalk : ExpectedSurge;
             float duration = 2f;
             var pace = new ZSRRunPace();
             Require(pace.TryChange(requested) && !pace.TryChange(requested), "Start once and honour cooldown");
@@ -166,9 +220,9 @@ static class CampaignProbe
                 float before = pace.Scale;
                 pace.Advance(dt);
                 ticks++;
-                float entryRate=requested==ZSRPace.Walk?2.2f:2.8f;
-                Require(Math.Abs(pace.Scale-before) <= Math.Max(entryRate,2.4f)*dt+.00001f,"Bounded pace entry");
-                if (pace.Mode == requested && ticks*dt >= .40f)
+                float entryRate = requested == ZSRPace.Walk ? 2.4f : 2.5f;
+                Require(Math.Abs(pace.Scale-before) <= entryRate*dt+.00001f,"Bounded pace entry");
+                if (pace.Mode == requested && ticks*dt >= (requested == ZSRPace.Walk ? .40f : .14f))
                     Require(Math.Abs(pace.Scale-target)<.00001f,"Steady pace duration");
             }
             Require(Math.Abs(ticks*dt-duration)<=dt+.00001f && pace.Mode==ZSRPace.Run,"Timed pace exit");
@@ -177,14 +231,20 @@ static class CampaignProbe
             Require(Math.Abs(pace.Scale-first)<=2.401f*dt &&
                 (first==1f ? pace.Scale==1f : Math.Abs(pace.Scale-1f)<Math.Abs(first-1f)),
                 "Smooth return");
-            for (int i=0; i<frequency; i++) pace.Advance(dt);
+            for (int i=0; i<frequency; i++)
+            {
+                float before = pace.Scale;
+                pace.Advance(dt);
+                Require(Math.Abs(pace.Scale - before) <= 2.401f * dt &&
+                    Math.Abs(pace.Scale - 1f) <= Math.Abs(before - 1f), "Continuous pace recovery");
+            }
             Require(pace.Scale==1f && !pace.TryChange(requested), "Running again while control recharges");
             pace.Advance(4.2f);
             Require(pace.TryChange(requested), "Ready after recharge");
             pace.Reset();
             Require(pace.Scale==1f && pace.Mode==ZSRPace.Run && pace.Recharge==0f,"Fresh level pace");
         }
-        Console.WriteLine("PACE PASS: timed slow/surge, pause, recovery and cooldown at 20/30/60/120 Hz.");
+        Console.WriteLine($"PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate {peakJoinRate:F3} scale/s.");
     }
 
     static void CheckHeroSteering(float widest)
@@ -233,6 +293,7 @@ static class CampaignProbe
                 Math.Abs(ZSRHeroGait.Bank(8f)) <= 3.5f && ZSRHeroGait.Bank(0f) == 0f,
                 "Bounded, symmetric bank during a cut and neutral bank at rest");
         float latestRunClear = 0f, latestWalkClear = 0f, maxError = 0f;
+        float leastWalkWeight = 1f, mostWalkWeight = 0f;
         int cases = 0;
         foreach (int level in Enumerable.Range(1, ZSRLevelPlan.Count))
         {
@@ -240,11 +301,15 @@ static class CampaignProbe
             var road = ZSRDepthMap.Surface(plan.Speed);
             float normal = road.Travel(plan.Speed), slow = road.Travel(plan.Speed * ZSRRunPace.WalkScale);
             float surge = road.Travel(plan.Speed * ZSRRunPace.SurgeScale);
-            float previousRunKmh = 17.5f + 2.5f * Math.Clamp((plan.Speed - 11.7f) / 9.98f, 0f, 1f);
-            Require(Math.Abs(normal * 3.6f - previousRunKmh * 2f) < .0001f &&
-                Math.Abs(slow * 3.6f - previousRunKmh * .248f) < .0001f &&
-                Math.Abs(surge * 3.6f - previousRunKmh * 2f * 1.18f) < .0001f,
-                $"Level {level}: double the previous run, retain its physical walk, and surge 18% above the new run");
+            float runKmh = 35f + 5f * Math.Clamp((plan.Speed - 11.7f) / 9.98f, 0f, 1f);
+            float walkWeight = ZSRHeroGait.WalkBlend(slow, true);
+            Require(walkWeight > .7f && walkWeight <= 1f, $"Level {level}: weak walk contribution {walkWeight:F3}");
+            leastWalkWeight = Math.Min(leastWalkWeight, walkWeight);
+            mostWalkWeight = Math.Max(mostWalkWeight, walkWeight);
+            Require(Math.Abs(normal * 3.6f - runKmh) < .0001f &&
+                Math.Abs(slow * 3.6f - runKmh * ExpectedWalk) < .0001f &&
+                Math.Abs(surge * 3.6f - runKmh * ExpectedSurge) < .0001f,
+                $"Level {level}: steady run, brisk walk and surge 26% above run");
             foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             {
                 float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
@@ -291,7 +356,7 @@ static class CampaignProbe
         }
         Require(latestRunClear <= .3f && latestWalkClear <= .55f, "A timely sidestep clears the widest shipped hazard at each pace");
         Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s. Widest obstacle cleared in {latestRunClear:F3}s at run/surge and {latestWalkClear:F3}s at walk.");
-        Console.WriteLine($"HERO PASS: double running speed with the previous walk in all 1000 levels. Both heroes: {minimumRunSteps:F1}–{maximumRunSteps:F1} run steps/min, up to {maximumSurgeSteps:F1} surge, bounded heading and bank.");
+        Console.WriteLine($"HERO PASS: walk 5.425–6.2, run 35–40 and surge 44.1–50.4 km/h across 1000 levels. Walk weight {leastWalkWeight:F3}–{mostWalkWeight:F3}. Both heroes: {minimumRunSteps:F1}–{maximumRunSteps:F1} run steps/min, up to {maximumSurgeSteps:F1} surge, bounded heading and bank.");
     }
 
     static void Main(string[] args)
@@ -328,7 +393,7 @@ static class CampaignProbe
         float worstBossMargin = float.PositiveInfinity;
         int worstBoss = 0, bossCount = 0, unitCount = 0, hazardCount = 0;
         var samples = new Dictionary<int, float>();
-        float trafficMargin = float.PositiveInfinity;
+        float trafficMargin = float.PositiveInfinity, gateLead = float.PositiveInfinity, hazardLead = float.PositiveInfinity;
         int slowedTraffic = 0;
 
         for (int level = 1; level <= ZSRLevelPlan.Count; level++)
@@ -381,6 +446,11 @@ static class CampaignProbe
             // Duplicates model the two obstacles of a split in a single traffic window.
             var occupied = new List<float>();
             float roadSpeed = plan.Speed * ZSRRunPace.SurgeScale;
+            // Earliest possible contact. Traffic reservations can only move a
+            // spawn farther away. The front of a hazard reaches us at 1.65
+            // course units, whereas a gate activates on crossing zero.
+            gateLead = Math.Min(gateLead, 39f * plan.SpawnDepthScale / roadSpeed);
+            hazardLead = Math.Min(hazardLead, (43f * plan.SpawnDepthScale - 1.65f) / roadSpeed);
             float at = 0f, obstacleAt = 9f, gateAt = 8.5f;
             int obstacle = 0;
             while (Math.Min(obstacleAt, gateAt) < plan.Duration - 10f)
@@ -444,6 +514,8 @@ static class CampaignProbe
         Require(story.SequenceEqual(ExpectedStory()) && story.Count == 45 && !ZSRStory.TryGet(1001, out _), "Precisely 45 story levels");
         Require(sectorNames.Count == 40 && formations.Count == 6 && bossCount == 46, "Sector and encounter coverage");
         Require(trafficMargin >= 1.299f && slowedTraffic > 1000, $"Traffic clearance {trafficMargin:F3} s");
+        Require(gateLead >= 1.88f && hazardLead >= 2f, "Insufficient reaction time at the new maximum speed");
+        Console.WriteLine($"APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge {gateLead:F3}s for gates, {hazardLead:F3}s for hazards.");
         Require(samples[999] > samples[16] && samples[999] > 1.35f, "Final waves demand more than maximum continuous fire");
         for (int rank = 1; rank < 20; rank++)
         {

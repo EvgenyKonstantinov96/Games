@@ -46,7 +46,10 @@ class StepContactProbe
 
     sealed class Foot
     {
-        readonly Transform ankle;
+        readonly Transform ankle, root;
+        Vector3 previousKnee;
+        float previousBend;
+        bool havePose;
         readonly Vector3 heel, ball;
         Vector3 prevHeel, prevBall, drift;
         float previousPhase;
@@ -55,17 +58,41 @@ class StepContactProbe
         public float LateralSlip { get; private set; }
         public int Contacts { get; private set; }
         public int SupportedIntervals { get; private set; }
+        public float KneeSpeed { get; private set; }
+        public float BendRate { get; private set; }
+        public float MaxBend { get; private set; }
+        public float AnkleLift { get; private set; }
         public float MinHeight { get; private set; } = float.PositiveInfinity;
         public float MaxHeight { get; private set; } = float.NegativeInfinity;
         public Foot(Transform bone, Transform root)
         {
             ankle = bone;
+            this.root = root;
             float scale = (bone.position - root.position).y / .095f;
             heel = bone.InverseTransformPoint(bone.position - (root.forward * .073f + root.up * .085f) * scale);
             ball = bone.InverseTransformPoint(bone.position + (root.forward * .163f - root.up * .085f) * scale);
         }
-        public void Measure(bool contact, float pavement, float phase)
+        public void Measure(bool contact, float pavement, float phase, float frame)
         {
+            // A stable contact alone can conceal a knee snap at toe-off. Work
+            // in the displayed body's frame and use actual presentation time.
+            var knee = root.InverseTransformPoint(ankle.parent.position);
+            var hip = root.InverseTransformPoint(ankle.parent.parent.position);
+            var foot = root.InverseTransformPoint(ankle.position);
+            float bend = Vector3.Angle(knee - hip, foot - knee);
+            if (havePose)
+            {
+                KneeSpeed = Math.Max(KneeSpeed, (knee - previousKnee).magnitude / frame);
+                BendRate = Math.Max(BendRate, Math.Abs(bend - previousBend) / frame);
+            }
+            previousBend = bend;
+            previousKnee = knee;
+            havePose = true;
+            if (!contact)
+            {
+                MaxBend = Math.Max(MaxBend, bend);
+                AnkleLift = Math.Max(AnkleLift, foot.y);
+            }
             var a = ankle.TransformPoint(heel); var b = ankle.TransformPoint(ball);
             if(Math.Min(a.y,b.y)<-.010f)throw new Exception($"A virtual sole passed below the road, including its airborne phase: {Math.Min(a.y,b.y):F4}m at phase{phase:F3}");
             if(contact&&!planted&&Contacts>0&&phase>=previousPhase)
@@ -94,7 +121,8 @@ class StepContactProbe
 
     readonly record struct ReplayMetrics(float LongitudinalSlip, float LateralSlip, int Contacts, float Dodge,
         float Low, float High, float Drop, float DropSpeed, float HipSideSpeed, float AnkleSideSpeed,
-        float SwitchAnkleSideSpeed, FootSpacingProbe.Summary Spacing);
+        float SwitchAnkleSideSpeed, float KneeSpeed, float BendRate, float PeakBend, float PeakAnkle,
+        FootSpacingProbe.Summary Spacing);
 
     static readonly float[] FramePattern = { .61f, 1.26f, .83f, 1.37f, .96f, .72f, 1.25f };
 
@@ -216,15 +244,19 @@ class StepContactProbe
                 if (Math.Abs(a-(bones[side*3+2].position-bones[side*3+1].position).magnitude)>.0001f ||
                     Math.Abs(b-(bones[side*3+3].position-bones[side*3+2].position).magnitude)>.0001f)
                     throw new Exception("Stretched leg");
-                foot.Measure(side==0?contacts.LeftSupported:contacts.RightSupported,pavement*dt,legPhase);
+                foot.Measure(side==0?contacts.LeftSupported:contacts.RightSupported,pavement*dt,legPhase,frame);
             }
             wall += frame;
         }
         if (hz >= 60 && feet.Any(foot => foot.Contacts < 3 || foot.SupportedIntervals < 2))
             throw new Exception($"Missing alternating ground contacts for {model.name} {scenario} at {hz} Hz.");
+        if (scenario is "run" or "surge" && feet.Any(f => f.MaxBend < 107f || f.MaxBend > 127f ||
+            f.AnkleLift < .49f || f.AnkleLift > .63f))
+            throw new Exception($"Unbalanced swing recovery for {model.name} {scenario} at {hz} Hz.");
         return new ReplayMetrics(feet.Max(f => f.LongitudinalSlip), feet.Max(f => f.LateralSlip),
             feet.Sum(f => f.Contacts), dodge, feet.Min(f => f.MinHeight), feet.Max(f => f.MaxHeight),
-            lowestHip, maxDropSpeed, hipSideSpeed, ankleSideSpeed, switchAnkleSideSpeed, gap.Result);
+            lowestHip, maxDropSpeed, hipSideSpeed, ankleSideSpeed, switchAnkleSideSpeed,
+            feet.Max(f=>f.KneeSpeed), feet.Max(f=>f.BendRate), feet.Max(f=>f.MaxBend), feet.Max(f=>f.AnkleLift), gap.Result);
     }
 
     static void Main(string[] args)
@@ -275,6 +307,7 @@ class StepContactProbe
             string worstCase="";
             float worst=0, lateralSlip=0, dodge=0, drop=0, dropSpeed=0, low=float.PositiveInfinity, high=float.NegativeInfinity;
             float hipSideSpeed=0, ankleSideSpeed=0, switchAnkleSideSpeed=0;
+            float kneeSpeed=0, bendRate=0, peakBend=0, peakAnkle=0;
             int contacts=0;
             foreach(float road in new[]{11.7f,17.08f,21.68f})
             foreach(int hz in irregular ? new[]{30,60,120} : new[]{20,30,60,120})
@@ -290,9 +323,16 @@ class StepContactProbe
                 hipSideSpeed=Math.Max(hipSideSpeed,trace.HipSideSpeed);
                 ankleSideSpeed=Math.Max(ankleSideSpeed,trace.AnkleSideSpeed);
                 switchAnkleSideSpeed=Math.Max(switchAnkleSideSpeed,trace.SwitchAnkleSideSpeed);
+                kneeSpeed=Math.Max(kneeSpeed,trace.KneeSpeed);
+                bendRate=Math.Max(bendRate,trace.BendRate);
+                peakBend=Math.Max(peakBend,trace.PeakBend);
+                peakAnkle=Math.Max(peakAnkle,trace.PeakAnkle);
             }
             Console.WriteLine($"SOLE REPLAY {model.name} {scenario}: {contacts} plant entries; max accumulated sole drift roadwise {worst*1000:F3} mm, sideways {lateralSlip*1000:F3} mm; support height {low*1000:F1}..{high*1000:F1} mm; 2.9 m dodge {dodge:F3}s; hip lowering up to {drop*1000:F1} mm (peak {dropSpeed:F2} m/s); fixed bone lengths.");
             Console.WriteLine("WORST ROADWISE CONTACT INPUT: "+worstCase);
+            Console.WriteLine($"KNEE REPLAY {model.name} {scenario}: knee {kneeSpeed:F2} m/s, flexion rate {bendRate:F0} deg/s, swing peak {peakBend:F1} deg, ankle {peakAnkle:F3} m.");
+            if (!float.IsFinite(kneeSpeed) || !float.IsFinite(bendRate) || kneeSpeed > 19f || bendRate > 2600f)
+                throw new Exception("Discontinuous knee travel during support or recovery");
             Console.WriteLine($"FOOTWORK {model.name} {scenario}: ankle width {gap.MinAnkleWidth:F3}..{gap.MaxAnkleWidth:F3}m, knee width ≥{gap.MinKneeWidth:F3}m, sole/shin axes ≥{gap.MinSoleDistance:F3}/{gap.MinShinDistance:F3}m, maximum crossing {gap.LongestCrossSeconds:F3}s, core overlap {gap.LongestCoreOverlapSeconds:F3}s.");
             Console.WriteLine($"POSE REPLAY {model.name} {scenario}: peak local hip sideways motion {hipSideSpeed:F2} m/s; ankle {ankleSideSpeed:F2} m/s, across input changes {switchAnkleSideSpeed:F2} m/s.");
             if (gap.LongestCrossSeconds > 0f || gap.LongestCoreOverlapSeconds > 0f ||

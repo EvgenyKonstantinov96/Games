@@ -22,7 +22,10 @@ def main():
     constants=[line.strip() for line in source.splitlines() if line.strip().startswith(("const int TraceCount", "const float TraceSeconds", "const float TraceLength", "const float TracePixelFraction", "const float TraceSpeed", "const float TraceMaximumLength", "const float TraceStrokeFraction"))]
     game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
     camera=[re.search(r'\b'+name+r'\s*=\s*(-?[\d.]+)f;',game)[1] for name in (
-        'RunCameraHeight','RunCameraDepth','RunCameraLookHeight','RunCameraLookDepth','RunCameraFov','RunCameraReferenceAspect')]
+        'RunCameraHeight','RunCameraDepth','RunCameraLookHeight','RunCameraLookDepth','RunCameraFov','RunCameraReferenceAspect',
+        'RunCameraPaceFov')]
+    pacing=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
+    camera.extend(re.search(r'\b'+name+r'\s*=\s*([\d.]+)f;',pacing)[1] for name in ('WalkScale','SurgeScale'))
     code="using UnityEngine; namespace ZombieSurvivalRun { partial class ProbeEffects {\n"+"\n".join(constants)+"\n"+"\n".join(
         block(source,signature) for signature in ("struct TraceSlot", "public void Streak(", "static void UpdateTrace("))+"}}"
     runtime=data/"NetCoreRuntime"

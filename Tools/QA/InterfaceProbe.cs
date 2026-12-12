@@ -65,6 +65,33 @@ static class Program
   Invoke("UpdateHUD", game);
   Assert(Text.Writes == writes && HasText(expected), $"Expected {writes} text writes and '{expected}', got {Text.Writes}");
  }
+ static void CheckHudTraffic(float pixelsPerUnit)
+ {
+  var tick=Method("UpdateHUD").CreateDelegate<Action<ZSRGame>>(ui);
+  var bar=(RectTransform)Active(host.transform).Single(o=>o.name=="run progression").transform;
+  const int frames=3600;
+  game.Progress=0f;tick(game);
+  HudWrites.Clear();
+  float previous=bar.sizeDelta.x, worst=0;
+  int changed=0;
+  for(int frame=1;frame<=frames;++frame){
+   game.Progress=frame/(float)frames;
+   tick(game);
+   float current=bar.sizeDelta.x;
+   Assert(current>=previous,"Progress moved backwards");
+   if(current!=previous)changed++;
+   worst=Math.Max(worst,Math.Abs(current-175f*game.Progress)*pixelsPerUnit);
+   previous=current;
+  }
+  Console.WriteLine($"HUD TRAFFIC {Screen.width}x{Screen.height}: {frames} isolated progress frames, {changed} changes, {HudWrites.Size} size calls, {HudWrites.Position} position, {HudWrites.Visibility} visibility, {HudWrites.Total} total monitored setters, worst error {worst:F3} px.");
+  Assert(previous==175f && worst<=.26f,"Progress endpoint and quarter-pixel precision");
+  Assert(changed==HudWrites.Total && changed<=Math.Ceiling(350*pixelsPerUnit),"Only visible progress increments should write");
+  HudWrites.Clear();
+  for(int i=0;i<120;++i)tick(game);
+  Console.WriteLine($"HUD STATIC: {HudWrites.Total} monitored setter calls over 120 identical frames");
+  Assert(HudWrites.Total==0,"Unchanged HUD repeatedly writes to views");
+  game.Progress=.57f;
+ }
  public static void Main(){
   host=new GameObject("host");ui=host.AddComponent<ZSRInterface>();Invoke("Awake");Draw();
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("СЮЖЕТ")),"No story control on home");
@@ -177,6 +204,7 @@ static class Program
   var reloading=Active(host.transform).Single(o=>o.name=="weapon reload progress");
   Assert(HasText("ПЕРЕЗАРЯДКА")&&((RectTransform)reloading.transform).sizeDelta.x==65f&&
       !Active(host.transform).Any(o=>o.name=="notice contrast panel"),"Reload has one local ammo indicator and no road notice");
+  game.CurrentNoticePriority=ZSRNoticePriority.Damage;
   game.Hero.Health=64;game.DamageFlash=.65f;game.LastDamageKind=ZSRDamageKind.Acid;game.CurrentNotice="КИСЛОТА  -6 HP";Draw();
   foreach (int side in new[]{-1,1})
   {
@@ -203,7 +231,44 @@ static class Program
       "Boss bar clears and damage notice returns to the upper row");
   Dump(Path.Combine(Output,"hud-damage.json"));
   game.IsReloading=false;
-  game.CurrentNotice="";game.DamageFlash=0;game.Hero.Health=112;
+  var signal=Active(host.transform).Single(o=>o.name=="notice signal").GetComponent<Image>();
+  game.DamageFlash=0;Invoke("UpdateHUD",game);
+  Assert(signal.color.g==1f && signal.color.r<1f,"Damage notice retains acid colour after flash");
+  game.DamageFlash=.4f;game.BossAlive=true;
+  game.CurrentNoticePriority=ZSRNoticePriority.Threat;game.CurrentNotice="ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ";
+  game.Pace=ZSRPace.Surge;game.PaceRecharge=ZSRRunPace.RechargeSeconds;
+  game.DamageSeconds=6;Invoke("UpdateHUD",game);
+  Assert(signal.color.r==1 && signal.color.g<.4f && notice.sizeDelta.x==326 && notice.anchoredPosition.y==-172 &&
+         HasText(game.CurrentNotice),"Full width boss instruction must override acid tint even during a flash");
+  var label="↑ РЫВОК +"+Mathf.RoundToInt((ZSRRunPace.SurgeScale-1)*100)+"%";
+  Assert(HasText(label),"Surge caption must match gameplay");
+  float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;
+  Assert(ShieldX()==84,"Second bonus moves into second slot");
+  Dump(Path.Combine(Output,"hud-threat.json"));
+  game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
+  game.DamageFlash=0;game.Hero.Health=0;game.BossAlive=false;game.Pace=ZSRPace.Walk;
+  Invoke("UpdateHUD",game);
+  Assert(HasText("↓ БЫСТРЫЙ ШАГ") && ShieldX()==9 && !notice.gameObject.activeSelf,"Walk, expired bonus and hidden notice");
+  Assert(!Find("АПТЕЧКА").interactable&&!Find("ГРАНАТА").interactable&&!Find("ДРОН").interactable,"Zero-HP input guard");
+  game.Pace=ZSRPace.Run;game.PaceRecharge=1.8f;game.Hero.Health=112;
+  Invoke("UpdateHUD",game);
+  Assert(HasText("РЫВОК / ШАГ ЧЕРЕЗ 2 С"),"Cooldown after an active pace");
+  game.PaceRecharge=0;Invoke("UpdateHUD",game);
+  Assert(HasText("↑ РЫВОК     ↓ ШАГ"),"Ready after cooldown");
+  Image Meter(string name)=>Active(host.transform).Single(o=>o.name==name).GetComponent<Image>();
+  var health=Meter("health fill");
+  var trail=Meter("health damage trail");
+  Assert(Meter("pace ready").rectTransform.sizeDelta.x==84,"Full recharge indicator");
+  game.DamageFlash=.65f;game.Hero.Health=42;Invoke("UpdateHUD", game);
+  Assert(health.color.r==1 && health.color.g>.7f && trail.rectTransform.sizeDelta.x==222,"Low HP warns while trail holds");
+  game.Hero.Health=12;Invoke("UpdateHUD",game);
+  Assert(health.color.r==1 && health.color.g<.2f && Math.Abs(health.rectTransform.sizeDelta.x-222f*12/112)<.001f,
+         "Critical HP warns without rounding health");
+  game.DamageFlash=0;Invoke("UpdateHUD",game);
+  Assert(trail.rectTransform.sizeDelta.x<222 && trail.rectTransform.sizeDelta.x>health.rectTransform.sizeDelta.x,"Trail settles");
+  game.Hero.Health=112;Invoke("UpdateHUD",game);
+  Assert(health.color.r<.3f && health.rectTransform.sizeDelta.x==222 && trail.rectTransform.sizeDelta.x==222,"Healed HP resets both bars");
+  Console.WriteLine("HUD ALERT PASS: "+label+", brisk walk, cooldown, boss priority during acid flash, bonus slot compaction and zero HP.");
   game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));
   Assert(Active(host.transform).Any(o=>o.GetComponent<Text>()?.text.StartsWith("До улучшения оружия") == true),"Replay tips are based on the current upgrade shortfall");
   Tap("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. 999");
@@ -265,6 +330,7 @@ static class Program
     var content=(RectTransform)Current().transform;
     var canvas=(RectTransform)host.transform.children.First();
     float units=canvas.rect.height/h;
+    if(state==ZSRState.Playing)CheckHudTraffic(content.localScale.x/units);
     Assert(-content.anchoredPosition.y>=notch*units-.01f,"Safe Area top");
     Assert(-content.anchoredPosition.y+844*content.localScale.y<=844-notch*units+.01f,"Safe Area bottom");
     foreach(var button in Buttons()){
