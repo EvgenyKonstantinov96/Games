@@ -68,6 +68,7 @@ namespace ZombieSurvivalRun
     static class ZSRPolyforkWorld { public static bool TryBuilding(params object[] args) => false; }
     static class ZSRCityArchitecture
     {
+        public static void PlaceWatchtower(Transform road, int chapter, int segment) {}
         public static readonly List<(Transform root, int profile, int wear, Vector3 size)> Buildings = new();
         public static void Place(Transform root, int chapter, int profile, int wear, Vector3 offset, Vector3 size)
         {

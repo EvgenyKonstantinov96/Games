@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="390" height="122" viewBox="0 0 390 122">
+  <title>Equipment and pace</title>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1">
+      <stop stop-color="#2c4058"/><stop offset=".16" stop-color="#162537"/><stop offset="1" stop-color="#060e17"/>
+    </linearGradient>
+    <linearGradient id="light"><stop stop-color="#ff6c22"/><stop offset=".16" stop-color="#ffe0a0"/><stop offset=".61" stop-color="#ff8920"/><stop offset="1" stop-color="#d0551a"/></linearGradient>
+    <linearGradient id="bay" x2="0" y2="1"><stop stop-color="#020912"/><stop offset="1" stop-color="#24394c"/></linearGradient>
+    <pattern id="groove" width="6" height="7" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
+      <rect width="3" height="7" fill="#bcd5e1" opacity=".09"/>
+    </pattern>
+    <path id="frame" d="M1 8L8 1H65Q73 1 73 9V76L68 82H7Q1 82 1 76Z" fill="#04101d" stroke="#48617b"/>
+  </defs>
+  <path d="M1 16L13 4H143L149 10H273L280 4H376L389 17V111L379 121H11L1 111Z" fill="url(#bg)" stroke="#465a70" fill-opacity=".95"/>
+  <path d="M2 16L14 4H143L149 10H273L280 4H376L388 16" fill="none" stroke="url(#light)" stroke-width="2"/>
+  <path d="M145 12H272L279 6H333V28H145Z" fill="url(#groove)"/>
+  <path d="M6 38L15 30H146L153 37V106L146 112H12L6 106Z" stroke="#4b657b" fill="url(#bay)"/>
+  <path d="M8 38L16 31H59" fill="none" stroke="#94b1cd" stroke-width="1"/>
+  <path d="M95 100h7l-5 6h-7Zm10 0h7l-5 6h-7Zm10 0h7l-5 6h-7Z" fill="#51667a"/>
+  <path d="M275 16h6l-4 7h-6Zm-10 0h6l-4 7h-6Z" fill="#75cae7"/>
+  <use xlink:href="#frame" x="156" y="29"/>
+  <use xlink:href="#frame" x="234" y="29"/>
+  <use xlink:href="#frame" x="312" y="29"/>
+  <path d="M13 114H145L140 118H17Z" fill="url(#light)"/>
+</svg>

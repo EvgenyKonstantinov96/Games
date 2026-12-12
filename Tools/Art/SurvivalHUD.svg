@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="390" height="107" viewBox="0 0 390 107">
+  <title>Viaduct • instrument cluster</title>
+  <defs>
+    <linearGradient id="shell" x2="0" y2="1">
+      <stop stop-color="#324257"/><stop offset=".075" stop-color="#17283b"/><stop offset=".47" stop-color="#0d1a28"/><stop offset="1" stop-color="#060c16"/>
+    </linearGradient>
+    <linearGradient id="trim">
+      <stop stop-color="#a65b1c"/><stop offset=".19" stop-color="#ffe2a1"/><stop offset=".37" stop-color="#ff862a"/>
+      <stop offset=".66" stop-color="#a83c1a"/><stop offset=".93" stop-color="#ff9632"/><stop offset="1" stop-color="#fdeaad"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#010711"/><stop offset="1" stop-color="#242f37"/>
+    </linearGradient>
+    <pattern id="hatch" width="6" height="7" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
+      <rect width="3" height="7" fill="#7798ad" opacity=".21"/>
+    </pattern>
+    <path id="rail" d="M3 7Q3 1 9 1H379L387 9V72L374 85H138L129 93H25L3 71Z"/>
+  </defs>
+  <use xlink:href="#rail" y="3" fill="#030b14" opacity=".82"/>
+  <use xlink:href="#rail" fill="url(#shell)" stroke="#637486" stroke-width=".85" fill-opacity=".96"/>
+  <path d="M4 60H382V71L370 84H137L128 92H26L4 70Z" fill="url(#hatch)"/>
+  <path d="M5 61H73L78 56H385" stroke="#314459" fill="none"/>
+  <path d="M4 70L26 92H129L137 84H373L385 72" stroke="url(#trim)" stroke-width="2.4" fill="none"/>
+  <path d="M276 10H368L375 17V34L369 41H269L261 33V18Z" fill="url(#glass)" stroke="#6c5535" stroke-width=".8"/>
+  <path d="M263 23V18L276 10H314" stroke="url(#trim)" stroke-width="1.5" fill="none"/>
+  <path d="M13 4H56L62 10H192" stroke="#88a2be" stroke-width=".75" fill="none" opacity=".4"/>
+  <path d="M67 39H247L244 50H64Z" fill="#020813" stroke="#385268"/>
+  <path d="M144 61H371L367 77H140Z" fill="#010711" stroke="#394550"/>
+  <path d="M15 66h5v-5h5v5h5v5h-5v5h-5v-5h-5Z" fill="#70eda6"/>
+  <path d="M302 86h6l-5 6h-6Zm9 0h6l-5 6h-6Zm9 0h6l-5 6h-6Z" fill="#ff953b"/>
+</svg>

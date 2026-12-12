@@ -9,10 +9,10 @@ namespace ZombieSurvivalRun
         // The road texture spans the carriageway exactly once across and repeats every 23 m.
         // Paint, drains and cracks share UVs and therefore stay in contact under grazing light.
         public const float SurfaceRepeatLength = 23f;
-        const float RailReflectionInset = 1.95f;
-        const float RailReflectionWidth = .90f;
-        const float RailReflectionLength = 2.26f;
-        const float RailReflectionOffset = 1.26f;
+        const float RailReflectionInset = 1.24f;
+        const float RailReflectionWidth = .95f;
+        const float RailReflectionLength = 2.63f;
+        const float RailReflectionOffset = 2.05f;
         const float RailReflectionStrength = .72f;
         const float LampReflectionInset = 2.75f;
         const float LampReflectionWidth = 1.10f;
@@ -154,58 +154,21 @@ namespace ZombieSurvivalRun
         {
             if (shoulderGlow == null)
             {
-                var shader = Resources.Load<Shader>("ProductionArt/ZSRCombatFX");
+                var shader = Resources.Load<Shader>("ProductionArt/ZSRBridgeLight");
                 var texture = Resources.Load<Texture2D>("ProductionArt/RoadReflection");
-                if (shader == null || !shader.isSupported || texture == null) return;
+                var surface = Resources.Load<Texture2D>("ProductionArt/Highway_surface");
+                if (shader == null || !shader.isSupported || texture == null || surface == null) return;
                 shoulderGlow = new Material(shader)
                 {
                     name = "Wet asphalt / reflected street optics",
                     renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 20
                 };
                 shoulderGlow.SetTexture("_BaseMap", texture);
+                shoulderGlow.SetTexture("_Surface", surface);
             }
             if (shoulderGlowMesh == null)
-            {
-                var vertices = new List<Vector3>(56);
-                var uv = new List<Vector2>(56);
-                var tint = new List<Color>(56);
-                var triangles = new List<int>(84);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    for (int marker = 0; marker < 11; marker += 2)
-                    {
-                        float x = side * (outerX - RailReflectionInset);
-                        float z = Mathf.Max(RailReflectionLength - length * .5f,
-                            length * ((marker + .5f) / 11f - .5f) - RailReflectionOffset);
-                        Spill(x, z, RailReflectionWidth, RailReflectionLength, RailReflectionStrength, side < 0);
-                    }
-                    // The elevated fixtures reflect farther from the rail toward the eye.
-                    float lampZ = side < 0 ? -10f : 12f;
-                    Spill(side * (outerX - LampReflectionInset), lampZ - LampReflectionOffset,
-                        LampReflectionWidth, LampReflectionLength, LampReflectionStrength, side > 0);
-                }
+                shoulderGlowMesh = BuildBridgeLights(length, outerX, movingDeck.bounds.size.x);
 
-                void Spill(float x, float z, float halfWidth, float halfLength, float strength, bool mirror)
-                {
-                    int start = vertices.Count;
-                    vertices.Add(new Vector3(x - halfWidth, -.015f, z - halfLength));
-                    vertices.Add(new Vector3(x + halfWidth, -.015f, z - halfLength));
-                    vertices.Add(new Vector3(x + halfWidth, -.015f, z + halfLength));
-                    vertices.Add(new Vector3(x - halfWidth, -.015f, z + halfLength));
-                    float left = mirror ? 1f : 0f, right = 1f - left;
-                    uv.Add(new Vector2(left, 0f));
-                    uv.Add(new Vector2(right, 0f));
-                    uv.Add(new Vector2(right, 1f));
-                    uv.Add(new Vector2(left, 1f));
-                    for (int i = 0; i < 4; i++) tint.Add(new Color(1f, 1f, 1f, strength));
-                    triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
-                }
-                shoulderGlowMesh = new Mesh { name = "Ragged water reflections along the bridge shoulder" };
-                shoulderGlowMesh.SetVertices(vertices);
-                shoulderGlowMesh.SetUVs(0, uv);
-                shoulderGlowMesh.SetColors(tint);
-                shoulderGlowMesh.SetTriangles(triangles, 0);
-            }
             var layer = new GameObject("Road shoulder reflections", typeof(MeshFilter), typeof(MeshRenderer));
             layer.transform.SetParent(road, false);
             layer.GetComponent<MeshFilter>().sharedMesh = shoulderGlowMesh;
@@ -217,6 +180,114 @@ namespace ZombieSurvivalRun
             renderer.SetPropertyBlock(tintBlock);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        // One cached mesh for all four sections. The second UV pair follows
+        // the deck exactly so a glint is strongest over standing water.
+        static Mesh BuildBridgeLights(float length, float outerX, float deckWidth)
+        {
+            var vertices = new List<Vector3>(768);
+            var uv = new List<Vector4>(768);
+            var tint = new List<Color>(768);
+            var triangles = new List<int>(1152);
+            float half = length * .5f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int marker = 0; marker < 11; marker += 2)
+                {
+                    float post = length * ((marker + .5f) / 11f - .5f);
+                    // Each upper, inset lens on track_guardrail is 69 cm before its post.
+                    float lensZ = post - .69f;
+                    Spill(outerX - RailReflectionInset, post - RailReflectionOffset,
+                        RailReflectionWidth, RailReflectionLength, RailReflectionStrength);
+                    Spill(outerX - .73f, lensZ - .56f, .46f, .89f, .88f);
+                    SillLight(lensZ);
+                }
+                float lampZ = side < 0 ? -10f : 12f;
+                Spill(outerX - LampReflectionInset, lampZ - LampReflectionOffset,
+                    LampReflectionWidth, LampReflectionLength, LampReflectionStrength);
+
+                // Six worn lane dashes per 23 m tile. The raised reflectors sit
+                // halfway between dashes and below foot contact height.
+                const float period = SurfaceRepeatLength / 6f;
+                for (float z = -half + period * .5f; z < half; z += period)
+                {
+                    float x = side * 1.8f;
+                    Vector3 left = new Vector3(x - .076f, -.018f, z - .088f);
+                    Vector3 right = left + Vector3.right * .152f;
+                    Vector3 a = left + new Vector3(.018f, .020f, .050f);
+                    Vector3 b = right + new Vector3(-.018f, .020f, .050f);
+                    Face(left, right, b, a, new Color(.76f, .83f, .87f));
+                    Face(a, b, b + Vector3.forward * .083f, a + Vector3.forward * .083f,
+                        new Color(.48f, .56f, .61f));
+                }
+
+                void SillLight(float z)
+                {
+                    // A narrow, tapered metal shoe with an inset amber strip
+                    // and a reflector on the approach end, outside the run corridor.
+                    Vector3 P(float inset, float y, float dz) => new Vector3(side * (outerX - inset), y, z + dz);
+                    var a = P(.119f, .108f, -.55f);
+                    var b = P(.119f, .108f, .55f);
+                    var c = P(.119f, .249f, .46f);
+                    var d = P(.119f, .249f, -.46f);
+                    var e = P(-.04f, .249f, -.46f);
+                    Face(a, b, c, d, new Color(.11f, .14f, .19f));
+                    Face(d, c, P(-.04f, .249f, .46f), e, new Color(.44f, .50f, .56f));
+                    Face(a, d, e, P(-.04f, .108f, -.55f), new Color(.31f, .32f, .33f));
+                    Face(P(.124f, .129f, -.44f), P(.124f, .129f, .44f),
+                         P(.124f, .224f, .39f), P(.124f, .224f, -.39f), new Color(1f, .42f, .07f));
+                    Face(P(.126f, .156f, -.38f), P(.126f, .156f, .38f),
+                         P(.126f, .199f, .36f), P(.126f, .199f, -.36f), new Color(1f, .89f, .62f));
+                    Face(P(.104f, .130f, -.54f), P(.104f, .22f, -.483f),
+                         P(-.015f, .22f, -.483f), P(-.015f, .130f, -.54f), new Color(1f, .72f, .18f));
+                }
+
+                void Spill(float offset, float z, float w, float h, float strength)
+                {
+                    // Split footprints at the joint instead of clamping the
+                    // first lens to a different offset or cutting off its tail.
+                    float near = z - h, far = z + h;
+                    if (near < -half) Slice(near + length, half, 0f, (-half - near) / (2f * h));
+                    Slice(Mathf.Max(-half, near), far, Mathf.Max(0f, -half - near) / (2f * h), 1f);
+
+                    void Slice(float z0, float z1, float v0, float v1)
+                    {
+                        float x = side * offset;
+                        // Angle the streaks toward the camera on either shoulder.
+                        float Left(float v) => x - w + side * (v - .5f) * .24f;
+                        const float y = -.015f;
+                        Face(new Vector3(Left(v0), y, z0), new Vector3(Left(v0) + w * 2f, y, z0),
+                             new Vector3(Left(v1) + w * 2f, y, z1), new Vector3(Left(v1), y, z1),
+                             new Color(1f, 1f, 1f, strength), v0, v1);
+                    }
+                }
+            }
+
+            var mesh = new Mesh { name = "Bridge sill lights, lane studs and wet reflections" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetColors(tint);
+            mesh.SetTriangles(triangles, 0);
+            return mesh;
+
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color, float v0 = -1f, float v1 = -1f)
+            {
+                int i = vertices.Count;
+                Add(a, 0f, v0);
+                Add(b, 1f, v0);
+                Add(c, 1f, v1);
+                Add(d, 0f, v1);
+                triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 1);
+                triangles.Add(i); triangles.Add(i + 3); triangles.Add(i + 2);
+
+                void Add(Vector3 point, float u, float v)
+                {
+                    vertices.Add(point);
+                    tint.Add(color);
+                    uv.Add(new Vector4(u, v, .5f + point.x / deckWidth, (point.z + half) / SurfaceRepeatLength));
+                }
+            }
         }
 
         public static void PlaceRoadDeck(Transform track, float width, float length)

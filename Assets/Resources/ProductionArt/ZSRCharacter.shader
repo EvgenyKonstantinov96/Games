@@ -1,0 +1,80 @@
+Shader "ZSR/Character"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap("Clothing, skin and gear", 2D) = "white" {}
+        [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
+        [Normal] _BumpMap("Normal", 2D) = "bump" {}
+        _BumpScale("Relief", Range(0,1)) = .5
+        _MetallicGlossMap("Metal and smoothness", 2D) = "black" {}
+        _Smoothness("Finish", Range(0,1)) = 1
+        _EmissionMap("Illuminated details", 2D) = "black" {}
+        [HDR] _EmissionColor("Illumination", Color) = (1,1,1,1)
+        [HideInInspector] _Cull("Cull", Float) = 2
+        [HideInInspector] _Surface("Surface", Float) = 0
+        [HideInInspector] _AlphaToMask("Alpha to mask", Float) = 0
+        [HideInInspector] _Cutoff("Cutoff", Float) = .5
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Name "CharacterForward"
+            Tags { "LightMode"="UniversalForwardOnly" }
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex LitPassVertex
+            #pragma fragment CharacterFragment
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+
+            // All nine models share the same complete atlas, including distant LODs.
+            #define _NORMALMAP 1
+            #define _EMISSION 1
+            #define _METALLICSPECGLOSSMAP 1
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+
+            half4 CharacterFragment(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                SurfaceData surface;
+                InitializeStandardLitSurfaceData(input.uv, surface);
+                InputData lighting;
+                InitializeInputData(input, surface.normalTS, lighting);
+                InitializeBakedGIData(input, lighting);
+                half3 lit = UniversalFragmentPBR(lighting, surface).rgb;
+
+                // Cool sky on one edge, amber bridge lights on the other.
+                // The broad cloth folds drive the rim, not individual normal map texels.
+                half3 n = (half3)NormalizeNormalPerPixel(input.normalWS);
+                half graze = (half)(1.0h - saturate(abs(dot(n, lighting.viewDirectionWS))));
+                half edge = graze * graze * (half)saturate(0.8h + 0.8h * n.y);
+                half3 spill = (half3)lerp(half3(.11h, .22h, .36h), half3(.54h, .245h, .075h),
+                                   saturate(.48h + .8h * n.x));
+                half3 bounce = surface.albedo * half3(.115h, .14h, .19h);
+                half3 accent = (half3)(bounce + spill * edge * (.65h + .35h * surface.smoothness));
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    accent *= .36h;
+                #endif
+                lit += accent * (half3)saturate(1.0h - lit);
+                return half4(MixFog(lit, lighting.fogCoord), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+    }
+    FallBack "Universal Render Pipeline/Lit"
+}

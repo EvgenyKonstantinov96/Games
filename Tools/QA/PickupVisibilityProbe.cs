@@ -1,6 +1,7 @@
 extern alias engine;
 global using Color = engine::UnityEngine.Color;
 global using Mathf = engine::UnityEngine.Mathf;
+global using Rect = engine::UnityEngine.Rect;
 global using Vector2 = engine::UnityEngine.Vector2;
 global using Vector3 = engine::UnityEngine.Vector3;
 global using Vector4 = engine::UnityEngine.Vector4;
@@ -31,12 +32,19 @@ namespace UnityEngine
     }
     public struct Quaternion
     {
+        public float yaw;
         public static Quaternion identity => default;
-        public static Quaternion Euler(float x, float y, float z) => default;
+        public static Quaternion Euler(float x, float y, float z) => new() { yaw = y };
     }
     public sealed class Material
     {
         public float Opacity = 1f;
+        public readonly object mainTexture = new();
+        public object Emission;
+        public void SetTexture(string name, object texture)
+        {
+            if (name == "_EmissionMap") Emission = texture;
+        }
         public void SetFloat(string name, float value) { }
         public void SetFloat(int name, float value) => Opacity = value;
         public void SetColor(string name, Color value) { }
@@ -70,10 +78,12 @@ namespace ZombieSurvivalRun
     static class ZSRVisuals
     {
         public static Transform Token;
+        public static Material Brass;
         public static Material MatWithTexture(Color tint, string texture, float smooth) => new();
         public static GameObject MeshPart(string resource, string name, Transform parent, Vector3 position, Vector3 scale,
             Material material)
         {
+            Brass = material;
             Token = new Transform { localPosition = position, localScale = scale };
             return Token.gameObject;
         }
@@ -93,6 +103,8 @@ namespace ZombieSurvivalRun
     {
         public Transform transform = new();
         public float PositionX => transform.position.x;
+        public Vector3 VisualFeet => transform.position + Vector3.right * VisualOffset;
+        public float VisualOffset;
     }
 
     sealed class ZSRGame
@@ -116,6 +128,38 @@ namespace ZombieSurvivalRun
         static void Require(bool pass, string condition)
         {
             if (!pass) throw new InvalidOperationException(condition);
+        }
+
+        static void CheckPanels()
+        {
+            var center = new Vector3(0f, 1.26f, -.015f);
+            var size = new Vector2(2.38f, 2.28f);
+            var uv = new Rect(0, 0, 1, 1);
+            var plain = ZSRVeilGateView.PanelData(center, size, uv, false);
+            var lit = ZSRVeilGateView.PanelData(center, size, uv, true);
+            Require(plain.vertices.Length == 4 && plain.triangles.Length == 6 &&
+                    lit.vertices.Length == 12 && lit.triangles.Length == 18, "One panel and two optional reflections");
+            for (int i = 0; i < 4; i++)
+            {
+                Require(lit.vertices[i] == plain.vertices[i] && lit.texcoords[i] == plain.texcoords[i],
+                    "Reflections must preserve the original crossing plane");
+                Require(lit.texcoords[i].y >= 0 && lit.texcoords[i].y <= 1, "Veil texture coordinates");
+            }
+            for (int i = 4; i < 12; i++)
+            {
+                Vector3 v = lit.vertices[i] + center;
+                Require(v.y > -.025f && v.y < 0f && Math.Abs(v.x) > .60f && Math.Abs(v.x) < 1.71f,
+                    "Light pools float just over the asphalt and leave the center free");
+                Require(lit.texcoords[i].y >= -2 && lit.texcoords[i].y <= -1, "Isolated reflection UV band");
+            }
+            for (int t = 0; t < lit.triangles.Length; t += 3)
+            {
+                var a = lit.vertices[lit.triangles[t]];
+                var b = lit.vertices[lit.triangles[t + 1]];
+                var c = lit.vertices[lit.triangles[t + 2]];
+                var normal = Vector3.Cross(b - a, c - a).normalized;
+                Require(t < 6 ? normal.z < -.999f : normal.y > .999f, "Winding of sign, veil and ground strips");
+            }
         }
 
         static void CheckGateView()
@@ -159,17 +203,22 @@ namespace ZombieSurvivalRun
         static void CheckCoin(int hz, bool magnetic)
         {
             var game = ZSRGame.Instance = new ZSRGame { FrameStep = 1f / hz, RunSpeed = 11.7f, MagnetActive = magnetic };
+            game.Hero.VisualOffset = magnetic ? .256f : -.256f;
             var coin = new ZSRPickup();
             coin.Build(magnetic ? 3f : .45f, 8f, 25);
+            Require(ZSRVisuals.Brass.Emission == ZSRVisuals.Brass.mainTexture, "Emission retains the original stamp");
             Vector3 start = coin.transform.position;
             Require(ZSRVisuals.Token.localScale.x <= .70f && ZSRVisuals.Token.localPosition.y <= -.20f, "Coin is smaller and lower");
             for (int step = 0; step < hz * 2 && coin.gameObject.activeSelf; step++)
             {
                 game.Elapsed += game.FrameStep;
                 coin.LateUpdate();
+                Require(Math.Abs(ZSRVisuals.Token.localRotation.yaw) <= 35f, "Token presents its face at all phases");
                 Require(coin.transform.position.y < 1.01f, "Pickup flight stays below the runner's upper body");
             }
             Require(game.Coins == 25 && !coin.gameObject.activeSelf, "Exactly one reward and original pool return");
+            Require(Math.Abs(coin.transform.position.x - game.Hero.VisualFeet.x - .25f) < .0001f,
+                "Collected coin ends at the moving visual pocket rather than the collision root");
             coin.Build(0f, 8f, 15);
             Require(coin.transform.position.y == start.y && ZSRVisuals.Token.localScale.x >= .65f,
                 "Pooled coin restores size with invariant contact height");
@@ -199,13 +248,14 @@ namespace ZombieSurvivalRun
 
         public static void Main()
         {
+            CheckPanels();
             CheckGateView();
             foreach (int hz in new[] { 20, 30, 60, 120 })
             {
                 foreach (bool magnetic in new[] { false, true }) CheckCoin(hz, magnetic);
                 foreach (float lane in new[] { -2.5f, 0f, 2.5f }) CheckGatePair(hz, lane);
             }
-            Console.WriteLine("PICKUP VISIBILITY PASS: four gate shader/selection variants, eight coin routes and 12 gate choices; " +
+            Console.WriteLine("PICKUP VISIBILITY PASS: veil and reflection geometry, four gate shader/selection variants, eight coin routes and 12 gate choices; " +
                 "label projection, passed-gate retirement, fallback, pooled reset and original rewards. Managed observers only.");
         }
     }

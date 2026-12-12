@@ -89,6 +89,7 @@ namespace ZombieSurvivalRun
             BuildSurfaceDetails(index, district);
             BuildStreetSetDressing();
             ZSRTrackArt.PlaceChapterLandmark(transform, chapter, index, plan.IsBoss);
+            ZSRCityArchitecture.PlaceWatchtower(transform, chapter, index);
             landmarkEffects = GetComponentsInChildren<ParticleSystem>(true);
         }
 
@@ -236,12 +237,19 @@ namespace ZombieSurvivalRun
             }
             if (brass == null)
             {
-                brass = ZSRVisuals.MatWithTexture(Color.white, "ProductionArt/SalvageToken", .67f);
+                brass = ZSRVisuals.MatWithTexture(Color.white, "ProductionArt/SalvageToken", .75f);
                 if (brass.HasProperty("_Metallic")) brass.SetFloat("_Metallic", .56f);
+                if (brass.HasProperty("_BumpScale")) brass.SetFloat("_BumpScale", .69f);
                 if (brass.HasProperty("_EmissionColor"))
                 {
                     brass.EnableKeyword("_EMISSION");
-                    brass.SetColor("_EmissionColor", new Color(.19f, .078f, .014f));
+                    // Keep the die and rim legible even in the shadow of a bridge.
+                    // Reuse the stamped albedo rather than filling the face with flat light.
+                    bool stamped = brass.HasProperty("_EmissionMap") && brass.mainTexture != null;
+                    if (stamped) brass.SetTexture("_EmissionMap", brass.mainTexture);
+                    brass.SetColor("_EmissionColor", stamped
+                        ? new Color(.84f, .72f, .34f)
+                        : new Color(.49f, .28f, .05f));
                 }
             }
             token = ZSRVisuals.MeshPart("salvage_token", "Stamped brass supply token", transform,
@@ -256,12 +264,11 @@ namespace ZombieSurvivalRun
             var game = ZSRGame.Instance;
             if (game == null || !game.IsRunning || token == null) return;
             float dt = game.FrameStep;
-            Vector3 hero = game.Hero.transform.position;
             if (claimed)
             {
                 flightTime += dt;
                 float t = Mathf.Clamp01(flightTime / flightDuration);
-                Vector3 pocket = hero + new Vector3(pocketOffset, .89f, .10f);
+                Vector3 pocket = game.Hero.VisualFeet + new Vector3(pocketOffset, .89f, .10f);
                 transform.position = Vector3.Lerp(launch, pocket, t * (.35f + .65f * t)) +
                     Vector3.up * (.72f * t * (1f - t));
                 token.localScale = Vector3.one * (TokenScale * (1f - .84f * t));
@@ -269,6 +276,9 @@ namespace ZombieSurvivalRun
                 return;
             }
 
+            // Only the collected token follows the displayed body. The pickup
+            // test stays on the same gameplay path as obstacles and gates.
+            Vector3 hero = game.Hero.transform.position;
             Vector3 from = transform.position;
             float previousZ = courseZ;
             courseZ -= game.RunSpeed * dt;
@@ -276,7 +286,7 @@ namespace ZombieSurvivalRun
             transform.position = to;
             float beat = game.Elapsed * 3.6f + phase;
             token.localPosition = Vector3.up * (TokenVisualOffsetY + .052f * Mathf.Sin(beat));
-            token.localRotation = Quaternion.Euler(7f * Mathf.Sin(beat), 56f * Mathf.Sin(beat * .72f), -7f);
+            token.localRotation = Quaternion.Euler(9f * Mathf.Sin(beat), 35f * Mathf.Sin(beat * .72f), -7f);
             float reach = game.MagnetActive ? ZSRGame.MagnetRadius : 1.1f;
             if (ZSRPickupContact.CoinTime(from.x - previousHeroX, to.x - hero.x, previousZ, courseZ,
                     reach, out float arrival))

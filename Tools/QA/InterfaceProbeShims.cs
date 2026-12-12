@@ -82,7 +82,7 @@ namespace ZombieSurvivalRun {
    internal ZSRLevelPlan Plan=>new(Level); public bool IsBossLevel=>Plan.IsBoss;
    internal bool HasStoryBeat=>ZSRStory.TryGet(Level,out _);
    internal ZSRStory.Beat StoryBeat { get { ZSRStory.TryGet(Level,out var beat); return beat; } }
-   public int DialogueIndex; public float DamageFlash,DamageSourceX;public ZSRDamageKind LastDamageKind;
+   public int DialogueIndex; public float DamageFlash,DamageOffsetX;public ZSRDamageKind LastDamageKind;
    internal ZSRStory.Beat Briefing { get {ZSRStory.TryBriefing(Level,out var b);return b;} }
    public void AdvanceDialogue(){if(DialogueIndex++==1)State=ZSRState.Playing;}
    public int ReplayLevel { get {int candidate=Math.Min(ClearedLevel, Level-1);return candidate>1&&new ZSRLevelPlan(candidate).IsBoss?candidate-1:candidate;} }

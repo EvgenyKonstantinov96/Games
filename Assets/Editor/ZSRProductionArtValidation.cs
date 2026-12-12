@@ -7,6 +7,15 @@ namespace ZombieSurvivalRun.EditorTools
 {
     public static class ZSRProductionArtValidation
     {
+        internal static bool HasMotion(string path, bool hero)
+        {
+            foreach (var subAsset in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (subAsset is AnimationClip clip && !clip.legacy &&
+                    !clip.name.StartsWith("__preview__", StringComparison.Ordinal) && clip.length >= (hero ? 9.59f : 5.5f))
+                    return true;
+            return false;
+        }
+
         [MenuItem("Zombie Survival Run 1.0/Check Shipped Character Pack")]
         public static void Validate()
         {
@@ -48,14 +57,7 @@ namespace ZombieSurvivalRun.EditorTools
                 if (hero && (!bones.Contains("WeaponGrip") || !bones.Contains("WeaponForward") || !bones.Contains("HandL")))
                     errors.Add(name + ": weapon or item anchors missing");
 
-                bool importedTake = false;
-                foreach (var subAsset in AssetDatabase.LoadAllAssetsAtPath(path))
-                {
-                    if (subAsset is AnimationClip clip && !clip.legacy &&
-                        !clip.name.StartsWith("__preview__", StringComparison.Ordinal) && clip.length >= (hero ? 9.59f : 5.5f))
-                        importedTake = true;
-                }
-                if (!importedTake) errors.Add(name + ": baked motion timeline missing");
+                if (!HasMotion(path, hero)) errors.Add(name + ": baked motion timeline missing");
                 else CheckGameplayRig(name, errors);
             }
 
@@ -70,7 +72,14 @@ namespace ZombieSurvivalRun.EditorTools
                     CheckCharacterMap(name, texture, errors);
             }
 
-            foreach (string name in new[] { "combat_drone", "combat_rotor", "combat_grenade", "combat_medkit", "track_guardrail",
+            foreach (string name in new[] { "ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate" })
+            {
+                var shader = Resources.Load<Shader>("ProductionArt/" + name);
+                if (shader == null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+                    errors.Add(name + ": missing, unsupported or failed shader");
+            }
+            foreach (string name in new[] { "pack_max", "pack_eva", "pack_waist",
+                         "combat_drone", "combat_rotor", "combat_grenade", "combat_medkit", "track_guardrail",
                          "track_chapter_ruins", "track_chapter_industrial", "track_chapter_evacuation",
                          "track_maintenance", "track_streetlamp" })
             {
@@ -86,7 +95,8 @@ namespace ZombieSurvivalRun.EditorTools
             foreach (string name in new[] { "max", "eva" })
                 if (Resources.Load<Texture2D>("UI/dialogue_face_" + name) == null)
                     errors.Add(name + ": dialogue avatar missing");
-            foreach (string name in new[] { "survivors_cover", "hero_max", "hero_eva", "kit_medkit", "kit_grenade", "kit_drone" })
+            foreach (string name in new[] { "survivors_cover", "hero_max", "hero_eva", "kit_medkit", "kit_grenade", "kit_drone",
+                         "SurvivalTitle", "SurvivalPlate", "SurvivalHUD", "SurvivalDock" })
                 if (Resources.Load<Texture2D>("UI/" + name) == null)
                     errors.Add(name + ": production menu art missing");
             foreach (string name in new[] { "Menu", "Run", "Pistol", "Rifle", "Shotgun", "Minigun", "Drone", "Blast", "Bite", "Claw", "AcidHit", "Spit" })
@@ -137,6 +147,19 @@ namespace ZombieSurvivalRun.EditorTools
                 }
 
                 var skin = rig.PrimarySkin;
+                if (skin.sharedMaterial == null || skin.sharedMaterial.shader.name != "ZSR/Character")
+                    errors.Add(name + ": character lighting has fallen back");
+                var group = skin.GetComponentInParent<LODGroup>();
+                var levels = group != null ? group.GetLODs() : Array.Empty<LOD>();
+                if (levels.Length != 3) errors.Add(name + ": invalid runtime LOD count");
+                for (int i = 0; i < levels.Length; i++)
+                {
+                    int expectedParts = 1;
+                    if (hero && i == 0) expectedParts += name == "Eva" ? 2 : 1;
+                    if ((name == "Toxic" || name == "Boss") && i < 2) expectedParts++;
+                    if (levels[i].renderers.Length != expectedParts)
+                        errors.Add(name + ": missing or extra attachments in LOD" + i);
+                }
                 foreach (var renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     var expected = renderer.name.EndsWith("_LOD0") ? SkinQuality.Bone4 : SkinQuality.Auto;

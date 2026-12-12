@@ -82,6 +82,7 @@ namespace ZombieSurvivalRun
             return x + model.transform.localPosition.x;
         }
         public float PositionX => transform.position.x;
+        public Vector3 VisualFeet => transform.position + model.transform.localPosition;
         public Vector3 ItemOrigin => transform.position + new Vector3(0,1.35f,.3f); }
     class ZSRZombie
     {
@@ -103,6 +104,12 @@ namespace ZombieSurvivalRun
     partial class ZSRCombatEffects
     {
         public int Explosions,SpitImpacts; public Vector3 LastExplosion;
+        public Vector3 ShieldAnchor;
+        public int ShieldUpdates;
+        public void UpdateShield(float dt, float seconds, Vector3 feet)
+        {
+            if (seconds > 0f) { ShieldUpdates++; ShieldAnchor = feet; }
+        }
         public LineRenderer GrenadeTrail(Transform t) => new();
         public void Explode(Vector3 at,float radius,float ratio)
         { ZSRGame.Instance.Events.Add("grenade"); Explosions++; LastExplosion = at; }
@@ -135,6 +142,7 @@ namespace ZombieSurvivalRun
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
         float runCameraShake;
+        float shieldTimer;
         int cameraFrames => camera3D.transform.PoseCount;
         int finishes;
         bool victory;
@@ -294,6 +302,22 @@ namespace ZombieSurvivalRun
             float halfHeight = depth * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
             return new Vector3(Vector3.Dot(ray, right) / (halfHeight * camera.aspect),
                 Vector3.Dot(ray, up) / halfHeight, 0f);
+        }
+
+        static void CheckShieldAnchor()
+        {
+            var game = NewGame();
+            game.shieldTimer = 2f;
+            int frames = 0;
+            foreach (float x in new[] { .08f, .27f, .49f, .31f, .08f, -.14f, -.14f })
+            {
+                float visible = game.Hero.Show(x, 1f / 30f);
+                game.LateRunFrame();
+                Need(game.combatEffects.ShieldUpdates == ++frames &&
+                    Math.Abs(game.combatEffects.ShieldAnchor.x - visible) < .00001f,
+                    "Shield lagged behind the rendered hero");
+            }
+            Console.WriteLine("SHIELD PASS: one visible-model anchor per frame through reversal and release.");
         }
 
         static void CheckVisibleRunner()
@@ -472,6 +496,7 @@ namespace ZombieSurvivalRun
             Need(inactive.finishes==0, "Unbound component dispatched a frame");
             CheckHitchDebt();
             CheckVisibleRunner();
+            CheckShieldAnchor();
             CheckRunCamera();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })

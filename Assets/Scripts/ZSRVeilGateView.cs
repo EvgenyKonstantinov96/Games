@@ -47,10 +47,10 @@ namespace ZombieSurvivalRun
                     passage, new Vector3(side * 1.33f, 0f, 0f));
                 ZSRVisuals.MeshPart("track_gate_pylon", "Cast steel gate pylon", pillar,
                     Vector3.zero, Vector3.one, ZSRTrackArt.Surface);
-                ZSRVisuals.Box("Recessed status light", pillar, new Vector3(-side * .092f, 1.40f, -.166f),
-                    new Vector3(.039f, 1.53f, .021f), accentMaterial);
+                ZSRVisuals.Box("Recessed status light", pillar, new Vector3(-side * .082f, 1.40f, -.166f),
+                    new Vector3(.055f, 1.53f, .021f), accentMaterial);
                 ZSRVisuals.Box("Gate head light", pillar, new Vector3(0f, 2.43f, -.201f),
-                    new Vector3(.168f, .045f, .025f), accentMaterial);
+                    new Vector3(.218f, .074f, .025f), accentMaterial);
             }
 
             Shader displayShader = Resources.Load<Shader>("ProductionArt/ZSRBonusGate");
@@ -66,8 +66,10 @@ namespace ZombieSurvivalRun
             if (veilTexture != null) veilMaterial.SetTexture("_BaseMap", veilTexture);
             veilMaterial.SetColor("_Tint", appearance.tint);
             veilMaterial.SetFloat("_IsVeil", 1f);
+            var reflection = Resources.Load<Texture2D>("ProductionArt/RoadReflection");
+            if (reflection != null) veilMaterial.SetTexture("_ReflectionMap", reflection);
             veilMesh = PlacePanel("Translucent bonus veil", passage, new Vector3(0f, 1.26f, -.015f),
-                new Vector2(2.38f, 2.28f), veilMaterial, new Rect(0f, 0f, 1f, 1f));
+                new Vector2(2.38f, 2.28f), veilMaterial, new Rect(0f, 0f, 1f, 1f), reflection != null);
 
             var labels = Resources.Load<Texture2D>("ProductionArt/TrackGateLabels");
             if (labels == null)
@@ -148,19 +150,61 @@ namespace ZombieSurvivalRun
                 .fontStyle = FontStyle.Bold;
         }
 
-        static Mesh PlacePanel(string name, Transform parent, Vector3 position, Vector2 size, Material material, Rect uv)
+        internal static (Vector3[] vertices, Vector2[] texcoords, int[] triangles) PanelData(
+            Vector3 position, Vector2 size, Rect uv, bool reflectPylons)
+        {
+            int quads = reflectPylons ? 3 : 1;
+            var vertices = new Vector3[quads * 4];
+            var texcoords = new Vector2[quads * 4];
+            var triangles = new int[quads * 6];
+            vertices[0] = new Vector3(-size.x / 2, -size.y / 2, 0f);
+            vertices[1] = new Vector3(size.x / 2, -size.y / 2, 0f);
+            vertices[2] = new Vector3(size.x / 2, size.y / 2, 0f);
+            vertices[3] = new Vector3(-size.x / 2, size.y / 2, 0f);
+            texcoords[0] = uv.min;
+            texcoords[1] = new Vector2(uv.xMax, uv.yMin);
+            texcoords[2] = uv.max;
+            texcoords[3] = new Vector2(uv.xMin, uv.yMax);
+
+            // Two narrow pools of light on the wet road. They share the veil's
+            // draw and lifetime. Negative V selects the road texture in the shader.
+            for (int i = 1; i < quads; i++)
+            {
+                float y = -.014f - position.y;
+                float x = i == 1 ? -1.17f : 1.17f;
+                int a = i * 4;
+                vertices[a] = new Vector3(x - .52f, y, -2.58f);
+                vertices[a + 1] = new Vector3(x + .52f, y, -2.58f);
+                vertices[a + 2] = new Vector3(x + .36f, y, .18f);
+                vertices[a + 3] = new Vector3(x - .36f, y, .18f);
+                float left = i == 1 ? 0f : 1f;
+                texcoords[a] = new Vector2(left, -2f);
+                texcoords[a + 1] = new Vector2(1f - left, -2f);
+                texcoords[a + 2] = new Vector2(1f - left, -1f);
+                texcoords[a + 3] = new Vector2(left, -1f);
+            }
+            for (int i = 0; i < quads; i++)
+            {
+                int v = i * 4, t = i * 6;
+                triangles[t] = triangles[t + 3] = v;
+                triangles[t + 1] = triangles[t + 5] = v + 2;
+                triangles[t + 2] = v + 1;
+                triangles[t + 4] = v + 3;
+            }
+            return (vertices, texcoords, triangles);
+        }
+
+        static Mesh PlacePanel(string name, Transform parent, Vector3 position, Vector2 size, Material material, Rect uv,
+            bool reflectPylons = false)
         {
             var panel = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             panel.transform.SetParent(parent, false);
             panel.transform.localPosition = position;
             var mesh = new Mesh { name = name };
-            mesh.vertices = new[]
-            {
-                new Vector3(-size.x / 2, -size.y / 2, 0f), new Vector3(size.x / 2, -size.y / 2, 0f),
-                new Vector3(size.x / 2, size.y / 2, 0f), new Vector3(-size.x / 2, size.y / 2, 0f)
-            };
-            mesh.uv = new[] { uv.min, new Vector2(uv.xMax, uv.yMin), uv.max, new Vector2(uv.xMin, uv.yMax) };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            var data = PanelData(position, size, uv, reflectPylons);
+            mesh.vertices = data.vertices;
+            mesh.uv = data.texcoords;
+            mesh.triangles = data.triangles;
             mesh.RecalculateBounds();
             panel.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = panel.GetComponent<MeshRenderer>();

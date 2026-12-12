@@ -83,6 +83,7 @@ namespace ZombieSurvivalRun
     {
         public int Health = 200;
         public float PreviousX => PositionX;
+        public Vector3 VisualFeet => transform.position;
         public float PositionX => transform.position.x;
         public Vector3 ItemOrigin => transform.position;
         public Vector3 Muzzle => transform.position + Vector3.up * 1.55f;
@@ -160,6 +161,7 @@ namespace ZombieSurvivalRun
         public void ToxicBurst(Vector3 at) {}
         public void PlayerHit(Vector3 at, float sourceX, bool acid) {}
         public void ShieldImpact(Vector3 at) {}
+        public void UpdateShield(float dt, float seconds, Vector3 feet) {}
     }
     sealed partial class ZSRGame
     {
@@ -177,7 +179,7 @@ namespace ZombieSurvivalRun
         public readonly ZSRLevelPlan Plan;
         ZSRZombie boss;
         bool bossSpawned;
-        public float DamageFlash, DamageSourceX;
+        public float DamageFlash, DamageOffsetX;
         public ZSRDamageKind LastDamageKind;
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
@@ -264,7 +266,10 @@ static class ToxicSpitProbe
         }
 
         game.Notify("КОМБО", 4f);
-        game.HurtPlayer(15, ZSRDamageKind.Collision);
+        game.Hero.transform.position = Vector3.right * 1.8f;
+        game.HurtPlayer(15, ZSRDamageKind.Collision, 1f);
+        game.Hero.transform.position = Vector3.zero;
+        Require(Math.Abs(game.DamageOffsetX + .8f) < .00001f, "Impact side must use the runner position at contact");
         string damage = game.CurrentNotice;
         Require(damage.StartsWith("СТОЛКНОВЕНИЕ") && damage.Contains("HP"),
             "Actual damage must replace an ordinary HUD notice");

@@ -27,6 +27,14 @@ static class Program
  static Button Find(string label)=>Buttons().Single(b=>b.gameObject.name=="BUTTON: "+label);
  static Button Slot(int index)=>Buttons().Where(b=>b.gameObject.name=="BUTTON: ОСМОТР").ElementAt(index);
  static bool HasText(string value)=>Active(host.transform).Any(o=>o.GetComponent<Text>()?.text==value);
+ static void CheckPlate(string texture)
+ {
+  var card=Active(host.transform).Select(o=>o.GetComponent<RawImage>()).Single(o=>o?.texture?.path=="UI/"+texture);
+  var size=card.rectTransform.sizeDelta;
+  Assert(Math.Abs(size.x/size.y-card.texture.width/(float)card.texture.height)<.001f &&
+         card.uvRect.width==1 && card.uvRect.height==1 && !card.raycastTarget,
+         "Artwork stretched, cropped or intercepted input: "+texture);
+ }
  static GameObject Current()=>Active(host.transform).Single(o=>o.name=="Current screen");
  static void Draw(){Invoke("Draw");Invoke("AnimatePage",.30f);}
  static void Dump(string path){
@@ -60,12 +68,14 @@ static class Program
  public static void Main(){
   host=new GameObject("host");ui=host.AddComponent<ZSRInterface>();Invoke("Awake");Draw();
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("СЮЖЕТ")),"No story control on home");
+  CheckPlate("SurvivalTitle");
   Assert(Resources.FallbackCoversLoaded == 0, "Home loaded redundant fallback art alongside the full cover");
   Assert(Find("ПРОДОЛЖИТЬ").transform.children.Select(t=>t.gameObject.GetComponent<Text>())
        .Any(a=>a?.font?.path=="UI/ZSRButtonFont"),"Button uses the bundled bold font");
   Dump(Path.Combine(Output,"home.json"));
   Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("132 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("112 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
   Tap("ОТКРЫТЬ АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal,"Hero loadout shortcut");
+  CheckPlate("SurvivalPlate");
   int walletBeforeInspection=game.Coins;var equippedBeforeInspection=game.Weapon;
   int inspectionIndex=0;
   foreach(string weapon in new[]{"ПИСТОЛЕТ","АВТОМАТ","ДРОБОВИК","ПУЛЕМЁТ"}){
@@ -138,6 +148,8 @@ static class Program
   Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="Artwork/Weapons/pistol"),
          "HUD keeps the accepted compact weapon icon rather than a dark studio portrait");
   game.Hero.Health=80;Draw();
+  CheckPlate("SurvivalHUD");CheckPlate("SurvivalDock");
+  Assert(Active(host.transform).Count(o=>o.name=="health notch")==9,"Ten health intervals");
   CheckHudChanges(0, "ЗДОРОВЬЕ 80");
   game.Earned++;CheckHudChanges(1, "● " + game.Earned);
   game.Hero.Health++;CheckHudChanges(1, "ЗДОРОВЬЕ 81");
@@ -166,14 +178,31 @@ static class Program
   Assert(HasText("ПЕРЕЗАРЯДКА")&&((RectTransform)reloading.transform).sizeDelta.x==65f&&
       !Active(host.transform).Any(o=>o.name=="notice contrast panel"),"Reload has one local ammo indicator and no road notice");
   game.Hero.Health=64;game.DamageFlash=.65f;game.LastDamageKind=ZSRDamageKind.Acid;game.CurrentNotice="КИСЛОТА  -6 HP";Draw();
+  foreach (int side in new[]{-1,1})
+  {
+   game.DamageOffsetX=side;
+   foreach(int x in new[]{-3,0,3})
+   {
+    game.Hero.PositionX=x; Invoke("UpdateHUD",game);
+    float Alpha(string edge)=>Active(host.transform).Single(o=>o.name==edge+" damage feedback").GetComponent<Image>().color.a;
+    Assert((Alpha("left")>0)==(side<0) && (Alpha("right")>0)==(side>0),"Damage changed sides after dodging");
+   }
+  }
+  game.Hero.PositionX=0;
   var notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
   Assert(HasText("ЗДОРОВЬЕ 64")&&HasText(game.CurrentNotice)&&notice.sizeDelta.x==266f&&
       notice.anchoredPosition.y==-132f,"Compact damage notice stays by the health HUD during reload");
   game.BossAlive=true;Draw();
   notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
   Assert(notice.anchoredPosition.y==-172f,"Notice clears the active boss bar");
-  game.BossAlive=game.IsReloading=false;
+  Assert(game.Level==1000 && HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && !HasText(game.LevelTitle),
+      "Final boss is identified by enemy name, not the district");
+  Dump(Path.Combine(Output,"hud-boss.json"));
+  game.BossAlive=false;Invoke("UpdateHUD",game);
+  Assert(!HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && notice.anchoredPosition.y==-132f,
+      "Boss bar clears and damage notice returns to the upper row");
   Dump(Path.Combine(Output,"hud-damage.json"));
+  game.IsReloading=false;
   game.CurrentNotice="";game.DamageFlash=0;game.Hero.Health=112;
   game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));
   Assert(Active(host.transform).Any(o=>o.GetComponent<Text>()?.text.StartsWith("До улучшения оружия") == true),"Replay tips are based on the current upgrade shortfall");
@@ -258,6 +287,7 @@ static class Program
    }
   }
   Assert(dialoguePages==92, "Opening plus 45 scheduled scenes");
+  Console.WriteLine("ART PASS: four uncropped graphics preserve aspect and input, ten health intervals and six fixed damage-side cases.");
   Console.WriteLine("HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.");
   Console.WriteLine("CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.");
   Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");

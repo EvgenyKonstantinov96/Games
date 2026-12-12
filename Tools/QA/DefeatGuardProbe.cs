@@ -13,6 +13,7 @@ namespace ZombieSurvivalRun
         public Vector3 ItemOrigin=>Vector3.zero;
         public object ItemAnchor=>null;
         public readonly Pose transform=new();
+        public Vector3 VisualFeet=>transform.position;
         public void UseItem(bool medical){Uses++;}
     }
     sealed class Effects

@@ -124,9 +124,9 @@ namespace ZombieSurvivalRun
                 if(SkylineMaterials[i].HasProperty("_Cull"))SkylineMaterials[i].SetFloat("_Cull",0f);
             }
         }
-        public static Material Mat(Color c, float smooth=.2f, float emission=0f)
+        public static Material Mat(Color c, float smooth=.2f, float emission=0f, Shader customShader=null)
         {
-            Material m = new Material(shader);
+            Material m = new Material(customShader != null && customShader.isSupported ? customShader : shader);
             m.name = "ZSR Procedural Material";
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",c);
             else m.color = c;
@@ -141,7 +141,8 @@ namespace ZombieSurvivalRun
         }
 
         public static Material MatWithTexture(Color tint, string resource, float smooth = .2f,
-            Vector2? tiling = null, Color? missingTextureColor = null, string alternateResource = null)
+            Vector2? tiling = null, Color? missingTextureColor = null, string alternateResource = null,
+            Shader customShader = null)
         {
             var tex = Resources.Load<Texture2D>(resource);
             if (tex == null && alternateResource != null)
@@ -149,7 +150,8 @@ namespace ZombieSurvivalRun
                 resource = alternateResource;
                 tex = Resources.Load<Texture2D>(resource);
             }
-            var m = Mat(tex == null && missingTextureColor.HasValue ? missingTextureColor.Value : tint, smooth);
+            var m = Mat(tex == null && missingTextureColor.HasValue ? missingTextureColor.Value : tint, smooth,
+                customShader: customShader);
             if(tex!=null)
             {
                 m.mainTexture=tex;

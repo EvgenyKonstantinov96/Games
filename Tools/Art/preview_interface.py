@@ -107,7 +107,8 @@ for i,img in enumerate(faces):
 duo.save(args.layout/'production-dialogue-preview.jpg',quality=92,optimize=True)
 
 if (args.layout/'hud.json').exists():
-    pages=[render(name) for name in ('hud','hud-damage')]
+    encounter = 'hud-boss' if (args.layout/'hud-boss.json').exists() else 'hud-damage'
+    pages=[render(name) for name in ('hud',encounter)]
     sheet=Image.new('RGB',(830,898),'#111b29')
     for i,page in enumerate(pages):sheet.paste(page.resize((415,898),Image.Resampling.LANCZOS),(415*i,0))
     sheet.save(args.layout/'field-kit-hud-layout.jpg',quality=94,optimize=True)

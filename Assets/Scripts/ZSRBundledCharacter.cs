@@ -124,8 +124,12 @@ namespace ZombieSurvivalRun
 
             if (atlasMaterial == null)
             {
+                var characterShader = Resources.Load<Shader>(ResourceRoot + "ZSRCharacter");
+                if (characterShader == null || !characterShader.isSupported)
+                    Debug.LogWarning("[ZSR ART] Character shader unavailable. Using the project Lit material.");
                 atlasMaterial = ZSRVisuals.MatWithTexture(Color.white, ResourceRoot + "CharacterAtlas", .17f,
-                    missingTextureColor: new Color(.23f, .26f, .29f));
+                    missingTextureColor: new Color(.23f, .26f, .29f), customShader: characterShader);
+                if (atlasMaterial.HasProperty("_BumpScale")) atlasMaterial.SetFloat("_BumpScale", .56f);
                 atlasMaterial.name = "ZSR Character Atlas / shared";
                 var surface = Resources.Load<Texture2D>(ResourceRoot + "CharacterAtlas_surface");
                 if (surface != null && atlasMaterial.HasProperty("_MetallicGlossMap"))
@@ -143,7 +147,11 @@ namespace ZombieSurvivalRun
                 }
             }
             foreach (var renderer in skins) renderer.sharedMaterial = atlasMaterial;
-            ConfigureDistanceModels(instance, skins);
+            var gear = hero
+                ? ZSRPackGear.Attach(name, bones.GetValueOrDefault("Pack"), pelvis, forward, head, atlasMaterial)
+                : ZSRInfectedRelief.Attach(name, root.transform, bones);
+            var waist = hero && name == "Eva" ? ZSRPackGear.AttachWaist(pelvis, forward, head, atlasMaterial) : null;
+            ConfigureDistanceModels(instance, skins, gear, hero ? 0 : 1, waist);
 
             var animator = instance.GetComponent<Animator>();
             if (animator == null) animator = instance.AddComponent<Animator>();
@@ -190,7 +198,8 @@ namespace ZombieSurvivalRun
             return actor;
         }
 
-        static void ConfigureDistanceModels(GameObject model, SkinnedMeshRenderer[] skins)
+        static void ConfigureDistanceModels(GameObject model, SkinnedMeshRenderer[] skins, Renderer gear,
+            int gearLastLOD, Renderer waist)
         {
             if (skins.Length < 3) return;
             var levels = new LOD[3];
@@ -203,7 +212,13 @@ namespace ZombieSurvivalRun
                 if (renderer == null) return;
                 // Keep elbow, hip and knee weights close up, even on Android Medium (two bones).
                 renderer.quality = index == 0 ? SkinQuality.Bone4 : SkinQuality.Auto;
-                levels[index] = new LOD(coverage[index], new Renderer[] { renderer });
+                bool hasGear = gear != null && index <= gearLastLOD;
+                bool hasWaist = waist != null && index == 0;
+                var parts = new Renderer[1 + (hasGear ? 1 : 0) + (hasWaist ? 1 : 0)];
+                parts[0] = renderer;
+                if (hasGear) parts[1] = gear;
+                if (hasWaist) parts[parts.Length - 1] = waist;
+                levels[index] = new LOD(coverage[index], parts);
             }
             var group = model.GetComponent<LODGroup>();
             if (group == null) group = model.AddComponent<LODGroup>();

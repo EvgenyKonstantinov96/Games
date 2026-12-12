@@ -121,7 +121,7 @@ namespace ZombieSurvivalRun
         internal const int GateHealAmount = 45;
         internal const float RapidFireInterval = .62f;
         internal float DamageFlash { get; private set; }
-        internal float DamageSourceX { get; private set; }
+        internal float DamageOffsetX { get; private set; }
         internal ZSRDamageKind LastDamageKind { get; private set; }
         internal static string DamageName(ZSRDamageKind kind) => kind switch
         {
@@ -675,7 +675,6 @@ namespace ZombieSurvivalRun
             noticeTimer = Mathf.Max(0, noticeTimer - dt);
 
             if (bonusTimer <= 0) damageMultiplier = 1;
-            combatEffects.UpdateShield(dt, shieldTimer, Hero.transform.position);
             if (coinTimer <= 0) { SpawnCoins(); coinTimer = 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
             if (gateTimer <= 0 && Elapsed < LevelLength - 13f) { SpawnGates(); gateTimer = 16f + Chapter * 2f; }
             if (carTimer <= 0 && Elapsed < LevelLength - 10f) { SpawnObstacle(); carTimer = Plan.HazardDelay(obstacleIndex); }
@@ -737,6 +736,8 @@ namespace ZombieSurvivalRun
                 // Advance each grenade once against current scene positions.
                 UpdateGrenades(FrameStep);
                 combatEffects.TickSpits(FrameStep, PavementSpeed);
+                // Both runner presentation and any gates collected this frame are final.
+                combatEffects.UpdateShield(FrameStep, shieldTimer, Hero.VisualFeet);
                 CompleteRunFrame();
                 if (!IsRunning) return;
                 float jitter = Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f;
@@ -1138,7 +1139,7 @@ namespace ZombieSurvivalRun
         {
             audioSource.PlayOneShot(winAudio, .37f);
             var appearance = ZSRVeilGateView.Appearance(kind);
-            combatEffects.BonusPickup(Hero.transform.position, appearance.tint);
+            combatEffects.BonusPickup(Hero.VisualFeet, appearance.tint);
             switch (kind)
             {
                 case BonusKind.Shield:
@@ -1252,14 +1253,14 @@ namespace ZombieSurvivalRun
             int restored = Mathf.Max(0, Mathf.Min(amount, Hero.MaxHealth - Hero.Health));
             Hero.Health += restored;
             if (restored > 0)
-                combatEffects.Heal(Hero.ItemOrigin, Hero.transform.position + Vector3.up * 1.15f, useKit, Hero.ItemAnchor);
+                combatEffects.Heal(Hero.ItemOrigin, Hero.VisualFeet + Vector3.up * 1.15f, useKit, Hero.ItemAnchor);
             Notify(restored == 0 ? "ЗДОРОВЬЕ ПОЛНОЕ" :
                 (useKit ? "АПТЕЧКА +" : "ЗДОРОВЬЕ +") + restored + " HP", 1.5f);
         }
 
         public void StartDrone()
         {
-            if (drone == null) drone = ZSRSupportDrone.Launch(worldRoot.transform, Hero.transform.position);
+            if (drone == null) drone = ZSRSupportDrone.Launch(worldRoot.transform, Hero.VisualFeet);
             droneTimer = BonusDuration(BonusKind.Turret);
             droneShotTimer = .25f;
         }
@@ -1302,7 +1303,7 @@ namespace ZombieSurvivalRun
             if (!IsRunning || hitRecovery > 0f) return;
             if (IsShielded)
             {
-                combatEffects.ShieldImpact(Hero.transform.position);
+                combatEffects.ShieldImpact(Hero.VisualFeet);
                 Notify("ЩИТ ПОГЛОТИЛ УРОН", .9f);
                 return;
             }
@@ -1312,12 +1313,13 @@ namespace ZombieSurvivalRun
             Hero.Health = Mathf.Max(0, Hero.Health - finalDamage);
             Hero.Hit();
             DamageFlash = .65f;
-            DamageSourceX = sourceX;
+            // Hold the direction at impact, even if a dodge then crosses the attacker.
+            DamageOffsetX = sourceX - Hero.PositionX;
             LastDamageKind = kind;
             AudioClip sound = kind == ZSRDamageKind.Bite ? biteAudio :
                 kind == ZSRDamageKind.Acid ? acidAudio : clawAudio;
             audioSource.PlayOneShot(sound != null ? sound : hitAudio, .86f);
-            combatEffects.PlayerHit(Hero.transform.position, sourceX, kind == ZSRDamageKind.Acid);
+            combatEffects.PlayerHit(Hero.VisualFeet, sourceX, kind == ZSRDamageKind.Acid);
             shake = .48f;
             PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);
         }

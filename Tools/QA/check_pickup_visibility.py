@@ -25,7 +25,8 @@ def main():
         block(world, f"public sealed class {name} :").replace("void LateUpdate()", "internal void LateUpdate()")
         for name in ("ZSRPickup", "ZSRBonusGate"))
     view = "\n".join(block(gate, signature) for signature in
-                     ("internal void Resolve(", "internal void ResetPassage(", "internal void Tick("))
+                     ("internal void Resolve(", "internal void ResetPassage(", "internal void Tick(",
+                      "internal static (Vector3[] vertices, Vector2[] texcoords, int[] triangles) PanelData("))
     camera = "\n".join(re.findall(r"const float RunCamera(?:Depth|Fov|ReferenceAspect)\s*=\s*[^;]+;", game))
     with tempfile.TemporaryDirectory() as output:
         output = Path(output)
