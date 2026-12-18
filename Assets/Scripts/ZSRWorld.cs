@@ -398,93 +398,98 @@ namespace ZombieSurvivalRun
             root.localEulerAngles=new Vector3(0,yaw,0);
             int kind = forcedKind >= 0 ? Mathf.Clamp(forcedKind, 0, 3) : Random.Range(0, 4);
             ArtKind = kind;
-            float fallbackHalfWidth = kind == 0 ? 1.42f : kind == 1 ? 1.58f : kind == 2 ? 1.54f : 1.61f;
-            root.localScale = Vector3.one * (kind == 0 ? 1.14f : kind == 1 ? 1.18f : kind == 2 ? 1.13f : 1.19f);
-            bool imported = ZSRPolyforkWorld.TryObstacle(root, kind);
-            if (!imported)
-            {
-                string model = kind switch
-                {
-                    0 => "track_wreck",
-                    1 => "track_barrier",
-                    2 => "track_spikes",
-                    _ => "track_rubble"
-                };
-                ZSRVisuals.MeshPart(model, "Weathered road hazard", root, Vector3.zero, Vector3.one,
-                    ZSRTrackArt.Surface);
-            }
+            var size = ZSRHazardFootprint.ModuleSize(kind);
+            int count = ZSRHazardFootprint.ModuleCount(kind);
+            for (int i = 0; i < count; i++)
+                PlaceModule(root, kind, size, (i - (count - 1) * .5f) * size.x);
 
-            // Sample the yawed solid model before adding fire, work lights and the approach marker.
-            // Keep its depth in scene metres; bring the actual front face to the runner at the
-            // original course contact time rather than shortening the wreck or stretching a collider.
-            bool measured = false;
-            var localSolid = new Bounds();
-            float front = 0f, back = 0f;
-            float markerHalfWidth = 0f;
-            var inverseYaw = Quaternion.Inverse(root.rotation);
-            foreach (var shape in root.GetComponentsInChildren<Renderer>(true))
-            {
-                if (shape is ParticleSystemRenderer || !shape.enabled) continue;
-                var bounds = shape.localBounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
-                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
-                    Vector3 offset = shape.transform.TransformPoint(corner) - transform.position;
-                    Vector3 local = inverseYaw * offset;
-                    if (!measured) { localSolid = new Bounds(local, Vector3.zero); measured = true; }
-                    else localSolid.Encapsulate(local);
-                    front = Mathf.Max(front, -offset.z);
-                    back = Mathf.Max(back, offset.z);
-                    markerHalfWidth = Mathf.Max(markerHalfWidth, Mathf.Abs(offset.x));
-                }
-            }
-            if (!measured)
-            {
-                localSolid = new Bounds(Vector3.zero, new Vector3(fallbackHalfWidth * 2f, 1f, 2.9f));
-                front = back = 1.45f;
-                markerHalfWidth = fallbackHalfWidth;
-            }
-            approachHalfWidth = markerHalfWidth;
-            frontReach = front + RunnerHalfDepth;
-            backReach = back + RunnerHalfDepth;
-            footprint = new ZSRHazardFootprint(yaw * Mathf.Deg2Rad, localSolid.min.x, localSolid.max.x,
-                localSolid.min.z, localSolid.max.z);
-            solidBaseY = localSolid.min.y;
-            solidRoofY = localSolid.max.y;
+            // All modules touch, so their union is one solid. Compute its yawed
+            // reach in metres before attaching lamps, particles and road decals.
+            float halfWidth = size.x * count * .5f, halfDepth = size.z * .5f;
+            float angle = yaw * Mathf.Deg2Rad;
+            float c = Mathf.Abs(Mathf.Cos(angle)), s = Mathf.Abs(Mathf.Sin(angle));
+            float front = halfDepth * c + halfWidth * s;
+            approachHalfWidth = halfWidth * c + halfDepth * s;
+            frontReach = backReach = front + RunnerHalfDepth;
+            footprint = new ZSRHazardFootprint(angle, -halfWidth, halfWidth, -halfDepth, halfDepth);
+            solidBaseY = 0f;
+            solidRoofY = size.y;
             PlaceAt(x, z);
 
             if (kind == 0)
             {
-                ZSRVisuals.WreckFire(root, new Vector3(.28f, 1.04f, -.83f));
+                ZSRVisuals.WreckFire(root, new Vector3(.23f, .90f, -.86f));
                 wreckEmitters = root.GetComponentsInChildren<ParticleSystem>(true);
             }
             else if (kind == 1)
             {
                 // Recessed amber markers distinguish the upper edges of the concrete.
-                float height = imported ? 1.05f : 1.60f;
+                float height = size.y + .045f;
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    float xMarker = side * .63f;
-                    ZSRVisuals.Box("Work-light housing", root, new Vector3(xMarker, height, -.18f),
-                        new Vector3(.23f, .12f, .15f), ZSRVisuals.Gunmetal);
-                    ZSRVisuals.Box("Work-light lens", root, new Vector3(xMarker, height + .009f, -.264f),
-                        new Vector3(.166f, .060f, .023f), ZSRVisuals.OrangeGlow);
+                    float xMarker = side * .47f;
+                    ZSRVisuals.Box("Work-light housing", root, new Vector3(xMarker, height, -.095f),
+                        new Vector3(.18f, .096f, .12f), ZSRVisuals.Gunmetal);
+                    ZSRVisuals.Box("Work-light lens", root, new Vector3(xMarker, height + .006f, -.161f),
+                        new Vector3(.13f, .056f, .016f), ZSRVisuals.OrangeGlow);
                 }
             }
             else if (kind == 2)
             {
                 for (int side = -1; side <= 1; side += 2)
-                    ZSRVisuals.Box("Trap approach reflector", root, new Vector3(side * 1.03f, .106f, -1.143f),
-                        new Vector3(.28f, .041f, .018f), ZSRVisuals.OrangeGlow);
+                    ZSRVisuals.Box("Trap approach reflector", root, new Vector3(side * .83f, .043f, -halfDepth - .004f),
+                        new Vector3(.22f, .032f, .012f), ZSRVisuals.OrangeGlow);
             }
-            approachMarker = ZSRTrackArt.PlaceHazardMark(transform, markerHalfWidth, front);
+            approachMarker = ZSRTrackArt.PlaceHazardMark(transform, approachHalfWidth, front);
             if (approachMarker != null)
             {
                 markerTint = new MaterialPropertyBlock();
                 approachMarker.enabled = false;
             }
             built = true;
+        }
+
+        static void PlaceModule(Transform root, int kind, Vector3 size, float center)
+        {
+            var module = ZSRVisuals.Pivot("Road hazard module", root, Vector3.zero);
+            if (kind >= 2 || !ZSRPolyforkWorld.TryObstacle(module, kind))
+            {
+                string model = kind switch
+                {
+                    0 => "track_wreck", 1 => "track_barrier",
+                    2 => "track_spikes", _ => "track_rubble"
+                };
+                ZSRVisuals.MeshPart(model, "Weathered road hazard", module, Vector3.zero, Vector3.one,
+                    ZSRTrackArt.Surface);
+            }
+
+            // Inactive pooled objects have no reliable world bounds. Fit the
+            // actual child geometry in module space once, including prefab offsets.
+            bool measured = false;
+            var bounds = new Bounds();
+            foreach (var shape in module.GetComponentsInChildren<Renderer>(true))
+            {
+                if (shape is ParticleSystemRenderer || !shape.enabled) continue;
+                var box = shape.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = box.center + Vector3.Scale(box.extents,
+                        new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    Vector3 local = module.InverseTransformPoint(shape.transform.TransformPoint(corner));
+                    if (!measured) { bounds = new Bounds(local, Vector3.zero); measured = true; }
+                    else bounds.Encapsulate(local);
+                }
+            }
+            var source = bounds.size;
+            if (source.x < .001f || source.y < .001f || source.z < .001f)
+            {
+                module.gameObject.SetActive(false);
+                ZSRVisuals.Box("Missing obstacle mesh", root, new Vector3(center, size.y * .5f, 0f), size, ZSRVisuals.Gunmetal);
+                return;
+            }
+            var scale = ZSRHazardFootprint.FitScale(size, source);
+            module.localScale = scale;
+            module.localPosition = new Vector3(center, size.y * .5f, 0f) - Vector3.Scale(bounds.center, scale);
         }
 
         void PlaceAt(float x, float z)
@@ -531,7 +536,7 @@ namespace ZombieSurvivalRun
                 damaged = true;
                 if (approachMarker != null) approachMarker.enabled = false;
                 game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
-                game.SpawnImpact(transform.position + Vector3.up, true);
+                game.SpawnImpact(transform.position + Vector3.up * Mathf.Min(solidRoofY, 1f), true);
             }
             if (position.z < -7f - backReach) game.RecycleObstacle(this);
         }

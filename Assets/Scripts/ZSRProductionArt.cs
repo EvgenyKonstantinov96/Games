@@ -394,9 +394,18 @@ namespace ZombieSurvivalRun
             if (dead) return;
             steeringPose.Advance(sideways, dt);
             float lateralLean = steeringPose.Bank;
-            transform.localRotation = Quaternion.AngleAxis(steeringPose.Heading(forward), Vector3.up) *
+            var turn = Quaternion.AngleAxis(steeringPose.Heading(forward), Vector3.up) *
                 Quaternion.AngleAxis(lateralLean, Vector3.forward);
-            if (bundled != null) bundled.SetSteering(lateralLean);
+            transform.localRotation = turn;
+            if (bundled != null)
+            {
+                // The shipped root sits at ground level. Keep the line of the
+                // hips on the smoothed path instead of swinging the entire
+                // skeleton around the soles. The IK pass follows this pose.
+                var pivot = Vector3.up * .96f;
+                transform.localPosition = pivot - turn * pivot;
+                bundled.SetSteering(lateralLean);
+            }
         }
 
         public void Tick(bool running, float speed, bool walking = false)

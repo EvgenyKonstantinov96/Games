@@ -128,8 +128,8 @@ namespace PoseCheck
                 Sample(gaitPhase);
                 Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head must recover sampled pose");
                 Steer();
-                var weightShift = Quaternion.AngleAxis(-steeringRoll * 1.05f, transform.up) *
-                    Quaternion.AngleAxis(steeringRoll * 1.35f, transform.forward);
+                var weightShift = Quaternion.AngleAxis(-steeringRoll * .75f, transform.up) *
+                    Quaternion.AngleAxis(steeringRoll * .70f, transform.forward);
                 Assert(Quaternion.Angle(spine.localRotation, weightShift * sampledSpine) < .10f,
                     "Lane change adds visible, bounded torso yaw and bank");
                 Assert(Quaternion.Angle(head.localRotation, restHead) < 3.44f, "bounded neck compensation");

@@ -338,14 +338,34 @@ else:
     character("Armored",(-2.7,19.5,0),math.pi,1.14)
     if "--contact-review" in sys.argv:
         character("Brute",(1.85,8.5,0),math.pi,1.22)
-mesh_asset("track_wreck",(2.9,13,0),props,.13,1.14)
-mesh_asset("track_spikes",(-2.9,8.5,0),props,-.06,1.13)
-mesh_asset("track_barrier",(2.9,31,0),props,.04,1.18)
+# Fit each solid to the same scene metres and centred base as ZSRObstacle.
+hazard_source = (ROOT/"Assets/Scripts/ZSRPickupContact.cs").read_text()
+def hazard(kind, x, depth, yaw):
+    name = ("wreck", "barrier", "spikes", "rubble")[kind]
+    key = "_" if kind == 3 else str(kind)
+    dims = re.search(rf"{key} => new Vector3\(([^)]+)\)", hazard_source)[1]
+    width, height, length = (float(t.strip().rstrip("f")) for t in dims.split(","))
+    offsets = (-.5, .5) if kind == 2 else (0,)
+    for offset in offsets:
+        obj = mesh_asset("track_" + name, (x, depth, 0), props, yaw)
+        lo, hi = Vector(obj.bound_box[0]), Vector(obj.bound_box[6])
+        obj.scale = tuple(a/b for a,b in zip((width, length, height), hi - lo))
+        center = (lo + hi) * .5 * obj.scale
+        obj.location += obj.rotation_euler.to_matrix() @ (Vector((offset * width, 0, height * .5)) - center)
+
+    c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
+    half_width = len(offsets)*width*.5
+    return half_width*c + length*.5*s, depth - (length*.5*c + half_width*s)
+
+hazard(0, 2.9, 13, .13)
+trap_width, trap_front = hazard(2, -2.9, 8.5, -.06)
+hazard(1, 2.9, 31, .04)
 mark = paint("Amber hazard edges",(1,.28,.075),emissive=True)
 for side in (-1,1):
     for row in range(3):
-        warning = cube("Projected danger stroke",(-2.9+side*1.17,2.8+row*.83,.024),(.059,.57,.013),mark)
-        warning.rotation_euler.z = side*.58
+        warning = cube("Projected danger stroke",(-2.9+side*.76*trap_width,trap_front-4.76+row*.86,.024),
+                       (.059,math.hypot(.30*trap_width,.52),.013),mark)
+        warning.rotation_euler.z = side*math.atan2(.30*trap_width,.52)
 
 def alpha_plane(name, center, size, material, uv):
     x,y,z=center

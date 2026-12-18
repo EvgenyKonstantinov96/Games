@@ -117,20 +117,38 @@ static class CampaignProbe
     {
         float widest = 0f;
         int poses = 0;
-        foreach (var mesh in new[] { ("wreck",1.14f), ("barrier",1.18f), ("spikes",1.13f), ("rubble",1.19f) })
+        string[] names = { "wreck", "barrier", "spikes", "rubble" };
+        for (int kind = 0; kind < names.Length; kind++)
         {
-            var points = File.ReadLines(Path.Combine(meshDirectory,"track_" + mesh.Item1 + ".obj"))
+            string name = names[kind];
+            var points = File.ReadLines(Path.Combine(meshDirectory,"track_" + name + ".obj"))
                 .Where(line => line.StartsWith("v ",StringComparison.Ordinal)).Select(line =>
                 {
                     var fields = line.Split(' ',StringSplitOptions.RemoveEmptyEntries);
-                    return (x:float.Parse(fields[1],CultureInfo.InvariantCulture)*mesh.Item2,
-                            z:float.Parse(fields[3],CultureInfo.InvariantCulture)*mesh.Item2);
+                    return new Vector3(float.Parse(fields[1],CultureInfo.InvariantCulture),
+                                       float.Parse(fields[2],CultureInfo.InvariantCulture),
+                                       float.Parse(fields[3],CultureInfo.InvariantCulture));
                 }).ToArray();
-            float minX=points.Min(p=>p.x), maxX=points.Max(p=>p.x), minZ=points.Min(p=>p.z), maxZ=points.Max(p=>p.z);
+            var source = new Vector3(points.Max(p=>p.x)-points.Min(p=>p.x), points.Max(p=>p.y)-points.Min(p=>p.y),
+                                     points.Max(p=>p.z)-points.Min(p=>p.z));
+            var size = ZSRHazardFootprint.ModuleSize(kind);
+            var scale = ZSRHazardFootprint.FitScale(size,source);
+            int modules = ZSRHazardFootprint.ModuleCount(kind);
+            float maxX = source.x * scale.x * modules * .5f, minX = -maxX;
+            float maxZ = source.z * scale.z * .5f, minZ = -maxZ;
+            float height = source.y * scale.y;
+            Require(modules == (kind == 2 ? 2 : 1) && maxX >= .9f && maxX <= 1.11f, "Lane coverage");
+            Require(height > .3f && height <= new[] {1.5f,1f,.5f,.9f}[kind], "Height vs 1.81 m runner");
+            Require(Math.Abs(maxX*2-size.x*modules)<.0001f && Math.Abs(maxZ*2-size.z)<.0001f &&
+                    Math.Abs(height-size.y)<.0001f, "Mesh and damage extent mismatch");
+            Console.WriteLine($"HAZARD {name} x{modules}: {maxX*2:F2} x {height:F2} x {maxZ*2:F2} m");
             foreach (int yaw in new[] { -12,-6,0,6,12 })
             {
                 float angle = yaw * MathF.PI / 180f, c = MathF.Cos(angle), s = MathF.Sin(angle);
                 var shape = new ZSRHazardFootprint(angle,minX,maxX,minZ,maxZ);
+                Require(shape.Hit(0,0,5,-5,.2f), "Centre seam must remain solid");
+                bool Shoot(float y) => shape.Shot(new Vector3(0,y,-5),new Vector3(0,y,5),0,height,out _);
+                Require(Shoot(height-.01f) && !Shoot(height+.01f), "Shot clipping at visible roof");
                 // Runner-relative X, and obstacle-relative +Z as consumed by the scene sweep.
                 (float x,float depth) Place(float x,float z) => (c*x+s*z,s*x-c*z);
                 bool Sweep((float x,float depth) a,(float x,float depth) b) => shape.Hit(a.x,b.x,a.depth,b.depth,.2f);

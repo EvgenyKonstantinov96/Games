@@ -166,9 +166,16 @@ namespace ZombieSurvivalRun
         }
 
         internal static float Heading(float sideways, float forward) =>
-            Math.Clamp(MathF.Atan2(sideways, Math.Max(.1f, forward)) * (180f / MathF.PI) * .12f, -5.5f, 5.5f);
+            // Keep a small crossing step even at walking speed. Dividing by
+            // the slow road speed used to snap the hips from lock to lock.
+            MathF.Atan2(Math.Clamp(sideways, -8.7f, 8.7f), Math.Max(8f, forward)) * (180f / MathF.PI) * .115f;
 
-        internal static float Bank(float sideways) => Math.Clamp(-sideways * .60f, -3.5f, 3.5f);
+        internal static float Bank(float sideways)
+        {
+            // Continuous slope into and out of the full lean during a cut.
+            float t = Math.Clamp(sideways / 8f, -1f, 1f);
+            return -1.75f * t * (3f - t * t);
+        }
     }
 
     // Both the camera and the visible runner track the same piecewise-linear

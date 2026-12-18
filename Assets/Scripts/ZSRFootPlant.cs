@@ -85,7 +85,7 @@ namespace ZombieSurvivalRun
             float travel = pavement * dt;
             // The road catches up after a stall. A supporting leg can only
             // transfer weight during the actual time available for steering.
-            const float maxLateralTransfer = 6.8f;
+            const float maxLateralTransfer = 7.2f;
             float pivot = Mathf.MoveTowards(lateralTravel, 0f, maxLateralTransfer * inputStep);
             // On reversal, a boot may have landed with its lead pointing
             // against the new cut. Allow that margin on the anchor only,

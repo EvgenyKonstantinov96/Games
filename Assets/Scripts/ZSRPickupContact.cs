@@ -48,6 +48,20 @@ namespace ZombieSurvivalRun
     {
         readonly float cos, sin, centerX, centerZ, halfX, halfZ;
 
+        // Scene metres per module, relative to Eva (1.81 m) and Walker (1.89 m).
+        // Two adjoining spike plates share one warning, sweep and damage event.
+        internal static Vector3 ModuleSize(int kind) => kind switch
+        {
+            0 => new Vector3(1.94f, 1.44f, 4.08f),
+            1 => new Vector3(2.16f, .94f, .70f),
+            2 => new Vector3(1.06f, .42f, .96f),
+            _ => new Vector3(1.98f, .78f, 1.68f)
+        };
+        internal static int ModuleCount(int kind) => kind == 2 ? 2 : 1;
+
+        internal static Vector3 FitScale(Vector3 size, Vector3 source) =>
+            new Vector3(size.x / source.x, size.y / source.y, size.z / source.z);
+
         internal ZSRHazardFootprint(float angle, float minX, float maxX, float minZ, float maxZ)
         {
             cos = System.MathF.Cos(angle);

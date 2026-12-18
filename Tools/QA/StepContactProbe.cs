@@ -12,7 +12,23 @@ partial class BodySteering
     readonly bool dead = false;
     ZSRSteeringPose steeringPose;
     readonly HeadObserver bundled = new();
-    sealed class HeadObserver { public void SetSteering(float roll) { } }
+    enum Motion { Run, Death }
+    sealed partial class HeadObserver
+    {
+        Motion motion = Motion.Run;
+        float steeringRoll;
+        Transform transform, spine, head;
+        public void SetSteering(float roll) => steeringRoll = roll;
+        public (float, float, float) Measure(Transform root, float height)
+        {
+            transform = root;
+            spine = new Transform { parent=root, localPosition = Vector3.up*(height*.55f) };
+            head = new Transform { parent=spine, localPosition = Vector3.up*(height*.31f) };
+            ApplySteering();
+            return (spine.position.x, spine.TransformPoint(Vector3.up*(height*.22f)).x, head.position.x);
+        }
+    }
+    public (float hip, float shoulder, float head) Markers(float height) => bundled.Measure(transform,height);
 }
 
 class StepContactProbe
@@ -128,7 +144,8 @@ class StepContactProbe
 
     static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase, bool irregular)
     {
-        var root = new Transform();
+        var path = new Transform();
+        var root = new Transform {parent=path};
         var bones = new Transform[7];
         int[] parent = {-1,0,1,2,0,4,5};
         for (int i=0; i<bones.Length; i++)
@@ -192,7 +209,7 @@ class StepContactProbe
                 throw new Exception("Hero root moved sideways after release");
             if (steering && pressTime>=0f && x>=startX+2.9f && dodge==0f) dodge=seconds+frame-pressTime;
             float previousVisible = visible.X;
-            root.localPosition = Vector3.right * visible.Advance(x, inputStep);
+            path.localPosition = Vector3.right * visible.Advance(x, inputStep);
             float lateralTravel = visible.X - previousVisible;
             presentation.SetLateralLean(lateralTravel/inputStep,pavement,inputStep);
             float yaw=MathF.Atan2(root.forward.x,root.forward.z)*Mathf.Rad2Deg;
@@ -259,8 +276,50 @@ class StepContactProbe
             feet.Max(f=>f.KneeSpeed), feet.Max(f=>f.BendRate), feet.Max(f=>f.MaxBend), feet.Max(f=>f.AnkleLift), gap.Result);
     }
 
+    // Rigid markers isolate the steering layer from the authored head bob.
+    // Replay the same rotation hierarchy as the bundled hero, in metres.
+    static void CheckBodyTransfer()
+    {
+        float maxReturn = 0, maxHeadSpeed = 0, maxHip = 0, maxShoulder = 0;
+        int count = 0;
+        foreach (float height in new[] { 1.81f, 1.94f })
+        foreach (int hz in new[] { 20, 30, 60, 120 })
+        foreach (int sign in new[] { -1, 1 })
+        foreach (float scale in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
+        foreach (bool reverse in new[] { false, true })
+        {
+            var steer = new BodySteering { transform = new Transform() };
+            var visible = new ZSRRunnerPresentation();
+            float dt = 1f/hz, x = 0, velocity = 0, previousHead = 0;
+            int press = hz * 3 / 10;
+            int release = reverse ? 2 * press : press;
+            for (int i = 0; i < release + hz; i++)
+            {
+                float command = i < press ? sign : i < release ? -sign : 0;
+                x = ZSRHeroGait.MoveHeldLaterally(x, command, ref velocity, ZSRHeroGait.LateralLimit(scale), dt, 4.3f);
+                float previous = visible.X;
+                steer.SetLateralLean((visible.Advance(x, dt)-previous)/dt, ZSRHeroGait.SurfaceSpeed(11.7f)*scale, dt);
+                var markers = steer.Markers(height);
+                maxHip = Math.Max(maxHip, Math.Abs(markers.hip));
+                maxShoulder = Math.Max(maxShoulder, Math.Abs(markers.shoulder));
+                maxHeadSpeed = Math.Max(maxHeadSpeed, Math.Abs(markers.head - previousHead)/dt);
+                if (i >= release) maxReturn = Math.Max(maxReturn, Math.Abs(markers.head));
+                previousHead = markers.head;
+            }
+            if (Math.Abs(previousHead) > .0001f) throw new Exception("Lean did not return to centre");
+            count++;
+        }
+        // Budget the transfer around the centreline, independently of the path.
+        if (!float.IsFinite(maxHeadSpeed + maxHip + maxShoulder + maxReturn) ||
+            maxHip > .012f || maxShoulder < .035f || maxShoulder > .06f ||
+            maxReturn > .075f || maxHeadSpeed > 2.1f)
+            throw new Exception("Steering should shift shoulders without whipping the upper body");
+        Console.WriteLine($"BODY TRANSFER: {count} steering-only routes, hip {maxHip*1000:F1} mm, shoulder {maxShoulder*1000:F1} mm, head after release {maxReturn*1000:F1} mm, peak relative head speed {maxHeadSpeed:F3} m/s.");
+    }
+
     static void Main(string[] args)
     {
+        CheckBodyTransfer();
         foreach (int hz in new[] {20, 30, 60, 120})
         foreach (int direction in new[] {-1, 1})
         foreach (float heldSeconds in new[] {.05f, .10f, .35f})

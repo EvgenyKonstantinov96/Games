@@ -659,10 +659,10 @@ namespace ZombieSurvivalRun
             // The hips follow the steps. Transfer more weight through the
             // shoulders so the cut reads from behind without disturbing the feet.
             if (spine != null)
-                spine.rotation = Quaternion.AngleAxis(-steeringRoll * 1.05f, transform.up) *
-                    Quaternion.AngleAxis(steeringRoll * 1.35f, transform.forward) * spine.rotation;
+                spine.rotation = Quaternion.AngleAxis(-steeringRoll * .75f, transform.up) *
+                    Quaternion.AngleAxis(steeringRoll * .70f, transform.forward) * spine.rotation;
             if (head != null)
-                head.rotation = Quaternion.AngleAxis(-steeringRoll * .95f, transform.forward) * head.rotation;
+                head.rotation = Quaternion.AngleAxis(-steeringRoll * .65f, transform.forward) * head.rotation;
         }
 
         void ApplyAim()
