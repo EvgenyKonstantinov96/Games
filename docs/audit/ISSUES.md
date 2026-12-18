@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Плавность и экраны кампании](REFINED_DESIGN_RU.md) · [проверки](REFINED_DESIGN_CHECKS.txt) · [траектории](REFINED_DESIGN_TRACE.csv). Код `3b1f93d`, база `a673cae`. **2 PASS, 98 BLOCKED, 0 FAIL.** Запуск Unity прерван до Play Mode из-за отсутствия лицензии.
+
 [Повороты, опора, город и заражённые](DEC12_REFINEMENT_RU.md) · [замеры](DEC12_REFINEMENT_CHECKS.txt) · [траектории](DEC12_REFINEMENT_TRACE.csv). Код `3e59d5a`, предыдущая версия `6abec2d`. Статус приёмки **2 PASS, 98 BLOCKED, 0 FAIL**. Unity завершила запуск до Play Mode с кодом 198.
 
 Предыдущая проверка — [Плавность, быстрый шаг, экипировка и нагрузка](DEC12_MOTION_RU.md) · [измерения](DEC12_MOTION_CHECKS.txt) · [траектории](DEC12_MOTION_TRACE.csv). Код `9207c50`, начало `b998b49`. Состояние приёмки — **2 PASS, 98 BLOCKED, 0 FAIL**. Unity завершил изолированный запуск до Play Mode с кодом 198.
