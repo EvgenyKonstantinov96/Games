@@ -36,7 +36,7 @@ def extract():
     clock = block((SCRIPTS / "ZSRRunFrame.cs").read_text(encoding="utf-8"), "internal struct ZSRFrameClock")
     late = block(game, "internal void LateRunFrame()")
     late = "\n".join(line for line in late.splitlines()
-                     if "music." not in line and "jitter" not in line)
+                     if "music." not in line and "FrameRunCamera(" not in line)
     game_update = block(game, "void Update()")
     timers = [line.strip() for line in game_update.splitlines()
               if line.strip().startswith(("hitRecovery = Mathf.Max", "noticeTimer = Mathf.Max"))]

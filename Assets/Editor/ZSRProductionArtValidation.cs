@@ -96,7 +96,7 @@ namespace ZombieSurvivalRun.EditorTools
                 if (Resources.Load<Texture2D>("UI/dialogue_face_" + name) == null)
                     errors.Add(name + ": dialogue avatar missing");
             foreach (string name in new[] { "survivors_cover", "hero_max", "hero_eva", "kit_medkit", "kit_grenade", "kit_drone",
-                         "SurvivalTitle", "SurvivalPlate", "SurvivalHUD", "SurvivalDock" })
+                         "SurvivalTitle", "SurvivalPlate", "kit_armor" })
                 if (Resources.Load<Texture2D>("UI/" + name) == null)
                     errors.Add(name + ": production menu art missing");
             foreach (string name in new[] { "Menu", "Run", "Pistol", "Rifle", "Shotgun", "Minigun", "Drone", "Blast", "Bite", "Claw", "AcidHit", "Spit" })

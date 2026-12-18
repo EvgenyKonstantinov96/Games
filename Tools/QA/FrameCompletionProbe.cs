@@ -139,12 +139,11 @@ namespace ZombieSurvivalRun
         bool IsRunning = true, IsBossLevel, bossSpawned;
         ZSRZombie boss;
         bool BossAlive => boss != null && boss.Alive;
-        float LevelLength=5, Elapsed, FrameStep=.05f, PavementSpeed=2f, DepthRatio=.17f, shake;
+        float LevelLength=5, Elapsed, FrameStep=.05f, PavementSpeed=2f, DepthRatio=.17f;
         (bool unused,float BossOvertime) Plan = (false,2f);
         int State => IsRunning ? 1 : 0;
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
-        float runCameraShake;
         float shieldTimer;
         int cameraFrames => camera3D.AspectReads;
         int finishes;
@@ -352,7 +351,7 @@ namespace ZombieSurvivalRun
                     float input = i < press ? sign : i < release ? -sign : 0f;
                     x = ZSRHeroGait.MoveHeldLaterally(x, input, ref velocity, ZSRHeroGait.LateralLimit(scale), step, 4.3f);
                     float visible = game.Hero.Show(x, step);
-                    game.FrameRunCamera(x, 0f, step);
+                    game.FrameRunCamera(x, step);
                     float px = Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x * 195f * sign;
                     if (trace && hz == 30 && scale == 1f && sign > 0f)
                         Console.WriteLine(FormattableString.Invariant(
@@ -381,7 +380,7 @@ namespace ZombieSurvivalRun
             }
             Console.WriteLine($"VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz {return30:F2}px; " +
                 $"release-to-peak {afterRelease:F2}px; max peak-to-rest at 30–120 Hz {peakReturn:F2}px; reversal at 30 Hz {peakStep:F2}px/frame; offset {maxOffset:F3}m.");
-            Need(afterRelease <= 4.5f && peakReturn <= 3.4f && peakStep <= 11.6f && maxOffset <= .26f, "Excessive runner rebound, reversal step or visual lag");
+            Need(afterRelease <= 4.1f && peakReturn <= .45f && peakStep <= 10f && maxOffset <= .26f, "Excessive runner rebound, reversal step or visual lag");
         }
 
         // A tap shorter than the follow time still needs to move in the
@@ -408,7 +407,7 @@ namespace ZombieSurvivalRun
                         ZSRHeroGait.LateralLimit(scale), step, 4.3f);
                     Need(i < held ? (x - previous) * sign > 0f : x == previous, "Late or missed tap");
                     float visible = game.Hero.Show(x, step);
-                    game.FrameRunCamera(x, 0f, step);
+                    game.FrameRunCamera(x, step);
                     float px = Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x * 195f * sign;
                     Need(px > 0f, "Tap initially moved the body the wrong way");
                     peak = Math.Max(peak, px);
@@ -421,7 +420,7 @@ namespace ZombieSurvivalRun
                 worst = Math.Max(worst, peak - last);
                 count++;
             }
-            Need(worst <= 2.2f, "Short tap moved the camera too far after release");
+            Need(worst <= .35f, "Short tap moved the camera too far after release");
             Console.WriteLine($"TAPS: {count} routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest {worst:F3}px.");
         }
 
@@ -457,7 +456,7 @@ namespace ZombieSurvivalRun
                     x=ZSRHeroGait.MoveHeldLaterally(x,input,ref velocity,ZSRHeroGait.LateralLimit(pace.Scale),inputStep,4.3f);
                     Need(input==0 ? x==previous : (x-previous)*input>=0f,"Carried the last command across a release or reversal");
                     float visible=game.Hero.Show(x,inputStep);
-                    game.FrameRunCamera(x,0f,inputStep);
+                    game.FrameRunCamera(x, inputStep);
                     float px=Project(game.camera3D,new Vector3(visible,1.2f,0f)).x*195f;
                     float speed=(px-lastPixel)/inputStep;
                     if (i>0) maxAcceleration=Math.Max(maxAcceleration,Math.Abs(speed-lastVelocity)*2f/(priorDt+inputStep));
@@ -508,7 +507,7 @@ namespace ZombieSurvivalRun
                     float before = x;
                     x = ZSRHeroGait.MoveHeldLaterally(x, input, ref velocity, speed, dt, 4.3f);
                     elapsed += dt;
-                    game.FrameRunCamera(x, 0f, dt);
+                    game.FrameRunCamera(x, dt);
                     float visible = game.Hero.Show(x, dt);
                     Need(Math.Abs(visible - x) <= .27f, "Rendered runner left the permitted contact envelope.");
                     float body = Project(game.camera3D, new Vector3(visible, 1.2f, 0f)).x;
@@ -555,8 +554,8 @@ namespace ZombieSurvivalRun
             fine.FrameRunCamera(0f);
             for (int i = 1; i <= 12; i++)
             {
-                coarse.FrameRunCamera(i * .35f, 0f, .05f);
-                for (int j = 1; j <= 5; j++) fine.FrameRunCamera(((i - 1) * 5 + j) * .07f, 0f, .01f);
+                coarse.FrameRunCamera(i * .35f, .05f);
+                for (int j = 1; j <= 5; j++) fine.FrameRunCamera(((i - 1) * 5 + j) * .07f, .01f);
                 Need(Math.Abs(coarse.CameraX - fine.CameraX) < .0002f &&
                     (coarse.camera3D.transform.rotation.Forward - fine.camera3D.transform.rotation.Forward).magnitude < .0001f,
                     "The same tracked path produces a different camera pose when split into shorter frames.");
@@ -571,23 +570,23 @@ namespace ZombieSurvivalRun
             reset.pace.Scale = ZSRRunPace.WalkScale;
             reset.FrameRunCamera(0f);
             float walkingFov = reset.camera3D.fieldOfView;
-            zoom.FrameRunCamera(0f, .04f, 1f/60f);
+            zoom.FrameRunCamera(0f, 1f/60f);
             Need(zoom.camera3D.fieldOfView < startingFov && zoom.camera3D.fieldOfView > walkingFov &&
-                zoom.camera3D.transform.position.x > 0f && zoom.camera3D.transform.position.x < .02f &&
+                zoom.camera3D.transform.position.x == 0f &&
                 zoom.camera3D.transform.rotation.Forward == forward, "Pace or recoil snapped the camera pose.");
-            for (int i = 0; i < 60; i++) zoom.FrameRunCamera(0f, 0f, 1f/60f);
+            for (int i = 0; i < 60; i++) zoom.FrameRunCamera(0f, 1f/60f);
             Need(Math.Abs(zoom.camera3D.fieldOfView - walkingFov) < .001f &&
                 Math.Abs(zoom.camera3D.transform.position.x) < .001f, "Camera zoom or recoil failed to settle.");
-            for (int i = 0; i < 60; i++) zoom.FrameRunCamera(0f, 0f, 1f/60f);
+            for (int i = 0; i < 60; i++) zoom.FrameRunCamera(0f, 1f/60f);
             int poses = zoom.camera3D.transform.PoseCount, projections = zoom.camera3D.FovWrites;
-            for (int i = 0; i < 120; i++) zoom.FrameRunCamera(0f, 0f, 1f/60f);
+            for (int i = 0; i < 120; i++) zoom.FrameRunCamera(0f, 1f/60f);
             Console.WriteLine($"CAMERA IDLE: 120 straight frames after settling, pose / FOV writes {zoom.camera3D.transform.PoseCount - poses} / {zoom.camera3D.FovWrites - projections}.");
             Need(zoom.camera3D.transform.PoseCount == poses && zoom.camera3D.FovWrites == projections,
                 "Settled camera still writes transforms or projection");
             zoom.camera3D.aspect = .40f;
-            zoom.FrameRunCamera(0f, 0f, 1f/60f);
+            zoom.FrameRunCamera(0f, 1f/60f);
             Need(zoom.camera3D.fieldOfView > walkingFov, "Stationary camera ignored narrower aspect");
-            Console.WriteLine("CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and independent recoil. Managed projection, no native rendering.");
+            Console.WriteLine("CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.");
         }
 
         public static void Main()

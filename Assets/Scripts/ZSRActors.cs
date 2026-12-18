@@ -168,8 +168,10 @@ namespace ZombieSurvivalRun
         void PresentRunner(float step)
         {
             float previous = presentation.X;
-            float visible = presentation.Advance(PositionX, step);
-            model.transform.localPosition = Vector3.right * (visible - PositionX);
+            float rootX = PositionX;
+            float visible = presentation.Advance(rootX, step);
+            if (previous != rootX || visible != rootX)
+                model.transform.localPosition = Vector3.right * (visible - rootX);
             VisibleTravelX = visible - previous;
         }
 
@@ -192,9 +194,10 @@ namespace ZombieSurvivalRun
             {
                 Vector3 position = transform.position;
                 float limit = ZSRHeroGait.LateralLimit(g.PaceScale);
+                float startX = position.x;
                 position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, inputStep,
                     ZSRGame.RunLaneLimit);
-                transform.position = position;
+                if (position.x != startX) transform.position = position;
                 PresentRunner(inputStep);
             }
             float sideways = inputStep > 0f ? VisibleTravelX / inputStep : 0f;

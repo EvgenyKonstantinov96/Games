@@ -183,7 +183,7 @@ namespace ZombieSurvivalRun
         public ZSRDamageKind LastDamageKind;
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
-        float hitRecovery, shake, shieldTimer = 0f;
+        float hitRecovery, shieldTimer = 0f;
         float shootTimer, bonusTimer = 0f, reloadTimer;
         string notice = "";
         float noticeTimer;
@@ -224,7 +224,6 @@ namespace ZombieSurvivalRun
             SpawnEnemy(kind, x, z);
             if (kind == ZombieType.Boss) bossSpawned = boss != null;
         }
-        public float ImpactShake => shake;
         public int Live => enemies.Count;
         public ZSRZombie First => enemies[0];
         public ZSRZombie Last => enemies[enemies.Count - 1];
@@ -365,7 +364,7 @@ static class ToxicSpitProbe
         Require(paceDodge ? Math.Abs(fx.Head.z) > .95f*game.DepthRatio : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
         int expected = lateralDodge || paceDodge ? 200 : 200 - Mathf.RoundToInt(8 * game.Plan.IncomingDamage);
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
-        Require((game.ImpactShake > 0f) == (expected < 200), "Hit feedback only on successful contact");
+        Require((game.DamageFlash > 0f) == (expected < 200), "Hit feedback only on successful contact");
         float flightTime = game.Elapsed - releaseTime;
         // Bound cleanup by the remaining physical
         // distance to the actual recycle plane and the slowest pavement speed;
@@ -497,7 +496,7 @@ static class ToxicSpitProbe
         game.Fire(target);
         Require(target.HitPoints == startingHp && game.Ammo == 3 && game.Impacts.Single() == expectedCover &&
             game.combatEffects.ShotEnds.Single() == expectedCover, "Nearest rotated cover blocks damage but consumes one round");
-        Require(game.ImpactShake == 0f, "Automatic fire cannot move the runway camera");
+        Require(game.DamageFlash == 0f, "Automatic fire cannot trigger the damage indicator");
         near.gameObject.SetActive(false);
         game.Fire(target);
         Require(target.HitPoints == startingHp && game.Impacts.Last().z > expectedCover.z,

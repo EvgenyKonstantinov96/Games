@@ -168,7 +168,7 @@ namespace ZombieSurvivalRun
         public int SelectedHero, Earned, Payout, Eliminated, Grenades, Medkits, Drones, Magazine, Ammo;
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer, bonusTimer;
-        float shieldTimer, hitRecovery, DamageFlash, magnetTimer, droneTimer, shake, noticeTimer;
+        float shieldTimer, hitRecovery, DamageFlash, magnetTimer, droneTimer, noticeTimer;
         int damageMultiplier;
         bool reloading, bossSpawned;
         object boss;

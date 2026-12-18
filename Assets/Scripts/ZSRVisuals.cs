@@ -115,6 +115,12 @@ namespace ZombieSurvivalRun
                 if (sky == null) sky = Resources.Load<Texture2D>("Skyline/city_chapter_" + (i+1) + "_v100");
                 if(sky!=null)
                 {
+                    // Visible paint width (m), authored aspect, UV above the
+                    // centre of the road. Keep the smoke and aircraft in shot.
+                    if (SkylineMaterials[i].HasProperty("_SkyFraming"))
+                        SkylineMaterials[i].SetVector("_SkyFraming", i == 0
+                            ? new Vector4(186f, 1.5f, .678f, .067f)
+                            : new Vector4(280f, 2f, .694f, .30f));
                     SkylineMaterials[i].mainTexture=sky;
                     if(SkylineMaterials[i].HasProperty("_BaseMap"))SkylineMaterials[i].SetTexture("_BaseMap",sky);
                 }
@@ -283,7 +289,7 @@ namespace ZombieSurvivalRun
         public static GameObject CityPanorama(Transform parent,int chapter)
         {
             var go=Shape("Distant city art - BACKGROUND ONLY",PrimitiveType.Quad,parent,
-                new Vector3(0f, 29f, 175f), new Vector3(250f, 166f, 1f),
+                new Vector3(0f, 0f, 175f), new Vector3(300f, 310f, 1f),
                 SkylineMaterials[Mathf.Clamp(chapter, 0, 2)]);
             return go;
         }

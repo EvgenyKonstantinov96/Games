@@ -14,8 +14,15 @@ namespace UnityEngine.InputSystem
 {
     public sealed class Button { public bool isPressed, wasPressedThisFrame; }
     public sealed class Position { public Vector2 value; public Vector2 ReadValue() => value; }
-    public sealed class Finger { public readonly Button press = new(); public readonly Position position = new(); }
-    public sealed class Touchscreen { public static Touchscreen current; public readonly Finger primaryTouch = new(); }
+    public sealed class Control<T> { public T value; public T ReadValue() => value; }
+    public sealed class Finger
+    {
+        public readonly Button press = new();
+        public readonly Position position = new(), startPosition = new();
+        public readonly Control<int> touchId = new();
+        public readonly Control<double> startTime = new();
+    }
+    public sealed class Touchscreen { public static Touchscreen current; public readonly Finger primaryTouch = new(); public readonly System.Collections.Generic.List<Finger> touches = new(){ new(), new() }; }
     public sealed class Mouse { public static Mouse current; public readonly Button leftButton = new(); public readonly Position position = new(); }
     public sealed class Keyboard
     {
@@ -30,7 +37,14 @@ namespace ZombieSurvivalRun
     {
         sealed partial class Runner
         {
-            sealed class TransformObserver { public Vector3 position, localPosition; }
+            sealed class TransformObserver
+            {
+                Vector3 world, local;
+                public int writes;
+                public Vector3 position { get => world; set { world=value; writes++; } }
+                public Vector3 localPosition { get => local; set { local=value; writes++; } }
+            }
+            public int TransformWrites => transform.writes + model.transform.writes;
             sealed class ModelObserver { public TransformObserver transform = new(); }
             readonly ModelObserver model = new();
             ZSRRunnerPresentation presentation;
@@ -53,10 +67,11 @@ namespace ZombieSurvivalRun
         readonly ZSRStrideGesture gesture=new();
         ZSRState State=ZSRState.Playing;
         bool IsRunning => State==ZSRState.Playing;
-        RunPointer pointerSource;
+        RunPointer pointerSource; int steeringTouchId; double steeringTouchStart;
         bool waitForPointerRelease;
         void ThrowGrenade() {} void UseMedkit() {}
         internal float X => Hero.X;
+        internal int TransformWrites => Hero.TransformWrites;
         internal float Input => Hero.Input;
         internal float Velocity => Hero.Velocity;
         internal ZSRPace Pace => pace.Mode;
@@ -86,6 +101,15 @@ static class GestureProbe
     static void Need(bool condition,string message) { if(!condition)throw new Exception(message); }
     static void Point(bool touch,bool held,float x,float y)
     {
+        var finger=UnityEngine.InputSystem.Touchscreen.current.touches[0];
+        if(touch && held && !finger.press.isPressed)
+        {
+            finger.startPosition.value=new Vector2(x,y);
+            finger.touchId.value=1;
+            finger.startTime.value++;
+        }
+        finger.press.isPressed=touch&&held;
+        finger.position.value=new Vector2(x,y);
         UnityEngine.InputSystem.Touchscreen.current.primaryTouch.press.isPressed=touch&&held;
         UnityEngine.InputSystem.Touchscreen.current.primaryTouch.position.value=new Vector2(x,y);
         UnityEngine.InputSystem.Mouse.current.leftButton.isPressed=!touch&&held;
@@ -259,9 +283,52 @@ static class GestureProbe
         Console.WriteLine("FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.");
     }
 
+    static void CheckTwoFingers()
+    {
+        UnityEngine.Screen.width=390; UnityEngine.Screen.height=844;
+        var screen=UnityEngine.InputSystem.Touchscreen.current;
+        foreach (bool reuse in new[]{false,true})
+        {
+            var game=new InputGame();
+            Point(true,false,195,420);game.Step();
+            Point(true,true,195,420);game.Step();
+            Point(true,true,260,420);game.Step();
+            var second=screen.touches[1];
+            second.press.isPressed=true;second.touchId.value=2;
+            second.position.value=second.startPosition.value=new Vector2(310,65);
+            game.Step();
+            Need(game.Input>0,"HUD finger stole movement");
+            float stop=game.X;
+            // PrimaryTouch continues to report the old position and isPressed.
+            screen.touches[0].press.isPressed=reuse;
+            if(reuse)screen.touches[0].startTime.value++;
+            second.position.value=new Vector2(90,550);
+            for(int i=0;i<8;i++) { game.Step(); Need(game.X==stop && game.Input==0,"Ghost primary drag"); }
+            second.press.isPressed=false;
+            Point(true,false,195,420);game.Step();
+            Point(true,true,195,420);game.Step();
+            Point(true,true,130,420);game.Step();
+            Need(game.X<stop,"Fresh touch could not steer after multi-touch");
+            Point(true,false,195,420);game.Step();
+        }
+        Console.WriteLine("TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.");
+    }
+
     static void Main()
     {
         UnityEngine.InputSystem.Touchscreen.current=new();UnityEngine.InputSystem.Mouse.current=new();
+        CheckTwoFingers();
+        var straight = new InputGame();
+        Point(false,true,195,422);straight.Step();
+        Point(false,true,290,422);
+        for(int i=0;i<12;i++)straight.Step();
+        Need(straight.X > 0 && straight.TransformWrites > 0,"Strafe must update root and body");
+        Point(false,false,290,422);
+        for(int i=0;i<60;i++)straight.Step();
+        int initialWrites=straight.TransformWrites;
+        for(int i=0;i<120;i++)straight.Step();
+        Need(straight.TransformWrites==initialWrites,"Idle runner still writes transforms");
+        Console.WriteLine("STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.");
         CheckEqualTimedHolds();
         CheckAdjacentLaneTiming();
         CheckRoadBoundary();
@@ -280,7 +347,7 @@ static class GestureProbe
             }
             foreach(int direction in new[]{-1,1})
             {
-                var g=new InputGame();Point(touch,true,x,y);g.Step();
+                var g=new InputGame();Point(touch,false,x,y);Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.01f,y+direction*w*.13f);g.Step();
                 Need(g.Pace==(direction>0?ZSRPace.Surge:ZSRPace.Walk)&&g.X==0,"Vertical gesture must select exactly its action");
                 Point(touch,true,x+w*.35f,y-direction*w*.30f);g.Step();
@@ -291,18 +358,18 @@ static class GestureProbe
                     "Vertical swipe must reach the same level-one speed as keyboard after pointer release");
             }
             {
-                var g=new InputGame();Point(touch,true,x,y);g.Step();
+                var g=new InputGame();Point(touch,false,x,y);Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.05f,y+w*.01f);g.Step();Need(g.X>0&&g.Pace==ZSRPace.Run,"Horizontal gesture");
                 Point(touch,true,x-w*.05f,y+w*.01f);g.Step();Need(g.Input<0&&g.Velocity<0,"Immediate reverse drag");
                 Point(touch,true,x-w*.05f,y+w*.30f);g.Step();Need(g.Pace==ZSRPace.Run,"Drag must not become a second vertical action");scenarios++;
             }
             {
-                var g=new InputGame();Point(touch,true,x,y);g.Step();
+                var g=new InputGame();Point(touch,false,x,y);Point(touch,true,x,y);g.Step();
                 Point(touch,true,x+w*.13f,y+w*.14f);g.Step();Need(g.X==0&&g.Pace==ZSRPace.Run,"Ambiguous diagonal waits for dominance");scenarios++;
             }
             foreach(int interruption in new[]{0,1,2})
             {
-                var g=new InputGame();Point(touch,true,x,y);g.Step();
+                var g=new InputGame();Point(touch,false,x,y);Point(touch,true,x,y);g.Step();
                 if(interruption==1)g.Background();else if(interruption==2)g.LoseFocus();else g.Pause();
 #if UNITY_EDITOR
                 if(interruption==2)

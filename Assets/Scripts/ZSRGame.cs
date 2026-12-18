@@ -70,10 +70,7 @@ namespace ZombieSurvivalRun
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 3f;
         const float RunCameraReferenceAspect = .45f;
-        // Mean pan lag (2 * .46 + 6 * .54) / 105 = 39.6 ms, 10.3 ms behind the body.
-        const float RunCameraFollowResponse = 105f;
         const float RunCameraZoomResponse = 9f;
-        const float RunCameraShakeResponse = 16f;
         internal const float RunLaneLimit = 4.3f;
 
         public static ZSRGame Instance { get; private set; }
@@ -188,6 +185,8 @@ namespace ZombieSurvivalRun
         readonly ZSRStrideGesture gesture = new();
         enum RunPointer { None, Touch, Mouse }
         RunPointer pointerSource;
+        int steeringTouchId;
+        double steeringTouchStart;
         bool waitForPointerRelease;
 
         static RunPointer ActivePointer => Touchscreen.current?.primaryTouch.press.isPressed == true ? RunPointer.Touch :
@@ -196,6 +195,7 @@ namespace ZombieSurvivalRun
         void CancelGesture()
         {
             gesture.Reset();
+            steeringTouchId = 0;
             if (Hero != null) Hero.Steer(0f);
             waitForPointerRelease = ActivePointer != RunPointer.None;
         }
@@ -222,7 +222,6 @@ namespace ZombieSurvivalRun
         readonly int[] weaponReportCursor = new int[4];
         Camera camera3D;
         ZSRRunnerPresentation cameraTrack;
-        float runCameraShake;
         Light chapterKey, chapterFill;
         ParticleSystem chapterAir;
         VolumeProfile postProfile;
@@ -233,7 +232,7 @@ namespace ZombieSurvivalRun
         public void CycleMusic() { if (music != null) music.Cycle(); }
         ZSRZombie boss;
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer;
-        float bonusTimer, shieldTimer, magnetTimer, droneTimer, noticeTimer, shake, droneShotTimer, hitRecovery;
+        float bonusTimer, shieldTimer, magnetTimer, droneTimer, noticeTimer, droneShotTimer, hitRecovery;
         int damageMultiplier = 1;
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
         bool reloading, bossSpawned;
@@ -609,7 +608,6 @@ namespace ZombieSurvivalRun
             reloading = false;
             bossSpawned = false;
             boss = null;
-            shake = 0f;
             Notify(LevelTitle, 2.5f);
             FrameRunCamera(0f);
         }
@@ -710,7 +708,6 @@ namespace ZombieSurvivalRun
 
             UpdateDrone(dt);
 
-            shake = Mathf.MoveTowards(shake, 0, dt * 2.8f);
         }
 
         void CompleteRunFrame()
@@ -742,12 +739,11 @@ namespace ZombieSurvivalRun
                 combatEffects.UpdateShield(FrameStep, shieldTimer, Hero.VisualFeet);
                 CompleteRunFrame();
                 if (!IsRunning) return;
-                float jitter = shake > 0f ? Mathf.PerlinNoise(Time.unscaledTime * 10f, .37f) * 2f - 1f : 0f;
-                FrameRunCamera(Hero.PositionX, jitter * shake * .035f, Mathf.Min(FrameStep, Time.deltaTime));
+                FrameRunCamera(Hero.PositionX, Mathf.Min(FrameStep, Time.deltaTime));
             }
         }
 
-        void FrameRunCamera(float heroX, float shakeOffset = 0f, float renderStep = 0f)
+        void FrameRunCamera(float heroX, float renderStep = 0f)
         {
             float aspect = Mathf.Max(.1f, camera3D.aspect);
             float baseFov = RunCameraFov + (pace.Scale - 1f) * RunCameraPaceFov;
@@ -757,11 +753,10 @@ namespace ZombieSurvivalRun
             if (renderStep > 0f)
             {
                 float step = Mathf.Min(renderStep, .05f);
-                float previousX = cameraTrack.X, previousShake = runCameraShake;
-                cameraTrack.Advance(targetX, step, RunCameraFollowResponse, camera: true);
-                if (runCameraShake != shakeOffset)
-                    runCameraShake = Mathf.Abs(runCameraShake - shakeOffset) < .000001f ? shakeOffset :
-                        Mathf.Lerp(runCameraShake, shakeOffset, 1f - Mathf.Exp(-RunCameraShakeResponse * step));
+                float previousX = cameraTrack.X;
+                // Hits and explosions already have directional HUD, sound and
+                // character feedback. Keep the horizon independent of combat.
+                cameraTrack.Advance(targetX, step, camera: true);
                 float currentFov = camera3D.fieldOfView;
                 // A native degrees/radians round trip may leave a few ULPs.
                 float fovError = Mathf.Abs(currentFov - targetFov);
@@ -769,18 +764,17 @@ namespace ZombieSurvivalRun
                     camera3D.fieldOfView = fovError < .0001f ? targetFov :
                         Mathf.Lerp(currentFov, targetFov, 1f - Mathf.Exp(-RunCameraZoomResponse * step));
                 // Zoom can still change on a straight run. Leave the pose alone.
-                if (previousX == cameraTrack.X && previousShake == runCameraShake) return;
+                if (previousX == cameraTrack.X) return;
             }
             else
             {
                 cameraTrack.Reset(targetX);
-                runCameraShake = 0f;
                 camera3D.fieldOfView = targetFov;
             }
             var position = new Vector3(cameraTrack.X, RunCameraHeight, RunCameraDepth);
             var focus = new Vector3(cameraTrack.X * (RunCameraLead / RunCameraFollow),
                 RunCameraLookHeight, RunCameraLookDepth);
-            camera3D.transform.SetPositionAndRotation(position + Vector3.right * runCameraShake,
+            camera3D.transform.SetPositionAndRotation(position,
                 Quaternion.LookRotation(focus - position));
         }
 
@@ -807,18 +801,55 @@ namespace ZombieSurvivalRun
             if (source != pointerSource)
             {
                 gesture.Reset();
+                steeringTouchId = 0;
                 pointerSource = source;
             }
             if (!waitForPointerRelease)
             {
-                Vector2 point = source switch
+                float width = Mathf.Max(1f, Screen.width);
+                bool InField(float y) => y > Screen.height * .22f && y < Screen.height * .80f;
+                Vector2 point = Vector2.zero;
+                bool held = false;
+                if (source == RunPointer.Touch)
                 {
-                    RunPointer.Touch => Touchscreen.current.primaryTouch.position.ReadValue(),
-                    RunPointer.Mouse => Mouse.current.position.ReadValue(),
-                    _ => Vector2.zero
-                };
-                bool inPlayfield = point.y > Screen.height * .22f && point.y < Screen.height * .80f;
-                var input = gesture.Read(source != RunPointer.None, inPlayfield, point / Mathf.Max(1f, Screen.width));
+                    // The synthetic primary touch can remain pressed after its
+                    // finger lifts while another finger holds an item button.
+                    var touches = Touchscreen.current.touches;
+                    for (int i = 0; i < touches.Count; i++)
+                    {
+                        var finger = touches[i];
+                        if (!finger.press.isPressed) continue;
+                        int id = finger.touchId.ReadValue();
+                        double began = finger.startTime.ReadValue();
+                        if (steeringTouchId != 0)
+                        {
+                            if (id != steeringTouchId || began != steeringTouchStart) continue;
+                        }
+                        else
+                        {
+                            var start = finger.startPosition.ReadValue();
+                            if (!InField(start.y)) continue;
+                            steeringTouchId = id;
+                            steeringTouchStart = began;
+                            gesture.Read(true, true, start / width);
+                        }
+                        point = finger.position.ReadValue();
+                        held = true;
+                        break;
+                    }
+                    if (!held && steeringTouchId != 0)
+                    {
+                        // Do not let an already-held second finger inherit the drag.
+                        steeringTouchId = 0;
+                        waitForPointerRelease = true;
+                    }
+                }
+                else if (source == RunPointer.Mouse)
+                {
+                    point = Mouse.current.position.ReadValue();
+                    held = true;
+                }
+                var input = gesture.Read(held, InField(point.y), point / width);
                 if (!keyboardSteering && input.lateral != 0f) lateral = input.lateral;
                 RequestPace(input.request);
             }
@@ -1189,7 +1220,6 @@ namespace ZombieSurvivalRun
         internal void BossStrike(float x, float z)
         {
             combatEffects.BossStrike(new Vector3(x, .14f, z));
-            shake = Mathf.Max(shake, .24f);
         }
 
         internal void ToxicBurst(Vector3 at) => combatEffects.ToxicBurst(at);
@@ -1225,7 +1255,6 @@ namespace ZombieSurvivalRun
 
         void Detonate(Vector3 position, int itemLevel)
         {
-            shake = Mathf.Max(shake, .65f);
             audioSource.PlayOneShot(boomAudio, .85f);
             float radius = GrenadeRadius(itemLevel);
             int grenadeDamage = GrenadeDamage(itemLevel);
@@ -1336,7 +1365,6 @@ namespace ZombieSurvivalRun
                 kind == ZSRDamageKind.Acid ? acidAudio : clawAudio;
             audioSource.PlayOneShot(sound != null ? sound : hitAudio, .86f);
             combatEffects.PlayerHit(Hero.VisualFeet, sourceX, kind == ZSRDamageKind.Acid);
-            shake = .48f;
             PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);
         }
 

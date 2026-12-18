@@ -364,6 +364,10 @@ namespace ZombieSurvivalRun
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float d = s * .013f;
+                    // Recessed, uneven vents below the shoulder spines connect
+                    // the raised seams to the upper body at distance.
+                    Bloom(new Vector3(s * .206f, .241f + d, .256f), new Vector3(s * .46f, .34f, 1f),
+                        .046f, .039f, .046f, s * .7f, 7, 6.9f);
                     Scute(new Vector3(s * .172f, .310f, .120f), new Vector3(s * .223f, .484f - d, .171f), .057f, .079f);
                     Scute(new Vector3(s * .252f, .300f, .085f), new Vector3(s * .333f, .481f + d, .102f), .066f, .097f);
                     Scute(new Vector3(s * .321f, .280f, .077f), new Vector3(s * .449f, .424f - d, .079f), .059f, .086f);
@@ -396,6 +400,15 @@ namespace ZombieSurvivalRun
 
             void Glands()
             {
+                // Keep the heavy sac cluster asymmetric. A small secondary
+                // trail crosses the sternum, readable from the opposite lane.
+                Split(.016f, .010f, new Vector3(-.060f, .169f, .193f),
+                    new Vector3(-.018f, .128f, .222f), new Vector3(.021f, .143f, .221f),
+                    new Vector3(.065f, .181f, .198f), new Vector3(.105f, .178f, .186f));
+                Bloom(new Vector3(.087f, .173f, .172f), new Vector3(.18f, .26f, 1f),
+                    .047f, .053f, .053f, -.85f, 9, 6.9f);
+                Bloom(new Vector3(.133f, .216f, .143f), new Vector3(.48f, .33f, 1f),
+                    .031f, .037f, .034f, .25f, 7, 6.4f);
                 Split(.021f, .013f, new Vector3(-.083f, .180f, .183f),
                     new Vector3(-.083f, .122f, .225f), new Vector3(-.123f, .079f, .222f),
                     new Vector3(-.128f, .041f, .230f));
