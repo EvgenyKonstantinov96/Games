@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Движение, прицеливание, экипировка и ранги](STRIDE_COMBAT_RU.md) · [проверки](STRIDE_COMBAT_CHECKS.txt). Код `ff0305c`, база `301d224`. **2 PASS, 98 BLOCKED, 0 FAIL**. Unity остановилась до Play Mode с кодом 198.
+
 [Смена направления и габариты преград](CUTS_HAZARDS_RU.md) · [журнал](CUTS_HAZARDS_CHECKS.txt). Код `3af0262`, база `548fb03`. **2 PASS, 98 BLOCKED, 0 FAIL**. Проверки сцены и устройства остаются открытыми.
 
 [Плавность и экраны кампании](REFINED_DESIGN_RU.md) · [проверки](REFINED_DESIGN_CHECKS.txt) · [траектории](REFINED_DESIGN_TRACE.csv). Код `3b1f93d`, база `a673cae`. **2 PASS, 98 BLOCKED, 0 FAIL.** Запуск Unity прерван до Play Mode из-за отсутствия лицензии.
