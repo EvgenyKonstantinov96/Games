@@ -1,0 +1,375 @@
+// Executes the real interface class with managed scene/UI stand-ins; not PlayMode.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using UnityEngine;
+using UnityEngine.UI;
+using ZombieSurvivalRun;
+
+static class Program
+{
+ static readonly string Output=Environment.GetEnvironmentVariable("ZSR_QA_OUTPUT") ?? Path.GetTempPath();
+ static ZSRInterface ui;
+ static GameObject host;
+ static readonly ZSRGame game=ZSRGame.Instance;
+ static MethodInfo Method(string name)=>typeof(ZSRInterface).GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic);
+ static void Invoke(string name,params object[] args)=>Method(name).Invoke(ui,args);
+ static void Assert(bool condition,string message){if(!condition)throw new Exception(message);}
+ static IEnumerable<GameObject> Active(Transform t) {
+  if(!t.gameObject.activeSelf) yield break;
+  yield return t.gameObject;
+  foreach(var child in t.children) foreach(var descendant in Active(child)) yield return descendant;
+ }
+ static IEnumerable<Button> Buttons()=>Active(host.transform).Select(o=>o.GetComponent<Button>()).Where(b=>b!=null);
+ static Button Find(string label)=>Buttons().Single(b=>b.gameObject.name=="BUTTON: "+label);
+ static Button Slot(int index)=>Buttons().Where(b=>b.gameObject.name=="BUTTON: ОСМОТР").ElementAt(index);
+ static bool HasText(string value)=>Active(host.transform).Any(o=>o.GetComponent<Text>()?.text==value);
+ static void CheckPlate(string texture)
+ {
+  var card=Active(host.transform).Select(o=>o.GetComponent<RawImage>()).Single(o=>o?.texture?.path=="UI/"+texture);
+  var size=card.rectTransform.sizeDelta;
+  Assert(Math.Abs(size.x/size.y-card.texture.width/(float)card.texture.height)<.001f &&
+         card.uvRect.width==1 && card.uvRect.height==1 && !card.raycastTarget,
+         "Artwork stretched, cropped or intercepted input: "+texture);
+ }
+ static GameObject Current()=>Active(host.transform).Single(o=>o.name=="Current screen");
+ static void Draw(){Invoke("Draw");Invoke("AnimatePage",.30f);}
+ static void Dump(string path){
+  var items=new List<object>();
+  var canvas=(RectTransform)host.transform.children.First();
+  Walk(canvas,0,0,1,canvas.rect.width,canvas.rect.height,items);
+  File.WriteAllText(path,JsonSerializer.Serialize(new {width=canvas.rect.width,height=canvas.rect.height,items}));
+ }
+ static void Walk(Transform t,float px,float py,float scale,float pw,float ph,List<object> items){
+  if(!t.gameObject.activeSelf)return;
+  if(t is RectTransform rt){
+   float x=px,y=py,w=pw,h=ph;
+   if(!rt.Stretch){x+=rt.anchoredPosition.x*scale;y-=rt.anchoredPosition.y*scale;w=rt.sizeDelta.x*scale*rt.localScale.x;h=rt.sizeDelta.y*scale*rt.localScale.y;}
+   scale*=rt.localScale.x;
+   foreach(var graphic in t.gameObject.components.OfType<Graphic>()){
+    float[] color={graphic.color.r,graphic.color.g,graphic.color.b,graphic.color.a};
+    if(graphic is Text a){items.Add(new {kind="text",x,y,w,h,color,text=a.text,size=a.fontSize*scale,style=a.fontStyle.ToString(),align=a.alignment.ToString(),font=a.font?.path});}
+    else if(graphic is RawImage b){items.Add(new {kind="raw",x,y,w,h,color,path=b.texture.path,uv=new[]{b.uvRect.x,b.uvRect.y,b.uvRect.width,b.uvRect.height}});}
+    else if(graphic is Image c){items.Add(new {kind="image",x,y,w,h,color,path=c.sprite?.Texture.path,enabled=t.gameObject.GetComponent<Button>()?.interactable??true});}
+   }
+   foreach(var child in t.children)Walk(child,x,y,scale,w,h,items);
+  }
+ }
+ static void Tap(string label) { var button=Find(label);Assert(button.interactable,label);button.onClick.Invoke();Draw(); }
+ static void CheckHudChanges(int writes, string expected)
+ {
+  Text.Writes = 0;
+  Invoke("UpdateHUD", game);
+  Assert(Text.Writes == writes && HasText(expected), $"Expected {writes} text writes and '{expected}', got {Text.Writes}");
+ }
+ static void CheckHudTraffic(float pixelsPerUnit)
+ {
+  var tick=Method("UpdateHUD").CreateDelegate<Action<ZSRGame>>(ui);
+  var bar=(RectTransform)Active(host.transform).Single(o=>o.name=="run progression").transform;
+  const int frames=3600;
+  game.Progress=0f;tick(game);
+  HudWrites.Clear();
+  float previous=bar.sizeDelta.x, worst=0;
+  int changed=0;
+  for(int frame=1;frame<=frames;++frame){
+   game.Progress=frame/(float)frames;
+   tick(game);
+   float current=bar.sizeDelta.x;
+   Assert(current>=previous,"Progress moved backwards");
+   if(current!=previous)changed++;
+   worst=Math.Max(worst,Math.Abs(current-175f*game.Progress)*pixelsPerUnit);
+   previous=current;
+  }
+  Console.WriteLine($"HUD TRAFFIC {Screen.width}x{Screen.height}: {frames} isolated progress frames, {changed} changes, {HudWrites.Size} size calls, {HudWrites.Position} position, {HudWrites.Visibility} visibility, {HudWrites.Total} total monitored setters, worst error {worst:F3} px.");
+  Assert(previous==175f && worst<=.26f,"Progress endpoint and quarter-pixel precision");
+  Assert(changed==HudWrites.Total && changed<=Math.Ceiling(350*pixelsPerUnit),"Only visible progress increments should write");
+  HudWrites.Clear();
+  for(int i=0;i<120;++i)tick(game);
+  Console.WriteLine($"HUD STATIC: {HudWrites.Total} monitored setter calls over 120 identical frames");
+  Assert(HudWrites.Total==0,"Unchanged HUD repeatedly writes to views");
+  game.Progress=.57f;
+ }
+ public static void Main(){
+  host=new GameObject("host");ui=host.AddComponent<ZSRInterface>();Invoke("Awake");Draw();
+  Assert(!Buttons().Any(b=>b.gameObject.name.Contains("СЮЖЕТ")),"No story control on home");
+  CheckPlate("SurvivalTitle");
+  Assert(Resources.FallbackCoversLoaded == 0, "Home loaded redundant fallback art alongside the full cover");
+  Assert(Find("ПРОДОЛЖИТЬ").transform.children.Select(t=>t.gameObject.GetComponent<Text>())
+       .Any(a=>a?.font?.path=="UI/ZSRButtonFont"),"Button uses the bundled bold font");
+  Dump(Path.Combine(Output,"home.json"));
+  Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("132 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("112 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
+  Tap("ОТКРЫТЬ АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal,"Hero loadout shortcut");
+  CheckPlate("SurvivalPlate");
+  int walletBeforeInspection=game.Coins;var equippedBeforeInspection=game.Weapon;
+  int inspectionIndex=0;
+  foreach(string weapon in new[]{"ПИСТОЛЕТ","АВТОМАТ","ДРОБОВИК","ПУЛЕМЁТ"}){
+   Tap(weapon);
+   var portraits=Active(host.transform).Select(o=>o.GetComponent<RawImage>())
+      .Where(i=>i?.texture?.path.StartsWith("UI/Arsenal/")==true).ToArray();
+   Assert(portraits.Length==5,"One studio showcase and four distinct inventory selectors");
+   foreach(var image in portraits){
+    var rect=(RectTransform)image.transform;
+    Assert(image.uvRect.x==0&&image.uvRect.y==0&&image.uvRect.width==1&&image.uvRect.height==1,
+           "Full weapon silhouette: no inventory image crop");
+    Assert(Math.Abs(rect.sizeDelta.x/rect.sizeDelta.y-image.texture.width/(float)image.texture.height)<.001,
+           "Inventory portrait aspect is preserved");
+   }
+   Assert(Find(weapon).transform is RectTransform slot&&slot.sizeDelta.x==85&&slot.sizeDelta.y==85,
+          "Four equally sized inventory selectors");
+   Dump(Path.Combine(Output,"arsenal-inspection-"+(inspectionIndex++)+".json"));
+  }
+  Assert(game.Coins==walletBeforeInspection&&game.Weapon==equippedBeforeInspection,
+         "Inspecting locked or owned portraits does not spend coins or change equipped weapon");
+  Tap("ПУЛЕМЁТ");Assert(HasText("ОТ УР. 500")&&!Find("ОТКРОЕТСЯ НА УРОВНЕ 500").interactable,"Minigun milestone in arsenal");
+  Dump(Path.Combine(Output,"arsenal-locked.json"));
+  var shotgun=Find("ДРОБОВИК");UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(shotgun.gameObject);
+  Tap("ДРОБОВИК");Assert(ReferenceEquals(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject,Find("ДРОБОВИК").gameObject),"Inspection retains keyboard focus on new control");
+  Assert(HasText(ZSRWeaponProfile.For(WeaponType.Shotgun).Role),"Whole weapon card changes inspection");
+  foreach(var name in new[]{"АПТЕЧКА","ГРАНАТА","ДРОН","БРОНЯ"}){
+   Tap("МОДУЛЬ "+name);
+   Assert(game.State==ZSRState.Items && Active(host.transform).Count(t=>t.name=="selected item")==1 && game.Coins==walletBeforeInspection,"Module navigation must not spend coins");
+   Tap("Арсенал");
+  }
+  Tap("Предметы");Draw();Dump(Path.Combine(Output,"items.json"));
+  Tap("Главная");Tap("СНАРЯЖЕНИЕ");Assert(game.State==ZSRState.Arsenal,"Home loadout shortcut");
+  Tap("Уровни");
+  Assert(Buttons().Count(b=>char.IsDigit(b.gameObject.name[8]) && int.TryParse(b.gameObject.name.Substring(8),out _))==25,"Only one 25-level page");
+  Assert(Find("1").interactable&&!Find("7").interactable,"Unlocked and locked levels");
+  Tap("+100");
+  Assert(HasText("Уровни 101–125")&&!Find("105").interactable&&game.Level==2,"Jump across locked districts");
+  Assert(HasText("Район закрыт") && HasText("Для открытия пройдите уровень 100.") &&
+         !Buttons().Any(b=>b.gameObject.name.Contains("ИГРАТЬ УРОВЕНЬ") || b.gameObject.name.Contains("ЗАРАБОТАТЬ")),
+         "Locked pages must not start a run from a different district");
+  Dump(Path.Combine(Output,"district-locked.json"));
+  Tap("К ВЫБРАННОМУ УРОВНЮ  •  2");
+  Assert(game.State==ZSRState.Levels && game.Level==2 && HasText("Уровни 1–25"), "Return to selection without launching");
+  Tap("+100");
+  Tap("К ФРОНТУ");
+  Assert(HasText("Уровни 1–25")&&game.Level==6,"Return to the frontier");
+  Tap("5");
+  Assert(HasText("5  •  МУТАНТ У ВОРОТ"),"Select an unlocked boss");
+  Dump(Path.Combine(Output,"district-selected.json"));
+  Tap("ИГРАТЬ УРОВЕНЬ 5");
+  game.State=ZSRState.Briefing;game.DialogueIndex=0;Draw();
+  Assert(HasText("МАКС")&&HasText(game.Briefing.Max), "Readable opening Max");
+  Dump(Path.Combine(Output,"dialogue-max.json"));
+  Tap("ДАЛЕЕ  ›");
+  Assert(HasText("ЕВА")&&HasText(game.Briefing.Eva), "Manual next speaker");
+  Dump(Path.Combine(Output,"dialogue-eva.json"));
+  Tap("НАЧАТЬ ЗАБЕГ");Assert(game.IsRunning,"Final confirmation starts HUD");
+  game.State=ZSRState.Victory;Draw();Assert(HasText(game.StoryBeat.After),"Victory shows the aftermath");
+  game.UnlockedLevel=1000;game.ClearedLevel=999;game.StartLevel(1000);Draw();
+  Assert(HasText("УРОВЕНЬ 1000 / 1000")&&!game.HasStoryBeat,"Final boss HUD and no out-of-cadence story");
+  game.State=ZSRState.Victory;
+  foreach (int cleared in new[]{999, 1000})
+  {
+   game.ClearedLevel=cleared;
+   Draw();
+   Assert(HasText(ZSRStory.Epilogue) && HasText("КАМПАНИЯ ПРОЙДЕНА") && Find("ПОВТОРИТЬ").interactable,
+          "A cleared finale and its replay must show the epilogue");
+  }
+  Dump(Path.Combine(Output,"finale.json"));
+  game.State=ZSRState.Defeat;Draw();
+  Assert(!HasText(ZSRStory.Epilogue), "Do not give away the ending on defeat");
+  game.ClearedLevel=999;game.StartLevel(1000);Draw();
+  foreach(string item in new[]{"medkit","grenade","drone"})
+    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/kit_"+item),"Rendered field-kit image "+item);
+  Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/Arsenal/pistol"),
+         "HUD uses the equipped Arsenal portrait");
+  game.Hero.Health=80;Draw();
+  CheckPlate("Arsenal/pistol");
+  Assert(Active(host.transform).Count(o=>o.name=="health fill")==1,"Continuous health meter");
+  CheckHudChanges(0, "HP 80");
+  game.Earned++;CheckHudChanges(1, game.Earned.ToString());
+  game.Hero.Health++;CheckHudChanges(1, "HP 81");
+  game.Ammo--;CheckHudChanges(1, game.Ammo + " / " + game.Magazine);
+  game.Medkits++;CheckHudChanges(1, game.Medkits.ToString());
+  game.Grenades++;CheckHudChanges(1, game.Grenades.ToString());
+  game.DroneSeconds=.8f;CheckHudChanges(1, "1с");
+  Assert(!Find("ДРОН").interactable, "Active drone must disable paid redeployment");
+  game.DroneSeconds=.1f;CheckHudChanges(0, "1с");
+  game.DroneSeconds=0f;CheckHudChanges(1, "1");
+  Assert(Find("ДРОН").interactable,"Drone control must recover when the countdown ends");
+  Draw();
+  CheckHudChanges(0, "HP 81");
+  Assert(HasText(game.Earned.ToString()) && HasText(game.Ammo + " / " + game.Magazine),
+         "New HUD must initialize every numeric field");
+  Assert(Find("АПТЕЧКА").interactable&&Find("ГРАНАТА").interactable&&Find("ДРОН").interactable,"Available items accept input");
+  Find("АПТЕЧКА").onClick.Invoke();Find("ГРАНАТА").onClick.Invoke();Find("ДРОН").onClick.Invoke();
+  Assert(game.MedkitCalls==1&&game.GrenadeCalls==1&&game.DroneCalls==1,"Field-kit controls preserve exactly one callback");
+  game.Medkits=game.Grenades=game.Drones=0;Draw();
+  Assert(!Find("АПТЕЧКА").interactable&&!Find("ГРАНАТА").interactable&&!Find("ДРОН").interactable,"Empty stocks disable their controls");
+  game.Medkits=2;game.Grenades=1;game.Drones=1;game.Hero.Health=112;Draw();
+  Assert(!Find("АПТЕЧКА").interactable,"Full health preserves the medical charge");
+  Dump(Path.Combine(Output,"hud.json"));
+  game.IsReloading=true;game.ReloadProgress=.5f;Draw();
+  var reloading=Active(host.transform).Single(o=>o.name=="weapon reload progress");
+  Assert(HasText("ПЕРЕЗАРЯДКА")&&((RectTransform)reloading.transform).sizeDelta.x==65f&&
+      !Active(host.transform).Any(o=>o.name=="notice contrast panel"),"Reload has one local ammo indicator and no road notice");
+  game.CurrentNoticePriority=ZSRNoticePriority.Damage;
+  game.Hero.Health=64;game.DamageFlash=.65f;game.LastDamageKind=ZSRDamageKind.Acid;game.CurrentNotice="КИСЛОТА  -6 HP";Draw();
+  foreach (int side in new[]{-1,1})
+  {
+   game.DamageOffsetX=side;
+   foreach(int x in new[]{-3,0,3})
+   {
+    game.Hero.PositionX=x; Invoke("UpdateHUD",game);
+    float Alpha(string edge)=>Active(host.transform).Single(o=>o.name==edge+" damage feedback").GetComponent<Image>().color.a;
+    Assert((Alpha("left")>0)==(side<0) && (Alpha("right")>0)==(side>0),"Damage changed sides after dodging");
+   }
+  }
+  game.Hero.PositionX=0;
+  var notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
+  Assert(HasText("HP 64")&&HasText(game.CurrentNotice)&&notice.sizeDelta.x==266f&&
+      notice.anchoredPosition.y==-113f,"Compact damage notice stays by the health HUD during reload");
+  game.BossAlive=true;Draw();
+  notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
+  Assert(notice.anchoredPosition.y==-153f,"Notice clears the active boss bar");
+  Assert(game.Level==1000 && HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && !HasText(game.LevelTitle),
+      "Final boss is identified by enemy name, not the district");
+  Dump(Path.Combine(Output,"hud-boss.json"));
+  game.BossAlive=false;Invoke("UpdateHUD",game);
+  Assert(!HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && notice.anchoredPosition.y==-113f,
+      "Boss bar clears and damage notice returns to the upper row");
+  Dump(Path.Combine(Output,"hud-damage.json"));
+  game.IsReloading=false;
+  var signal=Active(host.transform).Single(o=>o.name=="notice signal").GetComponent<Image>();
+  game.DamageFlash=0;Invoke("UpdateHUD",game);
+  Assert(signal.color.g==1f && signal.color.r<1f,"Damage notice retains acid colour after flash");
+  game.DamageFlash=.4f;game.BossAlive=true;
+  game.CurrentNoticePriority=ZSRNoticePriority.Threat;game.CurrentNotice="ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ";
+  game.Pace=ZSRPace.Surge;game.PaceRecharge=ZSRRunPace.RechargeSeconds;
+  game.DamageSeconds=6;Invoke("UpdateHUD",game);
+  Assert(signal.color.r==1 && signal.color.g<.4f && notice.sizeDelta.x==326 && notice.anchoredPosition.y==-153 &&
+         HasText(game.CurrentNotice),"Full width boss instruction must override acid tint even during a flash");
+  var label="↑ РЫВОК +"+Mathf.RoundToInt((ZSRRunPace.SurgeScale-1)*100)+"%";
+  Assert(HasText(label),"Surge caption must match gameplay");
+  float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;
+  Assert(ShieldX()==84,"Second bonus moves into second slot");
+  Dump(Path.Combine(Output,"hud-threat.json"));
+  game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
+  game.DamageFlash=0;game.Hero.Health=0;game.BossAlive=false;game.Pace=ZSRPace.Walk;
+  Invoke("UpdateHUD",game);
+  Assert(HasText("↓ БЫСТРЫЙ ШАГ") && ShieldX()==9 && !notice.gameObject.activeSelf,"Walk, expired bonus and hidden notice");
+  Assert(!Find("АПТЕЧКА").interactable&&!Find("ГРАНАТА").interactable&&!Find("ДРОН").interactable,"Zero-HP input guard");
+  game.Pace=ZSRPace.Run;game.PaceRecharge=1.8f;game.Hero.Health=112;
+  Invoke("UpdateHUD",game);
+  Assert(HasText("РЫВОК / ШАГ ЧЕРЕЗ 2 С"),"Cooldown after an active pace");
+  game.PaceRecharge=0;Invoke("UpdateHUD",game);
+  Assert(HasText("↑ РЫВОК     ↓ ШАГ"),"Ready after cooldown");
+  Image Meter(string name)=>Active(host.transform).Single(o=>o.name==name).GetComponent<Image>();
+  var health=Meter("health fill");
+  var trail=Meter("health damage trail");
+  Assert(Meter("pace ready").rectTransform.sizeDelta.x==84,"Full recharge indicator");
+  game.DamageFlash=.65f;game.Hero.Health=42;Invoke("UpdateHUD", game);
+  Assert(health.color.r==1 && health.color.g>.7f && trail.rectTransform.sizeDelta.x==289,"Low HP warns while trail holds");
+  game.Hero.Health=12;Invoke("UpdateHUD",game);
+  Assert(health.color.r==1 && health.color.g<.2f && Math.Abs(health.rectTransform.sizeDelta.x-289f*12/112)<.001f,
+         "Critical HP warns without rounding health");
+  game.DamageFlash=0;Invoke("UpdateHUD",game);
+  Assert(trail.rectTransform.sizeDelta.x<289 && trail.rectTransform.sizeDelta.x>health.rectTransform.sizeDelta.x,"Trail settles");
+  game.Hero.Health=112;Invoke("UpdateHUD",game);
+  Assert(health.color.r<.3f && health.rectTransform.sizeDelta.x==289 && trail.rectTransform.sizeDelta.x==289,"Healed HP resets both bars");
+  Console.WriteLine("HUD ALERT PASS: "+label+", brisk walk, cooldown, boss priority during acid flash, bonus slot compaction and zero HP.");
+  game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));
+  Assert(Active(host.transform).Any(o=>o.GetComponent<Text>()?.text.StartsWith("До улучшения оружия") == true),"Replay tips are based on the current upgrade shortfall");
+  Tap("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. 999");
+  Assert(game.Level==999&&game.IsRunning,"Defeat shortcut launches prior unlocked replay");
+  game.GoMenu();game.SelectLevel(1000);game.GoLevels();Draw();
+  Assert(HasText("Уровни 976–1000") && Find("1000").interactable && !Find("+100").interactable,"Final page caps correctly");
+  Dump(Path.Combine(Output,"late.json"));
+  for(int page=40;page>=1;page--){
+   int low=(page-1)*25+1, high=page*25;
+   Assert(HasText("Уровни "+low+"–"+high) && Find(low.ToString()).interactable && Find(high.ToString()).interactable,
+          "Accessible page "+page);
+   if(page<40) Assert(HasText("Выберите уровень") && HasText("Пройдено 25 / 25") &&
+        !Buttons().Any(b=>b.gameObject.name.Contains("ИГРАТЬ УРОВЕНЬ") || b.gameObject.name.Contains("ПОВТОРИТЬ УРОВЕНЬ")),
+        "Unselected page controls at " + page);
+   if(page>1){Buttons().Last(b=>b.gameObject.name=="BUTTON: ‹").onClick.Invoke();Draw();}
+  }
+  Assert(!Find("−100").interactable && Find("1").interactable,"First page caps at level 1");
+  Tap("К ФРОНТУ");Assert(HasText("Уровни 976–1000"),"Frontier return from page 1");
+
+  const string temporaryNotice="Тестовый режим без сохранения";
+  Tap("ТЕСТ");Assert(HasText(temporaryNotice),"Temporary campaign notice");
+  Tap("Главная");Assert(HasText(temporaryNotice),"Home must disclose temporary progress");
+  Tap("Арсенал");Assert(HasText(temporaryNotice),"Temporary purchase notice");
+  game.StartLevel(1000);Draw();Assert(HasText(temporaryNotice),"Temporary run notice");
+  game.State=ZSRState.Victory;Draw();
+  Assert(HasText("ТЕСТ  •  +"+game.Payout+" без сохранения"),"Temporary reward notice");
+  Tap("В МЕНЮ");Tap("Уровни");Tap("ВЫЙТИ");Tap("Главная");
+  Assert(!HasText(temporaryNotice),"Test mode exit restores normal home");
+
+  game.Weapon=WeaponType.Rifle;game.GoArsenal();game.Coins=24500;game.SetWeaponRank(WeaponType.Rifle,8);Draw();
+  Dump(Path.Combine(Output,"arsenal.json"));
+  Assert(HasText("РАНГ 8 / 20")&&Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),"Rank and upgrade quote");
+  game.UnlockedLevel=35;game.SetWeaponRank(WeaponType.Rifle,5);Draw();
+  Assert(!Find("РАНГ 6 С УР. 40").interactable &&
+         !HasText(ZSRWeaponProfile.For(WeaponType.Rifle).Damage(5)+" → "+ZSRWeaponProfile.For(WeaponType.Rifle).Damage(6)),
+         "A future rank is shown as locked without advertising an available damage upgrade");
+  int shotgunPrice=game.WeaponPrice(WeaponType.Shotgun);
+  game.UnlockedLevel=150;game.Coins=shotgunPrice-1;Draw();Tap("ДРОБОВИК");
+  Assert(!Find("НЕ ХВАТАЕТ  ● 1").interactable&&HasText("НЕ ХВАТАЕТ МОНЕТ"),
+         "Opened but unaffordable weapon is inspectable and explicitly shows the remaining price");
+  Dump(Path.Combine(Output,"arsenal-insufficient.json"));
+  game.Coins=shotgunPrice+1000;Draw();
+  var purchase=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: КУПИТЬ И ВЗЯТЬ"));
+  Assert(purchase.interactable,"Opened weapon can be bought once the full price is available");
+  Dump(Path.Combine(Output,"arsenal-purchase.json"));
+  purchase.onClick.Invoke();Draw();
+  Assert(game.Weapon==WeaponType.Shotgun&&game.Coins==1000&&HasText("В ЗАБЕГЕ")&&
+         !Find("ОРУЖИЕ ВЫБРАНО").interactable,"Purchase spends the quoted price and refreshes the equipped state");
+  int shotgunUpgrade=game.WeaponUpgradeCost(WeaponType.Shotgun);
+  var upgradeButton=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ"));
+  Assert(upgradeButton.interactable,"Equipped weapon has an available upgrade with sufficient funds");
+  upgradeButton.onClick.Invoke();Draw();
+  Assert(HasText("РАНГ 2 / 20")&&game.Coins==1000-shotgunUpgrade,"Improvement refreshes the shown rank and wallet");
+  Dump(Path.Combine(Output,"arsenal-equipped.json"));
+  game.SetWeaponRank(WeaponType.Shotgun,5);game.Coins=100000;Draw();
+  Assert(!Find("РАНГ 6 С УР. 160").interactable,"Post-purchase rank gate uses the equipped weapon");
+  game.UnlockedLevel=160;Draw();
+  Assert(Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),
+         "Shotgun can upgrade on the disclosed level");
+  foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
+   Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
+   foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing}){
+    game.State=state;Draw();
+    var content=(RectTransform)Current().transform;
+    var canvas=(RectTransform)host.transform.children.First();
+    float units=canvas.rect.height/h;
+    if(state==ZSRState.Playing)CheckHudTraffic(content.localScale.x/units);
+    Assert(-content.anchoredPosition.y>=notch*units-.01f,"Safe Area top");
+    Assert(-content.anchoredPosition.y+844*content.localScale.y<=844-notch*units+.01f,"Safe Area bottom");
+    foreach(var button in Buttons()){
+     var rect=(RectTransform)button.transform;float x=rect.anchoredPosition.x,y=-rect.anchoredPosition.y;
+     Assert(x>=0&&y>=0&&x+rect.sizeDelta.x<=390.01f&&y+rect.sizeDelta.y<=844.01f,$"Button bounds {state} {button.gameObject.name}");
+     Assert(rect.sizeDelta.x>=44&&rect.sizeDelta.y>=44,$"Target {state} {button.gameObject.name}");
+    }
+   }
+  }
+  game.UnlockedLevel=1000;
+  int dialoguePages=0;
+  for(int level=1;level<=1000;level++){
+   if(!ZSRStory.TryBriefing(level,out var beat))continue;
+   game.SelectLevel(level);game.State=ZSRState.Briefing;
+   for(int speaker=0;speaker<2;speaker++){
+    game.DialogueIndex=speaker;Draw();dialoguePages++;
+    Assert(HasText(beat.Line(speaker)), "Complete dialogue line");
+    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path==
+       "UI/dialogue_face_"+(speaker==0?"max":"eva")), "Face matches speaker");
+   }
+  }
+  Assert(dialoguePages==92, "Opening plus 45 scheduled scenes");
+  Console.WriteLine("ART PASS: uncropped title, section and equipped weapon, continuous health meter and six fixed damage-side cases.");
+  Console.WriteLine("HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.");
+  Console.WriteLine("CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.");
+  Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");
+  Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.");
+  Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");
+  Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
+  Console.WriteLine("UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+ }
+}

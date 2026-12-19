@@ -1,0 +1,210 @@
+{
+  "base": "8f33254736464c9dbe94ef0ce2ad619f06b2bb75",
+  "implementation": "8ede6dbb9b1007e79cd7f852eae7431de7784af3",
+  "source_digest": "c36a7372fd01fd4b4d6606dc0025bb9268b2385a01b64c538af1e09dfb54285a",
+  "implementation_file_sha256": {
+    "Assets/Editor/ZSRNativeSmoke.cs": "968b7a2da8469ff44e003eabd2df49b22074ea9c7c76ff3ee4cf82b2e1bd65ac",
+    "Assets/Scripts/ZSRActors.cs": "e55dd789dfbfeef7f89367ad248ba8a2812f445c8ee3c48dedc26c5c33305894",
+    "Assets/Scripts/ZSRCombatEffects.cs": "ba6d150d0db1b53fc5a75701dffcd068a6520709b68bfa37482bb8e95fee4142",
+    "Assets/Scripts/ZSRGame.cs": "b6fbbf024fec441df0c6733b9a241e6d740c44b41f5df72bb9d45b6be56240c8",
+    "Assets/Scripts/ZSRRunPace.cs": "1accad5a8fb0422337635a354a5fb327f78a6d3524188c2c8530b2c145e37c01",
+    "Tools/QA/CarriedFxProbe.cs": "bb2ba943dfc502ff44661265ddfe0aebd2ba9ce661cd5b90cd6dd6a3db62969b",
+    "Tools/QA/GestureProbe.cs": "875a9c75be928d0f0ff18696a39287c908a7933fad54b10eff2e54b9001c159e",
+    "Tools/QA/StepContactProbe.cs": "670b0ccbe5b090204368dbb59777ca229c94489d3fa4be186f1e4d08b85abd7a",
+    "Tools/QA/TracerProbe.cs": "bfc496f7ce3baf772279c0318b257a51665ce7cbad6c64176b30cb1d126477d4",
+    "Tools/QA/check_gestures.py": "f7bf589e1986762fe76c5120498bc4110338d2f4bff920ac22d1ff78dfb43767",
+    "Tools/QA/check_tracers.py": "f07fc49f6f7c1055a9c27f8cc2e203ad6a412c61bbc71c00f454ec048304717d",
+    "docs/NATIVE_PLAYMODE_SMOKE_RU.md": "b9b634741a6e5efce9e0d251993251d33e243c7b91e4b62dacf1b0e6e432fc6c"
+  },
+  "before_inputs_matching_base": {
+    "Assets/Scripts/ZSRRunPace.cs": "bb9a5d26a1ac67bc38f4453ceb0933794d9861158ef48dbd856caeb9e8514445",
+    "Assets/Scripts/ZSRActors.cs": "6f20eca6b4e9152d6215d352d2b6a22df0a942aec8e9385a6fcae28813c677ab",
+    "Assets/Scripts/ZSRCombatEffects.cs": "cff14f8742af2d0876b9718235181ea2dcd22370fe9a76e4290c98a101e1b08b"
+  },
+  "evidence": [
+    {
+      "title": "API",
+      "status": "PASS",
+      "command": "python /tmp/zsr-package-check/verify.py",
+      "scope": "Real Unity/package API managed compilation; not native import/IL2CPP.",
+      "original_log": "/tmp/zsr-regression-independent-final-api.log",
+      "sha256": "75af2fa9fb2a7ba0da36c0b1ec1b3b40a2202bebc29f877f49ae3dfdfc27a17b"
+    },
+    {
+      "title": "Keyboard Player",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual input, Steer, Advance and walking expression; explicit device/scene observers.",
+      "original_log": "/tmp/zsr-regression-keyboard.log",
+      "sha256": "1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9"
+    },
+    {
+      "title": "Keyboard Editor",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --editor",
+      "scope": "UNITY_EDITOR focus branch plus coupled response/pace; device observers.",
+      "original_log": "/tmp/zsr-regression-keyboard-editor.log",
+      "sha256": "1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9"
+    },
+    {
+      "title": "Camera response",
+      "status": "PASS",
+      "command": "Ad-hoc pinhole projection using actual source Follow/Lead/LookRotation and input-replay travel.",
+      "scope": "Measurement only, not native screen pixels.",
+      "original_log": "/tmp/zsr-regression-camera-response.log",
+      "sha256": "f6a6bba3d3fce0963d955dd01ffb368a1c569d350e284e7ec679fb2d3fb174de"
+    },
+    {
+      "title": "Tracers",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_tracers.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual methods with CPU renderer/camera observers; 72 pinhole cases include downscaled480h, not raster/occlusion/FXAA.",
+      "original_log": "/tmp/zsr-dec3-regression-tracer-after.log",
+      "sha256": "ed1c9bcd8094cf0740486d6217ba1323383213003970b0c6aa31ea3e79c729d3"
+    },
+    {
+      "title": "Carried effects",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_carried_fx.py --unity-data /workspace/zsr-unity/Editor/Data --fbx-samples /tmp/zsr-dec3-runner-grip-poses.json",
+      "scope": "Existing final FBX hand/muzzle poses with scene observers; unchanged assets.",
+      "original_log": "/tmp/zsr-dec3-regression-tracer-carried.log",
+      "sha256": "3af197d9c74873e0e45b79fcd8c10abe242b948a413eb5ea18d3e58c00823b24"
+    },
+    {
+      "title": "Campaign",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_campaign.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Managed mappings/clearance, original campaign logic and in-memory saves.",
+      "original_log": "/tmp/zsr-regression-controls-campaign.log",
+      "sha256": "fc182bd97c1127231c6f9fcc35ef8c794b6ccb99be38970dc726b1f25c2b4fa0"
+    },
+    {
+      "title": "Feet",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json",
+      "scope": "Final unchanged hero FK with actual movement helpers and virtual bones/soles.",
+      "original_log": "/tmp/zsr-regression-controls-feet.log",
+      "sha256": "73acbe60a0d8dba4015103aef985cd5693f85da2d98e8420f912a30dac83de10"
+    },
+    {
+      "title": "Independent keyboard",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Independent final control repeat, managed scope.",
+      "original_log": "/tmp/zsr-regression-independent-final-keyboard.log",
+      "sha256": "1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9"
+    },
+    {
+      "title": "Independent Editor keyboard",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --editor",
+      "scope": "Independent final Editor focus repeat, managed scope.",
+      "original_log": "/tmp/zsr-regression-independent-final-keyboard-editor.log",
+      "sha256": "1d2fb1113f6e6de189660e752b127b85fce09116b711b6693e719a4c8694e3c9"
+    },
+    {
+      "title": "Independent feet",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_step_contact.py --unity-data /workspace/zsr-unity/Editor/Data --poses /tmp/zsr-dec3-runner-step-poses.json",
+      "scope": "Independent final contact repeat, managed/FK scope.",
+      "original_log": "/tmp/zsr-regression-independent-final-feet.log",
+      "sha256": "73acbe60a0d8dba4015103aef985cd5693f85da2d98e8420f912a30dac83de10"
+    },
+    {
+      "title": "Frame order",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_frame_completion.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual gameplay frame/grenade/spit order with scene observers.",
+      "original_log": "/tmp/zsr-regression-final-frame.log",
+      "sha256": "ed78ee613694fdc09878832b14df9c7733e474e5722b71e9fb8e24a95041ecf4"
+    },
+    {
+      "title": "Toxic/melee",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_toxic.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual attacks and lifecycle with scene observers.",
+      "original_log": "/tmp/zsr-regression-final-toxic.log",
+      "sha256": "d53c32f22fda0c1ea40d6ee6203ba9cab2a0f79242a01c981fc96c8c000d2990"
+    },
+    {
+      "title": "Shot timing",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_shot_timing.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual control flow with graph/pose observers, not native render.",
+      "original_log": "/tmp/zsr-regression-final-shots.log",
+      "sha256": "72170850177ebe65b38f7191185a3bf78335a75c0d3546f8556858f8db33d707"
+    },
+    {
+      "title": "UI",
+      "status": "PASS",
+      "command": "python -B Tools/QA/check_interface.py --unity-data /workspace/zsr-unity/Editor/Data",
+      "scope": "Actual C# layout with managed UI observers.",
+      "original_log": "/tmp/zsr-regression-final-interface.log",
+      "sha256": "b2c11ee64e01671a72f1de0d5d0c5c24523b4956ba75c8ebca59ca2e0fa1e0fc"
+    },
+    {
+      "title": "Preservation",
+      "status": "PASS",
+      "command": "git ls-tree -r -z 8f33254 Assets/Resources Packages ProjectSettings; compare each Git blob ID with working file; scan Asset meta GUIDs.",
+      "scope": "459 unchanged files; unique GUID/orphan checks.",
+      "original_log": "/tmp/zsr-regression-preservation.log",
+      "sha256": "a1e73b74044e9a06a38155c7ddccb9a5b5fdfeef772eb3c003b344258a926e5d"
+    }
+  ],
+  "before_failures": [
+    {
+      "title": "Old short-press helper",
+      "status": "EXPECTED_FAIL_ON_OLD_METHOD",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --pace-source /tmp/zsr-regression-old-ZSRRunPace.cs",
+      "original_log": "/tmp/zsr-regression-before-short-press.log",
+      "sha256": "35f4c3b7068d8f40ff9f5618a15ffb5406969ef33c9476b5ac3c2087de11416c"
+    },
+    {
+      "title": "Old walking request expression",
+      "status": "EXPECTED_FAIL_ON_OLD_METHOD",
+      "command": "python -B Tools/QA/check_gestures.py --unity-data /workspace/zsr-unity/Editor/Data --actor-source /tmp/zsr-regression-old-ZSRActors.cs",
+      "original_log": "/tmp/zsr-regression-before-walk-recovery.log",
+      "sha256": "c3a543f86120c482be59937b70cb5ac94361466da9e154dd8122ac0ec0250222"
+    },
+    {
+      "title": "Old tracer geometry",
+      "status": "EXPECTED_FAIL_ON_OLD_METHOD",
+      "command": "python -B Tools/QA/check_tracers.py --unity-data /workspace/zsr-unity/Editor/Data --source /tmp/zsr-dec3-regression-tracer-before.cs",
+      "original_log": "/tmp/zsr-dec3-regression-tracer-before.log",
+      "sha256": "da9651f98730d148805e977ea6ac910a57029aa3b9819af71bab169db424baba"
+    }
+  ],
+  "keyboard_tap60hz_m": {
+    "50ms": 0.0817,
+    "100ms": 0.2217,
+    "150ms": 0.3617,
+    "250ms": 0.6417
+  },
+  "trace_projection": {
+    "cases": 72,
+    "old_failures": 72,
+    "new_failures": 0,
+    "display_height": 480,
+    "min_mid_width_px": 1.467,
+    "min_length_px": 3.074,
+    "min_mid_alpha": 0.639,
+    "not_native_rasterization": true
+  },
+  "native": {
+    "status": "BLOCKED",
+    "unity_exit": 198,
+    "launcher_exit": 2,
+    "reason": "No valid Unity Editor license found",
+    "successful_xml": false,
+    "physical_keyboard_failure_reproduced": false,
+    "raw_sha256": "859b35d05aa2eaaaf71b67c84a2d7ffc0063a92ac4a262f34a189cae566221cd",
+    "gzip_sha256": "2493aaecf33272cb73dfabace9abecdaa360d6f56d7ffea6ceefadc24fcd5e0f"
+  },
+  "resources_packages_settings_unchanged_files": 459,
+  "matrix": {
+    "PASS": 2,
+    "BLOCKED": 98,
+    "FAIL": 0
+  },
+  "journal_sha256": "504e967b028d6b56a447ceb4f777ea61321d8ce5af7c791d3a70896bfc5610fe"
+}

@@ -1,7 +1,9 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
 namespace ZombieSurvivalRun
@@ -17,41 +19,87 @@ namespace ZombieSurvivalRun
         static readonly Color Cyan = new Color(.34f, .77f, .93f, 1);
         static readonly Color TextMuted = new Color(.64f, .75f, .80f, 1);
         static readonly Color Green = new Color(.26f, .83f, .39f, 1);
+        static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
         const float W=390f;
 
         Canvas canvas;
         RectTransform root, content, background;
-        Font font;
-        Texture2D artHero, artMax, artEva, artRifle, menuWallpaper, sectionWallpaper;
-        readonly Texture2D[] weaponArts = new Texture2D[4];
+        Font font, buttonFont;
+        Texture2D artMax, artEva, survivorsArt, artRifle, sectionWallpaper, symbolAtlas;
+        Texture2D titleArt, sectionPlate;
+        enum Symbol { Home, Heroes, Arsenal, Pack, Map, Coin, Gate, Music, Medkit, Grenade, Drone, Armor, Chevron }
+        Vector2? focusPosition;
+        UnityEngine.UI.Button previousControl;
+        readonly Texture2D[] heroCovers = new Texture2D[2];
+        readonly Texture2D[] chapterSkies = new Texture2D[3];
+        readonly Texture2D[] arsenalPortraits = new Texture2D[4];
+        readonly Texture2D[] itemArts = new Texture2D[4];
+        readonly UnityEngine.UI.Button[] itemButtons = new UnityEngine.UI.Button[3];
+        static readonly string[] WeaponNames = { "ПИСТОЛЕТ", "АВТОМАТ", "ДРОБОВИК", "ПУЛЕМЁТ" };
         Sprite primarySprite, secondarySprite, mutedSprite, panelSprite;
-        readonly Texture2D[] levels = new Texture2D[5];
         ZSRState lastState = (ZSRState)(-1);
         int lastCoins = -1, lastLevel = -1, lastHero = -1, lastWeapon = -1;
         float lastHeight, lastWidth;
+        UnityEngine.Rect lastSafeArea;
         bool refresh;
-        float H, safeTop, safeBottom;
-        Text hudAmmo, hudCoins, hudHealth, hudLevel, hudMessage, hudGrenade, hudMed, hudDrone;
-        RectTransform hpFill, progressFill, bossFill, bossBackdrop;
-        Text hudBoss;
+        int wallpaper = -1;
+        CanvasGroup pageGroup;
+        WeaponType inspectedWeapon;
+        int levelPage;
+        Vector2 pageRest;
+        float pageTime;
+        const float PageDuration = .24f;
+        readonly Text[] hudBonuses = new Text[5];
+        readonly RectTransform[] bonusPlates = new RectTransform[5];
+        readonly int[] bonusSeconds = new int[5];
+        UnityEngine.UI.Button firstButton;
+        const float H = 844f;
+        UnityEngine.UI.Image damageLeft, damageRight;
+        Text hudAmmo, hudCoins, hudHealth, hudMessage, hudGrenade, hudMed, hudDrone;
+        RectTransform bossBackdrop, noticeBackdrop;
+        UnityEngine.UI.Image noticeAccent, healthInk;
+        int healthBand;
+        Meter hpFill, hpTrail, progressFill, bossFill, reloadFill, paceFill;
+        float shownHealth = 1f, progressSteps;
+        Text hudPace;
+        bool? shownBoss;
+        (ZSRNoticePriority priority, bool acid, bool boss)? shownAlert;
+        (float intensity, float side, bool acid)? shownFlash;
+        static readonly string SurgeLabel = "↑ РЫВОК +" + Mathf.RoundToInt(100f * (ZSRRunPace.SurgeScale - 1f)) + "%";
+        ZSRPace lastPace;
+        int lastPaceSeconds;
+        int lastEarned, lastHealth, lastMedkits, lastGrenades;
+        (int ammo, int magazine, bool reloading)? shownAmmo;
+        (int value, bool countdown)? shownDrone;
 
         void Awake()
         {
-            artHero = Resources.Load<Texture2D>("Artwork/hero_scene");
-            artMax = Resources.Load<Texture2D>("Artwork/max");
-            artEva = Resources.Load<Texture2D>("Artwork/eva");
-            artRifle = Resources.Load<Texture2D>("Artwork/rifle");
+            artMax = Resources.Load<Texture2D>("UI/hero_max") ?? Resources.Load<Texture2D>("Artwork/max");
+            artEva = Resources.Load<Texture2D>("UI/hero_eva") ?? Resources.Load<Texture2D>("Artwork/eva");
+            survivorsArt = Resources.Load<Texture2D>("UI/survivors_cover");
+            itemArts[0] = Resources.Load<Texture2D>("UI/kit_medkit");
+            itemArts[1] = Resources.Load<Texture2D>("UI/kit_grenade");
+            itemArts[2] = Resources.Load<Texture2D>("UI/kit_drone");
+            itemArts[3] = Resources.Load<Texture2D>("UI/kit_armor");
             string[] weaponFiles = { "pistol", "rifle", "shotgun", "minigun" };
             for (int i=0; i<weaponFiles.Length; i++)
-                weaponArts[i] = Resources.Load<Texture2D>("Artwork/Weapons/" + weaponFiles[i]);
-            menuWallpaper = Resources.Load<Texture2D>("UI/menu_wallpaper");
+            {
+                // Studio portraits share one camera/material treatment and retain their
+                // complete silhouette. Keep the four accepted illustrations as fallback.
+                arsenalPortraits[i] = Resources.Load<Texture2D>("UI/Arsenal/" + weaponFiles[i]) ?? Resources.Load<Texture2D>("Artwork/Weapons/" + weaponFiles[i]);
+            }
+            if (arsenalPortraits[(int)WeaponType.Rifle] == null) artRifle = Resources.Load<Texture2D>("Artwork/rifle");
             sectionWallpaper = Resources.Load<Texture2D>("UI/section_wallpaper");
+            symbolAtlas = Resources.Load<Texture2D>("UI/menu_symbols");
+            titleArt = Resources.Load<Texture2D>("UI/SurvivalTitle");
+            sectionPlate = Resources.Load<Texture2D>("UI/SurvivalPlate");
             primarySprite = MakeSlicedSprite("UI/btn_primary");
             secondarySprite = MakeSlicedSprite("UI/btn_secondary");
             mutedSprite = MakeSlicedSprite("UI/btn_muted");
             panelSprite = MakeSlicedSprite("UI/panel");
-            for (int i = 0; i < 5; i++) levels[i] = Resources.Load<Texture2D>("Artwork/level_" + (i + 1));
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial", "Roboto", "Noto Sans", "DejaVu Sans" }, 24);
+            buttonFont = Resources.Load<Font>("UI/ZSRButtonFont");
+            font = Resources.Load<Font>("UI/ZSRMenuFont");
+            if (font == null) font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial", "Roboto", "Noto Sans", "DejaVu Sans" }, 24);
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             var eventSystem = FindFirstObjectByType<EventSystem>();
@@ -96,10 +144,15 @@ namespace ZombieSurvivalRun
         void Update()
         {
             var g = ZSRGame.Instance; if (g == null || root == null) return;
-            float hh = root.rect.height;
-            if (refresh || lastState != g.State || lastCoins != g.Coins || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(hh - lastHeight) > 1.5f || Mathf.Abs(root.rect.width - lastWidth) > 1.5f)
-                Draw();
-            if (g.State == ZSRState.Playing || g.State == ZSRState.Paused) UpdateHUD(g);
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
+            }
+            var viewport = root.rect;
+            if (refresh || lastState != g.State || (g.State != ZSRState.Playing && lastCoins != g.Coins) || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(viewport.height - lastHeight) > 1.5f || Mathf.Abs(viewport.width - lastWidth) > 1.5f || Screen.safeArea != lastSafeArea)
+                Draw(); // DrawHUD already paints the first state of a rebuilt view.
+            else if (g.State == ZSRState.Playing || g.State == ZSRState.Paused) UpdateHUD(g);
+            AnimatePage(Time.unscaledDeltaTime);
         }
         void Invalidate() { refresh = true; }
 
@@ -137,7 +190,6 @@ namespace ZombieSurvivalRun
             {
                 image.sprite = panelSprite;
                 image.type = UnityEngine.UI.Image.Type.Sliced;
-                image.color = new Color(1f, 1f, 1f, color.a);
             }
             return t;
         }
@@ -172,6 +224,22 @@ namespace ZombieSurvivalRun
         void Image(Texture2D tex, float x, float y, float w, float h, bool crop = true, Transform parent = null, float alpha = 1f)
         {
             if (tex == null) return;
+            if (!crop)
+            {
+                float aspect = tex.width / (float)tex.height;
+                if (aspect > w/h)
+                {
+                    float fitted = w/aspect;
+                    y += (h-fitted)*.5f;
+                    h = fitted;
+                }
+                else
+                {
+                    float fitted = h*aspect;
+                    x += (w-fitted)*.5f;
+                    w = fitted;
+                }
+            }
             var rt = Rect("painted game art", parent == null ? content : parent, x, y, w, h);
             var im = rt.gameObject.AddComponent<RawImage>();
             im.texture = tex; im.raycastTarget = false; im.color = new Color(1, 1, 1, alpha);
@@ -206,83 +274,207 @@ namespace ZombieSurvivalRun
             }
         }
 
-        void Button(string txt, float x, float y, float w, float h, Color accent, Action callback, int textSize = 16)
+        void Icon(Symbol symbol, float x, float y, float size, Color color, Transform parent = null)
+        {
+            if (symbolAtlas == null) return;
+            var rt = Rect(symbol.ToString(), parent ?? content, x, y, size, size);
+            var image = rt.gameObject.AddComponent<RawImage>();
+            image.texture = symbolAtlas;
+            image.color = color;
+            image.raycastTarget = false;
+            int cell = (int)symbol;
+            image.uvRect = new UnityEngine.Rect((cell % 4) * .25f, (3 - cell / 4) * .25f, .25f, .25f);
+        }
+
+        Text ButtonCaption(string text, float x, float y, float w, float h, int size, Color color,
+            TextAnchor align, Transform parent)
+        {
+            var caption = Label(text, x, y, w, h, size, color, align, buttonFont == null, parent);
+            if (buttonFont != null) caption.font = buttonFont;
+            return caption;
+        }
+
+        UnityEngine.UI.Button Button(string txt, float x, float y, float w, float h, Color accent,
+            Action callback, int textSize = 16, bool enabled = true, bool redraw = true, Color? skinTint = null)
+        {
+            var button = ButtonSurface(txt, x, y, w, h, accent, callback, enabled, redraw, skinTint);
+            ButtonCaption(txt, 5, 3, w - 10, h - 8, textSize, enabled ? Color.white : TextMuted,
+                TextAnchor.MiddleCenter, button.transform);
+            return button;
+        }
+
+        UnityEngine.UI.Button ButtonSurface(string txt, float x, float y, float w, float h, Color accent,
+            Action callback, bool enabled = true, bool redraw = true, Color? skinTint = null)
         {
             var t = Rect("BUTTON: " + txt, content, x, y, w, h);
             var img = t.gameObject.AddComponent<UnityEngine.UI.Image>();
-            Sprite sprite = accent.r > .80f && accent.g < .70f ? primarySprite :
-                            accent.b > .70f && accent.g > .55f ? secondarySprite : mutedSprite;
+            bool primary = accent.r > .80f && accent.g < .70f;
+            Sprite sprite = primary ? primarySprite : secondarySprite;
+            if (skinTint.HasValue && enabled) sprite = panelSprite;
+            if (!enabled) sprite = mutedSprite;
             if (sprite != null)
             {
                 img.sprite = sprite;
                 img.type = UnityEngine.UI.Image.Type.Sliced;
-                img.color = Color.white;
+                img.color = enabled && skinTint.HasValue ? skinTint.Value : Color.white;
             }
-            else img.color = new Color(.09f, .14f, .19f, .98f);
-            img.raycastTarget = true;
+            else img.color = primary ? new Color(.77f, .28f, .066f) : PanelLight;
             var button = t.gameObject.AddComponent<UnityEngine.UI.Button>();
             button.targetGraphic = img;
+            button.interactable = enabled;
             var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.16f, 1.16f, 1.16f, 1);
-            colors.pressedColor = new Color(.80f, .80f, .80f, 1);
-            colors.selectedColor = Color.white;
+            colors.colorMultiplier = 1.1f;
+            colors.normalColor = new Color(.91f, .91f, .91f);
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(.78f, .84f, .90f);
+            colors.selectedColor = new Color(.96f, .97f, 1f);
+            colors.disabledColor = new Color(.64f, .69f, .74f, .85f);
+            colors.fadeDuration = .13f;
             button.colors = colors;
-            button.onClick.AddListener(() => { if (callback != null) callback.Invoke(); Invalidate(); });
-            Label(txt, 5, 4, w - 10, h - 8, textSize,
-                accent.r > .80f && accent.g < .70f ? Color.white : Color.white,
-                TextAnchor.MiddleCenter, true, t);
+            button.onClick.AddListener(() => { callback?.Invoke(); if (redraw) Invalidate(); });
+            if (enabled && firstButton == null) firstButton = button;
+            if (enabled && focusPosition.HasValue &&
+                focusPosition.Value.x == x && focusPosition.Value.y == -y) previousControl = button;
+            return button;
         }
+
+#if UNITY_EDITOR
+        const string TestNotice = "Тестовый режим без сохранения";
+#endif
 
         void TitleBar(string name, ZSRGame g)
         {
-            Block("title backdrop", 0, 0, W, 95 + safeTop, new Color(.015f, .025f, .038f, .94f));
-            Accent(18, safeTop + 87, 354, Orange);
-            Button("<", 14, safeTop + 17, 43, 48, Cyan, () => g.GoMenu(), 24);
-            Label(name, 65, safeTop + 15, 307, 52, 24, Color.white);
+            Block("section header", 0, 0, W, 96, new Color(.025f, .040f, .060f, .97f));
+            Button("‹", 14, 16, 48, 50, Cyan, g.GoMenu, 30);
+            bool testControl = false;
+#if UNITY_EDITOR
+            testControl = g.State == ZSRState.Levels;
+#endif
+            Image(sectionPlate, 70, 20, testControl ? 220 : 310, 42, false);
+            ButtonCaption(name, 86, 20, testControl ? 132 : 204, 42, 16, Color.white, TextAnchor.MiddleLeft, content);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+                Label(TestNotice, 76, 65, 295, 20, 12, Gold, TextAnchor.MiddleLeft);
+#endif
+            Block("section divider", 14, 86, 362, 1, new Color(.33f, .45f, .54f, .61f));
         }
 
-        void FooterBack(ZSRGame g)
+        void Navigation(ZSRGame g)
         {
-            Button("В МЕНЮ", 27, H - safeBottom - 84, 336, 58, Cyan, () => g.GoMenu(), 19);
+            if (g.State != ZSRState.Items) focusedItem = null;
+            const float y = 751f, width = 70f, step = 73f;
+            Block("navigation panel", 9, y, 372, 80, new Color(.050f, .076f, .107f, .99f));
+            NavButton("Главная", Symbol.Home, ZSRState.Menu, g.GoMenu);
+            NavButton("Герои", Symbol.Heroes, ZSRState.Heroes, g.GoHeroes);
+            NavButton("Арсенал", Symbol.Arsenal, ZSRState.Arsenal, g.GoArsenal);
+            NavButton("Предметы", Symbol.Pack, ZSRState.Items, g.GoItems);
+            NavButton("Уровни", Symbol.Map, ZSRState.Levels, g.GoLevels);
+
+            void NavButton(string label, Symbol symbol, ZSRState state, Action action)
+            {
+                float x = 14 + (int)symbol * step;
+                bool selected = g.State == state;
+                Color surface = selected ? new Color(.25f,.19f,.14f) : new Color(.09f,.13f,.17f);
+                var button = ButtonSurface(label, x, y + 8, width, 64, Cyan, selected ? null : action,
+                    redraw: !selected, skinTint: surface);
+                Color ink = selected ? Gold : new Color(.75f,.83f,.88f);
+                Icon(symbol, 23, 6, 24, ink, button.transform);
+                ButtonCaption(label, 1, 33, width - 2, 21, 11, ink, TextAnchor.MiddleCenter, button.transform);
+                if (selected) Block("current tab", 24, 58, 22, 2, Gold, button.transform);
+            }
+        }
+
+        static bool IsBattle(ZSRState state) => state == ZSRState.Briefing || state == ZSRState.Playing || state == ZSRState.Paused ||
+            state == ZSRState.Victory || state == ZSRState.Defeat;
+
+        static void Retire(RectTransform view)
+        {
+            view.gameObject.SetActive(false);
+            Destroy(view.gameObject);
+        }
+
+        void AnimatePage(float dt)
+        {
+            if (pageGroup == null || pageTime >= PageDuration) return;
+            pageTime = Mathf.Min(PageDuration, pageTime + dt);
+            float t = pageTime / PageDuration;
+            float remaining = (1f - t) * (1f - t) * (1f - t);
+            pageGroup.alpha = 1f - remaining;
+            pageGroup.blocksRaycasts = t >= .56f;
+            pageGroup.interactable = pageGroup.blocksRaycasts;
+            content.anchoredPosition = pageRest + Vector2.down * (remaining * 15f);
         }
 
         void Draw()
         {
             var g = ZSRGame.Instance;
-            if (g == null || root == null) return;
-            H=844f;
-            safeTop = Mathf.Clamp((Screen.height - Screen.safeArea.yMax) / (float)Mathf.Max(1, Screen.height) * H, 0, 55);
-            safeBottom = Mathf.Clamp(Screen.safeArea.yMin / (float)Mathf.Max(1, Screen.height) * H, 0, 50);
+            if (g == null || root == null || root.rect.width < 1f || root.rect.height < 1f) return;
+            bool inBattle = IsBattle(g.State);
+            bool motionEnabled = !inBattle && lastState != g.State;
+            if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal) inspectedWeapon = g.Weapon;
+            if (g.State == ZSRState.Levels && lastState != ZSRState.Levels)
+                levelPage = (g.Level - 1) / ZSRLevelPlan.SectorSize;
+            bool viewportChanged = Mathf.Abs(root.rect.width - lastWidth) > 1.5f ||
+                                   Mathf.Abs(root.rect.height - lastHeight) > 1.5f;
+            focusPosition = null;
+            previousControl = null;
+            if (!inBattle && lastState == g.State && EventSystem.current != null)
+            {
+                var selected = EventSystem.current.currentSelectedGameObject;
+                if (selected != null && selected.transform.parent == content)
+                    focusPosition = ((RectTransform)selected.transform).anchoredPosition;
+            }
+            lastSafeArea = Screen.safeArea;
             lastHeight = root.rect.height; lastWidth = root.rect.width; lastState = g.State;
             lastCoins = g.Coins; lastLevel = g.Level; lastHero = g.SelectedHero; lastWeapon = (int)g.Weapon;
             refresh = false;
-            if (background != null) { Destroy(background.gameObject); background = null; }
-            if (content != null) { Destroy(content.gameObject); content = null; }
-            bool inBattle = g.State == ZSRState.Playing || g.State == ZSRState.Paused ||
-                            g.State == ZSRState.Victory || g.State == ZSRState.Defeat;
-            // CRITICAL: No fullscreen background exists during 3D combat.
-            // Previous builds hid the whole 3D scene beneath an opaque overlay Canvas.
-            if (!inBattle)
+            if (content != null) Retire(content);
+            int nextWallpaper = inBattle ? -1 : g.State == ZSRState.Menu ? g.Chapter : 3;
+            if (wallpaper != nextWallpaper || (nextWallpaper >= 0 && viewportChanged))
             {
-                background = RectStretch("MENU BACKGROUND ONLY", root);
-                BuildAdaptiveBackground(g);
+                if (background != null) { Retire(background); background = null; }
+                wallpaper = nextWallpaper;
+                if (wallpaper >= 0)
+                {
+                    background = RectStretch("Menu background", root);
+                    BuildAdaptiveBackground(g);
+                }
             }
-            // Fit the entire interactive artboard on unusually narrow phones.
-            float contentScale = Mathf.Min(1f, root.rect.width / W);
-            content = Rect("CURRENT SCREEN", root,
-                (root.rect.width - W * contentScale) * .5f,
-                (root.rect.height - H * contentScale) * .5f,
+            float unitsX = root.rect.width / Mathf.Max(1, Screen.width);
+            float unitsY = root.rect.height / Mathf.Max(1, Screen.height);
+            float safeWidth = lastSafeArea.width * unitsX;
+            float safeHeight = lastSafeArea.height * unitsY;
+            float contentScale = Mathf.Min(1f, Mathf.Min(safeWidth / W, safeHeight / H));
+            content = Rect("Current screen", root,
+                lastSafeArea.xMin * unitsX + (safeWidth - W * contentScale) * .5f,
+                (Screen.height - lastSafeArea.yMax) * unitsY + (safeHeight - H * contentScale) * .5f,
                 W, H);
             content.localScale = Vector3.one * contentScale;
+            pageRest = content.anchoredPosition;
+            pageGroup = content.gameObject.AddComponent<CanvasGroup>();
+            pageTime = motionEnabled ? 0f : PageDuration;
+            firstButton = null;
+            AnimatePage(0f);
 
-            hudAmmo = hudCoins = hudHealth = hudLevel = hudMessage = hudGrenade = hudMed = hudDrone = null;
-            hpFill = progressFill = bossFill = bossBackdrop = null; hudBoss = null;
-            if (g.State == ZSRState.Playing || g.State == ZSRState.Paused || g.State == ZSRState.Victory || g.State == ZSRState.Defeat)
+            hudAmmo = hudCoins = hudHealth = hudMessage = hudGrenade = hudMed = hudDrone = null;
+            hpFill = hpTrail = progressFill = bossFill = reloadFill = paceFill = default;
+            bossBackdrop = noticeBackdrop = null; noticeAccent = healthInk = null;
+            if (g.State == ZSRState.Briefing)
             {
+                Dialogue(g);
+                return;
+            }
+            if (inBattle)
+            {
+                // A half-physical-pixel step on the slow mission bar. Larger displays
+                // and changes of safe area automatically get a new resolution.
+                progressSteps = Mathf.Max(1, Mathf.RoundToInt(2f * ProgressWidth * contentScale / unitsX));
                 DrawHUD(g);
+                firstButton = null;
                 if (g.State == ZSRState.Paused) PauseScreen(g);
                 if (g.State == ZSRState.Victory || g.State == ZSRState.Defeat) ResultScreen(g, g.State == ZSRState.Victory);
+                if (firstButton != null && EventSystem.current != null)
+                    EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
                 return;
             }
             switch (g.State)
@@ -294,275 +486,768 @@ namespace ZombieSurvivalRun
                 case ZSRState.Bonuses: Bonuses(g); break;
                 case ZSRState.Levels: Levels(g); break;
             }
+            Navigation(g);
+            if ((motionEnabled || focusPosition.HasValue) && EventSystem.current != null && firstButton != null)
+                EventSystem.current.SetSelectedGameObject((previousControl ?? firstButton).gameObject);
         }
 
         void BuildAdaptiveBackground(ZSRGame g)
         {
-            BlockStretch("fullscreen cinematic base", Dark, background);
-            // Portrait artwork fills the complete Game viewport, not a central square.
-            StretchImage(g.State == ZSRState.Menu ? menuWallpaper : sectionWallpaper,
-                background, 1f, true);
-            // Soft translucent panel to keep secondary menus readable.
-            if (g.State != ZSRState.Menu)
-                BlockStretch("screen contrast wash", new Color(.01f, .025f, .04f, .24f), background);
+            bool home = g.State == ZSRState.Menu;
+            BlockStretch("Cinematic base", Dark, background);
+            StretchImage(home ? ChapterSky(g.Chapter) : sectionWallpaper, background, 1f, true);
+            BlockStretch("Art contrast", new Color(.01f, .019f, .034f, home ? .61f : .48f), background);
         }
 
-        void Currency(ZSRGame g)
+        Texture2D ChapterSky(int chapter)
         {
-            Block("resources", 123, safeTop + 8, 252, 43, new Color(.04f, .065f, .095f, .97f));
-            Accent(123, safeTop + 8, 252, Cyan);
-            Label("● " + g.Coins.ToString("N0"), 132, safeTop + 11, 142, 34, 17, Gold);
-            Label("◆ " + g.UnlockedLevel + "/15", 260, safeTop + 11, 107, 34, 14, Cyan);
+            if (chapterSkies[chapter] == null) chapterSkies[chapter] = Resources.Load<Texture2D>(ZSRCampaignStyle.For(chapter).SkyResource);
+            return chapterSkies[chapter];
         }
 
         void Menu(ZSRGame g)
         {
-            Currency(g);
-            Button("БОНУСЫ", 12, safeTop + 8, 94, 45, Cyan, () => g.GoBonuses(), 11);
-            Label("ZOMBIE SURVIVAL", 16, safeTop + 61, 358, 54, 30, Color.white);
-            Label("RUN", 28, safeTop + 107, 334, 62, 44, new Color(1, .34f, .17f));
-            Label("МЕГАПОЛИС ПОСЛЕДНЕГО РУБЕЖА", 10, safeTop + 153, 370, 26, 12, TextMuted);
-            // Characters are part of the full-height wallpaper, with no clipped middle rectangle.
-            Block("level banner", 27, H - safeBottom - 232, 336, 34, new Color(.025f, .04f, .055f, .83f));
-            Label("УРОВЕНЬ " + g.Level + "/15  •  " + g.LevelTitle, 29, H - safeBottom - 231, 332, 31, 12, Color.white);
-            Button("▶   ИГРАТЬ", 19, H - safeBottom - 192, 352, 65, Orange, () => g.StartLevel(g.Level), 28);
-            float y = H - safeBottom - 107;
-            Button("ГЕРОИ", 12, y, 86, 72, Cyan, () => g.GoHeroes(), 12);
-            Button("АРСЕНАЛ", 105, y, 86, 72, Orange, () => g.GoArsenal(), 11);
-            Button("ПРЕДМЕТЫ", 198, y, 86, 72, Cyan, () => g.GoItems(), 10);
-            Button("УРОВНИ", 291, y, 86, 72, Cyan, () => g.GoLevels(), 12);
+            var style = ZSRCampaignStyle.For(g.Chapter);
+            string heroName = g.SelectedHero == 0 ? "МАКС" : "ЕВА";
+            int selected = g.SelectedHero;
+            if (survivorsArt == null && heroCovers[selected] == null)
+                heroCovers[selected] = Resources.Load<Texture2D>("UI/campaign_cover_" + (selected == 0 ? "max" : "eva"));
+            var cover = survivorsArt ?? heroCovers[selected] ?? (selected == 0 ? artMax : artEva);
+            Image(cover, 0, 70, W, 421);
+            if (titleArt != null) Image(titleArt, 10, 5, 202, 61, false);
+            else HudCaption("ZOMBIE SURVIVAL RUN", 10, 9, 200, 46, 17, TextAnchor.MiddleLeft, content);
+            var wallet = HudFrame("wallet", 216, 15, 111, 39, HudRim);
+            Icon(Symbol.Coin, 5, 7, 25, Gold, wallet);
+            HudCaption(Money(g.Coins), 30, 3, 77, 32, 15, TextAnchor.MiddleCenter, wallet);
+            var music = ButtonSurface(g.MusicLabel, 334, 12, 46, 45, Cyan, g.CycleMusic);
+            Icon(Symbol.Music, 11, 4, 24, Color.white, music.transform);
+            Label(g.MusicLabel.Replace("МУЗЫКА ", ""), 1, 27, 44, 13, 9, TextMuted, parent: music.transform);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+            {
+                Block("test session", 0, 70, W, 25, Dark);
+                Label(TestNotice, 5, 70, 380, 24, 13, Gold);
+            }
+#endif
+            HudFrame("mission", 12, 473, 366, 102, HudRim);
+            var bonuses = ButtonSurface("БОНУСЫ", 20, 482, 108, 84, Cyan, g.GoBonuses);
+            Image(ChapterSky(g.Chapter), 2, 2, 104, 80, true, bonuses.transform);
+            Block("bonus link", 2, 59, 104, 23, Dark, bonuses.transform);
+            Icon(Symbol.Gate, 11, 62, 16, Cyan, bonuses.transform);
+            ButtonCaption("БОНУСЫ", 29, 59, 68, 22, 11, Color.white, TextAnchor.MiddleCenter, bonuses.transform);
+            string district = g.Level <= 15 ? style.Title.ToUpperInvariant() : "РАЙОН " + (g.Plan.Sector + 1) + " / " + ZSRLevelPlan.SectorCount;
+            Label(district + (g.IsBossLevel ? "  •  БОСС" : ""), 140, 481, 228, 21, 11, TextMuted, TextAnchor.MiddleLeft);
+            HudCaption(g.LevelTitle, 139, 502, 230, 34, 19, TextAnchor.MiddleLeft, content);
+            Block("chapter stripe", 140, 539, 224, 1, style.Accent);
+            Label("Уровень " + g.Level + " / " + ZSRGame.MaxLevels + (g.Level <= g.ClearedLevel ? "  •  Повтор" : ""),
+                140, 542, 225, 25, 13, Color.white, TextAnchor.MiddleLeft, false);
+            bool continuing = g.ClearedLevel > 0 && g.Level == g.ClearedLevel + 1;
+            var play = ButtonSurface(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 18, 587, 354, 71, Orange, () => g.StartLevel(g.Level));
+            HudCaption(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 7, 4, 340, 60, 26, TextAnchor.MiddleCenter, play.transform);
+            firstButton = play;
+            var heroes = ButtonSurface("СМЕНИТЬ", 17, 670, 173, 61, Cyan, g.GoHeroes);
+            Icon(Symbol.Heroes, 17, 14, 31, Color.white, heroes.transform);
+            HudCaption("ГЕРОИ", 59, 5, 106, 29, 17, TextAnchor.MiddleLeft, heroes.transform);
+            Label(heroName, 60, 33, 98, 18, 11, Gold, TextAnchor.MiddleLeft, parent: heroes.transform);
+            var gear = ButtonSurface("СНАРЯЖЕНИЕ", 200, 670, 173, 61, Cyan, g.GoArsenal);
+            Icon(Symbol.Arsenal, 14, 14, 31, Color.white, gear.transform);
+            HudCaption("АРСЕНАЛ", 54, 5, 112, 29, 17, TextAnchor.MiddleLeft, gear.transform);
+            Label(WeaponNames[(int)g.Weapon] + "  •  " + g.WeaponLevel, 55, 33, 110, 18, 11, Gold, TextAnchor.MiddleLeft, parent: gear.transform);
         }
 
         void Heroes(ZSRGame g)
         {
             TitleBar("ПЕРСОНАЖИ", g);
-            float top = safeTop + 116;
-            int left = 13, right = 202;
-            var selected = g.SelectedHero;
-            Block("max card", left, top, 175, 310, selected == 0 ? new Color(.23f, .13f, .08f, 1) : Panel);
-            Block("eva card", right, top, 175, 310, selected == 1 ? new Color(.23f, .13f, .08f, 1) : Panel);
-            Accent(left, top, 175, selected == 0 ? Orange : Cyan);
-            Accent(right, top, 175, selected == 1 ? Orange : Cyan);
-            Image(artMax, left + 3, top + 4, 169, 243, false);
-            Image(artEva, right + 3, top + 4, 169, 243, false);
-            Label("МАКС", left + 5, top + 246, 165, 29, 23, Color.white);
-            Label("ШТУРМОВИК • ПРОЧНОСТЬ", left + 5, top + 275, 165, 23, 11, TextMuted);
-            Label("ЕВА", right + 5, top + 246, 165, 29, 23, Color.white);
-            Label("РАЗВЕДЧИЦА • СКОРОСТЬ", right + 5, top + 275, 165, 23, 11, TextMuted);
-            Button(selected == 0 ? "✓ ВЫБРАН" : "ВЫБРАТЬ", left, top + 324, 175, 53, selected == 0 ? Orange : Cyan, () => g.SelectHero(0), 16);
-            Button(selected == 1 ? "✓ ВЫБРАН" : "ВЫБРАТЬ", right, top + 324, 175, 53, selected == 1 ? Orange : Cyan, () => g.SelectHero(1), 16);
-            float s = top + 399;
-            Block("hero stats", 14, s, 362, 126, Panel);
-            Accent(14, s, 362, Cyan);
-            Label("ХАРАКТЕРИСТИКИ", 25, s + 8, 340, 30, 18, Color.white);
-            if (selected == 0)
+            for (int index = 0; index < 2; index++)
             {
-                Label("Здоровье 132     •     Лучше держит урон", 20, s + 42, 350, 29, 15, TextMuted);
-                Label("Макс — силовой боец с тяжёлым силуэтом", 20, s + 73, 350, 32, 14, Gold);
+                int chosen = index;
+                bool active = g.SelectedHero == chosen;
+                string name = chosen == 0 ? "МАКС" : "ЕВА";
+                var portrait = ButtonSurface(name, 15 + index * 184, 110, 176, 337, Cyan, () => g.SelectHero(chosen),
+                    skinTint: active ? new Color(.29f,.21f,.14f) : new Color(.10f,.15f,.20f));
+                Image(chosen == 0 ? artMax : artEva, 7, 8, 162, 232, true, portrait.transform);
+                ButtonCaption(name, 12, 247, 152, 30, 21, Color.white, TextAnchor.MiddleLeft, portrait.transform);
+                Label(chosen == 0 ? "Штурмовик" : "Разведчица", 13, 278, 149, 22, 13, TextMuted,
+                    TextAnchor.MiddleLeft, false, portrait.transform);
+                Label(active ? "✓ В ЗАБЕГЕ" : "ВЫБРАТЬ  ›", 13, 305, 151, 23, 12, active ? Gold : Cyan,
+                    TextAnchor.MiddleLeft, true, portrait.transform);
             }
-            else
-            {
-                Label("Здоровье 112     •     Быстрее смещается по трассе", 20, s + 42, 350, 29, 15, TextMuted);
-                Label("Ева — мобильный герой для агрессивной игры", 20, s + 73, 350, 32, 14, Gold);
-            }
-            FooterBack(g);
+
+            bool max = g.SelectedHero == 0;
+            Block("hero loadout card", 15, 464, 360, 265, Panel);
+            ButtonCaption("Параметры бойца", 29, 479, 334, 30, 19, Color.white, TextAnchor.MiddleLeft, content);
+            Label("ЗДОРОВЬЕ", 31, 525, 154, 21, 11, TextMuted, TextAnchor.MiddleLeft);
+            Label("ТЕМП СТРЕЛЬБЫ", 203, 525, 151, 21, 11, TextMuted, TextAnchor.MiddleLeft);
+            // Use the same weapon profile the combat loop reads for the selected survivor.
+            float rate = 1f / ZSRWeaponProfile.For(g.Weapon).ShotInterval(g.SelectedHero);
+            ButtonCaption((max ? 132 : 112) + " HP", 29, 547, 157, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
+            ButtonCaption(rate.ToString("0.#", Russian) + " / с", 201, 547, 150, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
+            Block("stat divider", 30, 596, 328, 1, new Color(.22f,.29f,.35f));
+            Label(max ? "У Макса на 20 HP больше, чем у Евы." : "Ева делает больше выстрелов в секунду из того же оружия.",
+                30, 605, 329, 49, 15, TextMuted, TextAnchor.MiddleLeft, false);
+            Button("ОТКРЫТЬ АРСЕНАЛ", 29, 662, 332, 50, Cyan, g.GoArsenal, 13);
         }
 
         void Arsenal(ZSRGame g)
         {
+            focusedItem = null;
             TitleBar("АРСЕНАЛ", g);
-            Label("ОРУЖИЕ И ПРОКАЧКА", 18, safeTop + 108, 216, 24, 13, TextMuted, TextAnchor.MiddleLeft);
-            Label("● " + g.Coins.ToString("N0"), 235, safeTop + 108, 136, 24, 14, Gold);
-            WeaponType[] list = { WeaponType.Pistol, WeaponType.Rifle, WeaponType.Shotgun, WeaponType.Minigun };
-            string[] names = { "ПИСТОЛЕТ", "АВТОМАТ", "ДРОБОВИК", "ПУЛЕМЁТ" };
-            for (int i = 0; i < 4; i++)
+            Label(g.SelectedHero == 0 ? "СНАРЯЖЕНИЕ МАКСА" : "СНАРЯЖЕНИЕ ЕВЫ", 18, 105, 235, 23, 12, Cyan, TextAnchor.MiddleLeft);
+            Block("wallet panel", 248, 101, 128, 31, PanelLight);
+            Icon(Symbol.Coin, 256, 107, 18, Gold, content);
+            ButtonCaption(Money(g.Coins), 278, 103, 89, 27, 14, Gold, TextAnchor.MiddleRight, content);
+            var weapon = inspectedWeapon;
+            var data = ZSRWeaponProfile.For(weapon);
+            int level = g.WeaponLevelFor(weapon);
+            bool unlocked = g.WeaponLevelUnlocked(weapon);
+            bool owned = g.WeaponOwned(weapon);
+            bool equipped = unlocked && g.Weapon == weapon;
+            bool max = level >= ZSRGame.MaxUpgradeLevel;
+            int unlockAt = ZSRLevelPlan.WeaponRankLevel(data.UnlockLevel, level + 1);
+            bool rankUnlocked = !max && g.UnlockedLevel >= unlockAt;
+            int cost = g.WeaponUpgradeCost(weapon);
+            int price = g.WeaponPrice(weapon);
+            Color accent = equipped ? Gold : Cyan;
+
+            HudFrame("weapon showcase", 13, 139, 364, 202, HudRim);
+            Image(ChapterSky(g.Chapter), 15, 141, 360, 198, true, alpha:.48f);
+            Block("showcase header", 15, 141, 360, 36, HudGlass);
+            HudCaption(WeaponNames[(int)weapon], 26, 143, 167, 31, 20, TextAnchor.MiddleLeft, content);
+            Label("РАНГ " + level + " / " + ZSRGame.MaxUpgradeLevel +
+                (owned && !unlocked ? "  •  СОХРАНЁН" : ""), 182, 145, 179, 26, 12, Color.white, TextAnchor.MiddleRight);
+            string badge = !unlocked ? "ЗАКРЫТО ДО УР. " + data.UnlockLevel : equipped ? "В ЗАБЕГЕ" :
+                owned ? "В ИНВЕНТАРЕ" : g.Coins < price ? "НЕ ХВАТАЕТ МОНЕТ" : "ДОСТУПНО К ПОКУПКЕ";
+            Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
+                21, 180, 348, 132, false);
+            Block("weapon state panel", 15, 314, 360, 25, HudGlass);
+            Label(data.Role, 20, 315, 207, 22, 10, TextMuted, TextAnchor.MiddleLeft, false);
+            Label(badge, 226, 315, 141, 22, 10, Gold, TextAnchor.MiddleRight);
+            for (int i = 0; i < WeaponNames.Length; i++)
             {
-                float x = 14 + i * 93;
-                WeaponType chosenWeapon = list[i]; // Capture value, never loop index, for UI callbacks.
-                bool active = g.Weapon == chosenWeapon;
-                bool open = g.WeaponLevelUnlocked(chosenWeapon);
-                bool owned = g.WeaponOwned(list[i]);
-                Block("weapon slot", x, safeTop + 140, 83, 112, active ? new Color(.28f, .18f, .075f, 1) : PanelLight);
-                Accent(x, safeTop + 140, 83, active ? Orange : (open ? Cyan : TextMuted));
-                Texture2D slotArt = weaponArts[i];
-                if (slotArt != null) Image(slotArt, x + 3, safeTop + 147, 77, 50, false, null, open ? 1f : .50f);
-                Label(names[i], x + 2, safeTop + 195, 79, 22, 10, Color.white);
-                Label(open ? (owned ? "В НАЛИЧИИ" : "● " + g.WeaponPrice(list[i])) : ("УРОВ. " + g.WeaponUnlockLevel(list[i])),
-                    x + 2, safeTop + 218, 79, 21, 10, open ? Gold : TextMuted);
-                string btn = active ? "✓" : open ? (owned ? "ВЫБРАТЬ" : "КУПИТЬ") : "ЗАКРЫТО";
-                Button(btn, x, safeTop + 242, 83, 39, active ? Orange : (open ? Cyan : TextMuted), () => g.SelectWeapon(chosenWeapon), 10);
+                float x = 13 + i * 93;
+                var chosen = (WeaponType)i;
+                bool open = g.WeaponLevelUnlocked(chosen);
+                bool selected = weapon == chosen;
+                var slot = ButtonSurface(WeaponNames[i], x, 351, 85, 85, Cyan, () => inspectedWeapon = chosen,
+                    skinTint: selected ? Orange : HudRim);
+                Block("slot inset panel", 2, 2, 81, 81, selected ? PanelLight : Panel, slot.transform);
+                Image(arsenalPortraits[i], 4, 4, 77, 55, false, slot.transform, open ? 1f : .83f);
+                string availability = !open ? "ОТ УР. " + g.WeaponUnlockLevel(chosen) :
+                    g.WeaponOwned(chosen) ? WeaponNames[i] : "● " + Money(g.WeaponPrice(chosen));
+                Label(availability, 3, 59, 79, 20, 10, selected ? Gold : Color.white, parent: slot.transform);
             }
-            float artTop = safeTop + 303;
-            Block("weapon showcase", 13, artTop, 364, 178, Panel);
-            Accent(13, artTop, 364, Orange);
-            Texture2D selectedArt = weaponArts[(int)g.Weapon];
-            if (selectedArt == null && g.Weapon == WeaponType.Rifle) selectedArt = artRifle;
-            if (selectedArt != null) Image(selectedArt, 24, artTop + 13, 342, 126, false);
-            Label("ВЫБРАНО: " + names[(int)g.Weapon], 24, artTop + 140, 340, 30, 18, Gold);
-            float statTop = artTop + 191;
-            Block("gun stats", 13, statTop, 364, 115, Panel);
-            Label("УРОВЕНЬ ОРУЖИЯ  " + g.WeaponLevel + " / 5", 21, statTop + 8, 348, 31, 18, Gold);
-            int baseDamage = g.Weapon == WeaponType.Pistol ? 27 : g.Weapon == WeaponType.Rifle ? 22 :
-                g.Weapon == WeaponType.Shotgun ? 55 : 13;
-            string fireRate = g.Weapon == WeaponType.Pistol ? "3.0" : g.Weapon == WeaponType.Rifle ? "7.7" :
-                g.Weapon == WeaponType.Shotgun ? "1.8" : "15.4";
-            Label("УРОН " + (baseDamage + g.WeaponLevel * 5) + "   •   ВЫСТР/С " + fireRate +
-                "   •   МАГАЗИН " + (g.Weapon == WeaponType.Pistol ? 12 :
-                g.Weapon == WeaponType.Rifle ? 30 : g.Weapon == WeaponType.Shotgun ? 8 : 70),
-                21, statTop + 44, 348, 44, 13, TextMuted);
-            float y = H - safeBottom - 170;
-            Button(g.WeaponLevel >= 5 ? "МАКС. УРОВЕНЬ" : "УЛУЧШИТЬ   ● " + g.UpgradeCost, 16, y, 358, 62, Orange, () => g.UpgradeWeapon(), 19);
-            FooterBack(g);
+            string damage = data.Damage(level).ToString();
+            if (unlocked && owned && rankUnlocked && !max) damage += " → " + data.Damage(level + 1);
+            WeaponStat("УРОН", damage, 13, 448, 116, Gold);
+            WeaponStat("МАГАЗИН", data.Magazine.ToString(), 137, 448, 116, Color.white);
+            WeaponStat("ТЕМП", (1f / data.ShotInterval(g.SelectedHero)).ToString("0.#", Russian) + " / с", 261, 448, 116, Color.white);
+            Label("Перезарядка  " + data.Reload.ToString("0.##", Russian) + " с", 25, 513, 340, 20, 11, TextMuted);
+            bool canEquip = unlocked && !equipped && (owned || g.Coins >= price);
+            string action = !unlocked ? "ОТКРОЕТСЯ НА УРОВНЕ " + data.UnlockLevel :
+                equipped ? "ОРУЖИЕ ВЫБРАНО" : owned ? "ВЗЯТЬ В ЗАБЕГ" :
+                g.Coins >= price ? "КУПИТЬ И ВЗЯТЬ  ● " + Money(price) : "НЕ ХВАТАЕТ  ● " + Money(price - g.Coins);
+            Button(action, 16, 539, 358, 46, Orange, () => g.SelectWeapon(weapon), 14, canEquip);
+            string upgrade = max ? "МАКСИМАЛЬНЫЙ РАНГ" : !rankUnlocked ? "РАНГ " + (level + 1) + " С УР. " + unlockAt :
+                g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ДО УЛУЧШЕНИЯ  ● " + Money(cost - g.Coins);
+            if (owned && unlocked) Button(upgrade, 16, 590, 358, 54, canEquip ? Cyan : Orange, () => g.UpgradeWeapon(weapon), 15,
+                !max && rankUnlocked && g.Coins >= cost);
+            for (int i = 0; i < itemArts.Length; i++)
+            {
+                var item = (ItemType)i;
+                string name = item == ItemType.Medkit ? "АПТЕЧКА" : item == ItemType.Grenade ? "ГРАНАТА" :
+                    item == ItemType.Drone ? "ДРОН" : "БРОНЯ";
+                var tile = ButtonSurface("МОДУЛЬ " + name, 13 + 93*i, 655, 85, 82, Cyan,
+                    () => { focusedItem = item; g.GoItems(); }, skinTint: Panel);
+                if (itemArts[i] != null) Image(itemArts[i], 8, 0, 69, 62, false, tile.transform);
+                else Icon((Symbol)((int)Symbol.Medkit + i), 24, 12, 37, Gold, tile.transform);
+                Label(name, 2, 58, 81, 20, 10, Color.white, parent: tile.transform);
+            }
         }
+
+        ItemType? focusedItem;
+
+        void WeaponStat(string name, string value, float x, float y, float width, Color accent)
+        {
+            HudFrame("weapon stat", x, y, width, 65, HudRim);
+            HudCaption(name, x, y + 2, width, 23, 13, TextAnchor.MiddleCenter, content);
+            Block("divider", x+8, y+26, width-16, 1, PanelLight);
+            ButtonCaption(value, x, y+27, width, 34, 20, accent, TextAnchor.MiddleCenter, content);
+        }
+
+        static readonly BonusKind[] TimedBonuses =
+        {
+            BonusKind.DoubleDamage, BonusKind.RapidFire, BonusKind.Shield, BonusKind.Magnet, BonusKind.Turret
+        };
 
         void Bonuses(ZSRGame g)
         {
             TitleBar("БОНУСЫ В ЗАБЕГЕ", g);
-            string[] title = { "ДВОЙНОЙ УРОН", "ТУРБО-СТРЕЛЬБА", "ЭНЕРГОЩИТ", "МАГНИТ МОНЕТ", "БОЕВАЯ ПОДДЕРЖКА" };
-            string[] explain = { "Урон x2 на 10 секунд", "Темп стрельбы +60%", "Защита от урона на 8+ сек", "Притягивает монеты", "Дрон автоматически бьёт врагов" };
-            string[] icon = { "×2", "⚡", "◆", "⊂", "+" };
-            for (int i = 0; i < 5; i++)
+            Label("Выбирайте ворота по знаку на трассе.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
+            for (int i = 0; i < 6; i++)
             {
-                float y = safeTop + 117 + i * 107;
-                Block("bonus", 16, y, 358, 97, Panel);
-                Block("icon", 25, y + 12, 73, 72, new Color(.19f, .13f, .075f, 1));
-                Accent(25, y + 12, 73, i == 2 ? Cyan : Orange);
-                Label(icon[i], 27, y + 20, 69, 57, 32, i == 2 ? Cyan : Gold);
-                Label(title[i], 110, y + 14, 247, 28, 17, Color.white, TextAnchor.MiddleLeft);
-                Label(explain[i], 110, y + 44, 245, 45, 13, TextMuted, TextAnchor.MiddleLeft, false);
+                var kind = (BonusKind)i;
+                var art = ZSRVeilGateView.Appearance(kind);
+                float y = 138 + i * 94;
+                Block("bonus card", 15, y, 360, 85, Color.Lerp(Panel, art.tint, .12f));
+                Block("bonus mark background", 25, y + 10, 80, 63, Color.Lerp(Panel, art.tint, .20f));
+                Accent(25, y + 10, 80, art.tint);
+                Label(art.label, 27, y + 16, 76, 50, art.label.Length > 3 ? 11 : 25, art.tint);
+                Label(kind == BonusKind.Heal ? "Лечение" : art.title, 118, y + 8, 195, 25, 16, Color.white, TextAnchor.MiddleLeft);
+                string detail = kind switch
+                {
+                    BonusKind.DoubleDamage => "Удваивает урон выстрелов",
+                    BonusKind.RapidFire => "+" + Mathf.RoundToInt((1f / ZSRGame.RapidFireInterval - 1f) * 100f) + "% к темпу стрельбы",
+                    BonusKind.Shield => "Поглощает весь входящий урон",
+                    BonusKind.Heal => "Восстанавливает до " + ZSRGame.GateHealAmount + " HP",
+                    BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
+                    _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
+                };
+                Label(detail, 118, y + 35, 242, 38, 13, Color.white, TextAnchor.MiddleLeft, false);
+                Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.#", Russian) + " с",
+                    313, y + 8, 52, 24, 12, art.tint);
             }
-            FooterBack(g);
+            Label("Двойной урон и высокий темп заменяют друг друга.", 17, 707, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
         }
 
         void Items(ZSRGame g)
         {
             TitleBar("ПРЕДМЕТЫ И МОДУЛИ", g);
-            Label("● " + g.Coins.ToString("N0"), 244, safeTop + 102, 128, 24, 14, Gold);
-            ItemType[] items = { ItemType.Medkit, ItemType.Grenade, ItemType.Drone, ItemType.Armor };
+            Label("УЛУЧШЕНИЯ НА ВСЮ КАМПАНИЮ", 17, 103, 225, 24, 11, Cyan, TextAnchor.MiddleLeft);
+            Label("● " + g.Coins.ToString("N0", Russian), 244, 103, 128, 24, 14, Gold);
             string[] names = { "АПТЕЧКА", "ГРАНАТА", "ДРОН", "БРОНЕМОДУЛЬ" };
-            string[] glyph = { "+", "✹", "◈", "◆" };
-            for (int i = 0; i < 4; i++)
+            Color[] accents = { Green, Orange, Cyan, new Color(.78f, .64f, 1f) };
+            for (int i = 0; i < names.Length; i++)
             {
-                float x = 16 + (i % 2) * 185;
-                float y = safeTop + 120 + (i / 2) * 252;
-                ItemType chosenItem = items[i]; // Capture each item separately.
-                int lvl = g.ItemLevel(chosenItem);
-                int cost = g.ItemUpgradeCost(items[i]);
-                Block("item card", x, y, 173, 236, Panel);
-                Accent(x, y, 173, i == 3 ? Cyan : Orange);
-                Block("symbol", x + 38, y + 18, 98, 82, new Color(.10f, .15f, .20f, 1));
-                Label(glyph[i], x + 38, y + 24, 98, 70, 42, i == 3 ? Cyan : Gold);
-                Label(names[i], x + 5, y + 108, 163, 24, 16, Color.white);
-                Label("УРОВЕНЬ " + lvl + " / 5", x + 8, y + 136, 157, 20, 12, Gold);
-                Label(g.ItemDescription(items[i]), x + 8, y + 160, 157, 36, 12, TextMuted);
-                Button(lvl >= 5 ? "МАКС" : ("УЛУЧШИТЬ ● " + cost), x + 10, y + 198, 153, 28, i == 3 ? Cyan : Orange, () => g.UpgradeItem(chosenItem), 10);
+                float x = 16 + i % 2 * 185;
+                float y = 135 + i / 2 * 275;
+                var item = (ItemType)i;
+                int level = g.ItemLevel(item);
+                int max = ZSRGame.MaximumItemRank(item);
+                int next = Mathf.Min(max, level + 1);
+                int cost = g.ItemUpgradeCost(item);
+                bool rankUnlocked = level < g.ItemUpgradeCap(item);
+                Color tint = accents[i];
+                Block("item card", x, y, 173, 258, Color.Lerp(Panel, tint, .13f));
+                if (item == focusedItem) Block("selected item", x, y, 173, 258, new Color(1f,.63f,.12f,.19f));
+                Accent(x, y, 173, item == focusedItem ? Gold : tint);
+                Block("item mark", x + 13, y + 13, 147, 42, Color.Lerp(Panel, tint, .25f));
+                if (i<itemArts.Length && itemArts[i]!=null)
+                    Image(itemArts[i],x+47,y-2,80,66,false);
+                else Icon((Symbol)((int)Symbol.Medkit + i), x + 68, y + 15, 37, tint);
+                Label(names[i], x + 6, y + 63, 161, 24, 15, Color.white);
+                Label("РАНГ " + level + " / " + max, x + 7, y + 88, 159, 22, 12, tint);
+                Label(ItemStats(item, level, next), x + 8, y + 115, 157, 61, 13, Color.white,
+                    TextAnchor.UpperCenter, false);
+                if (item != ItemType.Armor)
+                    Label("На старте: " + StatChange(ZSRGame.ItemStartCount(item, level), ZSRGame.ItemStartCount(item, next)),
+                        x + 8, y + 178, 157, 23, 12, TextMuted);
+                string upgrade = level == next ? "МАКСИМУМ" : !rankUnlocked ? RankUnlock(next) :
+                    g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ЕЩЁ  ● " + Money(cost - g.Coins);
+                Button(upgrade, x + 8, y + 205, 157, 44, tint, () => g.UpgradeItem(item), 11,
+                    level < next && rankUnlocked && g.Coins >= cost);
             }
-            FooterBack(g);
         }
+
+        static string StatChange(float current, float next) =>
+            current.ToString("0.#", Russian) + (current == next ? "" : " → " + next.ToString("0.#", Russian));
+
+        static string ItemStats(ItemType item, int level, int next) => item switch
+        {
+            ItemType.Medkit => "+" + StatChange(ZSRGame.MedkitHealth(level), ZSRGame.MedkitHealth(next)) + " HP",
+            ItemType.Grenade => "Урон " + StatChange(ZSRGame.GrenadeDamage(level), ZSRGame.GrenadeDamage(next)) +
+                "\nРадиус " + StatChange(ZSRGame.GrenadeRadius(level), ZSRGame.GrenadeRadius(next)) + " м",
+            ItemType.Drone => StatChange(ZSRGame.DroneDuration(level), ZSRGame.DroneDuration(next)) +
+                " с в бою\nУрон " + StatChange(ZSRGame.DroneDamage(level), ZSRGame.DroneDamage(next)),
+            _ => "Защита " + StatChange(ZSRGame.ArmorReduction(level) * 100f, ZSRGame.ArmorReduction(next) * 100f) +
+                "%\nЩит " + StatChange(ZSRGame.ShieldSeconds(level), ZSRGame.ShieldSeconds(next)) + " с"
+        };
+
+        static string Money(int amount) => amount.ToString("N0", Russian);
+        static string RankUnlock(int rank) => "РАНГ " + rank + " С УР. " + ZSRLevelPlan.UnlockForRank(rank);
 
         void Levels(ZSRGame g)
         {
-            TitleBar("УРОВНИ 1—15", g);
-            Label("ТРИ ГЛАВЫ  •  БОСС КАЖДЫЙ 5-Й УРОВЕНЬ", 17, safeTop + 101, 356, 28, 12, TextMuted);
-            for (int i = 1; i <= ZSRGame.MaxLevels; i++)
-            {
-                int id = i; // Safe capture for button callback.
-                float y = safeTop + 135 + (i - 1) * 33f;
-                bool locked = id > g.UnlockedLevel;
-                bool current = id == g.Level;
-                Color c = current ? new Color(.23f, .15f, .09f, .96f) :
-                          id % 5 == 0 ? new Color(.20f, .09f, .09f, .96f) : new Color(.06f, .10f, .14f, .92f);
-                Block("level row", 14, y, 362, 29, c);
-                Label(id.ToString("00"), 20, y + 3, 31, 22, 13, id % 5 == 0 ? Orange : Gold);
-                string name = ZSRGame.LevelNames[id - 1];
-                Label(name, 54, y + 3, 218, 22, 13, Color.white, TextAnchor.MiddleLeft);
-                if (locked)
-                    Label("ЗАМОК", 278, y + 4, 90, 20, 10, TextMuted);
-                else
-                    Button(current ? "ВЫБРАН" : "ВЫБРАТЬ", 272, y + 2, 97, 25,
-                        current ? Orange : Cyan, () => g.SelectLevel(id), 10);
-            }
+            TitleBar("КАМПАНИЯ", g);
 #if UNITY_EDITOR
-            Button("ТЕСТ: ОТКРЫТЬ ВСЕ 15 УРОВНЕЙ", 19, H - safeBottom - 139, 352, 42, Cyan, () => g.UnlockForTesting(), 12);
+            Button(g.IsTesting ? "ВЫЙТИ" : "ТЕСТ", 295, 16, 77, 50, g.IsTesting ? Orange : Cyan, () =>
+            {
+                g.ToggleTestProgress();
+                levelPage = g.Plan.Sector;
+            }, 11);
 #endif
-            FooterBack(g);
+            const int pageSize = ZSRLevelPlan.SectorSize;
+            int lower = levelPage * pageSize + 1, upper = lower + pageSize - 1;
+            bool selectedHere = g.Level >= lower && g.Level <= upper;
+            int environment = selectedHere ? g.Chapter : new ZSRLevelPlan(lower).Environment;
+            var style = ZSRCampaignStyle.For(environment);
+            int completed = Mathf.Clamp(g.ClearedLevel - lower + 1, 0, pageSize);
+            Block("district card", 14, 105, 362, 69, Color.Lerp(Panel, style.Accent, .18f));
+            Image(ChapterSky(environment), 16, 107, 358, 65, alpha: .34f);
+            Label(ZSRLevelPlan.SectorName(levelPage), 26, 109, 251, 28, 18, Color.white, TextAnchor.MiddleLeft);
+            Label((levelPage + 1) + " / " + ZSRLevelPlan.SectorCount, 278, 109, 83, 28, 13, Color.white, TextAnchor.MiddleRight);
+            string range = "Уровни " + lower + "–" + upper;
+            Label(range, 26, 136, 176, 23, 13, Color.white, TextAnchor.MiddleLeft, false);
+            Label("Пройдено " + completed + " / " + pageSize, 204, 136, 157, 23, 12, TextMuted, TextAnchor.MiddleRight);
+            Block("district progress track", 26, 162, 335, 4, Dark);
+            if (completed > 0) Block("district progress", 26, 162, 335f * completed / pageSize, 4, Green);
+
+            Button("−100", 15, 182, 60, 44, Cyan, () => levelPage = Mathf.Max(0, levelPage - 4), 13, levelPage > 0);
+            Button("‹", 81, 182, 48, 44, Cyan, () => levelPage--, 24, levelPage > 0);
+            Button("К ФРОНТУ", 135, 182, 120, 44, Cyan, () =>
+            {
+                g.SelectLevel(g.UnlockedLevel);
+                levelPage = (g.UnlockedLevel - 1) / pageSize;
+            }, 13);
+            Button("›", 261, 182, 48, 44, Cyan, () => levelPage++, 24, levelPage + 1 < ZSRLevelPlan.SectorCount);
+            Button("+100", 315, 182, 60, 44, Cyan, () => levelPage = Mathf.Min(ZSRLevelPlan.SectorCount - 1, levelPage + 4),
+                13, levelPage + 1 < ZSRLevelPlan.SectorCount);
+
+            for (int i = 0; i < pageSize; i++)
+            {
+                int id = lower + i;
+                var plan = new ZSRLevelPlan(id);
+                float x = 15 + (i % 5) * 73f, y = 243 + (i / 5) * 56f;
+                bool available = id <= g.UnlockedLevel;
+                Color tint = id == g.Level ? Gold : plan.IsBoss ? Orange : id <= g.ClearedLevel ? Green : style.Accent;
+                Button(id.ToString(), x, y, 68, 49, tint, () => g.SelectLevel(id), 18, available,
+                    skinTint: Color.Lerp(Dark, tint, id == g.Level ? .53f : .23f));
+                if (available && (plan.IsBoss || id <= g.ClearedLevel || id == g.Level))
+                    Accent(x + 17, y + 42, 34, tint);
+            }
+
+            if (!selectedHere)
+            {
+                bool locked = lower > g.UnlockedLevel;
+                Block("district selection card", 15, 529, 360, 140, Panel);
+                Label(locked ? "Район закрыт" : "Выберите уровень", 29, 535, 332, 29, 17,
+                    locked ? Gold : Cyan, TextAnchor.MiddleLeft);
+                Label(locked ? "Для открытия пройдите уровень " + (lower - 1) + "." :
+                    "Нажмите на доступный номер в этом районе.", 29, 566, 332, 28, 13, TextMuted, TextAnchor.MiddleLeft, false);
+                Button("К ВЫБРАННОМУ УРОВНЮ  •  " + g.Level, 24, 604, 342, 54, Cyan,
+                    () => levelPage = g.Plan.Sector, 14);
+                return;
+            }
+
+            bool replay = g.Level <= g.ClearedLevel;
+            Color missionTint = g.IsBossLevel ? Orange : replay ? Green : Cyan;
+            Block("selected level card", 15, 529, 360, 140, Color.Lerp(Panel, missionTint, .08f));
+            Block("mission stripe", 24, 540, 3, 49, missionTint);
+            Label(g.Level + "  •  " + g.LevelTitle, 36, 535, 329, 29, 15, Color.white, TextAnchor.MiddleLeft);
+            string earnings = (replay ? " + 65% добычи" : " + добыча") + (g.IsBossLevel ? "  •  БОСС" : "");
+            Label("● " + Money(g.Plan.VictoryGrant(!replay)) + earnings, 36, 568, 329, 26, 13, Gold, TextAnchor.MiddleLeft);
+            Button(replay ? "ПОВТОРИТЬ УРОВЕНЬ " + g.Level : "ИГРАТЬ УРОВЕНЬ " + g.Level, 24, 604, 342, 54, Orange,
+                () => g.StartLevel(g.Level), 18);
+
+            int previous = g.ReplayLevel;
+            if (previous > 0)
+                Button("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. " + previous, 24, 680, 342, 49, Cyan, () => g.StartLevel(previous), 13);
         }
+
+        const float ProgressWidth = 175f, HealthWidth = 289f;
+        static readonly Color HudGlass = new Color(.035f, .064f, .121f, .97f);
+        static readonly Color HudRim = new Color(.57f, .66f, .79f, .94f);
+        float bonusTop;
+        Text hudWeapon;
+
+        // Use the same sliced panel at every aspect ratio. The rim stays one
+        // design unit wide, regardless of the length of the status field.
+        RectTransform HudFrame(string name, float x, float y, float width, float height,
+            Color rim, Transform parent = null)
+        {
+            var edge = Block(name + " panel", x, y, width, height, rim, parent);
+            Block("glass panel", 1, 1, width - 2, height - 2, HudGlass, edge);
+            return edge;
+        }
+
+        Text HudCaption(string text, float x, float y, float width, float height, int size,
+            TextAnchor align, Transform parent)
+        {
+            var label = ButtonCaption(text, x, y, width, height, size, Color.white, align, parent);
+            label.fontStyle = FontStyle.BoldAndItalic;
+            return label;
+        }
+
+        // Track the last fraction in managed memory, without querying the native
+        // RectTransform every frame. Fast-changing combat meters retain full precision.
+        struct Meter
+        {
+            readonly RectTransform rect;
+            readonly float width, height;
+            float shown;
+
+            internal Meter(RectTransform rect, float width, float height)
+            {
+                this.rect = rect;
+                this.width = width;
+                this.height = height;
+                shown = -1f;
+            }
+
+            internal void Set(float fraction)
+            {
+                if (fraction == shown) return;
+                shown = fraction;
+                rect.sizeDelta = new Vector2(width * fraction, height);
+            }
+
+            internal void Show(bool active) => rect.gameObject.SetActive(active);
+        }
+
+        Meter Bar(string name, float x, float y, float width, float height, Color color, Transform parent = null) =>
+            new Meter(Block(name, x, y, width, height, color, parent), width, height);
 
         void DrawHUD(ZSRGame g)
         {
-            Block("HUD top", 0, 0, W, 130 + safeTop, new Color(.017f, .028f, .041f, .92f));
-            hudLevel = Label("УРОВЕНЬ", 62, safeTop + 13, 210, 31, 18, Color.white);
-            hudCoins = Label("●", 275, safeTop + 14, 98, 32, 15, Gold);
-            Button("II", 9, safeTop + 12, 44, 42, Cyan, () => g.TogglePause(), 16);
-            Block("run progression bg", 78, safeTop + 59, 289, 8, new Color(.20f, .25f, .28f, 1));
-            progressFill = Block("run progression", 78, safeTop + 59, 1, 8, Green);
-            hudHealth = Label("HP", 12, safeTop + 78, 140, 30, 15, Color.white, TextAnchor.MiddleLeft);
-            Block("health bar", 145, safeTop + 88, 222, 10, new Color(.34f, .20f, .20f, 1));
-            hpFill = Block("health fill", 145, safeTop + 88, 1, 10, Green);
-            hudBoss = Label("БОСС: СУПЕР-МУТАНТ", 14, safeTop + 105, 362, 24, 13, Orange);
-            // The boss background and health bar appear only during the three boss encounters.
-            bossBackdrop = Block("boss hp backdrop", 35, safeTop + 131, 320, 9, new Color(.24f,.08f,.10f,.85f));
-            bossFill = Block("boss health red", 35, safeTop + 131, 320, 9, new Color(.91f, .12f, .13f, 1));
-            hudMessage = Label("", 8, safeTop + 145, 374, 38, 20, Gold);
-            float bottom = H - safeBottom - 107;
-            Block("HUD bottom", 0, bottom - 22, W, 129, new Color(.017f, .028f, .041f, .88f));
-            hudAmmo = Label("", 16, bottom - 8, 355, 31, 19, Color.white, TextAnchor.MiddleLeft);
-            Button("АПТЕЧКА", 11, bottom + 33, 115, 64, Cyan, () => g.UseMedkit(), 13);
-            Button("ГРАНАТА", 138, bottom + 33, 114, 64, Orange, () => g.ThrowGrenade(), 13);
-            Button("ДРОН", 264, bottom + 33, 114, 64, Cyan, () => g.UseDrone(), 13);
-            hudMed = Label("", 11, bottom + 33, 115, 17, 12, Gold);
-            hudGrenade = Label("", 138, bottom + 33, 114, 17, 12, Gold);
-            hudDrone = Label("", 264, bottom + 33, 114, 17, 12, Gold);
+            lastEarned = lastHealth = lastMedkits = lastGrenades = -1;
+            shownAmmo = null;
+            shownDrone = null;
+            shownBoss = null;
+            shownAlert = null;
+            shownFlash = null;
+            damageLeft = Block("left damage feedback", 0, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
+            damageRight = Block("right damage feedback", 383, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
+            var pause = ButtonSurface("Ⅱ", 8, 8, 46, 44, Cyan, g.TogglePause, g.IsRunning, false, skinTint: HudRim);
+            Block("pause panel", 1, 1, 44, 42, HudGlass, pause.transform);
+            Block("pause left", 16, 13, 5, 18, Color.white, pause.transform);
+            Block("pause right", 25, 13, 5, 18, Color.white, pause.transform);
+            Block("level panel", 60, 8, 199, 44, HudGlass);
+            HudCaption("УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels,
+                69, 9, 183, 24, 14, TextAnchor.MiddleLeft, content);
+            Block("progress track panel", 71, 34, ProgressWidth + 2, 10, HudRim);
+            Block("run progression bg", 72, 35, ProgressWidth, 8, PanelLight);
+            progressFill = Bar("run progression", 72, 35, ProgressWidth, 8, Orange);
+            var wallet = HudFrame("run earnings", 265, 10, 117, 40, HudRim);
+            Icon(Symbol.Coin, 7, 8, 24, Gold, wallet);
+            hudCoins = HudCaption("", 32, 3, 77, 34, 15, TextAnchor.MiddleCenter, wallet);
+
+            HudFrame("vitality", 8, 57, 374, 28, HudRim);
+            hudHealth = HudCaption("", 13, 58, 66, 25, 15, TextAnchor.MiddleCenter, content);
+            Block("health bar", 84, 65, HealthWidth, 12, PanelLight);
+            hpTrail = Bar("health damage trail", 84, 65, HealthWidth, 12, new Color(.96f,.30f,.16f));
+            shownHealth = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
+            var healthBar = Block("health fill", 84, 65, HealthWidth, 12, Green);
+            hpFill = new Meter(healthBar, HealthWidth, 12);
+            healthInk = healthBar.GetComponent<UnityEngine.UI.Image>();
+            healthBand = 0;
+            bonusTop = 89f;
+#if UNITY_EDITOR
+            if (g.IsTesting)
+            {
+                Label(TestNotice, 92, bonusTop, 207, 18, 11, Gold);
+                bonusTop += 20f;
+            }
+#endif
+            float bossTop = bonusTop + 24f;
+            for (int i = 0; i < hudBonuses.Length; i++)
+            {
+                var tint = ZSRVeilGateView.Appearance(TimedBonuses[i]).tint;
+                var plate = Block("bonus slot", 9, bonusTop, 71, 21, new Color(.025f,.047f,.075f,.94f));
+                bonusPlates[i] = plate;
+                Block("bonus stripe", 4, 5, 2, 11, tint, plate);
+                hudBonuses[i] = ButtonCaption("", 6, 0, 63, 21, 10, tint, TextAnchor.MiddleCenter, plate);
+                bonusSeconds[i] = -1;
+            }
+            bossBackdrop = Block("boss hp backdrop panel", 32, bossTop, 326, 37, new Color(.075f,.036f,.052f,.93f));
+            // After the first chapter the level title names a district, not the enemy.
+            string bossName = g.Level <= 15 ? g.LevelTitle : "ПОВЕЛИТЕЛЬ ОРДЫ";
+            ButtonCaption("БОСС  •  " + bossName, 7, 0, 312, 23, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
+            // The boss row is reserved only while the encounter is active.
+            Block("boss life track", 8, 25, 310, 7, new Color(.28f,.07f,.09f,.9f), bossBackdrop);
+            bossFill = Bar("boss health red", 8, 25, 310, 7, new Color(.97f, .18f, .11f, 1), bossBackdrop);
+            noticeBackdrop = Block("notice contrast panel", 62, bossTop, 266, 24, new Color(.025f,.043f,.064f,.88f));
+            noticeAccent = Block("notice signal", 4, 5, 3, 14, Gold, noticeBackdrop).GetComponent<UnityEngine.UI.Image>();
+            hudMessage = ButtonCaption("", 8, 0, 252, 24, 12, Gold, TextAnchor.MiddleCenter, noticeBackdrop);
+            noticeBackdrop.gameObject.SetActive(false);
+            lastPaceSeconds = -1;
+            float bottom = H - 88;
+            Block("pace panel", 8, bottom - 25, 374, 21, new Color(.026f, .048f, .083f, .84f));
+            hudPace = ButtonCaption("", 18, bottom - 24, 254, 19, 11, Cyan, TextAnchor.MiddleLeft, content);
+            Block("pace track", 287, bottom - 17, 84, 5, PanelLight);
+            paceFill = Bar("pace ready", 287, bottom - 17, 84, 5, Cyan);
+
+            var weapon = HudFrame("weapon status", 8, bottom, 144, 80, Gold);
+            Image(arsenalPortraits[(int)g.Weapon], 4, 1, 136, 54, false, weapon);
+            hudWeapon = HudCaption(WeaponNames[(int)g.Weapon], 7, 52, 69, 22, 11, TextAnchor.MiddleLeft, weapon);
+            hudAmmo = HudCaption("", 7, 52, 130, 22, 15, TextAnchor.MiddleRight, weapon);
+            reloadFill = Bar("weapon reload progress", 7, 73, 130, 3, Cyan, weapon);
+            hudMed = Ability(ItemType.Medkit,"АПТЕЧКА",158,bottom,g.UseMedkit,g.IsRunning);
+            hudGrenade = Ability(ItemType.Grenade,"ГРАНАТА",234,bottom,g.ThrowGrenade,g.IsRunning);
+            hudDrone = Ability(ItemType.Drone,"ДРОН",310,bottom,g.UseDrone,g.IsRunning);
             UpdateHUD(g);
+        }
+
+        Text Ability(ItemType item, string caption, float x, float y, Action action, bool enabled)
+        {
+            const float width = 72f;
+            // One tap target includes the illustration, its badge and its caption.
+            var button = ButtonSurface(caption,x,y,width,80,Cyan,action,enabled,false,skinTint:HudGlass);
+            itemButtons[(int)item] = button;
+            HudFrame("kit", 1, 3, width-2, 59, HudRim, button.transform);
+            var texture = itemArts[(int)item];
+            if (texture != null)
+            {
+                // The kit textures use square transparent canvases. Keep the
+                // original silhouette and tint the art itself when unavailable.
+                float side = item == ItemType.Medkit ? 65f : 72f;
+                var tile = Rect("kit art", button.transform, (width-side)*.5f, 34f-side*.5f, side, side);
+                var art = tile.gameObject.AddComponent<RawImage>();
+                art.texture = texture;
+                art.color = Color.white;
+                art.raycastTarget = false;
+                button.targetGraphic = art;
+            }
+            else Icon((Symbol)((int)Symbol.Medkit+(int)item),16,14,40,Color.white,button.transform);
+            var badge = HudFrame("stock", width-27, 0, 27, 20, HudRim, button.transform);
+            ButtonCaption(caption,1,62,width-2,17,11,Color.white,TextAnchor.MiddleCenter,button.transform);
+            return ButtonCaption("",1,0,25,19,12,Color.white,TextAnchor.MiddleCenter,badge);
+        }
+
+        static void SetCounter(Text label, int value, ref int previous, string prefix = "")
+        {
+            if (value == previous) return;
+            previous = value;
+            label.text = prefix + value.ToString();
         }
 
         void UpdateHUD(ZSRGame g)
         {
             if (hudAmmo == null) return;
-            hudLevel.text = "УРОВЕНЬ " + g.Level + " / 15";
-            hudCoins.text = "● " + g.Earned;
-            hudHealth.text = "ЗДОРОВЬЕ " + g.Hero.Health;
-            hudAmmo.text = g.Weapon.ToString().ToUpperInvariant() + "   " + g.Ammo + " / " + g.Magazine + (g.IsReloading ? "  •  RELOAD" : "");
-            hudMessage.text = g.CurrentNotice;
-            if (hudBoss != null) hudBoss.gameObject.SetActive(g.BossAlive);
-            if (bossBackdrop != null) bossBackdrop.gameObject.SetActive(g.BossAlive);
-            if (bossFill != null)
+            if (lastEarned != g.Earned)
             {
-                bossFill.gameObject.SetActive(g.BossAlive);
-                bossFill.sizeDelta = new Vector2(320f * g.BossHealthFraction, 9f);
+                lastEarned = g.Earned;
+                hudCoins.text = Money(lastEarned);
             }
-            hudMed.text = "× " + g.Medkits;
-            hudGrenade.text = "× " + g.Grenades;
-            hudDrone.text = "× " + g.Drones;
-            if (progressFill != null) progressFill.sizeDelta = new Vector2(289 * g.Progress, 8);
-            if (hpFill != null) hpFill.sizeDelta = new Vector2(222 * (g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth)), 10);
+            SetCounter(hudHealth, g.Hero.Health, ref lastHealth, "HP ");
+            var ammo = (g.Ammo, g.Magazine, g.IsReloading);
+            if (shownAmmo != ammo)
+            {
+                // A shot changes only the number. Reload gets the entire footer.
+                if (shownAmmo?.reloading != g.IsReloading)
+                {
+                    reloadFill.Show(g.IsReloading);
+                    hudWeapon.gameObject.SetActive(!g.IsReloading);
+                    hudAmmo.fontSize = g.IsReloading ? 13 : 15;
+                    hudAmmo.color = g.IsReloading ? Cyan : Color.white;
+                    hudAmmo.alignment = g.IsReloading ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
+                }
+                shownAmmo = ammo;
+                hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
+            }
+            if (g.IsReloading) reloadFill.Set(g.ReloadProgress);
+
+            bool boss = g.BossAlive;
+            if (shownBoss != boss)
+            {
+                shownBoss = boss;
+                bossBackdrop.gameObject.SetActive(boss);
+            }
+            if (boss) bossFill.Set(g.BossHealthFraction);
+            UpdateAlert(g, boss);
+            UpdatePace(g);
+
+            int active = 0;
+            bool reflow = false;
+            for (int i = 0; i < hudBonuses.Length; i++)
+            {
+                int seconds = Mathf.CeilToInt(g.BonusRemaining(TimedBonuses[i]));
+                int previous = bonusSeconds[i];
+                if (previous != seconds)
+                {
+                    bonusSeconds[i] = seconds;
+                    if (previous < 0 || (previous > 0) != (seconds > 0))
+                    {
+                        bonusPlates[i].gameObject.SetActive(seconds > 0);
+                        reflow = true;
+                    }
+                    if (seconds > 0) hudBonuses[i].text = ZSRVeilGateView.Appearance(TimedBonuses[i]).label + " " + seconds;
+                }
+                if (seconds <= 0) continue;
+                if (reflow) bonusPlates[i].anchoredPosition = new Vector2(9 + active * 75, -bonusTop);
+                active++;
+            }
+            SetCounter(hudMed, g.Medkits, ref lastMedkits);
+            SetCounter(hudGrenade, g.Grenades, ref lastGrenades);
+            bool droneActive = g.DroneSeconds > 0f;
+            int droneValue = droneActive ? Mathf.CeilToInt(g.DroneSeconds) : g.Drones;
+            if (shownDrone != (droneValue, droneActive))
+            {
+                shownDrone = (droneValue, droneActive);
+                hudDrone.text = droneActive ? droneValue + "с" : droneValue.ToString();
+            }
+            bool canUse = g.IsRunning && g.Hero.Health > 0;
+            SetEnabled(itemButtons[0], canUse && g.Medkits>0 && g.Hero.Health<g.Hero.MaxHealth && !g.Hero.IsUsingItem);
+            SetEnabled(itemButtons[1], canUse && g.Grenades>0 && !g.Hero.IsUsingItem);
+            SetEnabled(itemButtons[2], canUse && g.Drones > 0 && !droneActive);
+            progressFill.Set(Mathf.RoundToInt(progressSteps * g.Progress) / progressSteps);
+            float health = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
+            if (health >= shownHealth) shownHealth = health;
+            else if (g.DamageFlash < .43f && g.IsRunning)
+                shownHealth = Mathf.MoveTowards(shownHealth, health, Time.unscaledDeltaTime*.9f);
+            hpTrail.Set(shownHealth);
+            hpFill.Set(health);
+            // Keep the health number white and the damage trail orange. Only
+            // the continuous health fill changes tone below 40% and 20%.
+            int band = health <= .2f ? 2 : health <= .4f ? 1 : 0;
+            if (band != healthBand)
+            {
+                healthBand = band;
+                healthInk.color = band == 0 ? Green : band == 1 ? Gold : new Color(1f, .14f, .22f);
+            }
         }
 
-        void ModalDark()
+        static void SetEnabled(UnityEngine.UI.Button button, bool enabled)
         {
-            Block("pause scrim", 0, 0, W, H, new Color(.006f, .012f, .018f, .90f));
-            Block("modal panel", 17, H * .25f, 356, 360, Panel);
-            Accent(17, H * .25f, 356, Orange);
+            if (button.interactable != enabled) button.interactable = enabled;
+        }
+
+        void UpdateAlert(ZSRGame g, bool boss)
+        {
+            string message = g.CurrentNotice;
+            if (hudMessage.text != message)
+            {
+                bool wasVisible = !string.IsNullOrEmpty(hudMessage.text);
+                bool visible = !string.IsNullOrEmpty(message);
+                if (visible != wasVisible) noticeBackdrop.gameObject.SetActive(visible);
+                hudMessage.text = message;
+            }
+            bool acid = g.LastDamageKind == ZSRDamageKind.Acid;
+            // The flash is shorter than a notice. Keep the actual alert type
+            // readable even when a boss warning overrides a recent hit.
+            var priority = g.CurrentNoticePriority;
+            var alert = (priority, acid, boss);
+            if (shownAlert != alert)
+            {
+                shownAlert = alert;
+                // Allow a full line for evasive instructions in the bold face.
+                bool threat = priority == ZSRNoticePriority.Threat;
+                noticeBackdrop.anchoredPosition = new Vector2(threat ? 32 : 62, -bonusTop - (boss ? 64f : 24f));
+                noticeBackdrop.sizeDelta = new Vector2(threat ? 326 : 266, 24);
+                hudMessage.rectTransform.sizeDelta = new Vector2(threat ? 312 : 252, 24);
+                Color ink = priority switch
+                {
+                    ZSRNoticePriority.Damage => acid ? new Color(.84f,1f,.44f) : new Color(1f,.83f,.64f),
+                    ZSRNoticePriority.Threat => new Color(1f,.76f,.62f),
+                    _ => Gold
+                };
+                hudMessage.color = ink;
+                noticeAccent.color = threat ? new Color(1f,.26f,.10f) : ink;
+            }
+            float intensity = Mathf.Clamp01(g.DamageFlash / .65f);
+            var flash = (intensity, g.DamageOffsetX, acid);
+            if (shownFlash == flash) return;
+            shownFlash = flash;
+            Color damageColor = acid ? new Color(.66f, .9f, .17f) : new Color(1f, .21f, .12f);
+            damageColor.a = intensity * .85f;
+            damageLeft.color = g.DamageOffsetX <= 0f ? damageColor : Color.clear;
+            damageRight.color = g.DamageOffsetX >= 0f ? damageColor : Color.clear;
+        }
+
+        void UpdatePace(ZSRGame g)
+        {
+            int rechargeSeconds = g.Pace == ZSRPace.Run ? Mathf.CeilToInt(g.PaceRecharge) : 0;
+            if (g.Pace != lastPace || rechargeSeconds != lastPaceSeconds)
+            {
+                lastPace = g.Pace;
+                lastPaceSeconds = rechargeSeconds;
+                hudPace.text = g.Pace switch
+                {
+                    ZSRPace.Surge => SurgeLabel,
+                    ZSRPace.Walk => "↓ БЫСТРЫЙ ШАГ",
+                    _ => rechargeSeconds > 0 ? "РЫВОК / ШАГ ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ШАГ"
+                };
+                hudPace.color = g.Pace == ZSRPace.Surge ? Gold : Cyan;
+            }
+            paceFill.Set(1f - g.PaceRecharge / ZSRRunPace.RechargeSeconds);
+        }
+
+        float ModalDark(float height)
+        {
+            var scrim = Block("pause scrim", 0, 0, W, H, new Color(.006f, .012f, .018f, .83f));
+            scrim.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            float top = (H - height) * .5f;
+            Block("modal panel", 17, top, 356, height, Panel);
+            Accent(30, top + 5, 68, Orange);
+            return top;
+        }
+
+        void Dialogue(ZSRGame g)
+        {
+            BlockStretch("dialogue base", Dark, content);
+            // Keep the title clear of the crop on both speaker portraits.
+            Image(g.DialogueIndex == 0 ? survivorsArt : artEva ?? survivorsArt, 0, 63, W, 390);
+            Image(titleArt, 11, 5, 187, 52, false);
+            Block("level tag panel", 206, 18, 169, 35, HudGlass);
+            Label("УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels, 26, 24, 337, 26, 13,
+                Color.white, TextAnchor.UpperRight);
+            const float top = 432f;
+            HudFrame("dialogue", 7, top, 376, 405, HudRim);
+            int speaker = g.DialogueIndex;
+            string name = speaker == 0 ? "МАКС" : "ЕВА";
+            Color tint = speaker == 0 ? Orange : Cyan;
+            Image(Resources.Load<Texture2D>("UI/dialogue_face_" + (speaker == 0 ? "max" : "eva")),
+                25, top + 56, 72, 72, false);
+            ButtonCaption(name, 111, top + 54, 145, 35, 23, tint, TextAnchor.MiddleLeft, content);
+            Label("БРАТ И СЕСТРА  •  " + (speaker + 1) + " / 2", 112, top + 91, 226, 23, 11,
+                TextMuted, TextAnchor.MiddleLeft);
+            Label((g.Briefing.Title ?? "").ToUpperInvariant(), 25, top + 12, 340, 32, 17,
+                Color.white, TextAnchor.MiddleCenter);
+            Label(g.Briefing.Line(speaker), 27, top + 137, 336, 134, 18,
+                Color.white, TextAnchor.UpperLeft, false);
+            Button(speaker == 0 ? "ДАЛЕЕ  ›" : "НАЧАТЬ ЗАБЕГ", 24, top + 274, 342, 62,
+                Orange, g.AdvanceDialogue, 18);
+            Button("В МЕНЮ", 24, top + 344, 342, 47, Cyan, g.GoMenu, 14);
+            if (firstButton != null && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
         }
 
         void PauseScreen(ZSRGame g)
         {
-            ModalDark();
-            Label("ПАУЗА", 32, H * .25f + 24, 326, 57, 30, Color.white);
-            Button("ПРОДОЛЖИТЬ", 39, H * .25f + 112, 312, 68, Orange, () => g.TogglePause(), 20);
-            Button("ЗАНОВО", 39, H * .25f + 192, 312, 60, Cyan, () => g.Retry(), 18);
-            Button("В МЕНЮ", 39, H * .25f + 264, 312, 62, Cyan, () => g.GoMenu(), 18);
+            float top = ModalDark(360);
+            Label("ПАУЗА", 32, top + 24, 326, 57, 30, Color.white);
+            Button("ПРОДОЛЖИТЬ", 39, top + 112, 312, 68, Orange, g.TogglePause, 20);
+            Button("ЗАНОВО", 39, top + 188, 312, 47, Cyan, g.Retry, 18);
+            Button("В МЕНЮ", 39, top + 242, 312, 47, Cyan, g.GoMenu, 18);
+            Button(g.MusicLabel, 39, top + 297, 312, 46, Cyan, g.CycleMusic, 14);
         }
 
         void ResultScreen(ZSRGame g, bool victory)
         {
-            ModalDark();
-            Label(victory ? "ПОБЕДА!" : "ПОРАЖЕНИЕ", 25, H * .25f + 17, 340, 65, 32, victory ? Gold : Orange);
-            Label("ЗОМБИ: " + g.Eliminated + "     •     МОНЕТЫ: " + g.Earned, 25, H * .25f + 92, 340, 46, 15, TextMuted);
-            Button(victory && g.Level < ZSRGame.MaxLevels ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "ПОВТОРИТЬ", 39, H * .25f + 159, 312, 62, Orange,
-                () => { if (victory && g.Level < ZSRGame.MaxLevels) g.NextLevel(); else g.Retry(); }, 18);
-            Button("ЗАНОВО", 39, H * .25f + 230, 312, 50, Cyan, () => g.Retry(), 16);
-            Button("В МЕНЮ", 39, H * .25f + 289, 312, 48, Cyan, () => g.GoMenu(), 16);
+            bool lastLevel = g.Level == ZSRGame.MaxLevels;
+            bool canAdvance = victory && !lastLevel;
+            int previous = g.ReplayLevel;
+            bool offerReplay = canAdvance || (!victory && previous > 0);
+            float top = ModalDark(offerReplay ? 428 : 370);
+            string title = victory ? (lastLevel ? "КАМПАНИЯ ПРОЙДЕНА" : "ПОБЕДА") : "ПОРАЖЕНИЕ";
+            Label(title, 28, top + 20, 334, 44, lastLevel && victory ? 24 : 31, victory ? Gold : Orange);
+            string reward = "ЗОМБИ: " + g.Eliminated + "   •   ● +" + Money(g.Payout);
+#if UNITY_EDITOR
+            if (g.IsTesting)
+                reward = "ТЕСТ  •  +" + Money(g.Payout) + " без сохранения";
+#endif
+            Label(reward, 28, top + 66, 334, 27, 16, Gold);
+
+            if (victory && (lastLevel || g.HasStoryBeat))
+                Label(lastLevel ? ZSRStory.Epilogue : g.StoryBeat.After, 37, top + 97, 316, 65, 14,
+                    Color.white, TextAnchor.MiddleCenter, false);
+            else if (!victory && previous > 0 && g.WeaponLevel < ZSRGame.MaxUpgradeLevel &&
+                     g.UnlockedLevel >= ZSRLevelPlan.WeaponRankLevel(g.WeaponUnlockLevel(g.Weapon), g.WeaponLevel + 1) &&
+                     g.Coins < g.UpgradeCost)
+                Label("До улучшения оружия не хватает " + Money(g.UpgradeCost - g.Coins) +
+                    " монет. Их можно заработать на пройденном уровне.", 37, top + 97, 316, 65, 14,
+                    TextMuted, TextAnchor.MiddleCenter, false);
+            else if (victory)
+                Label(g.Replaying ? "Монеты за повтор зачислены." : "Следующий рубеж открыт.", 37, top + 103, 316, 43, 14, TextMuted);
+            else
+                Label("В Арсенале можно сменить оружие или улучшить его.", 37, top + 103, 316, 57, 14, TextMuted);
+
+            Button(canAdvance ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "ПОВТОРИТЬ", 39, top + 175, 312, 59, Orange,
+                canAdvance ? new Action(g.NextLevel) : g.Retry, 18);
+            Button("АРСЕНАЛ", 39, top + 244, 312, 49, Cyan, g.GoArsenal, 16);
+            int replay = victory ? g.Level : previous;
+            if (offerReplay)
+                Button("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. " + replay, 39, top + 301, 312, 49, Cyan,
+                    () => g.StartLevel(replay), 13);
+            Button("В МЕНЮ", 39, top + (offerReplay ? 359 : 301), 312, 49, Cyan, g.GoMenu, 16);
         }
     }
 }

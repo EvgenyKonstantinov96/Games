@@ -1,0 +1,84 @@
+Shader "ZSR/Bridge Light"
+{
+    Properties
+    {
+        _BaseMap ("Ripple light", 2D) = "white" {}
+        _Surface ("Deck surface", 2D) = "black" {}
+        _Tint ("Chapter tint", Color) = (1, 1, 1, 1)
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-20" }
+        Pass
+        {
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            // Premultiplied light adds a specular return without black waves
+            // over the road. The marker housings in this same draw are solid.
+            Blend One OneMinusSrcAlpha
+            Cull Off
+            ZWrite Off
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_Surface);
+            SAMPLER(sampler_Surface);
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Tint;
+            CBUFFER_END
+
+            struct Vertex { float4 position : POSITION; float4 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Varying { float4 position : SV_POSITION; float4 uv : TEXCOORD0; half4 color : COLOR; };
+
+            Varying Vert(Vertex input)
+            {
+                Varying output;
+                output.position = TransformObjectToHClip(input.position.xyz);
+                output.uv = input.uv;
+                output.color = input.color;
+                // A 2 cm stud becomes subpixel well before the rail lights.
+                bool stud = input.uv.y < -.5 && input.position.y < .01;
+                float distanceFade = stud ? smoothstep(10.0, 29.0, output.position.w)
+                                          : smoothstep(18.0, 64.0, output.position.w);
+                output.color.a *= (half)(1.0 - distanceFade);
+                return output;
+            }
+
+            half4 Frag(Varying input) : SV_Target
+            {
+                // Resolve derivatives before branching. Studs, metal and lenses
+                // share the draw with the road but need neither texture fetch.
+                float4 dx = ddx(input.uv), dy = ddy(input.uv);
+                UNITY_BRANCH if (input.uv.y < -.5)
+                {
+                    half3 color = input.color.rgb;
+                    if (input.uv.y < -1.5)
+                    {
+                        // One antialiased inset with a warm rim and a pale core.
+                        float2 center = abs(input.uv.xy - float2(.5, -2.5));
+                        float2 footprint = abs(dx.xy) + abs(dy.xy);
+                        float blur = clamp(.5 * max(footprint.x, footprint.y), .02, .23);
+                        float edge = max(center.x, center.y * 1.22);
+                        float inner = max(center.x, center.y * 2.25);
+                        half rim = (half)(1.0 - smoothstep(.405 - blur, .405 + blur, edge));
+                        half bulb = (half)(1.0 - smoothstep(.335 - blur, .335 + blur, inner));
+                        color = (half3)lerp(half3(.11h, .14h, .19h),
+                            lerp(half3(1.h, .42h, .07h), color, bulb), rim);
+                    }
+                    return half4(color, 1) * input.color.a;
+                }
+                half4 ripple = (half4)SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, input.uv.xy, dx.xy, dy.xy);
+                half gloss = (half)SAMPLE_TEXTURE2D_GRAD(_Surface, sampler_Surface, input.uv.zw, dx.zw, dy.zw).a;
+                half water = (half)smoothstep(.32h, .86h, gloss);
+                half highlight = (half)(ripple.a * (.14h + .86h * ripple.r) * (.24h + .76h * water));
+                half3 optics = (half3)lerp(half3(1.45h, .76h, .28h), _Tint.rgb, .5h);
+                return half4(optics * highlight, 0) * input.color.a;
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -34,13 +34,6 @@ namespace ZombieSurvivalRun.EditorTools
             }
             return legs && head;
         }
-        static bool HasClip(RuntimeAnimatorController control)
-        {
-            if (control == null || control.animationClips == null) return false;
-            foreach (var clip in control.animationClips)
-                if (clip != null && clip.length > .20f) return true;
-            return false;
-        }
         [MenuItem("Zombie Survival Run 1.0/1 - Prepare Complete Game")]
         public static void Prepare()
         {
@@ -68,7 +61,6 @@ namespace ZombieSurvivalRun.EditorTools
         {
             ok = warning = error = 0;
             string manifest = FilePresent("Packages/manifest.json") ? File.ReadAllText("Packages/manifest.json") : "";
-            var settings = AssetDatabase.LoadAssetAtPath<ZSRProductionArtSettings>("Assets/Resources/ProductionArtSettings.asset");
             Check(1,"Unity 6.3 editor",Application.unityVersion.StartsWith("6000.3", StringComparison.Ordinal),true);
             Check(2,"URP dependency",manifest.Contains("com.unity.render-pipelines.universal"));
             Check(3,"Input System dependency",manifest.Contains("com.unity.inputsystem"));
@@ -76,20 +68,29 @@ namespace ZombieSurvivalRun.EditorTools
             Check(5,"Animation module",manifest.Contains("com.unity.modules.animation"));
             Check(6,"Particle System module",manifest.Contains("com.unity.modules.particlesystem"));
             Check(7,"glTFast GLB import",manifest.Contains("com.unity.cloud.gltfast"));
-            Check(8,"Game mechanics source",SourceContains("Assets/Scripts/ZSRGame.cs","MaxLevels = 15"));
-            Check(9,"Automatic aiming and firing",SourceContains("Assets/Scripts/ZSRGame.cs","Shoot()"));
-            Check(10,"Seven infected types",SourceContains("Assets/Scripts/ZSRActors.cs","Crawler, Boss"));
-            Check(11,"Mixed waves",SourceContains("Assets/Scripts/ZSRGame.cs","Small mixed formations"));
+            Check(8,"Game mechanics source",SourceContains("Assets/Scripts/ZSRLevelPlan.cs","internal const int Count = 1000") &&
+                SourceContains("Assets/Scripts/ZSRGame.cs","MaxLevels = ZSRLevelPlan.Count"));
+            Check(9,"Automatic target selection and firing",SourceContains("Assets/Scripts/ZSRGame.cs","var trackedTarget = FindTarget()") &&
+                SourceContains("Assets/Scripts/ZSRGame.cs","Shoot(trackedTarget)"));
+            Check(10,"Seven infected types",Enum.GetValues(typeof(ZombieType)).Length == 7);
+            Check(11,"Mixed waves",SourceContains("Assets/Scripts/ZSRLevelPlan.cs","WaveUnit"));
             Check(12,"Independent 0.06x parallax",SourceContains("Assets/Scripts/ZSRParallaxCity.cs",".06f"));
             Check(13,"Parallax scene integration",SourceContains("Assets/Scripts/ZSRGame.cs","ZSRParallaxCity.Create"));
             Check(14,"No old circular bonus gate",SourceContains("Assets/Scripts/ZSRWorld.cs","ZSRVeilGateView.Build"));
-            Check(15,"Transparent bonus curtains",SourceContains("Assets/Scripts/ZSRVeilGateView.cs","TRANSPARENT COLOR VEIL"));
-            Check(16,"Four gameplay obstacles",SourceContains("Assets/Scripts/ZSRWorld.cs","fallen road slab"));
-            Check(17,"Asphalt texture",Resource("Assets/Resources/Textures/asphalt_v102.png"));
-            Check(18,"Asphalt normal texture",Resource("Assets/Resources/Textures/asphalt_v102_normal.png"));
-            Check(19,"City art chapter one",Resource("Assets/Resources/Skyline/city_chapter_1_v100.png"));
-            Check(20,"City art chapter two",Resource("Assets/Resources/Skyline/city_chapter_2_v100.png"));
-            Check(21,"City art chapter three",Resource("Assets/Resources/Skyline/city_chapter_3_v100.png"));
+            var gate = Resources.Load<Shader>("ProductionArt/ZSRBonusGate");
+            Check(15,"Transparent bonus curtains",gate != null && gate.FindPropertyIndex("_IsVeil") >= 0 &&
+                SourceContains("Assets/Scripts/ZSRVeilGateView.cs","veilMaterial.SetFloat(\"_IsVeil\", 1f)"));
+            bool hazards = true;
+            foreach (var mesh in new[] { "track_wreck", "track_barrier", "track_spikes", "track_rubble" })
+                hazards &= SourceContains("Assets/Scripts/ZSRWorld.cs", mesh) &&
+                    Resources.Load<GameObject>("Meshes/" + mesh)?.GetComponentInChildren<MeshFilter>()?.sharedMesh != null;
+            Check(16,"Four gameplay obstacles", hazards);
+            Check(17,"Asphalt and wet surface",Resource("Assets/Resources/ProductionArt/Highway.png") &&
+                Resource("Assets/Resources/ProductionArt/Highway_surface.png"));
+            Check(18,"Asphalt normal texture",Resource("Assets/Resources/ProductionArt/Highway_normal.png"));
+            Check(19,"City art chapter one",Resource("Assets/Resources/ProductionArt/Horizon.jpg"));
+            Check(20,"City art chapter two",Resource("Assets/Resources/ProductionArt/Horizon_Industrial.jpg"));
+            Check(21,"City art chapter three",Resource("Assets/Resources/ProductionArt/Horizon_Evacuation.jpg"));
             bool weapons = true;
             foreach (var name in new [] {"pistol","rifle","shotgun","minigun"})
                 weapons &= Resource("Assets/Resources/Artwork/Weapons/" + name + ".png");
@@ -98,8 +99,16 @@ namespace ZombieSurvivalRun.EditorTools
             foreach (var name in new [] {"damage","rapid","shield","heal","magnet","drone"})
                 gates &= Resource("Assets/Resources/Textures/Gates/veil_" + name + ".png");
             Check(23,"Six gate colours",gates);
-            Check(24,"External free rigged hero models imported",settings!=null && Rig(settings.maxPrefab) && Rig(settings.evaPrefab),true);
-            Check(25,"Imported character motion available",settings!=null && HasClip(settings.maxMotionController) && HasClip(settings.walkerMotionController),true);
+            bool rigs = true, motions = true;
+            var characters = new List<string>(Enum.GetNames(typeof(ZombieType))) { "Max", "Eva" };
+            foreach (string name in characters)
+            {
+                string path = "Assets/Resources/ProductionArt/" + name + ".fbx";
+                rigs &= Rig(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                motions &= ZSRProductionArtValidation.HasMotion(path, name == "Max" || name == "Eva");
+            }
+            Check(24,"Shipped survivor and infected FBX rigs",rigs);
+            Check(25,"Shipped character motion takes",motions);
             Debug.Log("[ZSR 1.0] 25 CHECKS: " + ok + " passed, " + warning + " require user-side import/test, " + error + " failed. This is NOT a Unity Play Mode or Android FPS test.");
             EditorUtility.DisplayDialog("Zombie Survival Run / 25 checks",
                 ok + " passed, " + warning + " warnings, " + error + " failed.\nSee Console.\nVisual motion, Android compatibility and FPS must be tested during real play.","OK");

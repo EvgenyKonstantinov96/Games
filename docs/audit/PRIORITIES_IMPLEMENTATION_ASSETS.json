@@ -1,0 +1,479 @@
+{
+  "implementation_commit": "13b6e8cb28bf5377d8d8124cbb9c53e5bf55744f",
+  "baseline_commit": "8725ed3641c789a6676d21718f9a6f99043e3ff9",
+  "verified_main": "a24787217afc7ef72893e52d2fba753ca382c031",
+  "scope": "Hashes of shipped game/pipeline inputs, not native import or Android acceptance",
+  "implementation_files": {
+    "Assets/Resources/Meshes/combat_drone.obj": {
+      "sha256": "a29b7e33725e1ace3324a8db7e72468eceb45c7046ad317e252a6d9930841d0f",
+      "bytes": 150469
+    },
+    "Assets/Resources/Meshes/combat_grenade.obj": {
+      "sha256": "9ae738fa021400b2082f80ca825b853bea19d19be4ebfd68c6876c82e08a2267",
+      "bytes": 161903
+    },
+    "Assets/Resources/Meshes/combat_medkit.obj": {
+      "sha256": "035dceb6b4c7345bbdef36cb361051d34664d31613f7a04daac221e0a8bc120e",
+      "bytes": 42839
+    },
+    "Assets/Resources/Meshes/combat_rotor.obj": {
+      "sha256": "6b1a3b9f32a971c1ec9174aff141cd227c833d9a231bf4d38edfc2cf43a8b144",
+      "bytes": 11994
+    },
+    "Assets/Resources/Meshes/track_barrier.obj": {
+      "sha256": "143393ec0b0eab58c506511a76cb986c52670a25a2c0195730763ff3f4927f9b",
+      "bytes": 30919
+    },
+    "Assets/Resources/Meshes/track_chapter_evacuation.obj": {
+      "sha256": "21de03aff285b4606b74b80f9f33fce78fc6d2e04d010092062a434e55dac97e",
+      "bytes": 227164
+    },
+    "Assets/Resources/Meshes/track_chapter_industrial.obj": {
+      "sha256": "0e9ce4683121e0183a8cd115af6df8a1eccd64399996ce1a044fc42845f072c3",
+      "bytes": 214968
+    },
+    "Assets/Resources/Meshes/track_chapter_ruins.obj": {
+      "sha256": "1cc8c1755c4139063e53d98182a813d0ad4d50022eee2c6a1fad4c82637e61a6",
+      "bytes": 210275
+    },
+    "Assets/Resources/Meshes/track_gate_pylon.obj": {
+      "sha256": "119268c0bdb7bde929eb3869f60c53243922e1f0f4b44c92be04bd73b92de924",
+      "bytes": 29702
+    },
+    "Assets/Resources/Meshes/track_guardrail.obj": {
+      "sha256": "5f44b84aef4c475f9b2dd5898a422c3195ac7241d1551f4c5ceb13bb9d23a402",
+      "bytes": 201044
+    },
+    "Assets/Resources/Meshes/track_maintenance.obj": {
+      "sha256": "81e470e4e511c1e4a01bf93b28625a6e6f3a330609fe5bab30fd91bdb9688a67",
+      "bytes": 65962
+    },
+    "Assets/Resources/Meshes/track_rubble.obj": {
+      "sha256": "0462a3dcd77729e63cb54a5cf1ff47e9558077bab085e60f5a0c00febed9315e",
+      "bytes": 59723
+    },
+    "Assets/Resources/Meshes/track_spikes.obj": {
+      "sha256": "ff0b8a2968373db6bfc5e039eff625e64b09da8abcff69f5f898c312b7e7412a",
+      "bytes": 127655
+    },
+    "Assets/Resources/Meshes/track_streetlamp.obj": {
+      "sha256": "505a328452e7d6d9e4866372b58c15d75ccef42cfe17b61ac488264aae19aaa4",
+      "bytes": 16967
+    },
+    "Assets/Resources/Meshes/track_wreck.obj": {
+      "sha256": "924c6ad0d5ba61726d5bfc6154d8cc6886621a6ed1baae748ea7d4795573066e",
+      "bytes": 300793
+    },
+    "Assets/Resources/Meshes/zsr_city_0_0.obj": {
+      "sha256": "7f11beb81ba71b3def6a24d67129ef6d45048e4d852269a60e883978757c849a",
+      "bytes": 35577
+    },
+    "Assets/Resources/Meshes/zsr_city_0_1.obj": {
+      "sha256": "ea6530e50d161e23e0fd4f75dbed2b83b09f9fa0c718f73d7c8ff3c1ccb4e3ce",
+      "bytes": 35577
+    },
+    "Assets/Resources/Meshes/zsr_city_1_0.obj": {
+      "sha256": "23196288b1ddc2239888ec3d3d1b5eb29f3088fd1e3806e69217552b2d01db81",
+      "bytes": 87471
+    },
+    "Assets/Resources/Meshes/zsr_city_1_1.obj": {
+      "sha256": "dae977fe31926222d066dd5e701bed3f33755c466d0141599c425a2150473b1a",
+      "bytes": 87471
+    },
+    "Assets/Resources/Meshes/zsr_city_2_0.obj": {
+      "sha256": "c0acdfe4e90d81c7fce107b4fc26878a50cd8b98d4b2b6f2583874fc8956edcf",
+      "bytes": 89071
+    },
+    "Assets/Resources/Meshes/zsr_city_2_1.obj": {
+      "sha256": "6e941b15e121586220eecd76033bef83011008c71b3e4fe2cd9c1b6d3c1c3278",
+      "bytes": 89071
+    },
+    "Assets/Resources/Meshes/zsr_city_3_0.obj": {
+      "sha256": "80084ae00f5b25a483e093cd2011d8f15350a6784d075890f6e1ffa0b87d25fe",
+      "bytes": 35541
+    },
+    "Assets/Resources/Meshes/zsr_city_3_1.obj": {
+      "sha256": "0c5246ce2d485670083f525e0dc48af67f79bb1d1f0b9f88cfe3129de06fd01f",
+      "bytes": 35541
+    },
+    "Assets/Resources/ProductionArt/Armored.fbx": {
+      "sha256": "242955d34a4ff6fa84f866f544431200f5402a0e5f144d9522d0917a18121ca9",
+      "bytes": 1558012
+    },
+    "Assets/Resources/ProductionArt/Boss.fbx": {
+      "sha256": "c3274d311a50f927dcc13ba94d1b716f52dedabb5bc041a16563f6c64ff63a10",
+      "bytes": 1938572
+    },
+    "Assets/Resources/ProductionArt/Brute.fbx": {
+      "sha256": "022510ed5c7443f9ca6952569b9ef082f780b75bba26f0c1fe438e03bde77dc4",
+      "bytes": 1713212
+    },
+    "Assets/Resources/ProductionArt/CharacterAtlas.png": {
+      "sha256": "174505a02ae2a6289efa8bee819aa3bc21b9d3487e774158232fd16efe4d6ebb",
+      "bytes": 3834219
+    },
+    "Assets/Resources/ProductionArt/CharacterAtlas_emission.png": {
+      "sha256": "21021f1cb17dba849ba2afdeddaea36412e1b2da88c0056037407b7cda265d90",
+      "bytes": 14256
+    },
+    "Assets/Resources/ProductionArt/CharacterAtlas_normal.png": {
+      "sha256": "d5fc2fd5d6a2ab7644f12c701ecfe7431adb6d410e8cca46085ae02a400a356c",
+      "bytes": 3903462
+    },
+    "Assets/Resources/ProductionArt/CharacterAtlas_surface.png": {
+      "sha256": "842fb59c022de8047cf44f9ec3725a1fb7ea2b6eaa941eefb0d51623e8ec600a",
+      "bytes": 833909
+    },
+    "Assets/Resources/ProductionArt/CombatAtlas.png": {
+      "sha256": "5857c16620a80802ce9737cf6c8ee9ef3ba3f75d7d9e82dde201c477853b5400",
+      "bytes": 51542
+    },
+    "Assets/Resources/ProductionArt/Crawler.fbx": {
+      "sha256": "4b3a04fb6a42439c16c7e7aa59d5ebc02ee0c8630804ac611a1d759d46bffa23",
+      "bytes": 1848300
+    },
+    "Assets/Resources/ProductionArt/Eva.fbx": {
+      "sha256": "8b22d7df998e194129d298ef41a083f7a95c3611039185fd5475a0a7ddcb6437",
+      "bytes": 2314796
+    },
+    "Assets/Resources/ProductionArt/Max.fbx": {
+      "sha256": "b29a0c3f0ccaa551baa5df5d1956fc3c8d64617f4214311ad504e0608deb5e90",
+      "bytes": 2684108
+    },
+    "Assets/Resources/ProductionArt/Runner.fbx": {
+      "sha256": "796b51746548e4ba202e81fc87c9ce6d9bd94381d0126c4dde290c4fd351d573",
+      "bytes": 1472668
+    },
+    "Assets/Resources/ProductionArt/Toxic.fbx": {
+      "sha256": "e08f918e01af294374e9c893af98e7c40f356bb9f71709f7612598dd0df81536",
+      "bytes": 1814044
+    },
+    "Assets/Resources/ProductionArt/TrackPropAtlas.png": {
+      "sha256": "d9bec5f09230d117948d75a4b95b8d493b614b9f8bd8c2e1ca95780411c9d5da",
+      "bytes": 168879
+    },
+    "Assets/Resources/ProductionArt/TrackPropAtlas_normal.png": {
+      "sha256": "aa8f9e34ca09b0183060ee1aa41f40fc0c9ef2724d5450c806e86da71d60011a",
+      "bytes": 177678
+    },
+    "Assets/Resources/ProductionArt/TrackPropAtlas_surface.png": {
+      "sha256": "7c1607985e6f3e4b7086a251a1952ae0e23908cc762ab89a5044264915bbe47a",
+      "bytes": 80819
+    },
+    "Assets/Resources/ProductionArt/Walker.fbx": {
+      "sha256": "7f09d28ccda939c427be794bf33bd00dbca69b60fe9e7183a5653ca9c0b730cf",
+      "bytes": 1683772
+    },
+    "Assets/Resources/Textures/city_facades.png": {
+      "sha256": "ea62f5014fffeb479ba81920ec01f6bfc4461b7657e92c8cf678317c5abe5e6d",
+      "bytes": 428454
+    },
+    "Assets/Resources/Textures/city_facades_emission.png": {
+      "sha256": "bbb8cb378fc459e438fdd7bd71a79c3e0a8e721f36946412b579cce7039b3b73",
+      "bytes": 6124
+    },
+    "Assets/Resources/Textures/city_facades_normal.png": {
+      "sha256": "a5016311eb619b32e089ee19ae3902e5d63c2ae01a6d6187a6e397668364278c",
+      "bytes": 551898
+    },
+    "Assets/Resources/Textures/city_facades_normal.png.meta": {
+      "sha256": "97af3da13ce97132d43c7a665dbb13b9e67f22753c1707f75ff31d1272e31ea8",
+      "bytes": 3002
+    },
+    "Assets/Resources/Textures/city_facades_surface.png": {
+      "sha256": "b3a90e296db9eb568ebbc27ad90299c89547d8674637a69f2ce26cf3ca624e3a",
+      "bytes": 195628
+    },
+    "Assets/Resources/Textures/city_facades_surface.png.meta": {
+      "sha256": "206d6cf3f06269f6d502a887f6c3abe9de3a9cd90191b3d387977a5ac859b76e",
+      "bytes": 3002
+    },
+    "Assets/Scripts/ZSRActors.cs": {
+      "sha256": "9535b25dfc18f4d8d9f7e75d61c7d4ebe9de1db9f5f43f46e724cdb6baeb851b",
+      "bytes": 30382
+    },
+    "Assets/Scripts/ZSRBundledCharacter.cs": {
+      "sha256": "6c185aadfa503a9999072235523602abe70a5ca2bd6b97a1095689fff6a87907",
+      "bytes": 40199
+    },
+    "Assets/Scripts/ZSRCityArchitecture.cs": {
+      "sha256": "84712b0b11d59b5729e756c0cab1a034ce9d7b11446bdc39fc663fde720221d9",
+      "bytes": 2190
+    },
+    "Assets/Scripts/ZSRCombatEffects.cs": {
+      "sha256": "98a4a2e7705bbee0e7721f71506e8e3f3030c84bd21de8e008ee24ad77d604c2",
+      "bytes": 22462
+    },
+    "Assets/Scripts/ZSRDepthMap.cs": {
+      "sha256": "2c008d03c46ea5b711b5f053d425576b0a503fdd5db83a1f6916c0eafe77f664",
+      "bytes": 3170
+    },
+    "Assets/Scripts/ZSRDepthMap.cs.meta": {
+      "sha256": "e86eb51f4d2de2b0e994508e2beb3d8708ff211267e7e333e8cff266930edcd4",
+      "bytes": 60
+    },
+    "Assets/Scripts/ZSRFootPlant.cs": {
+      "sha256": "4bc89218df8804b68fc4c01138e8f229716f6e3a39d154ca96e309d9c0d7ce83",
+      "bytes": 6626
+    },
+    "Assets/Scripts/ZSRFootPlant.cs.meta": {
+      "sha256": "527e72b6d84c0348023d0cd4683ea2729ea330fafff2e2978d0f677cc6465e0e",
+      "bytes": 60
+    },
+    "Assets/Scripts/ZSRGame.cs": {
+      "sha256": "b54835f0a453fc054e8fb72a05decdbbd6a82a3104044a7c753f759ff133eafb",
+      "bytes": 62625
+    },
+    "Assets/Scripts/ZSRGrenadeFlight.cs": {
+      "sha256": "560ea1de6b7987fdac164a1b53a39ab1b4d1c9cb8f8b038b5807e6b7088a06b8",
+      "bytes": 4037
+    },
+    "Assets/Scripts/ZSRInfectedMotion.cs": {
+      "sha256": "07d260fd26210c1e2603e1515d3180c41812bfbc2d6423bb4b58069d03fbfe77",
+      "bytes": 4044
+    },
+    "Assets/Scripts/ZSRParallaxCity.cs": {
+      "sha256": "c594f1fb55895cea7d826214a2d96359ed530815f7138c3aa2d5b6b059cc4f0e",
+      "bytes": 4080
+    },
+    "Assets/Scripts/ZSRPickupContact.cs": {
+      "sha256": "eb28185ca4f3c45f9c970d0f82417835c72b2da432e4849727ac79d21def9e1b",
+      "bytes": 3685
+    },
+    "Assets/Scripts/ZSRProductionArt.cs": {
+      "sha256": "f79ff81cf7d41f52c0ec0ebfd449a55a939dc9f66f6e74d703f952abda41bd55",
+      "bytes": 23173
+    },
+    "Assets/Scripts/ZSRRunFrame.cs": {
+      "sha256": "4c7679d53bbd7c0ca1489a72ed0e1d4d32457c9840049f0afaa4456bf341250c",
+      "bytes": 505
+    },
+    "Assets/Scripts/ZSRRunFrame.cs.meta": {
+      "sha256": "f7b71277978f5c28fc2dcf6efec2126007b1b3ba38b5081bb38f4fb1ae52b2af",
+      "bytes": 60
+    },
+    "Assets/Scripts/ZSRRunPace.cs": {
+      "sha256": "2bd6842ceab165f5380bcf1d9881eabddea03c6ac82577c992b8bb4eb7385ab8",
+      "bytes": 6616
+    },
+    "Assets/Scripts/ZSRUpperBodyAim.cs": {
+      "sha256": "f2f1047272c93277e72b4e08f177284da079271bcf2f075b159d51097b0de35e",
+      "bytes": 4951
+    },
+    "Assets/Scripts/ZSRWorld.cs": {
+      "sha256": "74c33c36ee3ee3245b2792cc77a2b68f70b44e929bdde85aab6a28ea3ca0a37a",
+      "bytes": 20916
+    },
+    "LICENSES_ASSETS.md": {
+      "sha256": "959eff10da57877621ab51a9456ed87b81722e401d2d7c71a3e8afbb74c4a243",
+      "bytes": 8495
+    },
+    "Tools/Art/analyze_stance_speed.py": {
+      "sha256": "66187a3c73a8a47e63eeac0f616ef78d093d6272a56531d8c811d49802be5909",
+      "bytes": 5351
+    },
+    "Tools/Art/build_characters.py": {
+      "sha256": "9c5d0e69fe08fd56f7b901b6ba62215a6a560a8b592e16c8213e1560462a141f",
+      "bytes": 43523
+    },
+    "Tools/Art/build_city_facades.py": {
+      "sha256": "3ed8fc5de3ca52d0fdd57d1b926f6745cb0a6b5d75a61270d6b90086fd2a1b41",
+      "bytes": 12557
+    },
+    "Tools/Art/build_city_meshes.py": {
+      "sha256": "9b8372ced0e0454cf2fe6c48d79da22e722bd5e6cd5e5dc311f835e20497a34f",
+      "bytes": 5720
+    },
+    "Tools/Art/build_combat_props.py": {
+      "sha256": "3e5fadcbe941e2b43630c05ce70d8e7fe2db4ab91db67797059dbf192392c6cc",
+      "bytes": 6920
+    },
+    "Tools/Art/build_textures.py": {
+      "sha256": "0be1e4fd8fce0d050ed8359b85c2d48960fcf31c0fede7d5dd3eb15fffb4bb17",
+      "bytes": 7418
+    },
+    "Tools/Art/build_track_props.py": {
+      "sha256": "50d944d3dbf2acc577640e5727f03a7eefd6de66ad41ceb1d8dbea8c5239e0ea",
+      "bytes": 17308
+    },
+    "Tools/Art/character_atlas.py": {
+      "sha256": "612da89a19964bf40c8ce5096de105dc0f78d4c1fe567a354b56be384a7cef6e",
+      "bytes": 1209
+    },
+    "Tools/Art/character_surface_detail.py": {
+      "sha256": "60ab0e7b692c411e94e636c8249a6303b3a8b2ef95256e0a0efee832aa8a3b8a",
+      "bytes": 19659
+    },
+    "Tools/Art/check_character_surfaces.py": {
+      "sha256": "646561254ac396456f965cce58308f0dd1c928c28fb10cd25ece9cd14e0d84fc",
+      "bytes": 5699
+    },
+    "Tools/Art/check_infected_layers.py": {
+      "sha256": "4057eeaf3be3a18aa9096de2646af6528de9259cd183312d715d67ac6e883f55",
+      "bytes": 2718
+    },
+    "Tools/Art/check_material_mips.py": {
+      "sha256": "1f2efc4428980f0e1c232e4089e2f0266e8a4dfd60fbc1de6f76ad2ab2221f24",
+      "bytes": 4566
+    },
+    "Tools/Art/export_step_samples.py": {
+      "sha256": "2f1f6a2d67050a7baadadaea4f4d417e55595119fb5138f6264ce8e3fe318e8d",
+      "bytes": 2981
+    },
+    "Tools/Art/gait.py": {
+      "sha256": "d58040b65be26b1697d2cf8d7d4e2456963a20b238182b46af705d26151e209c",
+      "bytes": 4437
+    },
+    "Tools/Art/infected_detail.py": {
+      "sha256": "b51e7a2c86e8a7661770a94a09aa34e39ebe7d0ee0f4a06d8139385e9a34831f",
+      "bytes": 22914
+    },
+    "Tools/Art/infected_surface.py": {
+      "sha256": "8b3cb1ba9e718bba73ab10e55592385544d82bf6440978237d9f6df7b312da7f",
+      "bytes": 19204
+    },
+    "Tools/Art/makehuman_body.py": {
+      "sha256": "22bdb126b7706d36e28129cb96796f6b36948ec36fe9fe3f9631aa6d77c295c0",
+      "bytes": 23010
+    },
+    "Tools/Art/survivor_clothing.py": {
+      "sha256": "e259ffea693d705462ab6e227fb50cdeb22f46df9588e9dabf46fb284d4f0c18",
+      "bytes": 30257
+    },
+    "Tools/Art/tactical_wardrobe.py": {
+      "sha256": "c024ca59d671908cbdee5cb3b110c96a4f9194772d71b00f5c1776954c7b691a",
+      "bytes": 19024
+    },
+    "Tools/QA/CampaignProbe.cs": {
+      "sha256": "3341a04fc53668f1780c6fe99a4939c6f573590a10b47627ed31f9f7ec65fa92",
+      "bytes": 23019
+    },
+    "Tools/QA/CarriedFxProbe.cs": {
+      "sha256": "4199f0e9de84baaa2bcefc7761078875e1dc14e893f2c4f7b09378f475d14611",
+      "bytes": 10509
+    },
+    "Tools/QA/CombatSpaceProbe.cs": {
+      "sha256": "05c7e4fb6781603fc592ff938dbbc71e6b96366a98f9a6c39d44014a364c253b",
+      "bytes": 9080
+    },
+    "Tools/QA/DefeatGuardProbe.cs": {
+      "sha256": "ff648d1780e9ce1d9757b9edb73f4a3e45d3ccfb0367fa8e7ef982da96518657",
+      "bytes": 5307
+    },
+    "Tools/QA/FlightProbe.cs": {
+      "sha256": "b333c87e6ef758254eb598bdb94913917067fdec9834b5a4900fade639d2e8fb",
+      "bytes": 4956
+    },
+    "Tools/QA/FrameCompletionProbe.cs": {
+      "sha256": "9210e0947cc5fe05ee950080b81bd2c65b29987b04ec8496ac850cc5acfea273",
+      "bytes": 12436
+    },
+    "Tools/QA/ReviewProbe.cs": {
+      "sha256": "bd3154636e704bce4b7464815c6af96a61211958e119a4176664846e82839fe4",
+      "bytes": 10790
+    },
+    "Tools/QA/ShotTimingProbe.cs": {
+      "sha256": "d682f35168423a5157b4474272da5000aa4252795b17b824f9a21840c5527df6",
+      "bytes": 6177
+    },
+    "Tools/QA/StepContactProbe.cs": {
+      "sha256": "982dcfaa17ca1690b7c041749e729a996594ecab15646b86fc9dc0b771c1b756",
+      "bytes": 7642
+    },
+    "Tools/QA/ToxicSpitProbe.cs": {
+      "sha256": "88a2542b8d04bbed1883e8f7e231a72c85edfbb0d895183b558b289f7079a28c",
+      "bytes": 15587
+    },
+    "Tools/QA/UpperAimProbe.cs": {
+      "sha256": "df2c42577498553be5b1a7551677808f25cb3d232de5447311e682a8caef59a4",
+      "bytes": 7721
+    },
+    "Tools/QA/UpperRigProbe.cs": {
+      "sha256": "ff137f2eda57a5e5d5683a491eb15b240de1949ad2d029386bb5459d2dc515e7",
+      "bytes": 29824
+    },
+    "Tools/QA/check_campaign.py": {
+      "sha256": "3346b7a9f673cdda558c1a5f2ac8509c9f9116a5d8515ec2a2a17e676f9342ee",
+      "bytes": 3693
+    },
+    "Tools/QA/check_carried_fx.py": {
+      "sha256": "f1ad830e6353aadb3ac84e427d4ee6fc50f6514853394f9585eace30cc5bd8ac",
+      "bytes": 4180
+    },
+    "Tools/QA/check_combat_space.py": {
+      "sha256": "f3c14b15ededfd3d164f2fb962b885c1cf04f8948ee3f73f31df8242cce43584",
+      "bytes": 3571
+    },
+    "Tools/QA/check_defeat_guard.py": {
+      "sha256": "1ba2556d580b07d5517bd780448c9c6b82a5aa3426b7b33c3eb8cdec74c159a2",
+      "bytes": 1997
+    },
+    "Tools/QA/check_frame_completion.py": {
+      "sha256": "cf21b3b898270ad3bb74451af1e0bc8f8e5ab1a2e13026f1cb313600dd6473e5",
+      "bytes": 4264
+    },
+    "Tools/QA/check_review.py": {
+      "sha256": "17cc9cca0857496023d318f103c73e57469e3e096ba005d05e7d9b7a30f68bc9",
+      "bytes": 2486
+    },
+    "Tools/QA/check_step_contact.py": {
+      "sha256": "ce9ef16910dac585ab82fbcdf474afbbb425af537225324f8311c5871e1c11d4",
+      "bytes": 1882
+    },
+    "Tools/QA/check_toxic.py": {
+      "sha256": "3f518de9dc94dd73e20f4cc26bba34c1d7273f472db6758b23be03684458c805",
+      "bytes": 4961
+    },
+    "Tools/QA/check_upper_aim.py": {
+      "sha256": "c6831d09787ce8ac8e79da0902de2e49c026766aae6feb3fd144634dc3323589",
+      "bytes": 5301
+    },
+    "Tools/QA/export_runtime_cadence.py": {
+      "sha256": "4ed679d87907ec877e283369ed7afcc6b63cdfedf73a5beedfeb6bd1c0d05aa5",
+      "bytes": 4154
+    }
+  },
+  "native_unity": {
+    "version": "6000.3.28f1",
+    "status": "BLOCKED",
+    "exit_code": 198,
+    "reason": "No valid Unity Editor license found"
+  },
+  "comparisons": {
+    "frame": 39,
+    "renderer": "Blender 4.3.2 Cycles CPU",
+    "width": 1440,
+    "height": 900,
+    "samples": 24,
+    "baseline_assets": "8725ed3641c789a6676d21718f9a6f99043e3ff9",
+    "after_assets": "13b6e8cb28bf5377d8d8124cbb9c53e5bf55744f",
+    "note": "Identical script/camera/lights; FBX asset render, not Unity Game View",
+    "files": {
+      "docs/design/priorities-mutants-comparison-blender.jpg": "341119b5544a879f87727b8d0cc0d1c13f978f26ab8e2b31255696e34feaf2aa",
+      "docs/design/priorities-heroes-comparison-blender.jpg": "dff04518ce67d898a83f8058230ee71248debdbdf0f498e89dd813053a2f7844"
+    }
+  },
+  "game_cs_digest": "a995861e8dad6b12e51d69501b8be68e27400da0212014e762ff46eb3e38c0c7",
+  "api_package_inputs": {
+    "/tmp/zsr-package-check/Unity.Burst.dll": "42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb",
+    "/tmp/zsr-package-check/Unity.Collections.dll": "3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe",
+    "/tmp/zsr-package-check/Unity.InputSystem.dll": "fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9",
+    "/tmp/zsr-package-check/Unity.Mathematics.dll": "e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0",
+    "/tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll": "fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685",
+    "/tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll": "019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866",
+    "/tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll": "34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037",
+    "/tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll": "f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e",
+    "/tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll": "c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86",
+    "/tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll": "6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6",
+    "/tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll": "cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35",
+    "/tmp/zsr-package-check/UnityEngine.UI.dll": "51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777",
+    "/tmp/zsr-package-check/editor/Unity.PathTracing.Runtime.dll": "bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll": "f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll": "d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.dll": "78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll": "63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll": "1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f",
+    "/tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Runtime.dll": "c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11",
+    "/tmp/zsr-package-check/editor/Unity.UnifiedRayTracing.Runtime.dll": "cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728"
+  }
+}
