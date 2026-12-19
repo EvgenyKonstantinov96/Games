@@ -468,18 +468,18 @@ namespace ZombieSurvivalRun
             var game = ZSRGame.Instance;
             Vector3 previous = transform.position;
             float heroX = game.Hero.PositionX;
-            Vector2 travel = motion.Pursue(heroX - previous.x, walkSpeed, game.RunSpeed, dt, CrowdSteering);
+            float courseApproach = game.RunSpeed + walkSpeed;
+            physicalPursuit = Kind == ZombieType.Boss ? 0f : depthMap.Travel(courseApproach) - game.PavementSpeed;
+            Vector2 travel = motion.Pursue(heroX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering);
             courseZ += travel.y;
             if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
             Vector3 p = new Vector3(Mathf.Clamp(previous.x + travel.x, -4.45f, 4.45f), previous.y, depthMap.ToMeters(courseZ));
             float dx = heroX - p.x;
             TravelVelocity = (p - previous) / dt;
-            // Impulses carry the body independently of its active leg drive. Seed the
-            // eventual corpse slide from the latter so a hit does not get added twice.
-            physicalPursuit = Kind == ZombieType.Boss ? -TravelVelocity.z - game.PavementSpeed :
-                depthMap.Travel(game.RunSpeed + walkSpeed) - game.PavementSpeed;
-            float forwardOnPavement = -TravelVelocity.z - game.PavementSpeed;
-            float signedCadence = ZSRHeroGait.InfectedCadence(Kind, forwardOnPavement, TravelVelocity.x);
+            // Knockback moves the body but must not run the leg clip backwards.
+            // Only the anchored boss deliberately backpedals on the moving road.
+            if (Kind == ZombieType.Boss) physicalPursuit = -TravelVelocity.z - game.PavementSpeed;
+            float signedCadence = ZSRHeroGait.InfectedCadence(Kind, physicalPursuit, motion.SideSpeed);
             transform.position = p;
             FaceTravel();
             if (production != null)

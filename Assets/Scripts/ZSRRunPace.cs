@@ -245,6 +245,7 @@ namespace ZombieSurvivalRun
     internal struct ZSRSteeringPose
     {
         float speed, acceleration;
+        internal bool Settled => speed == 0f && acceleration == 0f;
 
         internal void Advance(float target, float step)
         {
@@ -257,6 +258,10 @@ namespace ZombieSurvivalRun
             float travel = (acceleration + response * offset) * step;
             speed = target + (offset + travel) * decay;
             acceleration = (acceleration - response * travel) * decay;
+            // Stop a sub-pixel tail exactly once, after the shoulders have
+            // recovered. At a reversal speed alone can be zero mid-turn.
+            if (target == 0f && MathF.Abs(speed) < .0001f && MathF.Abs(acceleration) < .004f)
+                speed = acceleration = 0f;
         }
 
         internal float Heading(float forward) => ZSRHeroGait.Heading(speed, forward);

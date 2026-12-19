@@ -91,8 +91,52 @@ static class ArsenalProbe
         Console.WriteLine("PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.");
     }
 
+    static void CheckRankBoundaries()
+    {
+        int checks = 0;
+        foreach (WeaponType gun in Enum.GetValues(typeof(WeaponType)))
+        {
+            PlayerPrefs.Reset();
+            var game = new ZSRGame();
+            int unlock = game.WeaponUnlockLevel(gun);
+            PlayerPrefs.SetInt("zsr40_weapon_owned_" + (int)gun, 1);
+            int previousLevel = unlock;
+            for (int rank = 2; rank <= ZSRLevelPlan.MaximumRank; rank++)
+            {
+                int required = ZSRLevelPlan.WeaponRankLevel(unlock, rank);
+                int quote = game.WeaponUpgradeCost(gun);
+                Require(required >= previousLevel && required <= 1000, "Campaign rank milestones");
+                int saves = PlayerPrefs.Saves;
+                game.Coins = quote;
+                game.UnlockedLevel = required - 1;
+                game.UpgradeWeapon(gun);
+                Require(game.Coins == quote && game.WeaponLevelFor(gun) == rank - 1 &&
+                    PlayerPrefs.Saves == saves, "Rank gate must preserve an existing loadout");
+                game.UnlockedLevel = required;
+                game.Coins--;
+                game.UpgradeWeapon(gun);
+                Require(game.Coins == quote - 1 && PlayerPrefs.Saves == saves, "One coin short");
+                game.Coins++;
+                game.UpgradeWeapon(gun);
+                Require(game.Coins == 0 && game.WeaponLevelFor(gun) == rank &&
+                    PlayerPrefs.Saves == saves + 1, "Charge exactly the quoted price once");
+                previousLevel = required;
+                checks++;
+            }
+            game.Coins = 999999;
+            game.UnlockedLevel = 1000;
+            game.UpgradeWeapon(gun);
+            Require(game.Coins == 999999 && game.WeaponLevelFor(gun) == 20 &&
+                PlayerPrefs.Saves == 19, "No charges over rank 20");
+        }
+        Require(ZSRLevelPlan.WeaponRankLevel(500,6)==510 && ZSRLevelPlan.WeaponRankLevel(1,20)==950,
+            "Heavy weapon and late campaign thresholds");
+        Console.WriteLine($"RANK PASS: {checks} upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.");
+    }
+
     static void Main()
     {
+        CheckRankBoundaries();
         CheckTestSession();
         int checks=0;
         foreach(WeaponType gun in new[]{WeaponType.Rifle,WeaponType.Shotgun,WeaponType.Minigun})

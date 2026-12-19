@@ -171,7 +171,7 @@ namespace ZombieSurvivalRun
         internal int CampaignUpgradeCap => ZSRLevelPlan.UpgradeCap(UnlockedLevel);
         internal int ItemUpgradeCap(ItemType item) => item == ItemType.Medkit
             ? Mathf.Min(CampaignUpgradeCap, ZSRLevelPlan.MedicalRank) : CampaignUpgradeCap;
-        internal int WeaponUpgradeCost(WeaponType weapon) => ZSRLevelPlan.UpgradeCost(750, WeaponLevelFor(weapon));
+        internal int WeaponUpgradeCost(WeaponType weapon) => ZSRLevelPlan.WeaponRankCost(WeaponLevelFor(weapon));
 
         public static readonly string[] LevelNames =
         {
@@ -234,6 +234,8 @@ namespace ZombieSurvivalRun
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer;
         float bonusTimer, shieldTimer, magnetTimer, droneTimer, noticeTimer, droneShotTimer, hitRecovery;
         int damageMultiplier = 1;
+        int runWeaponRank = 1;
+        ZSRZombie gunTarget;
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
         bool reloading, bossSpawned;
         string notice = "";
@@ -591,6 +593,9 @@ namespace ZombieSurvivalRun
             Grenades = ItemStartCount(ItemType.Grenade);
             Medkits = ItemStartCount(ItemType.Medkit);
             Drones = ItemStartCount(ItemType.Drone);
+            // Arsenal changes are applied when entering a run. No formatted
+            // PlayerPrefs key or storage lookup in the per-shot path.
+            runWeaponRank = WeaponLevel;
             Magazine = ZSRWeaponProfile.For(Weapon).Magazine;
             Ammo = Magazine;
             shootTimer = .3f;
@@ -697,7 +702,7 @@ namespace ZombieSurvivalRun
             }
 
             PrepareCrowdSteering();
-            var trackedTarget = FindTarget();
+            var trackedTarget = FindTarget(Hero.PositionX, .6f, gun: true);
             if (trackedTarget != null) Hero.TrackAim(trackedTarget.AimPoint);
             if (!reloading && !Hero.IsUsingItem && shootTimer <= 0) Shoot(trackedTarget);
             if (reloading)
@@ -891,24 +896,34 @@ namespace ZombieSurvivalRun
             crowd.Clear();
         }
 
-        ZSRZombie FindTarget(float lateralCenter, float minDepth, ZSRSupportDrone turret = null)
+        ZSRZombie FindTarget(float lateralCenter, float minDepth, ZSRSupportDrone turret = null, bool gun = false)
         {
-            ZSRZombie best = null;
-            float score = float.MaxValue;
+            ZSRZombie best = null, behindCover = null;
+            float score = float.MaxValue, coveredScore = float.MaxValue;
             bool droneTarget = turret != null;
+            bool testCover = gun && obstacles.Count > 0;
+            Vector3 muzzle = testCover ? Hero.Muzzle : default;
             foreach (var z in enemies)
             {
                 if (z == null || !z.Alive || !z.gameObject.activeInHierarchy || z.DistanceZ > 52) continue;
-                // AimPoint only adds vertical height. Sample the transform once
-                // for the drone's depth, lane and reach checks.
                 var aim = droneTarget ? z.AimPoint : default;
                 if ((droneTarget ? aim.z : z.DistanceZ) < minDepth) continue;
                 float dist = Mathf.Abs((droneTarget ? aim.x : z.X) - lateralCenter);
                 if (dist > 7.3f || (droneTarget && !turret.CanReach(aim))) continue;
-                float s = z.DistanceZ + dist * .5f;
-                if (s < score) { score = s; best = z; }
+                // Hold a near tie through a lateral step, but always let a clear
+                // shot beat a blocked one. Grenade and drone targeting stay independent.
+                float candidate = z.DistanceZ + dist * .5f - (gun && z == gunTarget ? .38f : 0f);
+                if (candidate >= score) continue;
+                if (testCover && TryShotBlock(muzzle, z.ShotSurface(muzzle), out _))
+                {
+                    if (candidate < coveredScore) { coveredScore = candidate; behindCover = z; }
+                    continue;
+                }
+                score = candidate;
+                best = z;
             }
-            return best;
+            if (gun) gunTarget = best != null ? best : behindCover;
+            return gun ? gunTarget : best;
         }
 
         AudioClip NextWeaponReport(WeaponType weapon)
@@ -938,20 +953,11 @@ namespace ZombieSurvivalRun
                 WeaponType.Shotgun => .70f, _ => .26f
             });
             Ammo--;
-            int damage = profile.Damage(WeaponLevel) * damageMultiplier;
+            int damage = profile.Damage(runWeaponRank) * damageMultiplier;
             var hit = target.ShotSurface(muzzle);
             bool blocked = TryShotBlock(muzzle, hit, out var end);
             if (blocked) SpawnImpact(end, true, end - muzzle);
             else target.TakeHit(damage, muzzle, end);
-            if (Weapon == WeaponType.Shotgun)
-            {
-                foreach (var z in enemies)
-                    if (z != null && z != target && z.Alive && InShotgunSpread(muzzle, aim, z.AimPoint, DepthRatio))
-                    {
-                        Vector3 pelletHit = z.ShotSurface(muzzle);
-                        if (!TryShotBlock(muzzle, pelletHit, out _)) z.TakeHit(damage / 3, muzzle, pelletHit);
-                    }
-            }
             var tracerColor = profile.Tracer;
             combatEffects.Streak(muzzle, end, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
             if (Weapon == WeaponType.Shotgun)
@@ -960,8 +966,29 @@ namespace ZombieSurvivalRun
                 Vector3 right = Vector3.Cross(Vector3.up, ray).normalized;
                 if (right.sqrMagnitude < .001f) right = Vector3.right;
                 Vector3 up = Vector3.Cross(ray, right).normalized;
-                TryShotBlock(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), out var rightEnd);
-                TryShotBlock(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), out var leftEnd);
+                // Show the nearest actual impact on each side of the aim ray.
+                // Only an empty side needs a separate cover-clipped tracer.
+                Vector3 rightEnd = default, leftEnd = default;
+                float rightRange = float.PositiveInfinity, leftRange = float.PositiveInfinity;
+                foreach (var z in enemies)
+                {
+                    if (z == null || z == target || !z.Alive || !z.gameObject.activeInHierarchy ||
+                        !InShotgunSpread(muzzle, aim, z.AimPoint, DepthRatio)) continue;
+                    Vector3 pelletHit = z.ShotSurface(muzzle);
+                    if (TryShotBlock(muzzle, pelletHit, out _)) continue;
+                    z.TakeHit(damage / 3, muzzle, pelletHit);
+                    Vector3 offset = pelletHit - muzzle;
+                    float range = offset.sqrMagnitude;
+                    if (Vector3.Dot(offset, right) >= 0f)
+                    {
+                        if (range < rightRange) { rightRange = range; rightEnd = pelletHit; }
+                    }
+                    else if (range < leftRange) { leftRange = range; leftEnd = pelletHit; }
+                }
+                if (float.IsPositiveInfinity(rightRange))
+                    TryShotBlock(muzzle, aim + right * .58f + up * .16f + ray * (.22f * DepthRatio), out rightEnd);
+                if (float.IsPositiveInfinity(leftRange))
+                    TryShotBlock(muzzle, aim - right * .49f - up * .19f - ray * (.16f * DepthRatio), out leftEnd);
                 combatEffects.Streak(muzzle, rightEnd, tracerColor, .006f, Hero.MuzzleAnchor);
                 combatEffects.Streak(muzzle, leftEnd, tracerColor, .006f, Hero.MuzzleAnchor);
             }
@@ -1386,6 +1413,7 @@ namespace ZombieSurvivalRun
         public void RecycleZombie(ZSRZombie zombie)
         {
             if (!enemies.Remove(zombie) || zombie == null) return;
+            if (gunTarget == zombie) gunTarget = null;
             zombie.gameObject.SetActive(false);
             if (!pools.ContainsKey(zombie.Kind)) pools[zombie.Kind] = new Queue<ZSRZombie>();
             int keep = zombie.Kind == ZombieType.Boss ? 1 : 12;
@@ -1515,8 +1543,10 @@ namespace ZombieSurvivalRun
         internal void UpgradeWeapon(WeaponType weapon)
         {
             int level = WeaponLevelFor(weapon);
-            int cost = WeaponUpgradeCost(weapon);
-            if (!WeaponLevelUnlocked(weapon) || !WeaponOwned(weapon) || level >= CampaignUpgradeCap || Coins < cost) return;
+            if (level >= MaxUpgradeLevel || !WeaponOwned(weapon) ||
+                UnlockedLevel < ZSRLevelPlan.WeaponRankLevel(WeaponUnlockLevel(weapon), level + 1)) return;
+            int cost = ZSRLevelPlan.WeaponRankCost(level);
+            if (Coins < cost) return;
             Coins -= cost;
             progressStore.SetInt("zsr40_weapon_level_" + (int)weapon, level + 1);
             progressStore.SetInt("zsr40_coins", Coins);

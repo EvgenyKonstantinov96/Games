@@ -13,12 +13,14 @@ partial class BodySteering
     ZSRSteeringPose steeringPose;
     readonly HeadObserver bundled = new();
     enum Motion { Run, Death }
+    public int SteeringWrites => bundled.Writes;
     sealed partial class HeadObserver
     {
         Motion motion = Motion.Run;
         float steeringRoll;
         Transform transform, spine, head;
-        public void SetSteering(float roll) => steeringRoll = roll;
+        public int Writes;
+        public void SetSteering(float roll) { steeringRoll = roll; Writes++; }
         public (float, float, float) Measure(Transform root, float height)
         {
             transform = root;
@@ -299,6 +301,7 @@ class StepContactProbe
                 x = ZSRHeroGait.MoveHeldLaterally(x, command, ref velocity, ZSRHeroGait.LateralLimit(scale), dt, 4.3f);
                 float previous = visible.X;
                 steer.SetLateralLean((visible.Advance(x, dt)-previous)/dt, ZSRHeroGait.SurfaceSpeed(11.7f)*scale, dt);
+                if (steer.transform.localPosition.y != 0f) throw new Exception("Bank lifted the road contact plane");
                 var markers = steer.Markers(height);
                 maxHip = Math.Max(maxHip, Math.Abs(markers.hip));
                 maxShoulder = Math.Max(maxShoulder, Math.Abs(markers.shoulder));
@@ -307,8 +310,12 @@ class StepContactProbe
                 previousHead = markers.head;
             }
             if (Math.Abs(previousHead) > .0001f) throw new Exception("Lean did not return to centre");
+            int settled = steer.SteeringWrites;
+            for (int j = 0; j < 120; j++) steer.SetLateralLean(0f, 10f, dt);
+            if (steer.SteeringWrites != settled) throw new Exception("Repeated writes after steering settled");
             count++;
         }
+        Console.WriteLine("GROUND PASS: fixed ground plane, no steering writes over 120 settled frames per route.");
         // Budget the transfer around the centreline, independently of the path.
         if (!float.IsFinite(maxHeadSpeed + maxHip + maxShoulder + maxReturn) ||
             maxHip > .012f || maxShoulder < .035f || maxShoulder > .06f ||

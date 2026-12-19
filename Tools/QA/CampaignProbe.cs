@@ -408,6 +408,12 @@ static class CampaignProbe
         var sectorNames = new HashSet<string>();
         var roster = (ZombieType[])Enum.GetValues(typeof(ZombieType));
         var weapons = (WeaponType[])Enum.GetValues(typeof(WeaponType));
+        int AvailableRank(WeaponType gun, int level)
+        {
+            int rank = 1, unlock = ZSRWeaponProfile.For(gun).UnlockLevel;
+            while (rank < 20 && level >= ZSRLevelPlan.WeaponRankLevel(unlock, rank+1)) rank++;
+            return rank;
+        }
         float worstBossMargin = float.PositiveInfinity;
         int worstBoss = 0, bossCount = 0, unitCount = 0, hazardCount = 0;
         var samples = new Dictionary<int, float>();
@@ -458,7 +464,7 @@ static class CampaignProbe
             Require(encounters.Add(string.Join(",", signature)), $"Duplicate opening at {level}");
             if (level is 16 or 65 or 250 or 500 or 750 or 999)
                 samples[level] = healthBudget / time / weapons
-                    .Where(w=>ZSRWeaponProfile.For(w).UnlockLevel<=level).Max(w=>SustainedDamage(w,rank));
+                    .Where(w=>ZSRWeaponProfile.For(w).UnlockLevel<=level).Max(w=>SustainedDamage(w,AvailableRank(w,level)));
 
             // Simulate the live depth reservation with the fastest allowed speed.
             // Duplicates model the two obstacles of a split in a single traffic window.
@@ -514,10 +520,11 @@ static class CampaignProbe
             foreach (WeaponType weapon in weapons.Where(w => ZSRWeaponProfile.For(w).UnlockLevel <= level))
             {
                 // Discount uptime for steering, waves still on approach, item animations and misses.
-                float seconds = frontLineHealth / (SustainedDamage(weapon, rank) * .57f);
+                int weaponRank = AvailableRank(weapon, level);
+                float seconds = frontLineHealth / (SustainedDamage(weapon, weaponRank) * .57f);
                 float margin = 18f + plan.BossOvertime - seconds;
                 Require(margin > 4f, $"Boss budget {level}/{weapon}: {margin:F1} s");
-                int affordableRank = Math.Max(1, rank - 1);
+                int affordableRank = Math.Max(1, weaponRank - 1);
                 float modestUpgradeTime = frontLineHealth / (SustainedDamage(weapon, affordableRank) * .57f);
                 Require(modestUpgradeTime < 18f + plan.BossOvertime, $"Boss with one rank missing at {level}/{weapon}");
                 if (margin < worstBossMargin) { worstBossMargin = margin; worstBoss = level; }
@@ -538,14 +545,16 @@ static class CampaignProbe
         for (int rank = 1; rank < 20; rank++)
         {
             Require(ZSRLevelPlan.UpgradeCost(750, rank) < ZSRLevelPlan.UpgradeCost(750, rank + 1), $"Upgrade pricing at rank {rank}");
+            Require(ZSRLevelPlan.WeaponRankCost(rank) > ZSRLevelPlan.UpgradeCost(750,rank)
+                && ZSRLevelPlan.WeaponRankCost(rank) < ZSRLevelPlan.WeaponRankCost(rank+1), "Weapon prices");
             Require(weapons.All(w => ZSRWeaponProfile.For(w).Damage(rank) < ZSRWeaponProfile.For(w).Damage(rank + 1)),
                 $"Damage improvement at rank {rank}");
         }
 
-        foreach (var example in new[] { (40, 5, 1500), (280, 9, 4000), (880, 19, 16000) })
+        foreach (var example in new[] { (40, 5, 1500), (300, 9, 4000), (950, 19, 16000) })
         {
             var zone = new ZSRLevelPlan(example.Item1 - 1);
-            int cost = ZSRLevelPlan.UpgradeCost(750, example.Item2);
+            int cost = ZSRLevelPlan.WeaponRankCost(example.Item2);
             int income = zone.Payout(example.Item1 * 4 + 2200, true, false, 1f);
             int needed = (cost - example.Item3 + income - 1) / income;
             Require(needed >= 1 && needed <= 8, $"Replay shortfall at level {example.Item1}: {needed} clears");

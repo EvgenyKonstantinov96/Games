@@ -328,6 +328,11 @@ static class Program
   upgradeButton.onClick.Invoke();Draw();
   Assert(HasText("РАНГ 2 / 20")&&game.Coins==1000-shotgunUpgrade,"Improvement refreshes the shown rank and wallet");
   Dump(Path.Combine(Output,"arsenal-equipped.json"));
+  game.SetWeaponRank(WeaponType.Shotgun,5);game.Coins=100000;Draw();
+  Assert(!Find("РАНГ 6 С УР. 160").interactable,"Post-purchase rank gate uses the equipped weapon");
+  game.UnlockedLevel=160;Draw();
+  Assert(Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),
+         "Shotgun can upgrade on the disclosed level");
   foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
    Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
    foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing}){

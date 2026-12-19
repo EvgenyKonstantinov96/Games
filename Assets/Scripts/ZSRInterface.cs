@@ -603,7 +603,8 @@ namespace ZombieSurvivalRun
             bool owned = g.WeaponOwned(weapon);
             bool equipped = unlocked && g.Weapon == weapon;
             bool max = level >= ZSRGame.MaxUpgradeLevel;
-            bool rankUnlocked = level < g.CampaignUpgradeCap;
+            int unlockAt = ZSRLevelPlan.WeaponRankLevel(data.UnlockLevel, level + 1);
+            bool rankUnlocked = !max && g.UnlockedLevel >= unlockAt;
             int cost = g.WeaponUpgradeCost(weapon);
             int price = g.WeaponPrice(weapon);
             Color accent = equipped ? Gold : Cyan;
@@ -646,7 +647,7 @@ namespace ZombieSurvivalRun
                 equipped ? "ОРУЖИЕ ВЫБРАНО" : owned ? "ВЗЯТЬ В ЗАБЕГ" :
                 g.Coins >= price ? "КУПИТЬ И ВЗЯТЬ  ● " + Money(price) : "НЕ ХВАТАЕТ  ● " + Money(price - g.Coins);
             Button(action, 16, 539, 358, 46, Orange, () => g.SelectWeapon(weapon), 14, canEquip);
-            string upgrade = max ? "МАКСИМАЛЬНЫЙ РАНГ" : !rankUnlocked ? RankUnlock(level + 1) :
+            string upgrade = max ? "МАКСИМАЛЬНЫЙ РАНГ" : !rankUnlocked ? "РАНГ " + (level + 1) + " С УР. " + unlockAt :
                 g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ДО УЛУЧШЕНИЯ  ● " + Money(cost - g.Coins);
             if (owned && unlocked) Button(upgrade, 16, 590, 358, 54, canEquip ? Cyan : Orange, () => g.UpgradeWeapon(weapon), 15,
                 !max && rankUnlocked && g.Coins >= cost);
@@ -1228,7 +1229,9 @@ namespace ZombieSurvivalRun
             if (victory && (lastLevel || g.HasStoryBeat))
                 Label(lastLevel ? ZSRStory.Epilogue : g.StoryBeat.After, 37, top + 97, 316, 65, 14,
                     Color.white, TextAnchor.MiddleCenter, false);
-            else if (!victory && previous > 0 && g.WeaponLevel < g.CampaignUpgradeCap && g.Coins < g.UpgradeCost)
+            else if (!victory && previous > 0 && g.WeaponLevel < ZSRGame.MaxUpgradeLevel &&
+                     g.UnlockedLevel >= ZSRLevelPlan.WeaponRankLevel(g.WeaponUnlockLevel(g.Weapon), g.WeaponLevel + 1) &&
+                     g.Coins < g.UpgradeCost)
                 Label("До улучшения оружия не хватает " + Money(g.UpgradeCost - g.Coins) +
                     " монет. Их можно заработать на пройденном уровне.", 37, top + 97, 316, 65, 14,
                     TextMuted, TextAnchor.MiddleCenter, false);

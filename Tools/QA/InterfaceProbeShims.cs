@@ -108,7 +108,7 @@ namespace ZombieSurvivalRun {
    public static float GrenadeRadius(int l)=>4.6f+.42f*l; public static float DroneDuration(int l)=>10f+2*l;
    public static int DroneDamage(int l)=>22+l*12; public static float ShieldSeconds(int l)=>8f+(l-1)*1.5f;
    public static float ArmorReduction(int l)=>(l-1)*.06f;
-   public int WeaponLevelFor(WeaponType w)=>weaponLevels.GetValueOrDefault(w,1); public int WeaponUpgradeCost(WeaponType w)=>ZSRLevelPlan.UpgradeCost(750,WeaponLevelFor(w));
+   public int WeaponLevelFor(WeaponType w)=>weaponLevels.GetValueOrDefault(w,1); public int WeaponUpgradeCost(WeaponType w)=>ZSRLevelPlan.WeaponRankCost(WeaponLevelFor(w));
    public void SetWeaponRank(WeaponType w,int rank)=>weaponLevels[w]=rank;
    public void UpgradeWeapon(WeaponType w){int cost=WeaponUpgradeCost(w);if(WeaponOwned(w)&&Coins>=cost){weaponLevels[w]=WeaponLevelFor(w)+1; Coins-=cost;}}
    public ZSRState State=ZSRState.Menu;public readonly HeroModel Hero=new(); public int Coins=2719, Level=2, UnlockedLevel=6,SelectedHero=1,Earned=245,Eliminated=18,Ammo=4,Magazine=30,Medkits=2,Grenades=1,Drones=1;public WeaponType Weapon=WeaponType.Pistol; public int WeaponLevel=>WeaponLevelFor(Weapon);public int UpgradeCost=>WeaponUpgradeCost(Weapon);

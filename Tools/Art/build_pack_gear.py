@@ -45,7 +45,13 @@ class Gear:
         """Camera-facing corners and a slim, sloping stitched lip."""
         w,h = width/2,height/2
         if not bevel:
-            self.face(slot, [(x-w,y,z-h), (x-w,y,z+h), (x+w,y,z+h), (x+w,y,z-h)])
+            ring=[(x-w,y,z-h), (x-w,y,z+h), (x+w,y,z+h), (x+w,y,z-h)]
+            self.face(slot, ring)
+            if depth:
+                # Buckles have square edges where the webbing passes through.
+                back=[(u,v-depth,t) for u,v,t in ring]
+                for i in range(4):
+                    self.face(slot,[ring[i],ring[i-1],back[i-1],back[i]])
             return
         path = [(-w,-h+bevel),(-w,h-bevel),(-w+bevel,h),(w-bevel,h),
                 (w,h-bevel),(w,-h+bevel),(w-bevel,-h),(-w+bevel,-h)]
@@ -125,7 +131,9 @@ def storm_flap(gear, scout):
     rows = [(52, 9, .92, cloth), (67,-11,.94,cloth), (95,-10,.97,cloth),
             (119,5,.99,cloth), (122,31,1,cloth), (124,50,.98,trim),
             (124,56,.97,WEB), (120,64,.96,WEB), (80,62,.93,WEB)]
-    columns = [-1,-.84,-.62,-.42,0,.42,.62,.84,1]
+    # Keep the two compression channels and centre fold. The broad panel
+    # between each strap and the badge needs no intermediate subdivision.
+    columns = [-1,-.84,-.62,0,.62,.84,1]
     def point(i,j):
         y, drop, width, _ = rows[i]
         t = columns[j]
@@ -160,7 +168,7 @@ def storm_flap(gear, scout):
             return cx+d*(19 if j<8 else 12),y,z
         for i,(*_,slot) in enumerate(strap[:-1]):
             gear.face(slot,[pt(i+1,-1),pt(i,-1),pt(i,1),pt(i+1,1)])
-        gear.panel(x,131,cap-69,34,34,METAL,5,16)
+        gear.panel(x,131,cap-69,34,34,METAL,depth=16)
         gear.panel(x,132,cap-69,23,23,WEB)
         gear.panel(x,133,cap-69,23,9,AMBER)
     # A three-tab rescue stripe picked out in contrasting sewn patches.
@@ -182,15 +190,15 @@ def max_gear():
                [r for x,r,m in profile],[m for x,r,m in profile[:-1]],8)
     for x in (-88,88):
         gear.panel(x,114,-103,21,86,WEB)
-        gear.panel(x,118,-92,29,28,METAL,4,4)
+        gear.panel(x,118,-92,29,28,METAL,depth=4)
         gear.panel(x,119,-92,20,17,WEB)
         gear.panel(x,120,-92,22,5,CANVAS)
     # Blue enamel flask sitting in the right gusset. The sleeve meets the
     # existing side pocket, keeping its bottom half behind the webbing.
     def upright(x, y, sections):
         gear.cable([(x,y,z) for z,r,m in sections], [r for z,r,m in sections],
-                   [m for z,r,m in sections[:-1]],8)
-    upright(169,41,[(20,29,WEB),(50,33,TEAL),(112,31,METAL),
+                   [m for z,r,m in sections[:-1]],6)
+    upright(169,41,[(20,29,WEB),(50,33,TEAL),
                    (115,31,TEAL),(130,22,WEB),(148,23,AMBER),
                    (151,23,WEB),(159,22,GRAPHITE),(162,20,WEB)])
     # Field radio wraps around the antenna already modelled on Max's pack.
@@ -207,6 +215,7 @@ def max_gear():
             pts = [(0,114,z+18),(0,114,z+34),(side*36,114,z+16),(side*36,114,z)]
             gear.face(slot,pts if side==1 else pts[::-1])
     storm_flap(gear,False)
+    rescue_axe(gear)
     return gear
 
 
@@ -220,21 +229,22 @@ def eva_gear():
         gear.panel(x,136,-68,16.5,20,IVORY)
     for x in (-42,42):
         gear.panel(x,136,-68,5,34,HIDE)
-    # Two loops of rescue cord wind around the left side pocket.
+    # Three loops of rescue cord wind around the left side pocket.
     for x,y,r in ((-133,75,3.5),(-144,80,4),(-155,74,3.5)):
         path = [(x+25*cos(a)+9*sin(a),y+3*cos(a),-18+83*sin(a))
                 for a in (tau*i/12 for i in range(12))]
         gear.cable(path,[r]*12,[AMBER]*12,4,True)
     for z in (14,-45):
-        gear.panel(-143,88,z,51,15,HIDE,3,25)
+        gear.panel(-143,88,z,51,15,HIDE,depth=25)
         gear.panel(-143,89,z,24,8,WEB)
     # Bent D-shackle, locking gate and keeper tape on the other pocket.
     gear.panel(132,76,38,19,49,HIDE,3,23)
     clip = [(111,85,31),(140,85,37),(149,85,31),(159,85,-27),
             (154,85,-42),(144,85,-47),(131,85,-45),(122,85,-33),(104,85,20)]
     gear.cable(clip,[5]*9,[METAL,METAL,AMBER,METAL,METAL,METAL,METAL,METAL,METAL],6,True)
-    gear.cable([(150,85,18),(155,85,-10)],[7,7],[CANVAS],8)
+    gear.cable([(150,85,18),(155,85,-10)],[7,7],[CANVAS],6)
     storm_flap(gear,True)
+    flare_holder(gear)
     return gear
 
 
@@ -261,6 +271,44 @@ def eva_waist():
     gear.panel(0,124,42,50,26,HIDE,4,18)
     gear.panel(0,125,42,33,8,WEB)
     return gear
+
+
+def rescue_axe(gear):
+    """A short rescue tool held against the left gusset by two compression bands."""
+    # Wrapped grip runs from the lower strap to the poll. Shift the eye
+    # outboard of the existing antenna, with the cutting edge sheathed.
+    def stem(z):
+        return (-179-.21*z,80,z)
+    rings=[(-126,16,WEB),(-114,14,AMBER),(-98,13,WEB),(-40,13,HIDE),
+           (109,12,AMBER),(143,14,GRAPHITE),(168,14,GRAPHITE)]
+    gear.cable([stem(z) for z,r,m in rings],[r for z,r,m in rings],
+               [m for z,r,m in rings[:-1]],6)
+    # Cross-sections perpendicular to the blade. The heel drops into
+    # a lower beard while the outer welt curls over the cutting edge.
+    stations=[(-178,139,174,13,GRAPHITE),(-192,146,180,14,AMBER),
+              (-228,141,190,16,GRAPHITE),(-249,134,192,9,METAL),
+              (-273,110,194,6,WEB),(-278,107,195,10,HIDE),(-288,103,194,8,HIDE)]
+    def loop(x,low,high,r,_):
+        return [(x,80+r,low),(x,80+r,high),(x,80-r,high),(x,80-r,low)]
+    for left,right in zip(stations,stations[1:]):
+        a,b=loop(*left),loop(*right)
+        for j in range(4):
+            gear.face(left[4],[a[j-1],b[j-1],b[j],a[j]])
+    gear.face(GRAPHITE,loop(*stations[0]))
+    gear.face(HIDE,loop(*stations[-1])[::-1])
+    for z in (-76,23):
+        x=stem(z)[0]
+        path=[(x-6,54),(x-19,75),(x-14,94),(x+9,100),(-129,89),(-120,52)]
+        for i,((u,v),(s,t)) in enumerate(zip(path,path[1:])):
+            gear.face(METAL if i==2 else WEB,[(u,v,z-11),(u,v,z+11),(s,t,z+11),(s,t,z-11)])
+
+
+def flare_holder(gear):
+    """A red signal flare in a canvas sleeve tucked behind the D-shackle."""
+    rings=[(22,21,WEB),(77,25,WEB),(87,24,RED),
+           (137,21,IVORY),(152,21,RED),(165,22,GRAPHITE),(181,23,AMBER),(187,19,WEB)]
+    gear.cable([(137+.16*z,37,z) for z,r,m in rings],
+               [r for z,r,m in rings],[m for z,r,m in rings[:-1]],6)
 
 
 if __name__=="__main__":

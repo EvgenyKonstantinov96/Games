@@ -185,6 +185,26 @@ namespace ZombieSurvivalRun
             return baseCost * (rank + (rank - 4) * 3);
         }
 
+        // Item ranks keep their original curve. Weapon milestones use the
+        // furthest unlocked level, so replaying an earlier mission never relocks gear.
+        internal static int WeaponRankLevel(int weaponUnlock, int rank)
+        {
+            int milestone = rank switch
+            {
+                1 => 1, 2 => 2, 3 => 5, 4 => 10, 5 => 15,
+                _ => 40 + (rank - 6) * 65
+            };
+            // Avoid instantly buying every veteran rank on a new heavy weapon.
+            int familiarisation = weaponUnlock + Math.Max(0, rank - 5) * 10;
+            return Math.Max(milestone, familiarisation);
+        }
+
+        internal static int WeaponRankCost(int currentRank)
+        {
+            int price = UpgradeCost(900 + (currentRank - 1) * 8, currentRank);
+            return ((price + 49) / 50) * 50;
+        }
+
         // Fixed hash and indexed channels keep retries reproducible even if combat consumes random numbers.
         internal float Roll(int channel, int index)
         {

@@ -79,6 +79,7 @@ namespace UnityEngine.InputSystem
 
 namespace ZombieSurvivalRun
 {
+    sealed class ZSRSupportDrone { public bool CanReach(Vector3 at) => true; }
     sealed class ZSRHero : MonoBehaviour
     {
         public int Health = 200;
@@ -97,7 +98,8 @@ namespace ZombieSurvivalRun
         public Vector3 MouthPosition => ZSRGame.Instance.First.AimPoint;
         public int Attacks;
         public void Attack() => Attacks++;
-        public void Tick(bool running, float cadence) {}
+        public float Cadence;
+        public void Tick(bool running, float cadence) => Cadence = cadence;
         public void SetZombieMovementStyle(ZombieType kind) {}
         public void PlayRun(float phase) {}
         public void Die() {}
@@ -123,6 +125,7 @@ namespace ZombieSurvivalRun
         }
         public void Step() => Update();
         public int Attacks => production.Attacks;
+        public float Cadence => production.Cadence;
         public float Windup => attackTimer;
         public float HitPoints => hitPoints;
     }
@@ -190,7 +193,9 @@ namespace ZombieSurvivalRun
         ZSRNoticePriority noticePriority;
         BonusKind activeBonus = BonusKind.DoubleDamage;
         bool reloading;
-        int damageMultiplier = 1, WeaponLevel = 1, SelectedHero = 0;
+        int damageMultiplier = 1, runWeaponRank = 1, SelectedHero = 0;
+        ZSRZombie gunTarget;
+        public ZSRZombie Acquire(float x, bool gun = true) => FindTarget(x, .6f, gun: gun);
         readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
         readonly AudioClip[,] weaponVariations = new AudioClip[4, 2];
         readonly int[] weaponReportCursor = new int[4];
@@ -420,6 +425,24 @@ static class ToxicSpitProbe
         Require(hidden.Active == 0 && hidden.Allocated == 0, "Rendering unavailable: no invisible projectile");
     }
 
+    static void CheckHitStride(int hz)
+    {
+        var game = new ZSRGame(4);
+        game.Spawn(ZombieType.Walker, 30f);
+        var actor = game.First;
+        game.BeginFrame(1f / hz);
+        actor.Step();
+        game.EndFrame();
+        float cadence = actor.Cadence;
+        actor.TakeHit((int)(actor.HitPoints * .85f), Vector3.zero, actor.AimPoint);
+        game.BeginFrame(1f / hz);
+        actor.Step();
+        game.EndFrame();
+        Require(actor.Alive && -actor.TravelVelocity.z < game.PavementSpeed &&
+            cadence > 0f && actor.Cadence == cadence, "Knockback must not reverse the walk cycle");
+        Console.WriteLine($"STRIDE PASS {hz} Hz: walker pushed backwards without reversing gait.");
+    }
+
     static void Melee(int hz)
     {
         foreach (var type in new[] { ZombieType.Walker, ZombieType.Runner, ZombieType.Brute })
@@ -515,6 +538,24 @@ static class ToxicSpitProbe
             game.Impacts.Single() == expectedImpact && game.combatEffects.ShotEnds.Single() == expectedImpact &&
             expectedImpact.z < target.AimPoint.z, "Low trap and cover behind the target never intercept a high shot");
 
+        game = new ZSRGame(4);
+        game.Spawn(ZombieType.Armored, 25f, -1.25f);
+        game.Spawn(ZombieType.Armored, 25f, 1.25f);
+        game.First.transform.position = new Vector3(-1.25f,0,8);
+        game.Last.transform.position = new Vector3(1.25f,0,8);
+        Require(game.Acquire(-.1f) == game.First && game.Acquire(.1f) == game.First,
+            "Near ties must not whip the shoulders left and right");
+        Require(game.Acquire(.1f,false) == game.Last && game.Acquire(.1f) == game.First,
+            "Grenade selection must not rewrite gun lock");
+        Require(game.Acquire(1f) == game.Last, "A clear change of lane must switch targets");
+        game.AddCover(new Vector3(.625f,0f,4f),.35f,2f);
+        Require(game.Acquire(1f) == game.First, "Pick exposed flank over nearer blocked target");
+        game.First.gameObject.SetActive(false);
+        Require(game.Acquire(1f) == game.Last, "Retain cover hit when no exposed flank remains");
+        game.RecycleZombie(game.Last);
+        Require(game.Acquire(0f) == null, "No stale gun lock on pooled or inactive enemies");
+        Console.WriteLine("TARGET PASS: tracking across a tie, grenade isolation, cover, lane change, retirement.");
+
         game = new ZSRGame(4) { Weapon = WeaponType.Shotgun };
         game.Spawn(ZombieType.Armored, 25f);
         target = game.First;
@@ -529,6 +570,28 @@ static class ToxicSpitProbe
         Require(target.HitPoints == startingHp && secondary.HitPoints < secondaryHp &&
             game.combatEffects.ShotEnds.Count == 3 && game.Ammo == 3,
             "Spread checks each secondary ray independently from blocked primary aim");
+        Require(game.combatEffects.ShotEnds[1] == secondary.ShotSurface(game.Hero.Muzzle) &&
+            game.combatEffects.ShotEnds[2].z < 4f,
+            "The right tracer must reach the exposed torso while the left pellet clips cover");
+
+        game.Spawn(ZombieType.Armored, 25f);
+        var opposite = game.Last;
+        opposite.transform.position = new Vector3(-1.25f, 0f, 8f);
+        game.Spawn(ZombieType.Armored, 25f);
+        var behind = game.Last;
+        behind.transform.position = new Vector3(1.50f, 0f, 8f);
+        var behindHp = behind.HitPoints;
+        game.Spawn(ZombieType.Armored, 25f);
+        var hidden = game.Last;
+        hidden.transform.position = new Vector3(-1.1f, 0f, 7.9f);
+        hidden.gameObject.SetActive(false);
+        var hiddenHp = hidden.HitPoints;
+        game.combatEffects.ShotEnds.Clear();
+        game.Fire(target);
+        Require(hidden.HitPoints == hiddenHp && behind.HitPoints < behindHp && game.combatEffects.ShotEnds.Count == 3 &&
+            game.combatEffects.ShotEnds[1] == secondary.ShotSurface(game.Hero.Muzzle) &&
+            game.combatEffects.ShotEnds[2] == opposite.ShotSurface(game.Hero.Muzzle),
+            "Each tracer shows the nearest hit on its flank and inactive actors take no damage");
 
         game = new ZSRGame(4);
         game.Spawn(ZombieType.Walker, 40f);
@@ -546,7 +609,7 @@ static class ToxicSpitProbe
         }
         Require(left.X < -.12f && right.X > .12f && Math.Abs(left.X + right.X) < .0001f &&
             left.DistanceZ == right.DistanceZ, "Same-position crowd splits symmetrically without changing its approach depth");
-        Console.WriteLine("COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, clear shotgun spread hits, 24 movement updates separate a stacked pair symmetrically.");
+        Console.WriteLine("COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, shotgun tracers match nearest flank hits and skip inactive actors, 24 movement updates separate a stacked pair symmetrically.");
     }
 
     static void BossPatterns(int hz, int level, bool dodge)
@@ -612,6 +675,7 @@ static class ToxicSpitProbe
             Attack(hz, 1000, true, false);
             Attack(hz, 1000, false, true);
             CheckPools(hz);
+            CheckHitStride(hz);
             Melee(hz);
             BossPatterns(hz, 5, false);
             BossPatterns(hz, 15, true);

@@ -18,10 +18,27 @@ static class InfectedMotionProbe
         for (int i = 0; i < 2 * hz; i++)
         {
             float target = i < hz ? 3f * sign : -2f * sign;
-            p += state.Pursue(target - p.x, 1.5f, 13f, 1f / hz);
+            p += state.Pursue(target - p.x, 1.5f, 14.5f, 1f / hz);
             Check(!float.IsNaN(state.Yaw) && Mathf.Abs(state.Yaw) <= 32.001f, "heading");
         }
         return p;
+    }
+
+    static Vector2 Turn(ZombieType type, int hz, float sign)
+    {
+        var state = new ZSRInfectedMotion();
+        state.Reset(type);
+        float dt = 1f / hz;
+        for (int i = 0; i < 3 * hz; i++) state.Pursue(sign, 3f, 16f, dt);
+        Check(Mathf.Abs(state.Roll) < .001f && sign * state.Yaw > 0f, "upright at steady speed");
+        float yaw = state.Yaw;
+        for (int i = 0; i < hz / 10; i++)
+        {
+            state.Pursue(-sign, 3f, 16f, dt);
+            Check(sign * state.Roll < 0f && Mathf.Abs(state.Roll) < 4f, "bounded weight transfer");
+            if (i == 0) Check(state.Yaw * yaw > 0f, "no instant reversal");
+        }
+        return new Vector2(state.Yaw, state.Roll);
     }
 
     static Vector2 ImpulseTravel(ZombieType type, int hz, float direction)
@@ -33,12 +50,12 @@ static class InfectedMotionProbe
         Vector2 travel = Vector2.zero;
         for (int i = 0; i < hz; i++)
         {
-            travel += state.Pursue(0f, 1.5f, 13f, 1f / hz);
+            travel += state.Pursue(0f, 1.5f, 14.5f, 1f / hz);
             if (i == hz / 10)
             {
                 Check(state.Roll * direction > .2f, "directional hit");
                 float roll = state.Roll, yaw = state.Yaw;
-                Check(state.Pursue(0f, 1.5f, 13f, 0f) == Vector2.zero &&
+                Check(state.Pursue(0f, 1.5f, 14.5f, 0f) == Vector2.zero &&
                       state.Yaw == yaw && state.Roll == roll, "frozen movement");
                 Check(state.Slide(13f, 0f) == Vector2.zero && state.Roll == roll, "frozen slide");
             }
@@ -47,7 +64,7 @@ static class InfectedMotionProbe
         state.Reset(type);
         Check(state.Yaw == 0f && state.SideSpeed == 0f && state.Roll == 0f && state.Pitch == 0f,
             "pooled pose");
-        var clean = state.Pursue(0f, 1.5f, 13f, 1f / hz);
+        var clean = state.Pursue(0f, 1.5f, 14.5f, 1f / hz);
         Check(Mathf.Abs(clean.x) < .00001f, "pooled drift");
         Check(state.Hit(Vector2.zero, 10, 100f), "pooled flinch cooldown");
         return travel;
@@ -57,7 +74,7 @@ static class InfectedMotionProbe
     {
         var state = new ZSRInfectedMotion();
         state.Reset(type);
-        for (int i = 0; i < hz; i++) state.Pursue(-3f, 3f, road, 1f / hz);
+        for (int i = 0; i < hz; i++) state.Pursue(-3f, 3f, road + 3f, 1f / hz);
         state.Hit(new Vector2(.8f, .6f), 70, 95f);
         state.Fall(3f);
         var p = Vector2.zero;
@@ -76,6 +93,9 @@ static class InfectedMotionProbe
             foreach (int hz in new[] { 20, 30, 60, 120 })
             {
                 var travel = Pursuit(type, hz, 1f);
+                var turn = Turn(type, hz, 1f);
+                Check((turn + Turn(type, hz, -1f)).magnitude < .001f, "mirrored lean and yaw");
+                Check((turn - Turn(type, 120, 1f)).magnitude < .001f, "turn time step");
                 var mirror = Pursuit(type, hz, -1f);
                 worst = Mathf.Max(worst, (reference - travel).magnitude);
                 Check(Mathf.Abs(travel.x + mirror.x) < .0001f, "mirrored steering");
@@ -97,6 +117,6 @@ static class InfectedMotionProbe
         Check(worst < .004f, "pursuit time step");
         Console.WriteLine($"7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation {worst:F4} m.");
         Console.WriteLine($"Lateral hit travel Walker {walker:F3} m, Brute {brute:F3} m. Boss held its anchor.");
-        Console.WriteLine("Verified mirror response, bounded impulses, flinch recovery, reset and ground lock.");
+        Console.WriteLine("Verified turn and lean within .001 degrees across rates, bounded impulses, flinch recovery, reset and ground lock.");
     }
 }

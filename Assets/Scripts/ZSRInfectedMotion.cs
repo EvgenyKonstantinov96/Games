@@ -10,12 +10,12 @@ namespace ZombieSurvivalRun
         const float PoseResponse = 21f;
         ZombieType kind;
         float acceleration, lateralLimit, impulseScale, turnLimit;
-        float sideSpeed, pitch, roll, slideZ, hitRecovery;
+        float sideSpeed, facingSpeed, bank, pitch, roll, slideZ, hitRecovery;
         Vector2 impulse;
 
         internal float Yaw { get; private set; }
         internal float Pitch => pitch;
-        internal float Roll => roll;
+        internal float Roll => roll + bank;
         internal float SideSpeed => sideSpeed;
 
         internal void Reset(ZombieType type)
@@ -61,7 +61,7 @@ namespace ZombieSurvivalRun
             return (dx > 0f ? 1f : -1f) * overlap * depthWeight * 1.15f;
         }
 
-        internal Vector2 Pursue(float dx, float strideSpeed, float roadSpeed, float dt, float crowd = 0f)
+        internal Vector2 Pursue(float dx, float groundStride, float courseApproach, float dt, float crowd = 0f)
         {
             if (dt <= 0f) return Vector2.zero;
             float target = Mathf.Clamp(Mathf.Clamp(dx, -1f, 1f) + Mathf.Clamp(crowd, -1.15f, 1.15f),
@@ -70,11 +70,19 @@ namespace ZombieSurvivalRun
             float retained = Mathf.Exp(-acceleration * dt);
             sideSpeed = target + (previous - target) * retained;
             float sideTravel = target * dt + (previous - target) * (1f - retained) / acceleration;
-            Yaw = Mathf.Clamp(Mathf.Atan2(sideSpeed, Mathf.Max(.6f, strideSpeed)) * Mathf.Rad2Deg,
+            // The body turns into a step over time. Integrate a second follow
+            // at twice the steering rate exactly, including mid-turn reversals.
+            float turnRetained = retained * retained;
+            facingSpeed = target + (facingSpeed - target) * turnRetained +
+                2f * (previous - target) * (retained - turnRetained);
+            // Lean only while transferring weight, then stand upright as the
+            // heading settles. A full runner reversal peaks just under 4 degrees.
+            bank = 4f * (sideSpeed - facingSpeed);
+            Yaw = Mathf.Clamp(Mathf.Atan2(facingSpeed, Mathf.Max(.6f, groundStride)) * Mathf.Rad2Deg,
                 -turnLimit, turnLimit);
             var push = AdvanceImpulse(dt);
             if (kind == ZombieType.Boss) return new Vector2(sideTravel, -2.5f * dt);
-            return new Vector2(sideTravel + push.x, push.y - (roadSpeed + strideSpeed) * dt);
+            return new Vector2(sideTravel + push.x, push.y - courseApproach * dt);
         }
 
         internal void Fall(float strideSpeed, float longitudinalImpulseScale = 1f)
@@ -91,6 +99,7 @@ namespace ZombieSurvivalRun
             float travel = (1f - retained) / friction;
             var motion = new Vector2(sideSpeed * travel, slideZ * travel - roadSpeed * dt);
             sideSpeed *= retained;
+            bank *= retained;
             slideZ *= retained;
             return motion + AdvanceImpulse(dt);
         }

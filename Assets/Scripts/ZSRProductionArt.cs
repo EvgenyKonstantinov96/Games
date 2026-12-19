@@ -391,7 +391,8 @@ namespace ZombieSurvivalRun
 
         public void SetLateralLean(float sideways, float forward, float dt)
         {
-            if (dead) return;
+            if (dead || dt <= 0f) return;
+            if (bundled != null && sideways == 0f && steeringPose.Settled) return;
             steeringPose.Advance(sideways, dt);
             float lateralLean = steeringPose.Bank;
             var turn = Quaternion.AngleAxis(steeringPose.Heading(forward), Vector3.up) *
@@ -403,7 +404,11 @@ namespace ZombieSurvivalRun
                 // hips on the smoothed path instead of swinging the entire
                 // skeleton around the soles. The IK pass follows this pose.
                 var pivot = Vector3.up * .96f;
-                transform.localPosition = pivot - turn * pivot;
+                // The soles solve against this root's Y. A full arc would
+                // raise their ground plane by 1.8 mm at the maximum bank.
+                var shift = pivot - turn * pivot;
+                shift.y = 0f;
+                transform.localPosition = shift;
                 bundled.SetSteering(lateralLean);
             }
         }

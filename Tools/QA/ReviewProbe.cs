@@ -169,7 +169,8 @@ namespace ZombieSurvivalRun
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer, bonusTimer;
         float shieldTimer, hitRecovery, DamageFlash, magnetTimer, droneTimer, noticeTimer;
-        int damageMultiplier;
+        int damageMultiplier, runWeaponRank;
+        public int WeaponLevel => 3;
         bool reloading, bossSpawned;
         object boss;
         readonly Pace pace = new();
