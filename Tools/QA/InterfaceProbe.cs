@@ -335,7 +335,14 @@ static class Program
   Assert(Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),
          "Shotgun can upgrade on the disclosed level");
   // Reproduce the replay and settled wallet at the end of the review recording.
-  game.ClearedLevel=24;game.Level=24;game.Earned=5926;game.Eliminated=97;game.Coins=22939;
+  game.ClearedLevel=24;game.Level=24;game.UnlockedLevel=25;
+  game.SelectHero(0);game.Hero.Health=game.Hero.MaxHealth=132;
+  game.Weapon=WeaponType.Rifle;game.Ammo=11;game.Magazine=30;game.Progress=1f;
+  game.MusicLabel="МУЗЫКА ТИХО";game.Coins=18756;
+  game.GoMenu();Draw();game.GoArsenal();Draw();
+  Assert(HasText("СНАРЯЖЕНИЕ МАКСА")&&HasText("РАНГ 5 / 20")&&HasText("В ЗАБЕГЕ"),"Review loadout on arsenal entry");
+  Dump(Path.Combine(Output,"arsenal-24.json"));
+  game.Earned=5926;game.Eliminated=97;game.Coins=22939;
   game.Payout=game.Plan.Payout(game.Earned,true,false,1f);
   game.State=ZSRState.Victory;Draw();
   string Digits(int amount)=>amount.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("ru-RU"));
