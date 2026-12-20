@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Разбор записи уровня 24 и исправления](VIDEO_LEVEL24_RU.md) · [журнал](VIDEO_LEVEL24_CHECKS.txt). Код `f758cc5`, проверки `ee8206b`, исходная версия `1f92ed3`. **2 PASS, 98 BLOCKED, 0 FAIL**. Открыты итоговый кадр, плавность на устройстве и игровой звук. Unity остановилась до Play Mode с кодом 198.
+
 [Движение, прицеливание, экипировка и ранги](STRIDE_COMBAT_RU.md) · [проверки](STRIDE_COMBAT_CHECKS.txt). Код `ff0305c`, база `301d224`. **2 PASS, 98 BLOCKED, 0 FAIL**. Unity остановилась до Play Mode с кодом 198.
 
 [Смена направления и габариты преград](CUTS_HAZARDS_RU.md) · [журнал](CUTS_HAZARDS_CHECKS.txt). Код `3af0262`, база `548fb03`. **2 PASS, 98 BLOCKED, 0 FAIL**. Проверки сцены и устройства остаются открытыми.
