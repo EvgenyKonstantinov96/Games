@@ -48,7 +48,7 @@ namespace ZombieSurvivalRun
         Quaternion sampledSpine, sampledHead, sampledChest, sampledClavicleLeft, sampledClavicleRight, sampledUpperRight, sampledForearmRight, sampledRightHand;
         bool sampledUpperBody;
         ZSRZombie infected;
-        float swingWeight;
+        float swingWeight, leftSide;
         readonly ZSRUpperBodyAim upperAim = new();
         float breathPhase, retractedDistance;
 
@@ -187,6 +187,10 @@ namespace ZombieSurvivalRun
             else
             {
                 actor.infected = parent.GetComponent<ZSRZombie>();
+                // Establish handedness before playing the clip. A crossover
+                // step must not invert the chest turn when the feet pass.
+                actor.leftSide = Mathf.Sign(root.transform.InverseTransformVector(
+                    leftAnkle.position - rightAnkle.position).x);
                 actor.supportUpper = bones.GetValueOrDefault("UpperArmL");
             }
             actor.hasItemClips = hero && take.length >= 7.16f;
@@ -618,7 +622,7 @@ namespace ZombieSurvivalRun
             }
             var gap = transform.InverseTransformVector(footLeft.position - footRight.position);
             var swing = movement.CounterSwing(gap.z) * swingWeight;
-            float turn = swing.x * Mathf.Sign(gap.x);
+            float turn = swing.x * leftSide;
             var lean = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward);
             spine.rotation = lean * spine.rotation;
             chest.rotation = Quaternion.AngleAxis(turn, Vector3.up) * chest.rotation;
