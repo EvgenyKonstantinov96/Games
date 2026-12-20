@@ -111,6 +111,54 @@ namespace ZombieSurvivalRun
         readonly Clip currentPose=new(),previousPose=new();
         static bool IsShooting(Motion value)=>value==Motion.Fire||value==Motion.WalkFire;
         static void Need(bool ok,string message){if(!ok)throw new Exception(message);}
+        sealed class Infected
+        {
+            public ZombieType Kind;
+            public ZSRInfectedMotion Movement;
+        }
+        readonly Infected infected = new();
+        Transform footLeft, footRight;
+        float leftSide, swingWeight;
+
+        public void CheckCrossing()
+        {
+            hero=false;
+            spine.parent=transform;
+            chest=new(){parent=spine};
+            head.parent=chest;
+            supportUpper=new(){parent=chest};
+            upperRight=new(){parent=chest};
+            footLeft=new(){parent=transform};
+            footRight=new(){parent=transform};
+            motion=Motion.Move;
+            transform.localRotation=Quaternion.AngleAxis(173f,Vector3.up);
+            transform.localScale=Vector3.one*1.3f;
+            sampledChest=sampledSupportUpper=sampledUpperRight=Quaternion.identity;
+            foreach(var kind in Enum.GetValues<ZombieType>())
+            foreach(float side in new[]{-1f,1f})
+            {
+                infected.Kind=kind;
+                infected.Movement.Reset(kind);
+                leftSide=side;
+                swingWeight=1f;
+                Quaternion start=Quaternion.identity;
+                for(int i=0;i<=20;i++)
+                {
+                    RestoreSampledPose();
+                    footLeft.localPosition=new Vector3(side*(10-i)*.01f,0,.5f);
+                    ApplyInfectedPose(1f/60f);
+                    if(i==0)start=chest.localRotation;
+                    Need(Quaternion.Angle(start,chest.localRotation)<.1f,"Chest reversed at crossover");
+                    float reach=Vector3.Dot(upperRight.forward,transform.up);
+                    float opposite=Vector3.Dot(supportUpper.forward,transform.up);
+                    if(kind==ZombieType.Crawler)
+                        Need(Math.Abs(reach)+Math.Abs(opposite)<.001f,"Crawler support moved");
+                    else Need(reach>.05f&&opposite<-.05f&&side*chest.localRotation.V.Y>0f,"Wrong arm or chest side");
+                }
+            }
+            Console.WriteLine("CROSSOVER PASS: 7 infected, both rig orientations, 21 foot gaps each. Extracted pose and restore, stand-in joints.");
+        }
+
         public void Check(int hz)
         {
             spine.parent=transform;head.parent=spine;
@@ -427,5 +475,5 @@ namespace ZombieSurvivalRun
 }
 static class UpperRigProbe
 {
-    static void Main(string[] args){ZombieSurvivalRun.AimRig.CheckTorsoAcquisition();foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
+    static void Main(string[] args){new ZombieSurvivalRun.AimRig().CheckCrossing();ZombieSurvivalRun.AimRig.CheckTorsoAcquisition();foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
 }
