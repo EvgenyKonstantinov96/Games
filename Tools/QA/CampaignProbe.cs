@@ -395,6 +395,41 @@ static class CampaignProbe
         CheckPaceInput();
         CheckHeroSteering(widest);
         CheckPickupContact();
+        for (int level = 1; level <= ZSRLevelPlan.Count; level++)
+        {
+            var route = new ZSRLevelPlan(level);
+            if (level > 15)
+            {
+                for (int block = 0; block < 60; block += 6)
+                {
+                    int seen = 0;
+                    for (int i = block; i < block + 6; ++i)
+                    {
+                        var formation = route.Formation(i);
+                        if (i > 0) Require(formation != route.Formation(i - 1), "Repeated adjacent formation");
+                        seen |= 1 << (int)formation;
+                    }
+                    Require(seen == 63, "Missing formation from six-wave block");
+                }
+            }
+            foreach (int hp in new[] { 132, 94, 45 })
+            for (int mask = 0; mask < 4; ++mask)
+            for (int index = 0; index < 6; ++index)
+            {
+                var pair = Traffic.GateChoices(level, index, hp, 132, (mask & 1) != 0, (mask & 2) != 0);
+                Require(pair.left != pair.right, "Duplicate offer");
+                Require(hp != 132 || pair.left != BonusKind.Heal, "Heal at full health");
+                Require(hp != 45 || pair.left == BonusKind.Heal, "Critical health needs aid");
+                Require(pair.right != BonusKind.Turret || (level >= 5 && (mask & 2) == 0), "Drone unavailable");
+                Require(pair.right != BonusKind.Shield || (level >= 2 && (mask & 1) == 0), "Shield unavailable");
+            }
+        }
+        var initial = Traffic.GateChoices(24, 0, 132, 132, false, false);
+        var middle = Traffic.GateChoices(24, 1, 94, 132, false, false);
+        var finalPair = Traffic.GateChoices(24, 2, 132, 132, false, true);
+        Require(initial == (BonusKind.DoubleDamage, BonusKind.Shield) &&
+            middle == (BonusKind.Heal, BonusKind.RapidFire) && finalPair.right != BonusKind.Turret, "Recorded level 24");
+        Console.WriteLine("FILM PASS: 9850 six-wave blocks, 72000 bonus contexts and recorded level 24 choices.");
         Require(ZSRLevelPlan.RestoreProgress(1, -1) == (1, 0), "New player");
         Require(ZSRLevelPlan.RestoreProgress(12, -1) == (12, 11), "Save before the story key");
         Require(ZSRLevelPlan.RestoreProgress(15, 15) == (16, 15), "Original campaign completed");

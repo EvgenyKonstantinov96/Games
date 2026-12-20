@@ -20,6 +20,7 @@ namespace ZombieSurvivalRun
             var renderer = frame.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = ZSRTrackArt.FixtureSurface(chapter);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            FadeIntoHaze(frame, renderer, false);
         }
 
         static Vector3 TowerOrigin(int segment)
@@ -118,7 +119,7 @@ namespace ZombieSurvivalRun
         }
 
         public static void Place(Transform parent, int chapter, int profile, int wear,
-            Vector3 position, Vector3 size)
+            Vector3 position, Vector3 size, bool distant = false)
         {
             // The entrance, recessed windows and balconies are authored on local -Z.
             // Turn that frontage toward the carriageway on both sides of the bridge.
@@ -126,7 +127,30 @@ namespace ZombieSurvivalRun
             var building = ZSRVisuals.MeshPart("zsr_city_" + profile + "_" + wear, "Weathered city block",
                 parent, position, size, MaterialForChapter(chapter), new Vector3(0f, yaw, 0f));
             if (building.TryGetComponent<Renderer>(out var renderer))
+            {
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
+                FadeIntoHaze(parent, renderer, distant);
+            }
+        }
+
+        // URP Lit dithers the final LOD into the sky. Use a common reference
+        // size on the unscaled pivot so roof height doesn't change the cutoff.
+        // Fade by distance instead of time so a paused run stays still.
+        static void FadeIntoHaze(Transform pivot, Renderer renderer, bool distant)
+        {
+            const float referenceSize = 10f;
+            float projectedSize = referenceSize * QualitySettings.lodBias / (2f * Mathf.Tan(28f * Mathf.Deg2Rad));
+            float cutoff = projectedSize / (distant ? 142f : 116f);
+            float solid = projectedSize / (distant ? 108f : 84f);
+            var group = pivot.gameObject.AddComponent<LODGroup>();
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = false;
+            group.SetLODs(new[] { new LOD(cutoff, new[] { renderer })
+            {
+                fadeTransitionWidth = (solid - cutoff) / (1f - cutoff)
+            } });
+            group.localReferencePoint = Vector3.zero;
+            group.size = referenceSize;
         }
 
         static Material MaterialForChapter(int chapter)
@@ -157,7 +181,7 @@ namespace ZombieSurvivalRun
                 material.SetTexture("_EmissionMap", emissive);
                 // Lift the warm interiors against the cool skyline without
                 // brightening masonry, service doors or unlit panes.
-                material.SetColor("_EmissionColor", new Color(.90f, .87f, .82f));
+                material.SetColor("_EmissionColor", new Color(1.48f, 1.03f, .74f));
                 material.EnableKeyword("_EMISSION");
             }
             ChapterMaterials[chapter] = material;

@@ -22,7 +22,7 @@ def main():
         dotnet = runtime / "dotnet.exe"
     sources = [SCRIPTS / (name + ".cs") for name in ("ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRRunPace", "ZSRDepthMap", "ZSRPickupContact")]
     enums = []
-    for symbol in ("ZombieType", "WeaponType"):
+    for symbol in ("ZombieType", "WeaponType", "BonusKind"):
         for path in SCRIPTS.glob("*.cs"):
             match = re.search(r"public enum " + symbol + r"\s*\{[^}]+\}", path.read_text(encoding="utf-8"))
             if match:

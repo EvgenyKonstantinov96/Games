@@ -272,6 +272,8 @@ namespace ZombieSurvivalRun
         float spitLane;
         ZSRLevelPlan levelPlan;
         ZSRInfectedMotion motion;
+        internal ref readonly ZSRInfectedMotion Movement => ref motion;
+        bool poseOnBones;
         ZSRDepthMap depthMap;
         float courseZ, physicalPursuit;
         ZSRBossStrike bossStrike;
@@ -287,6 +289,7 @@ namespace ZombieSurvivalRun
             production = ZSRProductionArt.CreateZombie(transform, type);
             if (production != null)
             {
+                poseOnBones = production.GetComponent<ZSRBundledCharacter>() != null;
                 body = production.transform;
                 torso = body;
                 rigged = null;
@@ -445,7 +448,10 @@ namespace ZombieSurvivalRun
 
         void FaceTravel()
         {
-            transform.rotation = Quaternion.Euler(motion.Pitch, 180f - motion.Yaw, motion.Roll);
+            // Only the legacy path has to bank the whole character about
+            // the road. The shipped take absorbs hits above the planted hips.
+            transform.rotation = Quaternion.Euler(poseOnBones ? 0f : motion.Pitch,
+                180f - motion.Yaw, poseOnBones ? 0f : motion.Roll);
         }
 
         void Update()
@@ -540,8 +546,11 @@ namespace ZombieSurvivalRun
             }
             if (Kind == ZombieType.Boss && courseZ <= 12.1f)
                 TickBossStrike(game, p, dt);
-            if (Kind != ZombieType.Boss && Kind != ZombieType.Toxic && courseZ > 1f &&
-                courseZ <= 1f + (ZSRGame.Instance.RunSpeed + walkSpeed) * .32f &&
+            float halfDepth = Kind == ZombieType.Brute ? .86f : .62f;
+            // Course and scene metres coincide at the contact anchor. This
+            // frame's LateUpdate already advances the reach by one step.
+            if (Kind != ZombieType.Boss && Kind != ZombieType.Toxic && courseZ > 0f &&
+                courseZ <= halfDepth + courseApproach * (motion.ReachTime - dt) &&
                 Mathf.Abs(dx) < 1.25f && !attackTelegraphed)
             {
                 attackTelegraphed = true;
@@ -551,7 +560,6 @@ namespace ZombieSurvivalRun
             // Matching the forward reach to the body removes damage from passing in another lane.
             var player = ZSRGame.Instance.Hero;
             float halfWidth = Kind == ZombieType.Brute ? 1.02f : .59f;
-            float halfDepth = Kind == ZombieType.Brute ? .86f : .62f;
             var from = new Vector2((previous.x - player.PreviousX) / halfWidth, previous.z / halfDepth);
             var to = new Vector2((p.x - player.PositionX) / halfWidth, p.z / halfDepth);
             Vector2 path = to - from;

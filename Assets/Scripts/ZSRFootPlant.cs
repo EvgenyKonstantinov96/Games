@@ -244,7 +244,7 @@ namespace ZombieSurvivalRun
             Vector3 before = ankle.position;
             Vector3 offset = target - before;
             if (offset.sqrMagnitude > .00000001f &&
-                ZSRArmReach.Solve(thigh.position, shin.position, before, target, out var knee, out var end))
+                ZSRArmReach.Solve(thigh.position, shin.position, before, target, out var knee, out var end, preserveHinge: true))
             {
                 sampledThigh = thigh.localRotation;
                 sampledShin = shin.localRotation;

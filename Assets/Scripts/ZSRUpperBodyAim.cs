@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace ZombieSurvivalRun
 {
-    /// <summary>Two fixed-length arm segments, preserving the sampled elbow's bend plane.</summary>
+    /// <summary>Two fixed-length limb segments, using the sampled elbow or knee as a bend reference.</summary>
     internal static class ZSRArmReach
     {
         internal static bool Solve(Vector3 shoulder, Vector3 elbow, Vector3 wrist, Vector3 target,
-            out Vector3 joint, out Vector3 end)
+            out Vector3 joint, out Vector3 end, bool preserveHinge = false)
         {
             joint = elbow; end = wrist;
             Vector3 upperOffset = elbow-shoulder, lowerOffset = wrist-elbow;
@@ -26,7 +26,14 @@ namespace ZombieSurvivalRun
             }
             Vector3 direction = offset/offset.magnitude;
             float distance = Mathf.Clamp(targetDistance,nearest,farthest);
-            Vector3 pole = Vector3.ProjectOnPlane(upperOffset/upper,direction);
+            // A planted ankle can move across the sampled thigh line. Projecting
+            // the thigh onto that new line alone makes a nearly straight knee
+            // swivel outward. Carry its sampled hinge axis onto the new leg.
+            Vector3 pole = preserveHinge
+                ? Vector3.Cross(Vector3.Cross(lowerOffset/lower, upperOffset/upper), direction)
+                : Vector3.zero;
+            if (pole.sqrMagnitude < .00000001f)
+                pole = Vector3.ProjectOnPlane(upperOffset/upper,direction);
             if (pole.sqrMagnitude < .00000001f)
                 pole = Vector3.ProjectOnPlane(lowerOffset/lower,direction);
             if (pole.sqrMagnitude < .00000001f)
@@ -44,8 +51,9 @@ namespace ZombieSurvivalRun
     internal sealed class ZSRUpperBodyAim
     {
         internal Vector2 Angles { get; private set; }
+        Vector2 tracking;
 
-        internal void Reset() => Angles = Vector2.zero;
+        internal void Reset() => tracking = Angles = Vector2.zero;
 
         internal Vector2 Tick(Vector3 relativeTarget, bool aiming, float dt, bool releasing = false)
         {
@@ -57,8 +65,19 @@ namespace ZombieSurvivalRun
                 desired = new Vector2(Mathf.Clamp(Mathf.Atan2(relativeTarget.x,relativeTarget.z)*Mathf.Rad2Deg,-155f,155f),
                     Mathf.Clamp(-Mathf.Atan2(relativeTarget.y,horizontal)*Mathf.Rad2Deg,-78f,78f));
             }
-            Vector2 smooth = Vector2.Lerp(Angles,desired,1f-Mathf.Exp(-dt*17f));
-            Angles = releasing && aiming ? desired : Vector2.MoveTowards(Angles,smooth,dt*230f);
+            if (releasing && aiming) return tracking = Angles = desired;
+            if (dt <= 0f) return Angles;
+            // The target may switch sides in one frame. Let the shoulders
+            // brake through the turn while the firing arm can still acquire
+            // the release ray immediately. Both stages together retain the
+            // original ~59 ms response to small tracking corrections.
+            Vector2 previous = tracking;
+            Vector2 smooth = Vector2.Lerp(previous, desired, 1f - Mathf.Exp(-dt * 27f));
+            tracking = Vector2.MoveTowards(previous, smooth, dt * 230f);
+            // Exact exponential response to the linear sweep during this frame.
+            float u = dt * 46f;
+            float blend = 1f - Mathf.Exp(-u);
+            Angles = Vector2.Lerp(Angles, previous, blend) + (tracking - previous) * (1f - blend / u);
             return Angles;
         }
 

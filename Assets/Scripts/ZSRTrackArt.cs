@@ -9,13 +9,13 @@ namespace ZombieSurvivalRun
         // The road texture spans the carriageway exactly once across and repeats every 23 m.
         // Paint, drains and cracks share UVs and therefore stay in contact under grazing light.
         public const float SurfaceRepeatLength = 23f;
-        const float RailReflectionInset = 1.24f;
+        const float RailReflectionInset = 2.40f;
         const float RailReflectionWidth = .95f;
-        const float RailReflectionLength = 2.63f;
+        const float RailReflectionLength = 2.80f;
         const float RailReflectionOffset = 2.05f;
-        const float RailReflectionStrength = .72f;
-        const float LampReflectionInset = 2.75f;
-        const float LampReflectionWidth = 1.10f;
+        const float RailReflectionStrength = .84f;
+        const float LampReflectionInset = 3.06f;
+        const float LampReflectionWidth = .85f;
         const float LampReflectionLength = 4.55f;
         const float LampReflectionOffset = 2.60f;
         const float LampReflectionStrength = .94f;
@@ -302,7 +302,10 @@ namespace ZombieSurvivalRun
                     float post = length * ((marker + .5f) / 11f - .5f);
                     // Each upper, inset lens on track_guardrail is 69 cm before its post.
                     float lensZ = post - .69f;
-                    Spill(outerX - RailReflectionInset, post - RailReflectionOffset,
+                    // Break the mirrored rhythm of the longer wet streaks.
+                    // Their source lenses and short spill stay on the rail.
+                    float shift = side * ((marker % 4 == 0) ? .40f : -.40f);
+                    Spill(outerX - RailReflectionInset + shift, post - RailReflectionOffset + shift,
                         RailReflectionWidth, RailReflectionLength, RailReflectionStrength);
                     Spill(outerX - .73f, lensZ - .56f, .46f, .89f, .88f);
                     SillLight(lensZ);
@@ -333,14 +336,14 @@ namespace ZombieSurvivalRun
                     Vector3 P(float inset, float y, float dz) => new Vector3(side * (outerX - inset), y, z + dz);
                     var a = P(.119f, .108f, -.55f);
                     var b = P(.119f, .108f, .55f);
-                    var c = P(.119f, .249f, .46f);
-                    var d = P(.119f, .249f, -.46f);
-                    var e = P(-.04f, .249f, -.46f);
+                    var c = P(.119f, .34f, .46f);
+                    var d = P(.119f, .34f, -.46f);
+                    var e = P(-.04f, .34f, -.46f);
                     // V = [-3, -2] maps the whole lens, including its metal bezel.
                     // One surface per face avoids alpha stacking during the distance fade.
                     var core = new Color(1f, .92f, .66f);
                     Face(a, b, c, d, core, -3f, -2f);
-                    Face(d, c, P(-.04f, .249f, .46f), e, new Color(.44f, .50f, .56f));
+                    Face(d, c, P(-.04f, .34f, .46f), e, new Color(.44f, .50f, .56f));
                     Face(a, P(-.04f, .108f, -.55f), e, d, core, -3f, -2f);
                 }
 
@@ -501,7 +504,7 @@ namespace ZombieSurvivalRun
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        // The last moving deck can end at z=92 just before recycling.
+        // The last moving deck can end at z=124 just before recycling.
         // Overlap underneath it and extend beyond the far clip in the haze.
         public static GameObject BuildDistantDeck(Transform world)
         {

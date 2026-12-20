@@ -66,6 +66,10 @@ Shader "ZSR/Bonus Gate"
                     // Mirror only within this label's atlas cell for the rear face.
                     if (IS_FRONT_VFACE(face, 0, 1)) uv.x = 2 * _LabelCenter - uv.x;
                     half4 signColor = (half4)SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                    // Carry the choice colour into the border, preserving
+                    // high-contrast white type in the centre of each atlas tile.
+                    half borderWeight = (half)smoothstep(.12, .21, abs(uv.x - _LabelCenter));
+                    signColor.rgb += (half3)(_Tint.rgb * borderWeight * .38h * (1.0h - signColor.rgb));
                     signColor.a *= _Visibility;
                     return signColor;
                 }
@@ -74,7 +78,7 @@ Shader "ZSR/Bonus Gate"
                 {
                     uv.y += 2;
                     half4 streak = (half4)SAMPLE_TEXTURE2D(_ReflectionMap, sampler_ReflectionMap, uv);
-                    return half4(_Tint.rgb * (1 + .35h * streak.r), streak.a * .68h * _Visibility);
+                    return half4(_Tint.rgb * (1 + .35h * streak.r), streak.a * .82h * _Visibility);
                 }
 
                 const float separation = abs(uv.x - _Drive.y);
@@ -89,9 +93,12 @@ Shader "ZSR/Bonus Gate"
                 const float opening = smoothstep(.04h, .43h, separation) * .85h + .15h;
                 const float wave = (1 - smoothstep(.018h, .09h, abs(separation - (.06h + .80h * _Drive.w)))) *
                     _Drive.z * (1 - _Drive.w);
-                const float opacity = falloff * ((image.a * .31h + border * .16h + scan * .026h) *
+                // A low luminous sill gives the lane colour a ground contact.
+                // The centre stays translucent and opens before crossing.
+                const float sill = 1.0 - smoothstep(.018, .095, abs(uv.y - .105));
+                const float opacity = falloff * ((.10h + image.a * .25h + border * .18h + sill * .36h + scan * .026h) *
                     lerp(1, opening, _Drive.z) + wave * .12h);
-                const float3 veilColor = lerp(image.rgb, _Tint.rgb, .42h + wave * .35h);
+                const float3 veilColor = lerp(image.rgb, _Tint.rgb, .68h + wave * .25h) * (1.0 + .35 * sill);
 
                 // Open-bottom light strips with clipped shoulders. Leave the road
                 // and the central approach visible through the tinted membrane.
@@ -101,18 +108,18 @@ Shader "ZSR/Bonus Gate"
                 float trim = 1 - smoothstep(.014h - aa, .014h + aa, arch);
                 float halo = 1 - smoothstep(.0h, .085h, arch);
                 float rim = (trim * .72h + halo * .22h) * falloff * lerp(1, opening, _Drive.z);
-                float3 rimColor = lerp(_Tint.rgb * 1.3h, half3(1, 1, 1), trim * .63h);
+                float3 rimColor = lerp(_Tint.rgb * 1.22h, half3(1, 1, 1), trim * .26h);
 
-                // Two short amber direction marks, brightening in sequence.
+                // Two low, colour-coded direction marks, brightening in sequence.
                 // Stop emitting before the runner reaches the projected glyph.
                 float crest = uv.y + .78h * x;
-                float d = max(abs(abs(crest - .504h) - .096h) - .029h, x - .182h);
+                float d = max(abs(abs(crest - .348h) - .096h) - .029h, x - .182h);
                 float ink = 1 - smoothstep(-aa, aa, d);
                 float glow = 1 - smoothstep(.0h, .045h, d);
                 float pulse = abs(frac(4 * _Drive.x - .8h * crest) - .5h);
-                float arrows = (ink * .70h + glow * .19h) * (.79h + .42h * pulse)
+                float arrows = (ink * .49h + glow * .13h) * (.79h + .42h * pulse)
                     * (1 - smoothstep(.0h, .72h, _Drive.z));
-                float3 arrowColor = lerp(half3(1, .44h, .05h), half3(1.25h, .89h, .42h), ink);
+                float3 arrowColor = lerp(_Tint.rgb, half3(1, 1, 1), ink * .36h);
                 float3 rgb = lerp(veilColor, rimColor, saturate(2 * rim + halo * .40h));
                 rgb = lerp(rgb, arrowColor, saturate(2 * arrows));
                 float alpha = opacity + (1 - opacity) * max(rim, arrows);

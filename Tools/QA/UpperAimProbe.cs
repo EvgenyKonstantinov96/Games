@@ -78,6 +78,18 @@ static class UpperAimProbe
         foreach(int hz in new[]{20,30,60,120})
         {
             var aim=new ZSRUpperBodyAim();float dt=1f/hz;
+            // Reverse at full tracking speed and compare the adjacent frame
+            // velocities. An instantaneous switch used to jump by 460 deg/s.
+            for (int i=0; i<hz/5; i++) aim.Tick(Vector3.right,true,dt);
+            float start=aim.Angles.x;
+            float beforeCut=aim.Tick(Vector3.right,true,dt).x;
+            float afterCut=aim.Tick(Vector3.left,true,dt).x;
+            float speedChange=Math.Abs((afterCut-beforeCut)-(beforeCut-start))/dt;
+            Need(speedChange < 300f && speedChange <= 16000f*dt,"Shoulders brake through an aim reversal");
+            for (int i=1; i<hz/10; i++) aim.Tick(Vector3.left,true,dt);
+            Need(aim.Angles.x < beforeCut - 8f,"Tracking responds to the opposite side within 100 ms");
+            Console.WriteLine($"AIM REVERSAL {hz} Hz: first frame velocity change {speedChange:F1} deg/s.");
+            aim.Reset();
             for(int i=0;i<hz*20;i++)
             {
                 var before=aim.Angles;

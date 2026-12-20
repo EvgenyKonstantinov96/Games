@@ -102,7 +102,7 @@ static class Program
   Dump(Path.Combine(Output,"home.json"));
   Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("132 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("112 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
   Tap("ОТКРЫТЬ АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal,"Hero loadout shortcut");
-  CheckPlate("SurvivalPlate");
+  Assert(HasText("СНАРЯЖЕНИЕ ЕВЫ"),"Arsenal header includes the selected hero");
   int walletBeforeInspection=game.Coins;var equippedBeforeInspection=game.Weapon;
   int inspectionIndex=0;
   foreach(string weapon in new[]{"ПИСТОЛЕТ","АВТОМАТ","ДРОБОВИК","ПУЛЕМЁТ"}){
@@ -136,6 +136,7 @@ static class Program
   Tap("Предметы");Draw();Dump(Path.Combine(Output,"items.json"));
   Tap("Главная");Tap("СНАРЯЖЕНИЕ");Assert(game.State==ZSRState.Arsenal,"Home loadout shortcut");
   Tap("Уровни");
+  CheckPlate("SurvivalPlate");
   Assert(Buttons().Count(b=>char.IsDigit(b.gameObject.name[8]) && int.TryParse(b.gameObject.name.Substring(8),out _))==25,"Only one 25-level page");
   Assert(Find("1").interactable&&!Find("7").interactable,"Unlocked and locked levels");
   Tap("+100");
@@ -321,7 +322,7 @@ static class Program
   Dump(Path.Combine(Output,"arsenal-purchase.json"));
   purchase.onClick.Invoke();Draw();
   Assert(game.Weapon==WeaponType.Shotgun&&game.Coins==1000&&HasText("В ЗАБЕГЕ")&&
-         !Find("ОРУЖИЕ ВЫБРАНО").interactable,"Purchase spends the quoted price and refreshes the equipped state");
+         !Buttons().Any(b=>b.gameObject.name.Contains("ВЗЯТЬ")),"Purchase spends the quoted price and refreshes the equipped state");
   int shotgunUpgrade=game.WeaponUpgradeCost(WeaponType.Shotgun);
   var upgradeButton=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ"));
   Assert(upgradeButton.interactable,"Equipped weapon has an available upgrade with sufficient funds");
@@ -333,6 +334,24 @@ static class Program
   game.UnlockedLevel=160;Draw();
   Assert(Buttons().Any(b=>b.interactable && b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ")),
          "Shotgun can upgrade on the disclosed level");
+  // Reproduce the replay and settled wallet at the end of the review recording.
+  game.ClearedLevel=24;game.Level=24;game.Earned=5926;game.Eliminated=97;game.Coins=22939;
+  game.Payout=game.Plan.Payout(game.Earned,true,false,1f);
+  game.State=ZSRState.Victory;Draw();
+  string Digits(int amount)=>amount.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("ru-RU"));
+  Assert(game.Payout==4183&&HasText("+"+Digits(4183))&&HasText("Баланс  "+Digits(22939))&&
+         HasText("Добыча "+Digits(5926)+" × 65%  +  332 за уровень"),"Show actual replay proceeds and settled balance");
+  Dump(Path.Combine(Output,"replay-24.json"));
+  game.State=ZSRState.Menu;Draw();
+  var district=Active(host.transform).Select(o=>o.GetComponent<Text>()).Single(t=>t?.text=="ПРИГОРОДНЫЙ РУБЕЖ");
+  Assert(district.fontSize<=17 && district.rectTransform.sizeDelta.x>=230,"Room for complete district name at level 24");
+  Dump(Path.Combine(Output,"home-24.json"));
+  game.State=ZSRState.Playing;game.Magazine=30;game.Ammo=6;Draw();
+  var ammoLabel=Active(host.transform).Select(o=>o.GetComponent<Text>()).Single(t=>t?.text=="6 / 30");
+  Assert(HasText("ДОБЫЧА") && ammoLabel.color.b<.5f,"Loot label and low-ammo warning at 20 percent");
+  game.Ammo=30;CheckHudChanges(1,"30 / 30");
+  Assert(ammoLabel.color.b==1f,"Ammo colour resets after reload");
+  Console.WriteLine("REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.");
   foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
    Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
    foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing}){

@@ -64,6 +64,9 @@ namespace ZombieSurvivalRun
         void Sample(float runPosePhase=0f)=>samples++;
         void ApplyUpperBodyAim(float dt)=>observedRecoil=recoil;
         void ApplyAim() {}
+        object infected = null;
+        float swingWeight;
+        void ApplyInfectedPose(float dt) => throw new Exception("Hero entered infected pose");
         void ApplySteering() {}
         void PoseForRelease() {}
         void ApplySupportGrip(float dt) {}

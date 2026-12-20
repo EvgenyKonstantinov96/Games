@@ -120,13 +120,13 @@ namespace ZombieSurvivalRun
                     minimumWidth=Math.Min(minimumWidth,designPixels);minimumAlpha=Math.Min(minimumAlpha,alpha);
                     minimumPreviewWidth=Math.Min(minimumPreviewWidth,previewWidth);
                     minimumPreviewLength=Math.Min(minimumPreviewLength,previewLength);
-                    good&=slot.Line.enabled&&designPixels>=2.57f&&previewWidth>=1.2f&&previewLength>=2f&&alpha>=.60f;
+                    good&=slot.Line.enabled&&designPixels>=2.57f&&previewWidth>=1.2f&&previewLength>=3f&&alpha>=.60f;
                 }
                 if(!good)failures++;
                 cases++;
             }
             Console.WriteLine($"PROJECTION OBSERVER: {cases} camera/shot cases at390x844/1080x2400 and downscaled480hGameView; firstthree30Hzframes, minimum mid-width {minimumWidth:F3} reference-pixels / {minimumPreviewWidth:F3} preview-pixels, projected length {minimumPreviewLength:F3} preview-pixels, mid-alpha {minimumAlpha:F3}; failures{failures}. Pinhole ribbon projection only: not native rasterization, body occlusion, FXAA or Game View.");
-            Need(failures==0,"Tracer must remain readable for the first three30Hzframes at the actual game camera and480hpreview, with≥1.2 preview-pixel mid-width,≥2 preview-pixel projected length and≥.60 mid-alpha");
+            Need(failures==0,"Tracer must remain readable for the first three30Hzframes at the actual game camera and480hpreview, with≥1.2 preview-pixel mid-width,≥3 preview-pixel projected length and≥.60 mid-alpha");
         }
     }
 }

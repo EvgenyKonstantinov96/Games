@@ -77,6 +77,16 @@ class StepContactProbe
         public int Contacts { get; private set; }
         public int SupportedIntervals { get; private set; }
         public float KneeSpeed { get; private set; }
+        Vector3 authoredNormal, previousHinge;
+        public float HingeError { get; private set; }
+        public float HingeRate { get; private set; }
+
+        public void SampleKnee()
+        {
+            Vector3 hip = ankle.parent.parent.position;
+            authoredNormal = Vector3.Cross(ankle.position - hip, ankle.parent.position - hip);
+        }
+
         public float BendRate { get; private set; }
         public float MaxBend { get; private set; }
         public float AnkleLift { get; private set; }
@@ -98,11 +108,19 @@ class StepContactProbe
             var hip = root.InverseTransformPoint(ankle.parent.parent.position);
             var foot = root.InverseTransformPoint(ankle.position);
             float bend = Vector3.Angle(knee - hip, foot - knee);
+            // Compare the solved knee hinge with the sampled one in the
+            // plane normal to the new hip-to-ankle line.
+            var axis = foot - hip;
+            var hinge = Vector3.Cross(axis, knee - hip);
+            var expected = Vector3.ProjectOnPlane(Quaternion.Inverse(root.rotation) * authoredNormal, axis);
+            HingeError = Math.Max(HingeError, Vector3.Angle(expected, hinge));
             if (havePose)
             {
+                HingeRate = Math.Max(HingeRate, Vector3.Angle(previousHinge, hinge) / frame);
                 KneeSpeed = Math.Max(KneeSpeed, (knee - previousKnee).magnitude / frame);
                 BendRate = Math.Max(BendRate, Math.Abs(bend - previousBend) / frame);
             }
+            previousHinge = hinge;
             previousBend = bend;
             previousKnee = knee;
             havePose = true;
@@ -139,7 +157,7 @@ class StepContactProbe
 
     readonly record struct ReplayMetrics(float LongitudinalSlip, float LateralSlip, int Contacts, float Dodge,
         float Low, float High, float Drop, float DropSpeed, float HipSideSpeed, float AnkleSideSpeed,
-        float SwitchAnkleSideSpeed, float KneeSpeed, float BendRate, float PeakBend, float PeakAnkle,
+        float SwitchAnkleSideSpeed, float KneeSpeed, float HingeError, float HingeRate, float BendRate, float PeakBend, float PeakAnkle,
         FootSpacingProbe.Summary Spacing);
 
     static readonly float[] FramePattern = { .61f, 1.26f, .83f, 1.37f, .96f, .72f, 1.25f };
@@ -233,6 +251,7 @@ class StepContactProbe
                 float b=(bones[side*3+3].position-bones[side*3+2].position).magnitude;
                 length[side*2]=a; length[side*2+1]=b;
             }
+            foreach (var foot in feet) foot.SampleKnee();
             float sampledHip = bones[0].position.y;
             contacts.Apply(phase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
             gap.Measure(dt);
@@ -275,7 +294,8 @@ class StepContactProbe
         return new ReplayMetrics(feet.Max(f => f.LongitudinalSlip), feet.Max(f => f.LateralSlip),
             feet.Sum(f => f.Contacts), dodge, feet.Min(f => f.MinHeight), feet.Max(f => f.MaxHeight),
             lowestHip, maxDropSpeed, hipSideSpeed, ankleSideSpeed, switchAnkleSideSpeed,
-            feet.Max(f=>f.KneeSpeed), feet.Max(f=>f.BendRate), feet.Max(f=>f.MaxBend), feet.Max(f=>f.AnkleLift), gap.Result);
+            feet.Max(f=>f.KneeSpeed), feet.Max(f=>f.HingeError), feet.Max(f=>f.HingeRate),
+            feet.Max(f=>f.BendRate), feet.Max(f=>f.MaxBend), feet.Max(f=>f.AnkleLift), gap.Result);
     }
 
     // Rigid markers isolate the steering layer from the authored head bob.
@@ -373,7 +393,7 @@ class StepContactProbe
             string worstCase="", worstLateralCase="";
             float worst=0, lateralSlip=0, dodge=0, drop=0, dropSpeed=0, low=float.PositiveInfinity, high=float.NegativeInfinity;
             float hipSideSpeed=0, ankleSideSpeed=0, switchAnkleSideSpeed=0;
-            float kneeSpeed=0, bendRate=0, peakBend=0, peakAnkle=0;
+            float kneeSpeed=0, hingeError=0, hingeRate=0, bendRate=0, peakBend=0, peakAnkle=0;
             int contacts=0;
             foreach(float road in new[]{11.7f,17.08f,21.68f})
             foreach(int hz in irregular ? new[]{30,60,120} : new[]{20,30,60,120})
@@ -395,6 +415,8 @@ class StepContactProbe
                 ankleSideSpeed=Math.Max(ankleSideSpeed,trace.AnkleSideSpeed);
                 switchAnkleSideSpeed=Math.Max(switchAnkleSideSpeed,trace.SwitchAnkleSideSpeed);
                 kneeSpeed=Math.Max(kneeSpeed,trace.KneeSpeed);
+                hingeError=Math.Max(hingeError,trace.HingeError);
+                hingeRate=Math.Max(hingeRate,trace.HingeRate);
                 bendRate=Math.Max(bendRate,trace.BendRate);
                 peakBend=Math.Max(peakBend,trace.PeakBend);
                 peakAnkle=Math.Max(peakAnkle,trace.PeakAnkle);
@@ -402,7 +424,9 @@ class StepContactProbe
             Console.WriteLine($"SOLE REPLAY {model.name} {scenario}: {contacts} plant entries; max accumulated sole drift roadwise {worst*1000:F3} mm, sideways {lateralSlip*1000:F3} mm; support height {low*1000:F1}..{high*1000:F1} mm; 2.9 m dodge {dodge:F3}s; hip lowering up to {drop*1000:F1} mm (peak {dropSpeed:F2} m/s); fixed bone lengths.");
             Console.WriteLine("WORST ROADWISE CONTACT INPUT: "+worstCase);
             if (worstLateralCase.Length>0) Console.WriteLine("WORST LATERAL CONTACT INPUT: "+worstLateralCase);
-            Console.WriteLine($"KNEE REPLAY {model.name} {scenario}: knee {kneeSpeed:F2} m/s, flexion rate {bendRate:F0} deg/s, swing peak {peakBend:F1} deg, ankle {peakAnkle:F3} m.");
+            Console.WriteLine($"KNEE REPLAY {model.name} {scenario}: knee {kneeSpeed:F2} m/s, hinge {hingeError:F2} deg, {hingeRate:F0} deg/s, flexion rate {bendRate:F0} deg/s, swing peak {peakBend:F1} deg, ankle {peakAnkle:F3} m.");
+            if (!float.IsFinite(hingeError + hingeRate) || hingeError > .5f)
+                throw new Exception("Foot placement twisted a knee away from its sampled bend plane");
             if (!float.IsFinite(kneeSpeed) || !float.IsFinite(bendRate) || kneeSpeed > 19f || bendRate > 2600f)
                 throw new Exception("Discontinuous knee travel during support or recovery");
             Console.WriteLine($"FOOTWORK {model.name} {scenario}: ankle width {gap.MinAnkleWidth:F3}..{gap.MaxAnkleWidth:F3}m, knee width ≥{gap.MinKneeWidth:F3}m, sole/shin axes ≥{gap.MinSoleDistance:F3}/{gap.MinShinDistance:F3}m, maximum crossing {gap.LongestCrossSeconds:F3}s, core overlap {gap.LongestCoreOverlapSeconds:F3}s.");

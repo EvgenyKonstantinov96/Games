@@ -95,11 +95,18 @@ namespace PoseCheck
             foreach (var clip in new[] {
                 (Motion.Attack, 0f, 1f), (Motion.Hit, .07f, 1f),
                 (Motion.Move, .08f, 1f), (Motion.Move, 0f, 0f),
-                (Motion.Death, .09f, 0f), (Motion.Idle, 0f, 0f) })
+                (Motion.Death, .09f, 1f), (Motion.Idle, 0f, 0f) })
             {
                 (motion, blend) = (clip.Item1, clip.Item2);
                 Sample(gaitPhase);
                 Assert(heroLayers.layerOne == clip.Item3, "Infected action gait layer " + motion);
+            }
+            motion = Motion.Death;
+            foreach (float remaining in new[] { .75f, .5f, .25f, 0f })
+            {
+                legWeight = remaining;
+                Sample(gaitPhase);
+                Assert(heroLayers.layerOne == remaining, "Release the final step before landing");
             }
             var root = new Transform();
             var pelvis = new Transform { parent = root };
@@ -166,7 +173,7 @@ namespace ZombieSurvivalRun
     {
         public int Level = 1, UnlockedLevel = 1000, ClearedLevel;
         public int SelectedHero, Earned, Payout, Eliminated, Grenades, Medkits, Drones, Magazine, Ammo;
-        int waveIndex, coinIndex, gateIndex, obstacleIndex;
+        int waveIndex, coinIndex, gateIndex, obstacleIndex, preparedSlots;
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer, bonusTimer;
         float shieldTimer, hitRecovery, DamageFlash, magnetTimer, droneTimer, noticeTimer;
         int damageMultiplier, runWeaponRank;

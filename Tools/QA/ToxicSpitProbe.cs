@@ -115,11 +115,14 @@ namespace ZombieSurvivalRun
     }
     public sealed partial class ZSRZombie
     {
+        public static int Built;
         public void Construct(ZombieType type)
         {
+            Built++;
             Kind = type;
             body = torso = armL = armR = legL = legR = head = new Transform();
             production = new ZSRProductionArt();
+            poseOnBones = true;
             rigged = null;
             phase = 0f;
         }
@@ -216,6 +219,10 @@ namespace ZombieSurvivalRun
         int ItemLevel(ItemType item) => 1;
         float ArmorReduction(int level) => 0f;
         static void Destroy(GameObject obj) => obj.SetActive(false);
+        int waveIndex, preparedSlots;
+        public void Prepare() => PrepareWaveSlot();
+        public void StartWave() => SpawnWave();
+        public bool AllParked => pools.Values.All(q => q.All(z => !z.gameObject.active));
         public int Retained => pools.Values.Sum(queue => queue.Count);
         void CancelGesture() {}
         void HandleInput(float dt) {}
@@ -445,6 +452,28 @@ static class ToxicSpitProbe
 
     static void Melee(int hz)
     {
+        // Capture the first frame reaching the player after a full run-in.
+        // The character's LateUpdate samples one step on the warning frame.
+        foreach (var type in new[] { ZombieType.Walker, ZombieType.Runner, ZombieType.Brute,
+                                      ZombieType.Armored, ZombieType.Crawler })
+        {
+            var game = new ZSRGame(4);
+            game.Spawn(type, 12f);
+            var enemy = game.First;
+            int warning = -1, contact = -1;
+            for (int step = 0; step < hz * 2 && enemy.gameObject.active; step++)
+            {
+                game.BeginFrame(1f / hz);
+                enemy.Step();
+                game.EndFrame();
+                if (warning < 0 && enemy.Attacks > 0) warning = step;
+                if (game.Hero.Health < 200) { contact = step; break; }
+            }
+            float peak = type == ZombieType.Brute ? .378f : .324f;
+            Require(warning >= 0 && contact > warning && enemy.Attacks == 1 &&
+                    Math.Abs((contact - warning + 1f) / hz - peak) <= 1f / hz + .0001f,
+                $"{type} at {hz} Hz: contact {contact}, warning {warning}, expected peak {peak}");
+        }
         foreach (var type in new[] { ZombieType.Walker, ZombieType.Runner, ZombieType.Brute })
         foreach (float offset in new[] { 0f, 2f })
         {
@@ -664,6 +693,32 @@ static class ToxicSpitProbe
 
     static void Main()
     {
+        foreach (int level in new[] { 1, 5, 24, 25, 500, 1000 })
+        {
+            var game = new ZSRGame(level);
+            for (int wave = 0; wave < 30; wave++)
+            {
+                int count = game.Plan.WaveSize(wave);
+                for (int slot = 0; slot < count + 2; slot++)
+                {
+                    int prior = ZSRZombie.Built;
+                    game.Prepare();
+                    Require(ZSRZombie.Built - prior <= 1 && game.Live == 0 && game.AllParked,
+                        "Prefetch instantiated a burst or exposed a target");
+                }
+                int prepared = ZSRZombie.Built;
+                game.StartWave();
+                Require(ZSRZombie.Built == prepared && game.Live == count, "Cold rig on prepared wave");
+                for (int j=0; j<count; j++)
+                {
+                    var unit = game.Plan.WaveUnit(wave, j);
+                    Require(game.First.Kind == unit.kind && game.First.Alive && game.First.gameObject.active &&
+                        Math.Abs(game.First.X - unit.x) < .0001f, "Prefetch reordered the wave");
+                    game.RecycleZombie(game.First);
+                }
+            }
+        }
+        Console.WriteLine("WARMUP PASS: 180 waves, at most one new rig per preparation, no live targets before spawn, none constructed on prepared spawn frame.");
         CheckCrowdRejection();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
@@ -682,7 +737,7 @@ static class ToxicSpitProbe
             BossPatterns(hz, 1000, true);
             BossPatterns(hz, 1000, false);
             Console.WriteLine($"BOSS PASS {hz} Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.");
-            Console.WriteLine($"MELEE PASS {hz} Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.");
+            Console.WriteLine($"MELEE PASS {hz} Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.");
             float dt = 1f / hz;
             Require(new[] { first.windup, late.windup }.All(t => t >= .42f - .0001f && t <= .42f + dt + .0001f),
                 "Bounded wind-up duration");

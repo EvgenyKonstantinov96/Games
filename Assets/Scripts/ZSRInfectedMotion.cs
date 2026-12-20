@@ -11,12 +11,34 @@ namespace ZombieSurvivalRun
         ZombieType kind;
         float acceleration, lateralLimit, impulseScale, turnLimit;
         float sideSpeed, facingSpeed, bank, pitch, roll, slideZ, hitRecovery;
+        float fallTurn, fallAge, fallHeading;
         Vector2 impulse;
 
         internal float Yaw { get; private set; }
         internal float Pitch => pitch;
         internal float Roll => roll + bank;
         internal float SideSpeed => sideSpeed;
+
+        // The authored attack peaks at 63% of the Brute's 18 frames,
+        // 54% for the other contact attackers (build_characters.py).
+        internal float ReachTime => (kind == ZombieType.Brute ? .63f : .54f) * (18f / 30f);
+
+        // Use the live gap between ankles (rig metres), including the short
+        // right step of the injured walkers. Positive means left foot ahead.
+        internal Vector2 CounterSwing(float ankleGap)
+        {
+            Vector2 degreesPerMetre = kind switch
+            {
+                ZombieType.Runner => new Vector2(15f, 29f),
+                ZombieType.Walker => new Vector2(18f, 21f),
+                ZombieType.Toxic => new Vector2(13f, 12f),
+                ZombieType.Armored => new Vector2(8f, 14f),
+                ZombieType.Brute => new Vector2(12f, 18f),
+                ZombieType.Boss => new Vector2(10f, 13f),
+                _ => Vector2.zero // Crawler supports its weight on the hands.
+            };
+            return degreesPerMetre * Mathf.Clamp(ankleGap, -.8f, .8f);
+        }
 
         internal void Reset(ZombieType type)
         {
@@ -88,12 +110,19 @@ namespace ZombieSurvivalRun
         internal void Fall(float strideSpeed, float longitudinalImpulseScale = 1f)
         {
             slideZ = -strideSpeed;
+            // Deflect the trajectory of the collapse with the lateral hit
+            // and existing momentum. Stop rotating before the shoulder lands.
+            fallHeading = Yaw;
+            fallAge = 0f;
+            fallTurn = Mathf.Clamp(impulse.x * 10f + sideSpeed * 4f, -24f, 24f);
             impulse.y *= longitudinalImpulseScale;
         }
 
         internal Vector2 Slide(float roadSpeed, float dt)
         {
             if (dt <= 0f) return Vector2.zero;
+            fallAge += dt;
+            Yaw = fallHeading + fallTurn * Mathf.SmoothStep(0f, 1f, fallAge / .36f);
             const float friction = 6f;
             float retained = Mathf.Exp(-friction * dt);
             float travel = (1f - retained) / friction;

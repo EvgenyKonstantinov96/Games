@@ -61,14 +61,14 @@ namespace ZombieSurvivalRun
         public const int MaxLevels = ZSRLevelPlan.Count;
         public const int MaxUpgradeLevel = ZSRLevelPlan.MaximumRank;
 
-        const float RunCameraHeight = 2.96f;
-        const float RunCameraDepth = -6.82f;
-        const float RunCameraLookHeight = .85f;
+        const float RunCameraHeight = 2.79f;
+        const float RunCameraDepth = -6.48f;
+        const float RunCameraLookHeight = .49f;
         const float RunCameraLookDepth = 15.8f;
-        const float RunCameraFollow = .86f;
-        const float RunCameraLead = .36f;
+        const float RunCameraFollow = .90f;
+        const float RunCameraLead = .34f;
         const float RunCameraFov = 56f;
-        const float RunCameraPaceFov = 3f;
+        const float RunCameraPaceFov = 1.4f;
         const float RunCameraReferenceAspect = .45f;
         const float RunCameraZoomResponse = 9f;
         internal const float RunLaneLimit = 4.3f;
@@ -200,7 +200,7 @@ namespace ZombieSurvivalRun
             waitForPointerRelease = ActivePointer != RunPointer.None;
         }
 
-        readonly List<ZSRZombie> enemies = new List<ZSRZombie>();
+        readonly List<ZSRZombie> enemies = new(EnemyLimit);
         const int EnemyLimit = 44;
         readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd = new(EnemyLimit);
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
@@ -237,6 +237,7 @@ namespace ZombieSurvivalRun
         int runWeaponRank = 1;
         ZSRZombie gunTarget;
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
+        int preparedSlots;
         bool reloading, bossSpawned;
         string notice = "";
         ZSRNoticePriority noticePriority;
@@ -589,6 +590,7 @@ namespace ZombieSurvivalRun
             Elapsed = 0;
             Earned = Payout = 0;
             waveIndex = coinIndex = gateIndex = obstacleIndex = 0;
+            preparedSlots = 0;
             Eliminated = 0;
             Grenades = ItemStartCount(ItemType.Grenade);
             Medkits = ItemStartCount(ItemType.Medkit);
@@ -683,10 +685,15 @@ namespace ZombieSurvivalRun
             if (coinTimer <= 0) { SpawnCoins(); coinTimer = 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
             if (gateTimer <= 0 && Elapsed < LevelLength - 13f) { SpawnGates(); gateTimer = 16f + Chapter * 2f; }
             if (carTimer <= 0 && Elapsed < LevelLength - 10f) { SpawnObstacle(); carTimer = Plan.HazardDelay(obstacleIndex); }
-            if (waveTimer <= 0 && Elapsed < LevelLength - (IsBossLevel ? 18f : 5f))
+            if (Elapsed < LevelLength - (IsBossLevel ? 18f : 5f))
             {
-                SpawnWave();
-                waveTimer = Plan.WaveDelay(Elapsed);
+                if (waveTimer <= 0)
+                {
+                    SpawnWave();
+                    waveTimer = Plan.WaveDelay(Elapsed);
+                }
+                else if (waveTimer <= .55f && dt <= 1f / 24f)
+                    PrepareWaveSlot();
             }
 
             if (IsBossLevel && Elapsed > LevelLength - 18f && !bossSpawned)
@@ -1027,8 +1034,44 @@ namespace ZombieSurvivalRun
             return Mathf.Abs(along) < 2.5f * Mathf.Max(.001f, depthRatio) && across.sqrMagnitude < 1.7f * 1.7f;
         }
 
+        ZSRZombie CreateInfected(ZombieType type)
+        {
+            var go = new GameObject("ZOMBIE");
+            go.transform.SetParent(worldRoot.transform, false);
+            var enemy = go.AddComponent<ZSRZombie>();
+            enemy.Construct(type);
+            return enemy;
+        }
+
+        Queue<ZSRZombie> InactiveInfected(ZombieType type)
+        {
+            if (!pools.TryGetValue(type, out var queue))
+                pools[type] = queue = new Queue<ZSRZombie>(type == ZombieType.Boss ? 1 : 12);
+            return queue;
+        }
+
+        // An empty pool used to build up to six rigs on the same frame.
+        // Prepare at most one missing actor per frame. Never delay a wave,
+        // advance its index early, or put an idle actor in the target list.
+        void PrepareWaveSlot()
+        {
+            if (preparedSlots >= Plan.WaveSize(waveIndex) ||
+                enemies.Count + preparedSlots >= EnemyLimit - (IsBossLevel && !bossSpawned ? 1 : 0)) return;
+            int slot = preparedSlots++;
+            var kind = Plan.WaveUnit(waveIndex, slot).kind;
+            var queue = InactiveInfected(kind);
+            int needed = 1;
+            for (int i = 0; i < slot; ++i)
+                if (Plan.WaveUnit(waveIndex, i).kind == kind) needed++;
+            if (queue.Count >= needed) return;
+            var actor = CreateInfected(kind);
+            actor.gameObject.SetActive(false);
+            queue.Enqueue(actor);
+        }
+
         void SpawnWave()
         {
+            preparedSlots = 0;
             int wave = waveIndex++;
             int count = Plan.WaveSize(wave);
             for (int i = 0; i < count; i++)
@@ -1042,16 +1085,8 @@ namespace ZombieSurvivalRun
         {
             int limit = IsBossLevel && !bossSpawned && type != ZombieType.Boss ? EnemyLimit - 1 : EnemyLimit;
             if (enemies.Count >= limit) return;
-            if (!pools.ContainsKey(type)) pools[type] = new Queue<ZSRZombie>();
-            ZSRZombie enemy;
-            if (pools[type].Count > 0) enemy = pools[type].Dequeue();
-            else
-            {
-                var go = new GameObject("ZOMBIE");
-                go.transform.SetParent(worldRoot.transform, false);
-                enemy = go.AddComponent<ZSRZombie>();
-                enemy.Construct(type);
-            }
+            var queue = InactiveInfected(type);
+            var enemy = queue.Count > 0 ? queue.Dequeue() : CreateInfected(type);
             enemy.Activate(x, z, Plan);
             enemies.Add(enemy);
             if (type == ZombieType.Boss) boss = enemy;
@@ -1072,12 +1107,8 @@ namespace ZombieSurvivalRun
         void SpawnGates()
         {
             int sequence = gateIndex++;
-            // Keep the two choices responsive to low health.
-            BonusKind first = Hero.Health < Hero.MaxHealth * .64f ? BonusKind.Heal :
-                (Elapsed > 34f && Plan.Roll(8, sequence) > .48f ? BonusKind.Magnet : BonusKind.DoubleDamage);
-            BonusKind second = shieldTimer <= 0f && Level >= 2 ? BonusKind.Shield : BonusKind.RapidFire;
-            if (Level >= 5 && Plan.Roll(9, sequence) > .57f) second = BonusKind.Turret;
-            if (second == first) second = first == BonusKind.Heal ? BonusKind.Shield : BonusKind.RapidFire;
+            var (first, second) = GateChoices(Level, sequence, Hero.Health, Hero.MaxHealth,
+                shieldTimer > 0f, droneTimer > 0f);
             float depth = AvailableTrafficDepth(39f * RunPaceMultiplier);
             var a = gatePool.Rent((int)first, worldRoot.transform, "Bonus gate");
             var b = gatePool.Rent((int)second, worldRoot.transform, "Bonus gate");
@@ -1207,6 +1238,20 @@ namespace ZombieSurvivalRun
             foreach (float other in occupied)
                 if (Mathf.Abs(depth - other) < clearance) depth = other + clearance;
             return depth;
+        }
+
+        internal static (BonusKind left, BonusKind right) GateChoices(int level, int sequence,
+            int health, int maximum, bool shieldActive, bool droneActive)
+        {
+            // Maintain a clear opening choice. Rotate the following offers,
+            // never trade a useful gate for a heal on a full health bar.
+            int phase = (sequence + (level - 1) / 25) % 3;
+            bool injured = health < maximum;
+            var left = health < maximum * .64f || (phase == 1 && injured)
+                ? BonusKind.Heal : phase == 1 ? BonusKind.Magnet : BonusKind.DoubleDamage;
+            var right = phase == 2 && level >= 5 && !droneActive ? BonusKind.Turret :
+                phase != 1 && level >= 2 && !shieldActive ? BonusKind.Shield : BonusKind.RapidFire;
+            return (left, right);
         }
 
         public void ApplyBonus(BonusKind kind)
@@ -1415,9 +1460,9 @@ namespace ZombieSurvivalRun
             if (!enemies.Remove(zombie) || zombie == null) return;
             if (gunTarget == zombie) gunTarget = null;
             zombie.gameObject.SetActive(false);
-            if (!pools.ContainsKey(zombie.Kind)) pools[zombie.Kind] = new Queue<ZSRZombie>();
+            var queue = InactiveInfected(zombie.Kind);
             int keep = zombie.Kind == ZombieType.Boss ? 1 : 12;
-            if (pools[zombie.Kind].Count < keep) pools[zombie.Kind].Enqueue(zombie);
+            if (queue.Count < keep) queue.Enqueue(zombie);
             else Destroy(zombie.gameObject);
         }
 

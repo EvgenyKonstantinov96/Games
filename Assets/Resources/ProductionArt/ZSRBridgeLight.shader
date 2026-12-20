@@ -67,15 +67,18 @@ Shader "ZSR/Bridge Light"
                         half rim = (half)(1.0 - smoothstep(.405 - blur, .405 + blur, edge));
                         half bulb = (half)(1.0 - smoothstep(.335 - blur, .335 + blur, inner));
                         color = (half3)lerp(half3(.11h, .14h, .19h),
-                            lerp(half3(1.h, .42h, .07h), color, bulb), rim);
+                            lerp(half3(1.54h, .44h, .06h), color * half3(2.h, 1.25h, .82h), bulb), rim);
                     }
                     return half4(color, 1) * input.color.a;
                 }
                 half4 ripple = (half4)SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, input.uv.xy, dx.xy, dy.xy);
                 half gloss = (half)SAMPLE_TEXTURE2D_GRAD(_Surface, sampler_Surface, input.uv.zw, dx.zw, dy.zw).a;
-                half water = (half)smoothstep(.32h, .86h, gloss);
-                half highlight = (half)(ripple.a * (.14h + .86h * ripple.r) * (.24h + .76h * water));
-                half3 optics = (half3)lerp(half3(1.45h, .76h, .28h), _Tint.rgb, .5h);
+                // Most of the deck has gloss between .17 and .34. Resolve
+                // that grain as well as the sparse pools of standing water.
+                half sheen = (half)smoothstep(.19h, .34h, gloss);
+                half water = (half)smoothstep(.42h, .86h, gloss);
+                half highlight = (half)(ripple.a * (.28h + .72h * ripple.r) * (.42h + .52h * sheen + .45h * water));
+                half3 optics = (half3)lerp(half3(2.62h, 1.02h, .22h), _Tint.rgb, .16h);
                 return half4(optics * highlight, 0) * input.color.a;
             }
             ENDHLSL

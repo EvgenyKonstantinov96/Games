@@ -79,6 +79,7 @@ namespace ZombieSurvivalRun
             }
             signMaterial = new Material(displayShader) { name = "Gate sign / " + appearance.label };
             signMaterial.SetTexture("_BaseMap", labels);
+            signMaterial.SetColor("_Tint", appearance.tint);
             signMaterial.SetFloat("_LabelCenter", .25f + .5f * (appearance.slot % 2));
             signMaterial.renderQueue = (int)RenderQueue.Transparent + 1;
             var uv = new Rect(appearance.slot % 2 * .5f, .75f - appearance.slot / 2 * .25f, .5f, .25f);
@@ -128,7 +129,7 @@ namespace ZombieSurvivalRun
             if (sign.gameObject.activeSelf != showLabel) sign.gameObject.SetActive(showLabel);
             if (showLabel)
             {
-                sign.localScale = Vector3.one * Mathf.SmoothStep(.60f, 1f, Mathf.InverseLerp(3f, 14f, distance));
+                sign.localScale = Vector3.one * Mathf.SmoothStep(.54f, 1f, Mathf.InverseLerp(3f, 14f, distance));
                 if (signMaterial != null) signMaterial.SetFloat(Visibility, labelOpacity);
             }
 

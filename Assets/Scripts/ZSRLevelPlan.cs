@@ -72,8 +72,13 @@ namespace ZombieSurvivalRun
         internal ZSRFormation Formation(int wave)
         {
             if (Level <= OriginalLevels) return ZSRFormation.Crossing;
-            // Districts favor a formation, with a different deterministic change-up every third wave.
-            return (ZSRFormation)((wave % 3 == 1 ? Sector + Position : Sector * 2 + wave + Level) % 6);
+            // A fixed third-wave substitution aliased the six formations: level
+            // 24 forced a central Brute three times per six waves. Play each
+            // formation once in a block, varying the phase on the next block.
+            int slot = wave % 6;
+            int offset = slot switch { 2 => 3, 3 => 2, 4 => 5, 5 => 4, _ => slot };
+            int phase = (Sector * 2 + Level + (wave / 6) * 3) % 6;
+            return (ZSRFormation)((phase + offset) % 6);
         }
 
         internal int WaveSize(int wave)

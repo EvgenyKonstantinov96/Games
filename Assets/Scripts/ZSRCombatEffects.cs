@@ -15,8 +15,8 @@ namespace ZombieSurvivalRun
         const float TraceLength = 2.2f;
         const float TracePixelFraction = 3f / 844f;
         const float TraceSpeed = 600f;
-        const float TraceMaximumLength = 4.2f;
-        const float TraceStrokeFraction = 4.2f / 844f;
+        const float TraceMaximumLength = 5.8f;
+        const float TraceStrokeFraction = 7.2f / 844f;
         const int BlastCount = 4;
         static readonly Vector3[] Circle = BuildCircle();
         readonly TraceSlot[] traces = new TraceSlot[TraceCount];
@@ -159,7 +159,7 @@ namespace ZombieSurvivalRun
             float distance = delta.magnitude;
             Vector3 direction = delta / Mathf.Max(distance, .0001f);
             // The head reaches the hit quickly. The remainder of its optical
-            // lifetime is an afterimage, not a projectile crawling for110ms.
+            // lifetime is a tapered afterimage at the impact.
             float head = Mathf.Min(distance, Mathf.Min(TraceLength, distance * .4f) + slot.Age * TraceSpeed);
             float length = TraceLength;
             bool hasView = slot.View != null;
@@ -188,8 +188,10 @@ namespace ZombieSurvivalRun
             slot.Line.SetPosition(0, slot.Start + direction * tail);
             slot.Line.SetPosition(1, slot.Start + direction * head);
             float fade = 1f - Mathf.Clamp01((t - .55f) / .45f);
-            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .52f * fade);
+            slot.Line.startColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .60f * fade);
             slot.Line.endColor = new Color(slot.Color.r, slot.Color.g, slot.Color.b, .94f * fade);
+            // Retain the authored width difference on a phone where every
+            // weapon would otherwise hit the same minimum screen width.
             float width = slot.Width;
             if (hasView)
             {
@@ -199,7 +201,7 @@ namespace ZombieSurvivalRun
                 // at the reference portrait size instead of shrinking below one
                 // pixel at the same depths at which the game actually fires.
                 float minimum = 2f * Mathf.Max(.1f, depth) * tangent * TracePixelFraction;
-                width = Mathf.Max(width, minimum);
+                width = Mathf.Max(width, minimum * Mathf.Clamp(slot.Width / .009f, 1f, 1.23f));
             }
             slot.Line.startWidth = width * .72f;
             slot.Line.endWidth = width;

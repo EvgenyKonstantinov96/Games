@@ -102,8 +102,10 @@ namespace ZombieSurvivalRun
     {
         public static void PlaceWatchtower(Transform road, int chapter, int segment) {}
         public static readonly List<(Transform root, int profile, int wear, Vector3 size)> Buildings = new();
-        public static void Place(Transform root, int chapter, int profile, int wear, Vector3 offset, Vector3 size)
+        public static void Place(Transform root, int chapter, int profile, int wear, Vector3 offset, Vector3 size,
+            bool distant = false)
         {
+            if (distant != (Buildings.Count < 36)) throw new Exception("Unexpected facade fade range");
             if (profile < 0 || profile > 3 || wear < 0 || wear > 1 || size.y <= 0 ||
                 Math.Abs(root.localPosition.x) - size.z * .56f < 4.85f)
                 throw new Exception("Invalid facade or playable lane obstruction");
@@ -200,6 +202,23 @@ namespace ZombieSurvivalRun
                 Require(compatible == (previous == streetRoot), "Route replacement key");
                 if (compatible) reused++;
                 Require(road.Count == 4 && buildings.Count == 52, "Unexpected street density");
+                // Conservative footprint including the authored entrance canopy.
+                (float near, float far) Strip(int start, int count)
+                {
+                    var group = buildings.Skip(start).Take(count);
+                    return (group.Min(b => Math.Abs(b.root.World.x) - b.size.z * .56f),
+                            group.Max(b => Math.Abs(b.root.World.x) + b.size.z * .56f));
+                }
+                Require(Strip(36, 16).far < Strip(0, 16).near && Strip(0, 16).far < Strip(16, 20).near,
+                    "Overlapping parallax bands");
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var bank = buildings.Skip(36).Where(b => side * b.root.World.x > 0).ToArray();
+                    Require(bank.Select(b => (b.profile, b.wear)).Distinct().Count() == 8,
+                        "Repeated street facade");
+                    Require(Enumerable.Range(0, 8).All(i => bank[i].profile != bank[(i + 1) % 8].profile),
+                        "Consecutive identical street profiles");
+                }
                 Require(ZSRTrackArt.Banks.Count == 4 && ZSRTrackArt.Banks
                     .SequenceEqual(Enumerable.Range(0, 4).Select(i => (i + Plan.Sector) & 1)),
                     "Shoulder variants lost their 2-section stagger");
@@ -225,6 +244,8 @@ namespace ZombieSurvivalRun
                         foreach (var chunk in road) chunk.Tick(.5f);
                         skyTick.Invoke(parallaxCity, null);
                         var deck = road.Select(chunk => chunk.transform.position.z).OrderBy(z => z).ToArray();
+                        Require(deck[0] - 23f <= -14f && deck[^1] + 23f >= 124f,
+                            "Road wrap visible or too close");
                         for (int i = 1; i < deck.Length; i++)
                             Require(deck[i] - deck[i - 1] == 46f, "Deck seam during wrap");
                         // A freshly wrapped depth just under 153 can round to
@@ -243,7 +264,7 @@ namespace ZombieSurvivalRun
                     Require(road[i].transform.position.z == 46f * (i - .5f), "Deck seam at restart");
             }
             Require(skyline.Count == 40 && streets.Values.Distinct().Count() == 120, "Missing district layouts");
-            Console.WriteLine($"STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, {reused} compatible next levels. Managed placement observers only.");
+            Console.WriteLine($"STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, {reused} compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.");
         }
     }
 }

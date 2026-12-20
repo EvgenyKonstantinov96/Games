@@ -79,6 +79,14 @@ namespace ZombieSurvivalRun
             {
                 var horizon = new MaterialPropertyBlock();
                 horizon.SetColor("_HorizonColor", fog);
+                // The evacuation plate is blue-grey throughout, while the
+                // other plates already contain a sunset or refinery fires.
+                horizon.SetColor("_SunsetTint", chapter switch
+                {
+                    2 => new Color(1.76f, 1.08f, .54f),
+                    1 => new Color(1.01f, 1.18f, .88f),
+                    _ => new Color(1.20f, 1.15f, .93f)
+                });
                 renderer.SetPropertyBlock(horizon);
             }
             city.Construct(chapter, DistrictSeed(sector));
@@ -91,7 +99,9 @@ namespace ZombieSurvivalRun
             for (int layer = 0; layer < layers.Length; layer++)
             {
                 float speed = layer == 0 ? .18f : .06f;
-                float sideBase = layer == 0 ? 17.5f : 31f;
+                // Distinct strips in X let the slower blocks pass the fast
+                // street without cutting through its facades or each other.
+                float sideBase = layer == 0 ? 21.25f : 32.5f;
                 int count = layer == 0 ? 8 : 10;
                 var skyline = layers[layer] = new SkylineLayer(transform, count, speed);
                 for (int side = -1; side <= 1; side += 2)
@@ -102,18 +112,19 @@ namespace ZombieSurvivalRun
                         // Group the taller towers on one bank, leaving breaks in
                         // the opposing roofline for the chapter sky to show through.
                         bool highBank = (district.Sector % 2 == 0) == (side > 0);
-                        float rise = district.Roll(20, slot) * (highBank ? 1f : .65f);
-                        float h = layer == 0 ? 11f + 19f * rise : 19f + 29f * rise;
+                        float rise = district.Roll(20, slot) * (highBank ? 1f : .72f);
+                        float h = layer == 0 ? 13f + 21f * rise : 24f + 25f * rise;
                         float z = WrapZ + (i + (side < 0 ? .27f : .76f)) * RepeatLength / count;
-                        float x = side * (sideBase + district.Roll(21, slot) * 6.2f);
+                        float x = side * (sideBase + district.Roll(21, slot) * (layer == 0 ? 2.35f : 4f));
                         var origin = new Vector3(x, 0, z);
                         var pivot = ZSRVisuals.Pivot("Parallax city district", skyline.Root, origin);
                         // The .27/.76 bank offsets interleave in wrap order.
                         skyline.Pieces[2 * i + (side < 0 ? 0 : 1)] = (pivot, origin);
                         float w = (layer == 0 ? 8f : 10f) + district.Roll(22, slot) * 2.4f;
-                        float d = layer == 0 ? 8.4f : 11f;
+                        float d = layer == 0 ? 6.6f : 8.8f;
                         int profile = (int)(district.Roll(23, slot) * 4f);
-                        ZSRCityArchitecture.Place(pivot, chapter, profile, i % 2, Vector3.zero, new Vector3(w, h, d));
+                        ZSRCityArchitecture.Place(pivot, chapter, profile, i % 2, Vector3.zero, new Vector3(w, h, d),
+                            distant: true);
                     }
                 }
             }

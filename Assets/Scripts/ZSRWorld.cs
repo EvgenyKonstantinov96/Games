@@ -104,12 +104,20 @@ namespace ZombieSurvivalRun
         void BuildBuilding(int side, int segment, int row, ZSRLevelPlan district)
         {
             int slot = segment * 4 + (side > 0 ? 2 : 0) + row;
-            int variant = (int)(district.Roll(24, slot) * 8f);
+            // A coprime stride visits all four profiles in both states of
+            // repair once per bank, without identical neighbours at the join.
+            int first = (int)(district.Roll(24, side > 0 ? 1 : 0) * 8f);
+            int variant = (first + (segment * 2 + row) * (side > 0 ? 3 : 5)) % 8;
             int profile = (variant / 2 + chapter) % 4;
-            float h = (row == 0 ? 8f : 13f) + district.Roll(25, slot) * 10f + chapter * 1.6f;
+            // Keep one higher block per pair of facing lots. Alternate the
+            // setback and leave room for the slower towers behind the shops.
+            int bank = (segment + row + district.Sector + chapter) & 1;
+            bool high = (side > 0) == (bank == 0);
+            float h = high ? 13.4f + district.Roll(25, slot) * 6.4f
+                           : 7.8f + district.Roll(25, slot) * 3.6f;
             float width = (row == 0 ? 5.8f : 7.4f) + district.Roll(26, slot) * 1.6f;
             float depth = row == 0 ? 5.75f : 6.85f;
-            float x = side * (row == 0 ? 9.9f : 13.35f);
+            float x = side * ((row == 0 ? 10.3f : 11.5f) + district.Roll(28, slot) * (row == 0 ? 1.5f : 2.25f));
             float z = (row == 0 ? -12.5f : 12.6f) + side * 2.45f + (district.Roll(27, slot) - .5f) * 3f;
             var root = ZSRVisuals.Pivot("Street-facing city block", transform, new Vector3(x, 0, z));
             if (ZSRPolyforkWorld.TryBuilding(root, variant, width, h))
@@ -178,8 +186,12 @@ namespace ZombieSurvivalRun
 
         public void Tick(float travel)
         {
-            transform.position += Vector3.back * travel;
-            if (transform.position.z < -Length * 1.5f) transform.position += Vector3.forward * (Length * 4f);
+            var position = transform.position;
+            position.z -= travel;
+            // Recycle when the trailing edge is 14 m behind the runner,
+            // clear of the camera. The new front edge starts beyond 124 m.
+            if (position.z < -Length * .5f - 14f) position.z += Length * 4f;
+            transform.position = position;
         }
     }
 

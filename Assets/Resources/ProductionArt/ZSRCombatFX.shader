@@ -32,14 +32,14 @@ Shader "ZSR/Combat FX"
             {
                 Varying output;
                 output.position = TransformObjectToHClip(input.position.xyz);
-                output.color = input.color;
+                output.color = (half4)input.color;
                 output.uv = input.uv;
                 return output;
             }
 
             half4 Frag(Varying input) : SV_Target
             {
-                return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * input.color * _Tint;
+                return (half4)SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * input.color * _Tint;
             }
             ENDHLSL
         }

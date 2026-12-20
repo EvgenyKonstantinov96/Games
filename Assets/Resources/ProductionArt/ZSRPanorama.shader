@@ -6,6 +6,7 @@ Shader "ZSR/Panorama"
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _SkyFraming ("Sky framing", Vector) = (186,1.5,.64,.067)
         _HorizonColor ("Horizon haze", Color) = (.34, .39, .47, 1)
+        [HDR] _SunsetTint ("Backlit clouds", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -27,6 +28,7 @@ Shader "ZSR/Panorama"
                 float4 _SkyFraming;
                 half4 _BaseColor;
                 half4 _HorizonColor;
+                half4 _SunsetTint;
             CBUFFER_END
 
             struct Attributes
@@ -59,7 +61,12 @@ Shader "ZSR/Panorama"
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 sky = (half3)SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, clamp(input.uv, .003, .997)).rgb * _BaseColor.rgb;
-                return half4(lerp(_HorizonColor.rgb * .76h, sky, smoothstep(-1.0, 13.0, input.height)), 1);
+                // Backlight the bright gaps, keeping the towers, smoke and
+                // high cloud bank cool. Reuse the painted cloud detail.
+                half gap = (half)smoothstep(.28h, .60h, max(sky.r, sky.g));
+                half band = (half)(1.0 - smoothstep(14.0, 38.0, input.height));
+                half3 lit = sky * lerp(half3(1, 1, 1), _SunsetTint.rgb, band * gap);
+                return half4(lerp(_HorizonColor.rgb, lit, smoothstep(-1.0, 10.0, input.height)), 1);
             }
             ENDHLSL
         }

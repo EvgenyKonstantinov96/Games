@@ -84,6 +84,32 @@ static class InfectedMotionProbe
         return p;
     }
 
+    static float Deflection(ZombieType type, int hz, float sign)
+    {
+        var state = new ZSRInfectedMotion();
+        state.Reset(type);
+        var lead = state.CounterSwing(.5f);
+        Check((lead + state.CounterSwing(-.5f)).magnitude < .001f, "opposing stride");
+        Check(type == ZombieType.Crawler ? lead == Vector2.zero : lead.x > 0f && lead.y > 0f,
+            "crawler palm / biped shoulders");
+        var extreme = state.CounterSwing(2f);
+        Check(extreme.x <= 14.41f && extreme.y <= 23.21f, "arm limits");
+        state.Hit(new Vector2(sign, .7f), 80, 80f);
+        state.Fall(1.5f);
+        float earlier = 0f;
+        for (int i = 0; i < hz; i++)
+        {
+            state.Slide(9f, 1f / hz);
+            Check(sign * state.Yaw >= sign * earlier && Mathf.Abs(state.Yaw) <= 24f, "deflection");
+            if (i >= hz / 2) Check(state.Yaw == earlier, "no spinning on the ground");
+            earlier = state.Yaw;
+        }
+        Check(sign * earlier > 0f, "impact side");
+        state.Reset(type);
+        Check(state.Yaw == 0f, "pooled fall");
+        return earlier;
+    }
+
     static void Main()
     {
         float worst = 0f;
@@ -109,6 +135,8 @@ static class InfectedMotionProbe
                 var moving = Corpse(type, hz, 17f);
                 Check((moving - dry + new Vector2(0f, 17f)).magnitude < .001f, "road displacement");
                 Check((dry - Corpse(type, 120, 0f)).magnitude < .001f, "fall step invariance");
+                Check(Mathf.Abs(Deflection(type, hz, 1f) + Deflection(type, 120, -1f)) < .001f,
+                    "mirrored fall heading across time steps");
             }
         }
         float walker = ImpulseTravel(ZombieType.Walker, 60, 1f).x;
@@ -118,5 +146,6 @@ static class InfectedMotionProbe
         Console.WriteLine($"7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation {worst:F4} m.");
         Console.WriteLine($"Lateral hit travel Walker {walker:F3} m, Brute {brute:F3} m. Boss held its anchor.");
         Console.WriteLine("Verified turn and lean within .001 degrees across rates, bounded impulses, flinch recovery, reset and ground lock.");
+        Console.WriteLine("Verified opposing shoulder swing, crawler exclusion and directional falls settled before ground contact.");
     }
 }

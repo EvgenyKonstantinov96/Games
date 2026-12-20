@@ -227,9 +227,13 @@ namespace ZombieSurvivalRun
             sixth = next - 6f * lag + decay * (f + u * (e + u / 2f * (d + u / 3f * (c + u / 4f * (b + u / 5f * a)))));
             if (camera)
             {
-                X = .29f * first + .11f * second + .48f * fifth + .12f * sixth;
-                Velocity = response * (.29f * (next - first) + .11f * (first - second)
-                    + .48f * (fourth - fifth) + .12f * (fifth - sixth));
+                // Mix 15% of the runner response into the follow filter.
+                // With the closer view this keeps release rebound subpixel.
+                X = .3065f * first + .0935f * second + .039f * third + .021f * fourth
+                    + .408f * fifth + .132f * sixth;
+                Velocity = response * (.3065f * (next - first) + .0935f * (first - second)
+                    + .039f * (second - third) + .021f * (third - fourth)
+                    + .408f * (fourth - fifth) + .132f * (fifth - sixth));
             }
             else
             {
