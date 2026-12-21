@@ -73,6 +73,7 @@ def extract():
             "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float PavementSpeed", "internal float DepthRatio", "public float FrameStep",
             "public float LevelLength", "public bool BossAlive", "public bool IsBossLevel", "public bool IsShielded", "internal void ToxicBurst(", "internal static string DamageName(",
             "public string CurrentNotice", "public void Notify(", "internal void NotifyThreat(")],
+        block(game, "internal bool TryGetBossStrike("),
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
         *[block(game, member) for member in ("ZSRZombie CreateInfected(", "Queue<ZSRZombie> InactiveInfected(", "void PrepareWaveSlot(", "void SpawnWave(", "void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(", "void PostNotice(",

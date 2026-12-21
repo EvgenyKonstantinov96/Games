@@ -87,6 +87,11 @@ namespace ZombieSurvivalRun {
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor} public enum BonusKind{DoubleDamage,RapidFire,Shield,Heal,Magnet,Turret}
  public class HeroModel{public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
  public class ZSRGame {
+   internal const float RunLaneLimit=4.3f;
+   internal ZSRBossStrike Strike;
+   internal float StrikeSeconds;
+   internal bool TryGetBossStrike(out ZSRBossStrike strike,out float seconds)
+   { strike=Strike;seconds=StrikeSeconds;return BossAlive&&seconds>0f; }
    public static ZSRGame Instance=new(); public const int MaxLevels=1000; public const int GateHealAmount=45; public const float RapidFireInterval=.62f,MagnetRadius=3.6f; public const int MaxUpgradeLevel=20;
    public int ClearedLevel=1,Payout=421; public bool Replaying=>Level<=ClearedLevel;
    internal ZSRLevelPlan Plan=>new(Level); public bool IsBossLevel=>Plan.IsBoss;

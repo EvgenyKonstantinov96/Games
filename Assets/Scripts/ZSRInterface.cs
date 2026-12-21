@@ -63,6 +63,10 @@ namespace ZombieSurvivalRun
         float shownHealth = 1f, progressSteps;
         Text hudPace;
         bool? shownBoss;
+        Text bossCaption;
+        string bossTitle;
+        Meter strikeTimer;
+        (bool aimed, int direction)? shownStrike;
         (ZSRNoticePriority priority, bool acid, bool boss)? shownAlert;
         (float intensity, float side, bool acid)? shownFlash;
         static readonly string SurgeLabel = "↑ РЫВОК +" + Mathf.RoundToInt(100f * (ZSRRunPace.SurgeScale - 1f)) + "%";
@@ -457,6 +461,9 @@ namespace ZombieSurvivalRun
 
             hudAmmo = hudCoins = hudHealth = hudMessage = hudGrenade = hudMed = hudDrone = null;
             hpFill = hpTrail = progressFill = bossFill = reloadFill = paceFill = default;
+            bossCaption = null;
+            strikeTimer = default;
+            shownStrike = null;
             bossBackdrop = noticeBackdrop = null; noticeAccent = healthInk = null;
             if (g.State == ZSRState.Briefing)
             {
@@ -970,7 +977,11 @@ namespace ZombieSurvivalRun
             bossBackdrop = Block("boss hp backdrop panel", 32, bossTop, 326, 37, new Color(.075f,.036f,.052f,.93f));
             // After the first chapter the level title names a district, not the enemy.
             string bossName = g.Level <= 15 ? g.LevelTitle : "ПОВЕЛИТЕЛЬ ОРДЫ";
-            ButtonCaption("БОСС  •  " + bossName, 7, 0, 312, 23, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
+            bossTitle = "БОСС  •  " + bossName;
+            bossCaption = ButtonCaption(bossTitle, 7, 0, 312, 21, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
+            shownStrike = null;
+            strikeTimer = Bar("boss strike countdown", 8, 21, 310, 2, Gold, bossBackdrop);
+            strikeTimer.Show(false);
             // The boss row is reserved only while the encounter is active.
             Block("boss life track", 8, 25, 310, 7, new Color(.28f,.07f,.09f,.9f), bossBackdrop);
             bossFill = Bar("boss health red", 8, 25, 310, 7, new Color(.97f, .18f, .11f, 1), bossBackdrop);
@@ -1064,7 +1075,7 @@ namespace ZombieSurvivalRun
                 shownBoss = boss;
                 bossBackdrop.gameObject.SetActive(boss);
             }
-            if (boss) bossFill.Set(g.BossHealthFraction);
+            if (boss) UpdateBoss(g);
             UpdateAlert(g, boss);
             UpdatePace(g);
 
@@ -1123,6 +1134,32 @@ namespace ZombieSurvivalRun
             if (button.interactable != enabled) button.interactable = enabled;
         }
 
+        void UpdateBoss(ZSRGame g)
+        {
+            bossFill.Set(g.BossHealthFraction);
+            // The strike owns the boss row. Acid and damage notices remain
+            // readable below it without changing the duration of this cue.
+            if (!g.TryGetBossStrike(out var strike, out float seconds))
+            {
+                if (shownStrike == null) return;
+                shownStrike = null;
+                bossCaption.text = bossTitle;
+                bossCaption.color = Gold;
+                strikeTimer.Show(false);
+                return;
+            }
+
+            int side = strike.EscapeDirection(g.Hero.PositionX, ZSRGame.RunLaneLimit, shownStrike?.direction ?? 0);
+            if (shownStrike == null) strikeTimer.Show(true);
+            strikeTimer.Set(Mathf.Clamp01(seconds / strike.Windup));
+            if (shownStrike == (strike.Aimed, side)) return;
+            shownStrike = (strike.Aimed, side);
+            bossCaption.color = side == 0 ? Green : Gold;
+            bossCaption.text = strike.Aimed
+                ? (side == 0 ? "ПРИЦЕЛЬНЫЙ УДАР  •  ВНЕ ЗОНЫ" : side < 0 ? "ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО" : "ПРИЦЕЛЬНЫЙ УДАР  •  ВПРАВО →")
+                : (side == 0 ? "ШИРОКИЙ УДАР  •  ВНЕ ЗОНЫ" : side < 0 ? "ШИРОКИЙ УДАР  •  ← ВЛЕВО" : "ШИРОКИЙ УДАР  •  ВПРАВО →");
+        }
+
         void UpdateAlert(ZSRGame g, bool boss)
         {
             string message = g.CurrentNotice;
@@ -1135,7 +1172,7 @@ namespace ZombieSurvivalRun
             }
             bool acid = g.LastDamageKind == ZSRDamageKind.Acid;
             // The flash is shorter than a notice. Keep the actual alert type
-            // readable even when a boss warning overrides a recent hit.
+            // readable even when a threat overrides a recent hit.
             var priority = g.CurrentNoticePriority;
             var alert = (priority, acid, boss);
             if (shownAlert != alert)

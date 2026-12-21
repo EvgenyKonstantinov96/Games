@@ -158,6 +158,13 @@ namespace ZombieSurvivalRun
         public int Drones { get; private set; }
         public float DroneSeconds => droneTimer;
         public bool BossAlive => boss != null && boss.Alive && boss.gameObject.activeInHierarchy;
+        internal bool TryGetBossStrike(out ZSRBossStrike strike, out float seconds)
+        {
+            if (BossAlive) return boss.TryGetStrike(out strike, out seconds);
+            strike = default;
+            seconds = 0f;
+            return false;
+        }
         public float BossHealthFraction => BossAlive ? boss.HealthFraction : 0f;
         public string LevelTitle => Level <= LevelNames.Length ? LevelNames[Level - 1] :
             Plan.District.ToUpperInvariant();

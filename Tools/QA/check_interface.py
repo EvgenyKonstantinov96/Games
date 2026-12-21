@@ -26,7 +26,8 @@ with tempfile.TemporaryDirectory() as folder:
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
     pace_compile.write_text('using UnityEngine; namespace ZombieSurvivalRun { ' +
-        block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') + ' }')
+        block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
+        block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-define:UNITY_EDITOR','-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],

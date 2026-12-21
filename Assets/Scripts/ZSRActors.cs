@@ -278,6 +278,14 @@ namespace ZombieSurvivalRun
         float courseZ, physicalPursuit;
         ZSRBossStrike bossStrike;
         bool bossWarningLocked;
+
+        internal bool TryGetStrike(out ZSRBossStrike strike, out float seconds)
+        {
+            strike = bossStrike;
+            seconds = attackTimer;
+            return Alive && Kind == ZombieType.Boss && bossWarningLocked && seconds > 0f;
+        }
+
         int bossAttacks;
 
         public void Construct(ZombieType type)
@@ -588,7 +596,6 @@ namespace ZombieSurvivalRun
                 if (attackTimer > ZSRBossStrike.WarningSeconds(aimed)) return;
                 bossStrike = new ZSRBossStrike(aimed, aimed ? game.Hero.PositionX : position.x);
                 bossWarningLocked = true;
-                game.NotifyThreat(aimed ? "ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ" : "ШИРОКИЙ УДАР — БЕГИ К КРАЮ", 1.2f);
             }
             if (!attackTelegraphed && attackTimer <= .49f)
             {

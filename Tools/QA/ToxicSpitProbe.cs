@@ -674,6 +674,12 @@ static class ToxicSpitProbe
             if (game.Warnings.Count > previousWarnings)
             {
                 var current = game.Warnings.Last();
+                Require(game.TryGetBossStrike(out var strip, out float seconds) && seconds == game.Boss.Windup &&
+                    strip.Center == current.x && strip.HalfWidth == current.width && strip.Aimed == current.aimed,
+                    "HUD and warning on pavement must use the same clock, lane and width");
+                int side = strip.EscapeDirection(game.Hero.PositionX, 4.3f, 0);
+                Require((side == 0) == !strip.Hits(game.Hero.PositionX) && (side == 0 || !strip.Hits(side * 4.3f)),
+                    "Boss HUD suggests a reachable exit only while inside the strike");
                 if (firstWarningFrame < 0)
                 {
                     firstWarningFrame = frame;
@@ -685,6 +691,7 @@ static class ToxicSpitProbe
             }
             if (game.Strikes.Count > lastAttack)
             {
+                Require(!game.TryGetBossStrike(out _, out _), "HUD must clear on the strike frame");
                 float warningTime = (frame - firstWarningFrame) * dt;
                 Require(firstWarningFrame >= 0 && warningTime >= ZSRBossStrike.WarningSeconds(warning.aimed) - dt - .0001f &&
                     game.Strikes.Last() == warning.x, "Boss damage check uses the same locked strip after a visible warning");

@@ -232,6 +232,19 @@ static class Program
   Assert(game.Level==1000 && HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && !HasText(game.LevelTitle),
       "Final boss is identified by enemy name, not the district");
   Dump(Path.Combine(Output,"hud-boss.json"));
+  game.Strike=new ZSRBossStrike(true,4.2f);game.StrikeSeconds=.43f;
+  game.Hero.PositionX=4.2f;Invoke("UpdateHUD",game);
+  var countdown=Active(host.transform).Single(o=>o.name=="boss strike countdown");
+  Assert(HasText("ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО")&&HasText(game.CurrentNotice)&&
+      ((RectTransform)countdown.transform).sizeDelta.x==155f,"Edge strike, half windup, damage still visible");
+  Dump(Path.Combine(Output,"hud-strike.json"));
+  game.Hero.PositionX=0;Invoke("UpdateHUD",game);
+  Assert(HasText("ПРИЦЕЛЬНЫЙ УДАР  •  ВНЕ ЗОНЫ"),"Leaving the real strike strip updates the header");
+  game.Strike=new ZSRBossStrike(false,-2f);game.Hero.PositionX=-3;Invoke("UpdateHUD",game);
+  Assert(HasText("ШИРОКИЙ УДАР  •  ВПРАВО →"),"Wide shot at left rail only has a right exit");
+  game.StrikeSeconds=0;game.Hero.PositionX=0;Invoke("UpdateHUD",game);
+  Assert(HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ")&&!Active(host.transform).Contains(countdown),"Strike HUD clears on impact");
+  Console.WriteLine("BOSS HUD PASS: edge exits, time bar, safe lane, concurrent damage and recovery.");
   game.BossAlive=false;Invoke("UpdateHUD",game);
   Assert(!HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && notice.anchoredPosition.y==-113f,
       "Boss bar clears and damage notice returns to the upper row");
@@ -241,11 +254,11 @@ static class Program
   game.DamageFlash=0;Invoke("UpdateHUD",game);
   Assert(signal.color.g==1f && signal.color.r<1f,"Damage notice retains acid colour after flash");
   game.DamageFlash=.4f;game.BossAlive=true;
-  game.CurrentNoticePriority=ZSRNoticePriority.Threat;game.CurrentNotice="ПРИЦЕЛЬНЫЙ УДАР — УЙДИ С ПОЛОСЫ";
+  game.CurrentNoticePriority=ZSRNoticePriority.Threat;game.CurrentNotice="ТОКСИН — СМЕНИ ПОЛОСУ";
   game.Pace=ZSRPace.Surge;game.PaceRecharge=ZSRRunPace.RechargeSeconds;
   game.DamageSeconds=6;Invoke("UpdateHUD",game);
   Assert(signal.color.r==1 && signal.color.g<.4f && notice.sizeDelta.x==326 && notice.anchoredPosition.y==-153 &&
-         HasText(game.CurrentNotice),"Full width boss instruction must override acid tint even during a flash");
+         HasText(game.CurrentNotice),"Full width toxin instruction must override acid tint even during a flash");
   var label="↑ РЫВОК +"+Mathf.RoundToInt((ZSRRunPace.SurgeScale-1)*100)+"%";
   Assert(HasText(label),"Surge caption must match gameplay");
   float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;

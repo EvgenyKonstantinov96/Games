@@ -164,5 +164,16 @@ namespace ZombieSurvivalRun
         // deliberate walking speed and starting at the centre of the attack.
         internal static float WarningSeconds(bool aimed) => aimed ? .86f : 1.78f;
         internal bool Hits(float x) => Mathf.Abs(x - Center) < HalfWidth;
+
+        // Never direct the player through a rail. Keep the chosen side on
+        // near ties so a small input correction cannot flicker the prompt.
+        internal int EscapeDirection(float x, float limit, int previous)
+        {
+            if (!Hits(x)) return 0;
+            if (Hits(-limit)) return 1;
+            if (Hits(limit)) return -1;
+            if (previous != 0 && Mathf.Abs(x - Center) < .12f) return previous;
+            return x < Center ? -1 : 1;
+        }
     }
 }
