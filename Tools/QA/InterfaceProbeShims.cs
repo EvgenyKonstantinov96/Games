@@ -12,6 +12,10 @@ namespace UnityEngine
  }
  public class Object { protected static void Destroy(Object obj) {} protected static T FindFirstObjectByType<T>() where T:class => null; }
  public class Component:Object { public GameObject gameObject; public Transform transform=>gameObject.transform; public T GetComponent<T>() where T:class=>gameObject.GetComponent<T>(); }
+ public sealed class DefaultExecutionOrder:Attribute {
+   public readonly int order;
+   public DefaultExecutionOrder(int value) => order=value;
+ }
  public class MonoBehaviour:Component {}
  public class GameObject:Object {
    public string name; public Transform transform; public bool activeSelf=true; public readonly List<Component> components=new();

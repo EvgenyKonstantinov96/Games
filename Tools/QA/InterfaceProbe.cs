@@ -232,13 +232,17 @@ static class Program
   Assert(game.Level==1000 && HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && !HasText(game.LevelTitle),
       "Final boss is identified by enemy name, not the district");
   Dump(Path.Combine(Output,"hud-boss.json"));
+  Assert(typeof(ZSRInterface).GetCustomAttribute<DefaultExecutionOrder>().order>30,"HUD follows late combat");
+  Invoke("Update");
   game.Strike=new ZSRBossStrike(true,4.2f);game.StrikeSeconds=.43f;
-  game.Hero.PositionX=4.2f;Invoke("UpdateHUD",game);
+  game.Hero.PositionX=4.2f;game.Hero.Health=58;Invoke("LateUpdate");
+  Assert(HasText("HP 58"),"Present damage delivered after input in the same frame");
+  game.Hero.Health=64;
   var countdown=Active(host.transform).Single(o=>o.name=="boss strike countdown");
   Assert(HasText("ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО")&&HasText(game.CurrentNotice)&&
       ((RectTransform)countdown.transform).sizeDelta.x==155f,"Edge strike, half windup, damage still visible");
   Dump(Path.Combine(Output,"hud-strike.json"));
-  game.Hero.PositionX=0;Invoke("UpdateHUD",game);
+  game.Hero.PositionX=0;Invoke("LateUpdate");
   Assert(HasText("ПРИЦЕЛЬНЫЙ УДАР  •  ВНЕ ЗОНЫ"),"Leaving the real strike strip updates the header");
   game.Strike=new ZSRBossStrike(false,-2f);game.Hero.PositionX=-3;Invoke("UpdateHUD",game);
   Assert(HasText("ШИРОКИЙ УДАР  •  ВПРАВО →"),"Wide shot at left rail only has a right exit");

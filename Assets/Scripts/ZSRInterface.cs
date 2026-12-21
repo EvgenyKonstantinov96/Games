@@ -9,6 +9,9 @@ using UnityEngine.InputSystem.UI;
 namespace ZombieSurvivalRun
 {
     /// <summary>Unity Canvas UI. Menu wallpaper is fullscreen; gameplay 3D is never obscured by a solid overlay.</summary>
+    // Present once after ZSRRunFrame (30) resolves grenade, spit and finish
+    // events. Keep keyboard navigation in Update with the other input.
+    [DefaultExecutionOrder(50)]
     public sealed class ZSRInterface : MonoBehaviour
     {
         static readonly Color Dark = new Color(.020f, .031f, .047f, 1);
@@ -152,6 +155,11 @@ namespace ZombieSurvivalRun
             {
                 if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
             }
+        }
+
+        void LateUpdate()
+        {
+            var g = ZSRGame.Instance; if (g == null || root == null) return;
             var viewport = root.rect;
             if (refresh || lastState != g.State || (g.State != ZSRState.Playing && lastCoins != g.Coins) || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(viewport.height - lastHeight) > 1.5f || Mathf.Abs(viewport.width - lastWidth) > 1.5f || Screen.safeArea != lastSafeArea)
                 Draw(); // DrawHUD already paints the first state of a rebuilt view.
