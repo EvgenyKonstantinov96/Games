@@ -52,6 +52,7 @@ namespace ZombieSurvivalRun
         readonly Pose currentPose=new(),previousPose=new();
         readonly ZSRUpperBodyAim upperAim=new();
         bool hero=true,moving=true,walking,firing,hasWalkClips=true;
+        Motion sampledMotion, outgoingMotion;
         Motion motion;
         // Declared for both baseline and fixed source extraction.
         bool shotPending;
@@ -66,6 +67,7 @@ namespace ZombieSurvivalRun
         void ApplyAim() {}
         object infected = null;
         float swingWeight;
+        bool armSampled;
         void ApplyInfectedPose(float dt) => throw new Exception("Hero entered infected pose");
         void ApplySteering() {}
         void PoseForRelease() {}

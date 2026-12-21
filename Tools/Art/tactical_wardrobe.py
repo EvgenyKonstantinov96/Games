@@ -59,16 +59,83 @@ def webbing_loop(actor, center, width):
     x, y, z = center
     start = len(actor.vertices)
     for across, lift in ((-.5, 0.), (-.31, .004), (.31, .004), (.5, 0.)):
-        for edge, falloff in ((-.006, .0018), (-.004, 0.), (.004, 0.), (.006, .0018)):
-            actor.vertices.append((x + across * width, y - lift + falloff, z + edge))
+        for edge in (-.006, .006):
+            actor.vertices.append((x + across * width, y - lift, z + edge))
             actor.weights.append({'Chest': 1.})
     for section in range(3):
-        for edge in range(3):
-            first = start + section * 4 + edge
-            uv = ((section / 3, edge / 3), ((section + 1) / 3, edge / 3),
-                  ((section + 1) / 3, (edge + 1) / 3), (section / 3, (edge + 1) / 3))
-            actor.faces.append((first, first + 4, first + 5, first + 1))
-            actor.tiles.append((3 if edge != 1 else 8, uv))
+        first = start + section * 2
+        actor.faces.append((first, first + 2, first + 3, first + 1))
+        actor.tiles.append((8 if section == 1 else 3, ((0,0), (1,0), (1,1), (0,1))))
+
+
+def leg_webbing(actor, side, sign, hip, knee):
+    """Fit two retaining straps, a side pocket and a shin binding to the worn trousers."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+    from infected_surface import mixed_weights
+
+    # Copy weight gradients from the closest real garment triangle so the
+    # clasps remain on the moving leg even when hip and knee share a vertex.
+    tile = 40 if actor.name == 'Max' else 41
+    triangles = [(f[0], f[i], f[i+1]) for f,(m,_) in zip(actor.faces,actor.tiles)
+                 if m == tile and all(sign*actor.vertices[k][0] > -.01 for k in f)
+                 for i in range(1,len(f)-1)]
+    surface = BVHTree.FromPolygons(actor.vertices, triangles, all_triangles=True)
+    ankle = actor.bones['Foot'+side][0]
+    scout = actor.name == 'Eva'
+
+    def project(theta, z, height):
+        # Angle zero looks down the chase camera towards the back of a leg.
+        center = knee.lerp(hip if z > knee.z else ankle,
+                           (z-knee.z)/((hip if z > knee.z else ankle).z-knee.z))
+        center.y += .017 if z > knee.z else .003
+        outward = Vector((sign*math.sin(theta),-math.cos(theta),0))
+        hit, _, idx, _ = surface.ray_cast(center, outward, .21)
+        assert hit is not None, (actor.name,side,theta,z,'missed leg fabric')
+        ids = triangles[idx]
+        coeff = barycentric_transform(hit, *(Vector(actor.vertices[i]) for i in ids),
+                                      Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)))
+        actor.vertices.append(tuple(hit + height*outward))
+        actor.weights.append(mixed_weights((actor.weights[k], max(0,t)) for k,t in zip(ids,coeff)))
+
+    def strip(angles, rows, sample, material):
+        first = len(actor.vertices)
+        count = len(angles)
+        for j,row in enumerate(rows):
+            for i,a in enumerate(angles):
+                project(*sample(i,j,a,row))
+                if not (j and i): continue
+                n = first + j*count+i
+                face = (n-count-1,n-count,n,n-1)
+                uv = ((0,0),(1,0),(1,1),(0,1))
+                actor.faces.append(face if sign==1 else face[::-1])
+                actor.tiles.append((material(i,j), uv if sign==1 else uv[::-1]))
+
+    # Lightweight straps slope down from the inner thigh, curving under
+    # the rear flap and disappearing under the front cargo pocket.
+    fabric = 8 if scout else 0
+    thigh = knee.lerp(hip,.53).z
+    for index,(base,half) in enumerate(((thigh+.056,.017),(thigh-.064,.013),(knee.z-.068,.014))):
+        angles = [-1.22+i*.238 for i in range(18)]
+        def band(i,j,a,dz):
+            fall = (.009 if index!=1 else -.007)*math.sin(a)
+            return a,base+fall+dz,.006 if i not in (0,17) else -.002
+        strip(angles,(-half,half),band,
+              lambda i,j: 19 if i==6 and index==0 else fabric if i in (5,7,8,9) else 3)
+
+    # A shallow pleated pocket on the outside. Tapering and tilted rows
+    # follow the lateral silhouette instead of widening the seat.
+    angles = (.50,.72,1.02,1.33,1.58,1.76)
+    rows = ((-.088,.006),(-.068,.024),(.023,.031),(.050,.026),(.078,.005))
+    def pocket(i,j,a,row):
+        dz,lift = row
+        inset = (.97-a) * (.22 if j in (0,4) else 0)
+        return a+inset, thigh+dz+.012*(a-1), lift if 0<i<5 else .005
+    strip(angles,rows,pocket,
+          lambda i,j: 3 if i in (1,5) or j==1 else 19 if i==3 and j==3 else fabric)
+    def clasp(i,j,a,z):
+        return a,thigh+z,.036 if j==1 else .028
+    strip((.90,1.14),(-.004,.014,.034),clasp,lambda i,j: 4 if j==1 else 3)
 
 
 def append_field_gear(actor):
@@ -201,7 +268,7 @@ def append_field_gear(actor):
                 Vector((x,front*.42,h*.844)),Vector((x,rear*.42,h*.844)),
                 Vector((x,rear,h*.792)),Vector((x,rear,h*.707))]
         actor.loft([(p,.021 if i in (0,len(points)-1) else .022,.008,{'Chest':1.})
-                    for i,p in enumerate(points)],[3]*(len(points)-1),8,0,
+                    for i,p in enumerate(points)],[3]*(len(points)-1),6,0,
                    Vector((1,0,0)))
         actor.panel((x,front+.012,h*.790),(.043,.016,.052),4,'Chest')
 
@@ -232,28 +299,9 @@ def append_field_gear(actor):
     # to Pack along with the rest of the equipment after the weight remap.
     zip_z=z+height*.31
     actor.panel((0,y-.087,zip_z),(width*.62,.005,.009),3,'Chest')
-    for tooth in range(9):
-        x=(tooth/8-.5)*width*.56
-        # These tiny teeth lie on the zip tape. A surface quad has the same
-        # visible outline as a rounded solid at this size, avoiding needless
-        # hidden faces/skin vertices in the mobile mesh.
-        first=len(actor.vertices)
-        actor.vertices.extend((x+dx,y-.091,zip_z+dz)
-                              for dx,dz in ((-.0015,-.003),(.0015,-.003),(.0015,.003),(-.0015,.003)))
-        actor.weights.extend({'Chest':1.} for _ in range(4))
-        actor.faces.append(tuple(first+i for i in range(4)))
-        actor.tiles.append((4,((0,0),(1,0),(1,1),(0,1))))
+    # The cover obscures the teeth and rear piping. Reuse those
+    # vertices on the legs, keeping the exposed pull and zipper tape.
     buckle(actor,(width*.23,y-.094,zip_z-.014),(.014,.005,.026),4,'Chest',front=False)
-    piping=[]
-    for sx,sz,angle in ((1,-1,-90),(1,1,0),(-1,1,90),(-1,-1,180)):
-        for step in range(4):
-            turn=math.radians(angle+step*30)
-            px=sx*(width*.43-.018)+.018*math.cos(turn)
-            pz=sz*(height*.43-.018)+.018*math.sin(turn)
-            piping.append(Vector((px,y-.081,z+pz)))
-    piping.append(piping[0])
-    actor.loft([(p,.0017,.0017,{'Chest':1.}) for p in piping],
-               [8]*(len(piping)-1),4,0)
     # The handle rises above the lid, with short sewn ends, rather than a
     # new ornament floating beside the silhouette.
     handle=[Vector((x,y-.018,z+height*.48+rise)) for x,rise in
@@ -357,16 +405,9 @@ def append_field_gear(actor):
         actor.faces.append(tuple(back))
         actor.tiles.append((3,tuple((.5+(actor.vertices[i][0]-knee.x)/.13,
                                    .5+(actor.vertices[i][2]-knee.z+.006)/.14) for i in back)))
-        shell_end=len(actor.vertices)
-        for z in (knee.z-.050,knee.z+.040):
-            rings=[(Vector((knee.x,knee.y,z+dz)),.078,.077,{'Shin'+side:1.}) for dz in (-.007,.007)]
-            actor.loft(rings,[3],12,0)
         for index in range(first,len(actor.vertices)):
-            if index<shell_end:
-                actor.weights[index]={'KneeGuard'+side:1.}
-                continue
-            t=smooth(knee.z-.065,knee.z+.070,actor.vertices[index][2])*.65
-            actor.weights[index]={'Shin'+side:1-t,'Thigh'+side:t}
+            actor.weights[index]={'KneeGuard'+side:1.}
+        leg_webbing(actor,side,sign,hip,knee)
 
 
 def append_field_boots(actor):

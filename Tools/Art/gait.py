@@ -82,7 +82,10 @@ def foot_target(name, side, phase, ankle, walking=False):
                             (.57, -3), (.82, 15), (1, 11)), recover)
         # Fold the trailing knee early, then extend before landing. Late,
         # symmetrical lift looks like marching rather than a running recovery.
-        keys = ((0,0),(.20,.90),(.34,1),(.62,.45),(.85,.12),(1,0)) if running else \
+        # Settle the loaded boot earlier on Max's longer leg. Preserve
+        # heel recovery, the landing tangent and both support endpoints.
+        descent = .37 if name == 'Max' else .45
+        keys = ((0,0),(.20,.90),(.34,1),(.62,descent),(.85,.12),(1,0)) if running else \
                ((0,0),(.17,.41),(.40,1),(.70,.68),(1,0))
         clearance = lift*eased_keys(keys, recover)
 

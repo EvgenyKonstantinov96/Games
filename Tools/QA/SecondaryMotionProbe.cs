@@ -33,11 +33,67 @@ namespace ZombieSurvivalRun
     {
         readonly Transform neck = new(), tie = new(), tail = new();
         Quaternion tieRest = new(), tailRest = new();
-        Vector3 previous, previousVelocity;
+        AnchorMotion hairAnchor, packAnchor;
         Vector2 angle, angularVelocity;
         readonly Transform pack = new();
         Quaternion packRest = new();
         Vector2 packAngle, packVelocity;
+
+        public static void CheckUnevenFrames()
+        {
+            var anchor=new AnchorMotion();
+            float t=0f;
+            for(int i=0;i<96;i++)
+            {
+                float dt=i%2==0 ? .008f : .035f;
+                t+=dt;
+                float a=anchor.Acceleration(Vector3.right*(t*t),dt).x;
+                if(Math.Abs(a-(i<2?0f:2f))>.006f)
+                    throw new Exception($"Uneven sampling introduced false acceleration {a}");
+            }
+            Console.WriteLine("ANCHOR CLOCK PASS: constant acceleration across alternating 8 and 35 ms frames.");
+        }
+
+        public void CheckAttachments(int hz)
+        {
+            Time.deltaTime=1f/hz;
+            var start = new Vector3(2f,1.75f,0);
+            for(int i=0;i<2*hz;i++)
+            {
+                if(i==hz)
+                {
+                    ZSRGame.Instance.IsRunning=false;
+                    LateUpdate();
+                    ZSRGame.Instance.IsRunning=true;
+                }
+                neck.position=start+Vector3.right*(2f*i/hz);
+                pack.position=neck.position-Vector3.up*.35f;
+                LateUpdate();
+                if(angle.magnitude>.002f||packAngle.magnitude>.002f)
+                    throw new Exception($"Spurious startup / constant-velocity / resume impulse at {hz} Hz frame {i}: hair {angle.magnitude:F3}, pack {packAngle.magnitude:F3} deg");
+            }
+            // Keep the carrier moving uniformly while the head recoils.
+            float hairPeak=0f, falsePackPeak=0f;
+            for(int i=0;i<hz;i++)
+            {
+                pack.position=start+Vector3.right*(4f+2f*i/hz)-Vector3.up*.35f;
+                neck.position=pack.position+Vector3.up*(.35f+.045f*MathF.Sin(17f*i/hz));
+                LateUpdate();
+                hairPeak=Math.Max(hairPeak,angle.magnitude);
+                falsePackPeak=Math.Max(falsePackPeak,packAngle.magnitude);
+            }
+            if(hairPeak<.05f||falsePackPeak>.002f)
+                throw new Exception($"Head-only impulse affects the pack: hair {hairPeak:F3}, pack {falsePackPeak:F3} deg");
+            float packPeak=0f;
+            for(int i=0;i<hz;i++)
+            {
+                pack.position=start+Vector3.right*(6f+2f*i/hz)+Vector3.up*(-.35f+.05f*MathF.Sin(18f*i/hz));
+                LateUpdate();
+                packPeak=Math.Max(packPeak,packAngle.magnitude);
+            }
+            if(packPeak<.02f)throw new Exception("Pack motion disabled");
+            Console.WriteLine($"ANCHORS PASS {hz} Hz: no startup or pause kick, head impulse hair/pack {hairPeak:F3}/{falsePackPeak:F3} deg, pack response {packPeak:F3} deg.");
+        }
 
         public void Check(int hz)
         {
@@ -46,6 +102,7 @@ namespace ZombieSurvivalRun
             {
                 float t=frame/(float)hz;
                 neck.position=new Vector3(MathF.Sin(t*6)*1.2f,1.7f+MathF.Sin(t*13)*.035f,0);
+                pack.position=neck.position-Vector3.up*.35f;
                 LateUpdate();
                 if(!float.IsFinite(angle.x)||!float.IsFinite(angle.y)||Math.Abs(angle.x)>7.01f||Math.Abs(angle.y)>9.01f)
                     throw new Exception("Ponytail spring outside its anatomical limits");
@@ -70,7 +127,12 @@ class SecondaryMotionProbe
 {
     static void Main()
     {
-        foreach(int hz in new[]{20,30,60,120})new ZombieSurvivalRun.ZSRSecondaryMotion().Check(hz);
+        ZombieSurvivalRun.ZSRSecondaryMotion.CheckUnevenFrames();
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            new ZombieSurvivalRun.ZSRSecondaryMotion().Check(hz);
+            new ZombieSurvivalRun.ZSRSecondaryMotion().CheckAttachments(hz);
+        }
         Console.WriteLine("SECONDARY PASS: bounded ponytail and pack springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.");
     }
 }

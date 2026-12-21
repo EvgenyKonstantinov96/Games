@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as temp:
     source=(ROOT/"Assets/Scripts/ZSRSecondaryMotion.cs").read_text()
     code=folder/"Extracted.cs"
     code.write_text("using UnityEngine; namespace ZombieSurvivalRun { partial class ZSRSecondaryMotion {"+
-                    block(source,"void LateUpdate()")+"}}")
+                    block(source,"struct AnchorMotion")+block(source,"void LateUpdate()")+"}}")
     exe=folder/"SecondaryMotionProbe.dll"
     exe.with_suffix(".runtimeconfig.json").write_text(
         '{"runtimeOptions":{"framework":{"name":"Microsoft.NETCore.App","version":"'+shared.name+'"}}}')

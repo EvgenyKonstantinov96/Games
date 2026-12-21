@@ -105,10 +105,22 @@ namespace ZombieSurvivalRun
             float support = SprintStance(hero, pavement);
             float half = phase >= .5f ? .5f : 0f;
             float step = phase - half;
-            // Traverse the authored heel-to-toe support keys in the shorter
-            // contact window, and spend the rest of each half-cycle in recovery.
-            return half + (step < support ? authored * step / support :
-                Mathf.Lerp(authored, .5f, (step - support) / (.5f - support)));
+            if (support >= authored) return phase;
+            float plantedRate = authored / support;
+            if (step <= support) return half + step * plantedRate;
+
+            // Both legs and the pelvis share this clock. Slow the swing down
+            // over the first 12% of flight and accelerate through the last
+            // 12%, matching the planted leg's rate at both contact keys.
+            // Integrate the two linear ramps so stride length stays exact.
+            float flight = .5f - support;
+            float ramp = flight * .12f;
+            float cruise = (.5f - authored - plantedRate * ramp) / (flight - ramp);
+            float t = step - support;
+            float edge = Mathf.Min(t, flight - t);
+            float blendTime = edge < ramp ? edge * (1f - .5f * edge / ramp) : .5f * ramp;
+            float advance = cruise * edge + (plantedRate - cruise) * blendTime;
+            return half + (t < .5f * flight ? authored + advance : .5f - advance);
         }
 
         // Map the existing campaign's course speeds to 35..40 km/h, then convert

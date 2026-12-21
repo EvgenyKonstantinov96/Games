@@ -383,6 +383,33 @@ class StepContactProbe
                 throw new Exception("Pose failed to settle upright");
         }
         Console.WriteLine("POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.");
+        // Inspect phase velocity on both sides of heel contact and toe-off.
+        // A smooth road speed must not abruptly retime the pelvis and swing leg.
+        float maxJump=0f;
+        const float window=.0005f;
+        foreach (int hero in new[]{0,1})
+        for(int i=0;i<=100;i++)
+        {
+            float speed=1.5f+i*.125f;
+            float Film(float phase) => ZSRHeroGait.RunPosePhase(hero,phase,speed);
+            float toe=ZSRHeroGait.ContactStance(hero,0f,speed);
+            if(Math.Abs(Film(toe)-ZSRHeroGait.RunStance(hero))>1e-5f || Math.Abs(Film(.5f)-.5f)>1e-5f)
+                throw new Exception("Run clip moved off the authored contact keys");
+            foreach(float join in new[]{toe,.5f,toe+.5f})
+            {
+                float jump=Math.Abs((Film(join+window)-2f*Film(join)+Film(join-window))/window);
+                maxJump=Math.Max(maxJump,jump);
+            }
+            for(int sample=1;sample<=200;sample++)
+            {
+                float start=(sample-1)/200f, end=sample/200f;
+                float rate=(Film(end)-Film(start))/(end-start);
+                if(!float.IsFinite(rate)||rate<.25f||rate>2.45f)
+                    throw new Exception("Run phase stalled or exceeded support speed");
+            }
+        }
+        Console.WriteLine($"RUN CLIP: 202 hero/speed pairs, largest derivative change at contact {maxJump:F4}.");
+        if(maxJump>.06f)throw new Exception("Run pose speed jumped abruptly at contact");
         bool irregular = args.Contains("--irregular");
         if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));

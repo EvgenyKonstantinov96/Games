@@ -91,6 +91,7 @@ namespace ZombieSurvivalRun
         Transform weaponSocket=new();
         readonly ZSRUpperBodyAim upperAim=new();
         bool hero=true,sampledUpperBody=true,moving=true,walking;
+        Motion sampledMotion, outgoingMotion;
         Motion motion=Motion.Fire;
         float aimTime=.55f,recoil=.057f,breathPhase, retractedDistance;
         float steeringRoll,steeringHeading;
@@ -118,7 +119,8 @@ namespace ZombieSurvivalRun
         }
         readonly Infected infected = new();
         Transform footLeft, footRight;
-        float leftSide, swingWeight;
+        float leftSide, swingWeight, trailingArm, lastArmTarget;
+        bool armSampled;
 
         public void CheckCrossing()
         {
@@ -140,6 +142,7 @@ namespace ZombieSurvivalRun
                 infected.Kind=kind;
                 infected.Movement.Reset(kind);
                 leftSide=side;
+                armSampled=false;
                 swingWeight=1f;
                 Quaternion start=Quaternion.identity;
                 for(int i=0;i<=20;i++)
@@ -156,6 +159,35 @@ namespace ZombieSurvivalRun
                     else Need(reach>.05f&&opposite<-.05f&&side*chest.localRotation.V.Y>0f,"Wrong arm or chest side");
                 }
             }
+            foreach (var kind in Enum.GetValues<ZombieType>())
+            foreach (int hz in new[] {20,30,60,120})
+            {
+                infected.Kind=kind;
+                infected.Movement.Reset(kind);
+                motion=Motion.Move;
+                armSampled=false;
+                swingWeight=1f;
+                float limit=infected.Movement.CounterSwing(.5f).y;
+                for(int frame=0;frame<=hz;frame++)
+                {
+                    RestoreSampledPose();
+                    footLeft.localPosition=new Vector3(.1f,0,frame==0 ? .5f : -.5f);
+                    ApplyInfectedPose(1f/hz);
+                    if(kind==ZombieType.Crawler)
+                    {
+                        Need(!armSampled,"Crawler hand support affected");
+                        continue;
+                    }
+                    if(frame==0) Need(Math.Abs(trailingArm-limit)<.001f,"Pooled arm impulse");
+                    if(frame==1) Need(trailingArm>-limit && trailingArm<limit,"Rigid or frozen arm reversal");
+                    Need(Math.Abs(trailingArm)<=limit+.001f,"Arm overshoot");
+                    if(frame==hz) Need(Math.Abs(trailingArm+limit)<.01f,"Arm never settled");
+                }
+                motion=Motion.Attack;
+                for(int i=0;i<hz/5;i++) { RestoreSampledPose(); ApplyInfectedPose(1f/hz); }
+                Need(Quaternion.Angle(upperRight.localRotation,Quaternion.identity)<.1f,"Swing carried into reach");
+            }
+            Console.WriteLine("ARM LAG PASS: 7 kinds x 20/30/60/120 Hz, reversal, settling, reach and crawler support.");
             Console.WriteLine("CROSSOVER PASS: 7 infected, both rig orientations, 21 foot gaps each. Extracted pose and restore, stand-in joints.");
         }
 

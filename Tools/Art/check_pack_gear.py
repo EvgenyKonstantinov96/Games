@@ -2,7 +2,8 @@
 
 blender -b -t 2 --python-exit-code 1 -P Tools/Art/check_pack_gear.py -- --out /tmp/pack.jpg
 Optional --before DIR reads reference pack_*.obj files for the left column
-of each pair. Views use identical FBXs, poses and lighting. Not Unity screenshots.
+of each pair. --before-fbx DIR compares two versions of the skins with identical
+gear. Each pair uses the same frame and lighting. Not Unity screenshots.
 """
 import argparse
 from math import radians
@@ -62,9 +63,9 @@ def gear_mesh(name, directory=None):
     return mesh
 
 
-def load(name):
+def load(name, directory=None):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=str(FBX/(name+'.fbx')), use_anim=True, anim_offset=0)
+    bpy.ops.import_scene.fbx(filepath=str((directory or FBX)/(name+'.fbx')), use_anim=True, anim_offset=0)
     imported = set(bpy.data.objects) - before
     rig, = (o for o in imported if o.type=='ARMATURE')
     skin, = (o for o in imported if o.type=='MESH' and '_LOD0' in o.name)
@@ -140,6 +141,7 @@ def validate(name, rig, skin, geo):
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path)
 parser.add_argument('--before', type=Path)
+parser.add_argument('--before-fbx', type=Path, help='Compare the old and new skins with the same field kit')
 parser.add_argument('--samples',type=int,default=14)
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 for hero in ('Max','Eva'):
@@ -184,11 +186,11 @@ def review(out):
             links.new(tex.outputs['Color'],shader.inputs['Emission Color' if suffix else 'Base Color'])
     shader.inputs['Emission Strength'].default_value=.8
     for i,name in enumerate(('Max','Max','Eva','Eva')):
-        rig,skin=load(name)
+        rig,skin=load(name, args.before_fbx if i%2==0 else None)
         skin.data.materials.clear()
         skin.data.materials.append(atlas)
         scene.frame_set(41)
-        if i%2 or args.before:
+        if i%2 or args.before or args.before_fbx:
             for key,bone in ([(name,'Pack'),('Waist','Pelvis')] if name=='Eva' else [(name,'Pack')]):
                 obj=bpy.data.objects.new('Field kit',gear_mesh(key, None if i%2 else args.before))
                 obj.data.materials.append(atlas)
@@ -197,7 +199,7 @@ def review(out):
                 obj.matrix_local=(rig.pose.bones[bone].matrix @ rig.data.bones[bone].matrix_local.inverted()
                                   @ Matrix.Translation(rig.data.bones[bone].head_local))
         rig.location.x=(i-1.5)*.74
-        rig.rotation_euler.z=.25
+        rig.rotation_euler.z=.45 if args.before_fbx else .25
     scene.world=bpy.data.worlds.new("Studio")
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get("Background")
@@ -211,9 +213,9 @@ def review(out):
         lamp.data.color=color
         lamp.data.size=size
         lamp.rotation_euler=(Vector((0,0,1.3))-lamp.location).to_track_quat('-Z','Y').to_euler()
-    bpy.ops.object.camera_add(location=(0,-6,2.9))
+    bpy.ops.object.camera_add(location=(0,-6,1.90 if args.before_fbx else 2.9))
     cam=bpy.context.object
-    cam.rotation_euler=(Vector((0,0,1.21))-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.rotation_euler=(Vector((0,0,.79 if args.before_fbx else 1.21))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO'
     cam.data.ortho_scale=3.02
     scene.camera=cam

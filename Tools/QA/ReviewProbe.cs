@@ -60,14 +60,14 @@ namespace PoseCheck
         Motion motion = Motion.Move;
         Motion Locomotion => Motion.Move;
         bool hasWalkClips = true;
-        static bool IsGait(Motion value) => value == Motion.Move;
+        Motion sampledMotion, outgoingMotion;
         readonly Graph graph;
         readonly Mixer mixer = new(), lowerBody = new(), heroLayers = new();
         readonly Clip currentPose = new(), previousPose = new(), legRun = new(), legWalk = new();
         object legMask = null;
         bool hero = true;
         readonly Quaternion restHead = Quaternion.AngleAxis(7f, N.Vector3.UnitX);
-        class Clip { public void SetTime(double t) {} }
+        class Clip { double time; public double GetTime() => time; public void SetTime(double t) => time = t; }
         class Mixer
         {
             public float layerOne;
@@ -75,6 +75,7 @@ namespace PoseCheck
         }
         class Graph
         {
+            public bool IsValid() => true;
             public Action evaluate;
             public void Evaluate(float t) => evaluate();
         }
@@ -87,6 +88,38 @@ namespace PoseCheck
                 if (keyedHead) head.localRotation = restHead;
             }};
         }
+        public void CheckGaitBlends()
+        {
+            var clips = new[] { Motion.Move, Motion.Walk, Motion.Fire, Motion.WalkFire };
+            foreach (Motion from in clips)
+            foreach (Motion to in clips)
+            {
+                if (from == to) continue;
+                motion = from;
+                blend = 0f;
+                gaitPhase = .90f;
+                Sample(.87f);
+                Change(Motion.Reload);
+                Change(to);
+                foreach (float phase in new[] { .95f, .01f, .05f })
+                {
+                    gaitPhase = phase;
+                    float run = phase * .92f;
+                    Sample(run);
+                    int i = (int)from;
+                    float expected = from == Motion.Walk || from == Motion.WalkFire ? phase : run;
+                    double observed = (previousPose.GetTime()*Fps - Starts[i]) / Durations[i];
+                    if (Math.Abs(observed - expected) > .00001)
+                        throw new Exception($"Previous gait lost phase {from} -> {to}: {observed} vs {expected}");
+                }
+                Change(Motion.Hit);
+                double hold = previousPose.GetTime();
+                Sample(.12f);
+                if (previousPose.GetTime() != hold) throw new Exception("Hit advanced the old stride");
+            }
+            Console.WriteLine("BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.");
+        }
+
         public void CheckInfectedLayer()
         {
             hero = false;
@@ -262,6 +295,7 @@ class ReviewProbe
     {
         new PoseCheck.Actor(false).Check();
         new PoseCheck.Actor(true).Check();
+        new PoseCheck.Actor(false).CheckGaitBlends();
         new PoseCheck.Actor(false).CheckInfectedLayer();
         Console.WriteLine("INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.");
         ZombieSurvivalRun.ZSRGame.Check();

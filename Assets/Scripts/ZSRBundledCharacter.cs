@@ -24,7 +24,7 @@ namespace ZombieSurvivalRun
         AnimationClipPlayable legRun, legWalk;
         AvatarMask legMask;
         float walkBlend, legWeight;
-        Motion motion;
+        Motion motion, sampledMotion, outgoingMotion;
         float age, gaitPhase, blend, blendDuration = .09f, rate = 1f, actionSpeed = 1f, steeringRoll;
         float desiredRate = 1f;
         bool moving, hero, firing, walking, hasItemClips, hasWalkClips, shotPending;
@@ -49,6 +49,8 @@ namespace ZombieSurvivalRun
         bool sampledUpperBody;
         ZSRZombie infected;
         float swingWeight, leftSide;
+        float trailingArm, lastArmTarget;
+        bool armSampled;
         readonly ZSRUpperBodyAim upperAim = new();
         float breathPhase, retractedDistance;
 
@@ -438,6 +440,7 @@ namespace ZombieSurvivalRun
             blend = 0f;
             walkBlend = legWeight = steeringRoll = 0f;
             moving = !hero;
+            armSampled = false;
             if (!hero) swingWeight = legWeight = 1f;
             strideContacts?.Reset();
             recoil = 0f;
@@ -517,6 +520,9 @@ namespace ZombieSurvivalRun
         void Change(Motion next, bool restart = false)
         {
             if (motion == Motion.Death || (motion == next && !restart)) return;
+            // Fire, release and a pace change can be requested in one Update.
+            // Only the last sampled clip has actually contributed to the pose.
+            outgoingMotion = sampledMotion;
             if (graph.IsValid()) previousPose.SetTime(currentPose.GetTime());
             motion = next;
             age = 0f;
@@ -621,8 +627,24 @@ namespace ZombieSurvivalRun
                 return;
             }
             var gap = transform.InverseTransformVector(footLeft.position - footRight.position);
-            var swing = movement.CounterSwing(gap.z) * swingWeight;
-            float turn = swing.x * leftSide;
+            var swing = movement.CounterSwing(gap.z);
+            // The rib cage follows the planted leg. Arms follow the shoulders
+            // with a short delay, larger for heavy rigs. Trapezoidal integration
+            // treats the two foot samples symmetrically at different frame rates.
+            float lag = infected.Kind switch
+            {
+                ZombieType.Runner => .032f,
+                ZombieType.Armored or ZombieType.Brute or ZombieType.Boss => .064f,
+                _ => .048f
+            };
+            if (!armSampled || dt >= lag * 2f || swingWeight <= 0f)
+                trailingArm = swing.y;
+            else
+                trailingArm += (lastArmTarget + swing.y - 2f * trailingArm) * (dt / (2f * lag + dt));
+            lastArmTarget = swing.y;
+            armSampled = true;
+            float fade = swingWeight * swingWeight * (3f - 2f * swingWeight);
+            float turn = swing.x * leftSide * fade;
             var lean = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward);
             spine.rotation = lean * spine.rotation;
             chest.rotation = Quaternion.AngleAxis(turn, Vector3.up) * chest.rotation;
@@ -630,8 +652,9 @@ namespace ZombieSurvivalRun
             head.rotation = Quaternion.AngleAxis(-turn * .78f, Vector3.up) *
                 Quaternion.AngleAxis(-roll * .38f, forward) * head.rotation;
             if (supportUpper == null || upperRight == null || swingWeight <= 0f) return;
-            supportUpper.rotation = Quaternion.AngleAxis(swing.y, right) * supportUpper.rotation;
-            upperRight.rotation = Quaternion.AngleAxis(-swing.y, right) * upperRight.rotation;
+            var swingRotation = Quaternion.AngleAxis(trailingArm * fade, right);
+            supportUpper.rotation = swingRotation * supportUpper.rotation;
+            upperRight.rotation = Quaternion.Inverse(swingRotation) * upperRight.rotation;
         }
 
         void RestoreSupportPose()
@@ -793,6 +816,16 @@ namespace ZombieSurvivalRun
             float samplePhase = motion == Motion.Walk || motion == Motion.WalkFire ? gaitPhase : runPosePhase;
             float time = IsGait(motion) ? samplePhase * Durations[index] / Fps : age;
             currentPose.SetTime((Starts[index] + Mathf.Min(time * Fps, Durations[index])) / Fps);
+            sampledMotion = motion;
+            // Keep the outgoing torso and its weapon on the same footfall
+            // as the legs through run / walk / shooting crossfades.
+            if (blend > 0f && IsGait(motion) && IsGait(outgoingMotion))
+            {
+                int from = (int)outgoingMotion;
+                float phase = outgoingMotion == Motion.Walk || outgoingMotion == Motion.WalkFire
+                    ? gaitPhase : runPosePhase;
+                previousPose.SetTime((Starts[from] + phase * Durations[from]) / Fps);
+            }
             float linear = Mathf.Clamp01(blend / blendDuration);
             float outgoing = linear * linear * (3f - 2f * linear);
             mixer.SetInputWeight(0, 1f - outgoing);
