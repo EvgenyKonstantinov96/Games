@@ -206,23 +206,30 @@ namespace ZombieSurvivalRun
             Velocity = 0f;
         }
 
-        // Both paths use the same time base. Weight the early and late
-        // stages separately so their projected difference settles together.
-        // Mean body lag is 29.4 ms, within 0.256 m at the lateral speed cap.
+        // Cumulative weights for six stages. Balance the two projected
+        // paths together: ease the cut, then settle without a second tug.
+        // Mean lag at 120/s: body 29.7 ms, camera 35.4 ms. FrameCompletionProbe
+        // checks the projection and step response at different refresh rates.
+        static float Blend(bool camera, float a, float b, float c, float d, float e) =>
+            camera ? .1490f * a + .7222f * b - .4453f * c + 1.5253f * d - .2021f * e
+                   : .3878f * a + .4669f * b - .1651f * c + 1.7972f * d - .0528f * e;
+
         internal float Advance(float next, float step, bool camera = false)
         {
             if (step <= 0f) return X;
-            // Avoid residual sub-micron motion when an input is released.
-            if (target == next && MathF.Abs(first - next) < 1e-6f && MathF.Abs(second - next) < 1e-6f &&
-                MathF.Abs(third - next) < 1e-6f && MathF.Abs(fourth - next) < 1e-6f &&
-                MathF.Abs(fifth - next) < 1e-6f && MathF.Abs(sixth - next) < 1e-6f)
+            // At 240 Hz and the outer rail, six rounded stages can retain
+            // several ULPs indefinitely. Five micrometres is <.001 reference px.
+            const float rest = .000005f;
+            if (target == next && MathF.Abs(first - next) < rest && MathF.Abs(second - next) < rest &&
+                MathF.Abs(third - next) < rest && MathF.Abs(fourth - next) < rest &&
+                MathF.Abs(fifth - next) < rest && MathF.Abs(sixth - next) < rest)
             {
                 Reset(next);
                 return X;
             }
             // Exact solution for a linear input over this frame. Subtract
             // each stage's steady ramp before advancing the residuals.
-            const float response = 100f;
+            const float response = 120f;
             float u = response * step;
             float lag = (next - target) / u;
             float decay = MathF.Exp(-u);
@@ -238,22 +245,13 @@ namespace ZombieSurvivalRun
             float f = sixth - target + 6f * lag;
             fifth = next - 5f * lag + decay * (e + u * (d + u / 2f * (c + u / 3f * (b + u / 4f * a))));
             sixth = next - 6f * lag + decay * (f + u * (e + u / 2f * (d + u / 3f * (c + u / 4f * (b + u / 5f * a)))));
-            if (camera)
-            {
-                // Mix 15% of the runner response into the follow filter.
-                // With the closer view this keeps release rebound subpixel.
-                X = .3065f * first + .0935f * second + .039f * third + .021f * fourth
-                    + .408f * fifth + .132f * sixth;
-                Velocity = response * (.3065f * (next - first) + .0935f * (first - second)
-                    + .039f * (second - third) + .021f * (third - fourth)
-                    + .408f * (fourth - fifth) + .132f * (fifth - sixth));
-            }
-            else
-            {
-                X = .40f * first + .26f * third + .14f * fourth + .20f * sixth;
-                Velocity = response * (.40f * (next - first) + .26f * (second - third)
-                    + .14f * (third - fourth) + .20f * (fifth - sixth));
-            }
+            // Work in relative offsets: the sum of the position weights
+            // stays exactly one, also when the runner is near the rail.
+            X = sixth + Blend(camera, first - second, second - third, third - fourth,
+                fourth - fifth, fifth - sixth);
+            float v1 = next - first, v2 = first - second, v3 = second - third;
+            float v4 = third - fourth, v5 = fourth - fifth, v6 = fifth - sixth;
+            Velocity = response * (v6 + Blend(camera, v1 - v2, v2 - v3, v3 - v4, v4 - v5, v5 - v6));
             target = next;
             return X;
         }

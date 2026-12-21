@@ -380,7 +380,7 @@ namespace ZombieSurvivalRun
             }
             Console.WriteLine($"VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz {return30:F2}px; " +
                 $"release-to-peak {afterRelease:F2}px; max peak-to-rest at 30–120 Hz {peakReturn:F2}px; reversal at 30 Hz {peakStep:F2}px/frame; offset {maxOffset:F3}m.");
-            Need(afterRelease <= 4.1f && peakReturn <= .45f && peakStep <= 10f && maxOffset <= .26f, "Excessive runner rebound, reversal step or visual lag");
+            Need(afterRelease <= 4f && peakReturn <= .15f && peakStep <= 10f && maxOffset <= .26f, "Excessive runner rebound, reversal step or visual lag");
         }
 
         // A tap shorter than the follow time still needs to move in the
@@ -420,8 +420,36 @@ namespace ZombieSurvivalRun
                 worst = Math.Max(worst, peak - last);
                 count++;
             }
-            Need(worst <= .35f, "Short tap moved the camera too far after release");
+            Need(worst <= .08f, "Short tap moved the camera too far after release");
             Console.WriteLine($"TAPS: {count} routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest {worst:F3}px.");
+        }
+
+        static void CheckFollowResponse()
+        {
+            // A positive hold can't send the model or the camera backwards.
+            // Sweep one-frame taps as well as a sustained sidestep; the two
+            // filters have different weights but must be monotone on their own.
+            int samples = 0;
+            foreach (bool camera in new[] { false, true })
+            foreach (float sign in new[] { -1f, 1f })
+            foreach (int hz in new[] { 20, 30, 60, 90, 120, 144, 240 })
+            foreach (int held in new[] { 1, 2, hz / 3, hz / 2 })
+            {
+                var response = new ZSRRunnerPresentation();
+                float x = 0f, dt = 1f / hz;
+                for (int i = 0; i < held + hz / 2; i++)
+                {
+                    if (i < held) x = sign * Math.Min(4.3f, Math.Abs(x) + 8.7f * dt);
+                    float before = response.X;
+                    float now = response.Advance(x, dt, camera);
+                    Need((now - before) * sign >= -.000005f && (x - now) * sign >= -.000005f &&
+                        response.Velocity * sign >= -.001f && Math.Abs(response.Velocity) <= 8.701f,
+                        "Non-monotone following or speed overshoot on a single hold");
+                    samples++;
+                }
+                Need(response.X == x && response.Velocity == 0f, $"Follow filter must settle exactly at {hz}Hz, held {held}, camera={camera}, delta={response.X-x}, v={response.Velocity}");
+            }
+            Console.WriteLine($"FOLLOW PASS: {samples} monotone steps, both signs, camera and hero, 20–240 Hz.");
         }
 
         // Alternating short holds are especially sensitive to leftover velocity.
@@ -468,7 +496,7 @@ namespace ZombieSurvivalRun
                 routes++;
             }
             Console.WriteLine($"CUTS: {routes} coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak {maxAcceleration:F0}px/s², offset {maxSeparation:F4}m.");
-            Need(maxSeparation<=.26f && maxAcceleration<15000f, "A repeated cut exceeded the contact or acceleration budget");
+            Need(maxSeparation<=.26f && maxAcceleration<12000f, "A repeated cut exceeded the contact or acceleration budget");
         }
 
         static void CheckRunCamera()
@@ -542,7 +570,7 @@ namespace ZombieSurvivalRun
             }
             Console.WriteLine($"CAMERA PROJECTION: hero |NDC X| {maxHeroX:F3}, far skyline step at 30 Hz {skyStep30:F2}px; skyline speed {maxSkySpeed:F1}px/s; peak skyline/road acceleration {maxSkyAcceleration:F0}/{maxRoadAcceleration:F0}px/s².");
             Console.WriteLine($"PROJECTED BODY: peak acceleration {maxBodyAcceleration:F0}px/s² at 844px reference height.");
-            Need(maxBodyAcceleration < 14500f, "A direction change made the runner jump relative to the camera.");
+            Need(maxBodyAcceleration < 11500f, "A direction change made the runner jump relative to the camera.");
             Need(maxHeroX < .84f, "Hero approached the unsafe edge of the portrait camera.");
             Need(skyStep30 < 5.5f && maxSkySpeed < 165f && maxSkyAcceleration < 6200f,
                 "A lane reversal sends the skyline across the frame too quickly.");
@@ -609,6 +637,7 @@ namespace ZombieSurvivalRun
             CheckTaps();
             CheckShieldAnchor();
             CheckRunCamera();
+            CheckFollowResponse();
             CheckRepeatedCuts();
             CheckFinalHits();
             foreach (int fps in new[] { 20,30,60,120 })
