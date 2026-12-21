@@ -251,7 +251,9 @@ namespace ZombieSurvivalRun
         public ZSRZombie First => enemies[0];
         public ZSRZombie Last => enemies[enemies.Count - 1];
         public ZSRZombie Boss => boss;
-        public void UpdateCrowd() => PrepareCrowdSteering();
+        public int CrowdChecks;
+        public ZSRZombie Actor(int index) => enemies[index];
+        public void UpdateCrowd() { CrowdChecks = 0; PrepareCrowdSteering(); }
         public void AddMissingCrowdActor() => enemies.Insert(0, null);
         public void Fire(ZSRZombie target) => Shoot(target);
         internal ZSRObstacle AddCover(Vector3 center, float width, float roof, float yaw = 0f)
@@ -547,6 +549,51 @@ static class ToxicSpitProbe
         }
     }
 
+    static void CheckWaveCulling()
+    {
+        var random = new System.Random(938);
+        var game = new ZSRGame(4);
+        for (int i = 0; i < 44; i++)
+            game.Spawn(i == 43 ? ZombieType.Boss : (ZombieType)(i % 6), 20f);
+        Require(game.Live == 44, "Full crowd including boss");
+        int tested = 0, pairs = 0;
+        for (int frame = 0; frame < 240; frame++)
+        {
+            var expected = new float[44];
+            for (int i = 0; i < game.Live; i++)
+            {
+                var actor = game.Actor(i);
+                actor.gameObject.SetActive(frame % 5 != 0 || random.Next(4) != 0);
+                float z = (frame % 4) switch
+                {
+                    0 => (i / 4) * 4f,
+                    1 => 12f,
+                    2 => (float)random.NextDouble() * 45f,
+                    _ => (i % 4) * 1.02f
+                };
+                actor.transform.position = new Vector3(frame % 7 == 0 ? 0f : (float)random.NextDouble(), 0, z);
+            }
+            for (int i = 0; i < game.Live; i++)
+            for (int j = i + 1; j < game.Live; j++)
+            {
+                var a = game.Actor(i);
+                var b = game.Actor(j);
+                if (!a.gameObject.activeInHierarchy || !b.gameObject.activeInHierarchy) continue;
+                var delta = a.transform.position - b.transform.position;
+                float push = ZSRInfectedMotion.CrowdPush(delta.x, delta.z, a.CrowdRadius + b.CrowdRadius);
+                if (a.Kind != ZombieType.Boss) expected[i] += push;
+                if (b.Kind != ZombieType.Boss) expected[j] -= push;
+                pairs++;
+            }
+            game.UpdateCrowd();
+            tested += game.CrowdChecks;
+            for (int i = 0; i < game.Live; i++)
+                Require(game.Actor(i).CrowdSteering == expected[i], "Broad phase changed push, order, boss or inactive state");
+        }
+        Require(tested > 0 && tested < pairs * .8f, "Wave culling must reduce pair evaluations across mixed layouts");
+        Console.WriteLine($"WAVE CULLING PASS: 240 mixed frames, 44 actors, {tested}/{pairs} pair checks, identical steering.");
+    }
+
     static void CheckCrowdRejection()
     {
         var random = new System.Random(20261212);
@@ -787,6 +834,7 @@ static class ToxicSpitProbe
         }
         Console.WriteLine("WARMUP PASS: 180 waves, at most one new rig per preparation, no live targets before spawn, none constructed on prepared spawn frame.");
         CheckCrowdRejection();
+        CheckWaveCulling();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {

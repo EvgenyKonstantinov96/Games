@@ -68,12 +68,14 @@ namespace ZombieSurvivalRun
             return true;
         }
 
+        internal const float CrowdDepthMargin = .28f;
+
         internal static float CrowdPush(float dx, float depthDelta, float clearance)
         {
             // Most pairs belong to different waves. Only normalize distances
             // inside the contact rectangle (up to 946 pairs for 44 actors).
             float depth = Mathf.Abs(depthDelta);
-            float reach = clearance + .28f;
+            float reach = clearance + CrowdDepthMargin;
             if (depth >= reach) return 0f;
             float side = Mathf.Abs(dx);
             if (side >= clearance) return 0f;
@@ -135,6 +137,10 @@ namespace ZombieSurvivalRun
 
         Vector2 AdvanceImpulse(float dt)
         {
+            hitRecovery = Mathf.Max(0f, hitRecovery - dt);
+            // Most actors have not yet been hit. Avoid both exponentials
+            // without clipping any non-zero impulse or residual pose.
+            if (impulse.x == 0f && impulse.y == 0f && pitch == 0f && roll == 0f) return Vector2.zero;
             float retained = Mathf.Exp(-Drag * dt);
             float poseDecay = Mathf.Exp(-PoseResponse * dt);
             float transfer = PoseResponse / (PoseResponse - Drag) * (retained - poseDecay);
@@ -142,7 +148,6 @@ namespace ZombieSurvivalRun
             roll = roll * poseDecay + impulse.x * 6f * transfer;
             Vector2 travel = impulse * ((1f - retained) / Drag);
             impulse *= retained;
-            hitRecovery = Mathf.Max(0f, hitRecovery - dt);
             return travel;
         }
     }

@@ -68,6 +68,9 @@ def extract():
         fx_tick, "}",
         "sealed partial class ZSRGame {",
         expression(game, "const int EnemyLimit"),
+        expression(game, "const int CrowdGroup"),
+        expression(game, "readonly Vector2[] crowdDepth"),
+        block(game, "void PrepareCrowdSteering(").replace("float steering =", "CrowdChecks++; float steering ="),
         expression(game, "readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd"),
         *[expression(game, member) for member in (
             "public bool IsRunning", "public int Level =>", "public float RunSpeed", "public float PavementSpeed", "internal float DepthRatio", "public float FrameStep",
@@ -77,7 +80,7 @@ def extract():
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
         *[block(game, member) for member in ("ZSRZombie CreateInfected(", "Queue<ZSRZombie> InactiveInfected(", "void PrepareWaveSlot(", "void SpawnWave(", "void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(", "void PostNotice(",
-                                            "ZSRZombie FindTarget(float lateralCenter", "void PrepareCrowdSteering(", "AudioClip NextWeaponReport(", "void TickWeapon(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
+                                            "ZSRZombie FindTarget(float lateralCenter", "AudioClip NextWeaponReport(", "void TickWeapon(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
         expression(game, "internal const float RapidFireInterval"),
         expression(game, "const int WeaponReportCount"),
         "}",

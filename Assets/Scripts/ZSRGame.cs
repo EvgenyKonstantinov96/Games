@@ -210,6 +210,8 @@ namespace ZombieSurvivalRun
         readonly List<ZSRZombie> enemies = new(EnemyLimit);
         const int EnemyLimit = 44;
         readonly List<(ZSRZombie actor, Vector3 position, float radius)> crowd = new(EnemyLimit);
+        const int CrowdGroup = 4;
+        readonly Vector2[] crowdDepth = new Vector2[(EnemyLimit + CrowdGroup - 1) / CrowdGroup];
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
         readonly ZSRRunPool<ZSRPickup> pickupPool = new(1, 18);
         readonly ZSRRunPool<ZSRBonusGate> gatePool = new(6, 2);
@@ -886,14 +888,37 @@ namespace ZombieSurvivalRun
             {
                 if (enemy == null) continue;
                 enemy.CrowdSteering = 0f;
-                if (enemy.Alive && enemy.gameObject.activeInHierarchy)
-                    crowd.Add((enemy, enemy.transform.position, enemy.CrowdRadius));
+                if (!enemy.Alive || !enemy.gameObject.activeInHierarchy) continue;
+                var position = enemy.transform.position;
+                float radius = enemy.CrowdRadius;
+                // Consecutive spawns tend to belong to one wave. Bound small
+                // groups without sorting so exact overlaps keep their order.
+                int group = crowd.Count / CrowdGroup;
+                var range = new Vector2(position.z - radius, position.z + radius);
+                if (crowd.Count % CrowdGroup != 0)
+                {
+                    range.x = Mathf.Min(range.x, crowdDepth[group].x);
+                    range.y = Mathf.Max(range.y, crowdDepth[group].y);
+                }
+                crowdDepth[group] = range;
+                crowd.Add((enemy, position, radius));
             }
             for (int i = 0; i < crowd.Count; i++)
             {
                 var first = crowd[i];
+                // Allow a millimetre for rounding at the edge of contact.
+                float reach = first.radius + ZSRInfectedMotion.CrowdDepthMargin + .001f;
                 for (int j = i + 1; j < crowd.Count; j++)
                 {
+                    if (j % CrowdGroup == 0)
+                    {
+                        var range = crowdDepth[j / CrowdGroup];
+                        if (first.position.z + reach < range.x || first.position.z - reach > range.y)
+                        {
+                            j += CrowdGroup - 1;
+                            continue;
+                        }
+                    }
                     var second = crowd[j];
                     Vector3 delta = first.position - second.position;
                     float steering = ZSRInfectedMotion.CrowdPush(delta.x, delta.z, first.radius + second.radius);
