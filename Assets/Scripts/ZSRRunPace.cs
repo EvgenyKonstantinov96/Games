@@ -128,8 +128,9 @@ namespace ZombieSurvivalRun
         internal static float SurfaceSpeed(float courseBaseSpeed) =>
             (35f + 5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
+        internal const float RunLateralSpeed = 8.7f;
         internal static float LateralLimit(float paceScale) =>
-            Mathf.Lerp(4.4f, 8.7f, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
+            Mathf.Lerp(4.4f, RunLateralSpeed, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
 
         static float GroundSpeed(float forward, float sideways) => MathF.Sqrt(forward * forward + sideways * sideways);
 
@@ -180,7 +181,7 @@ namespace ZombieSurvivalRun
         internal static float Heading(float sideways, float forward) =>
             // Keep a small crossing step even at walking speed. Dividing by
             // the slow road speed used to snap the hips from lock to lock.
-            MathF.Atan2(Math.Clamp(sideways, -8.7f, 8.7f), Math.Max(8f, forward)) * (180f / MathF.PI) * .115f;
+            MathF.Atan2(Math.Clamp(sideways, -RunLateralSpeed, RunLateralSpeed), Math.Max(8f, forward)) * (180f / MathF.PI) * .115f;
 
         internal static float Bank(float sideways)
         {

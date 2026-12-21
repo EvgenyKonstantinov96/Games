@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun
         readonly Transform pelvis, actor;
         readonly float hipWidth, sideSign, centredPelvisX;
         readonly ZSRFootPlant left, right;
-        float sideSpeed, sideMotion, drop;
+        float sideSpeed, sideMotion, drop, previousSideSpeed;
         float leftCorrectionShare = .5f;
         bool pelvisAdjusted;
         Vector3 sampledPelvis;
@@ -42,7 +42,7 @@ namespace ZombieSurvivalRun
             Restore();
             left.Reset();
             right.Reset();
-            sideSpeed = sideMotion = drop = 0f;
+            sideSpeed = sideMotion = drop = previousSideSpeed = 0f;
             leftCorrectionShare = .5f;
             LeftSupported = RightSupported = false;
         }
@@ -83,9 +83,14 @@ namespace ZombieSurvivalRun
             pelvisPosition.x = Mathf.Lerp(sampledPelvis.x, centredPelvisX, .30f * sprint);
             pelvis.localPosition = pelvisPosition;
             float travel = pavement * dt;
-            // The road catches up after a stall. A supporting leg can only
-            // transfer weight during the actual time available for steering.
-            const float maxLateralTransfer = 7.2f;
+            // A planted foot can match full lateral travel. Only yield on
+            // braking, when a rigid anchor whips the ankle across the hips.
+            // Use the live input interval, excluding any repaid road time.
+            float currentSpeed = inputStep > 0f ? Mathf.Abs(lateralTravel) / inputStep : 0f;
+            const float hardBraking = 20f; // m/s²
+            float braking = Mathf.Clamp01((previousSideSpeed - currentSpeed) / Mathf.Max(.001f, hardBraking * inputStep));
+            previousSideSpeed = currentSpeed;
+            float maxLateralTransfer = Mathf.Lerp(ZSRHeroGait.RunLateralSpeed, 7.2f, braking);
             float pivot = Mathf.MoveTowards(lateralTravel, 0f, maxLateralTransfer * inputStep);
             // On reversal, a boot may have landed with its lead pointing
             // against the new cut. Allow that margin on the anchor only,

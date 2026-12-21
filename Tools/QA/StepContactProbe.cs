@@ -469,7 +469,7 @@ class StepContactProbe
             }
             // Only a fast cut can exceed the lateral grip of a planted boot.
             // In Walk even a hard reversal must keep the sole on its patch.
-            float lateralSlipLimit = scenario is "walkReverse" or "walk" or "run" or "surge" ? .002f : .060f;
+            float lateralSlipLimit = scenario is "walkReverse" or "walk" or "run" or "surge" ? .002f : .010f;
             if (!float.IsFinite(worst) || contacts==0 || worst>.002f ||
                 lateralSlip>lateralSlipLimit ||
                 low<-.010f || high>.020f || drop>.26f || dropSpeed>1.16f)
