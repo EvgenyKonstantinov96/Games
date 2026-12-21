@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Оба героя, семь типов заражённых и вся кампания](CAST_MOTION_RU.md) · [измерения](CAST_MOTION_CHECKS.txt). Код `b6828a3` и `d7d40ef`, база `628f6f4`. **2 PASS, 98 BLOCKED, 0 FAIL**. Unity 6000.3.28f1 завершилась до Play Mode, код 198. Нужна проверка на устройстве.
+
 [Разбор записи уровня 24 и исправления](VIDEO_LEVEL24_RU.md) · [журнал](VIDEO_LEVEL24_CHECKS.txt). Код `f758cc5`, проверки `ee8206b`, исходная версия `1f92ed3`. **2 PASS, 98 BLOCKED, 0 FAIL**. Открыты итоговый кадр, плавность на устройстве и игровой звук. Unity остановилась до Play Mode с кодом 198.
 
 [Движение, прицеливание, экипировка и ранги](STRIDE_COMBAT_RU.md) · [проверки](STRIDE_COMBAT_CHECKS.txt). Код `ff0305c`, база `301d224`. **2 PASS, 98 BLOCKED, 0 FAIL**. Unity остановилась до Play Mode с кодом 198.
