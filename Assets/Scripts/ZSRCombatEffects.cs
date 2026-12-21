@@ -24,9 +24,11 @@ namespace ZombieSurvivalRun
         readonly Stack<LineRenderer> blastLines = new(BlastCount);
         readonly SpitSlot[] spits = new SpitSlot[6];
         const float SpitSeconds = .48f;
+        internal const float SpitHalfWidth = .83f;
         struct SpitSlot
         {
-            public LineRenderer Line, Mark;
+            public LineRenderer Line;
+            public DangerZone Mark;
             public Vector3 From, Landing, Head;
             public float Age, Scroll, HalfDepth;
             public int LaunchFrame;
@@ -45,7 +47,7 @@ namespace ZombieSurvivalRun
         // Local centre of the handle bar in combat_medkit.obj, in metres.
         const float HandleHeight = .1475f;
         readonly LineRenderer[] shieldEdges = new LineRenderer[2];
-        LineRenderer bossWarning;
+        DangerZone bossWarning;
         bool shieldVisible;
         Vector3 shieldFeet;
         float shieldFlash, displayedFlash, displayedFade;
@@ -74,6 +76,7 @@ namespace ZombieSurvivalRun
             var shader = Resources.Load<Shader>("ProductionArt/ZSRCombatFX");
             if (shader == null || !shader.isSupported) shader = Shader.Find("Sprites/Default");
             if (shader == null) return;
+            PrepareZones();
             lineMaterial = new Material(shader) { name = "Combat streaks and rings" };
             particleMaterial = new Material(shader) { name = "Combat particles" };
             var soft = Resources.Load<Texture2D>("ProductionArt/ParticleSoft");
@@ -108,6 +111,90 @@ namespace ZombieSurvivalRun
             renderer.sharedMaterial = particleMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        // A single quad, material and scratch property block per run world.
+        // SetPropertyBlock copies the values, so overlapping shots retain
+        // their own charge. The seven possible slots are kept across retries.
+        Mesh zoneMesh;
+        Material zoneMaterial;
+        MaterialPropertyBlock zoneProperties;
+
+        void PrepareZones()
+        {
+            var shader = Resources.Load<Shader>("ProductionArt/ZSRDangerZone");
+            if (shader == null || !shader.isSupported) return;
+            zoneMaterial = new Material(shader) { name = "Road threat markers" };
+            zoneProperties = new MaterialPropertyBlock();
+            zoneMesh = new Mesh
+            {
+                name = "Road warning / local XZ",
+                vertices = new[] { new Vector3(-1,0,-1), new Vector3(-1,0,1),
+                    new Vector3(1,0,1), new Vector3(1,0,-1) },
+                uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right },
+                triangles = new[] { 0,1,2, 0,2,3 }
+            };
+            zoneMesh.UploadMeshData(true);
+        }
+
+        DangerZone MakeZone(string name)
+        {
+            if (zoneMaterial == null)
+            {
+                var outline = MakeLine(name, 4);
+                outline.loop = true;
+                return new DangerZone(outline);
+            }
+            var node = ZSRVisuals.Pivot(name, transform, Vector3.zero);
+            node.gameObject.AddComponent<MeshFilter>().sharedMesh = zoneMesh;
+            var surface = node.gameObject.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = zoneMaterial;
+            surface.shadowCastingMode = ShadowCastingMode.Off;
+            surface.receiveShadows = false;
+            surface.lightProbeUsage = LightProbeUsage.Off;
+            surface.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return new DangerZone(surface, zoneProperties);
+        }
+
+        sealed class DangerZone
+        {
+            static readonly int Zone = Shader.PropertyToID("_Zone");
+            static readonly int Ink = Shader.PropertyToID("_Ink");
+            readonly Renderer surface;
+            readonly MaterialPropertyBlock properties;
+            readonly LineRenderer outline;
+            readonly Transform node;
+
+            internal DangerZone(LineRenderer line) { outline = line; surface = line; }
+            internal DangerZone(MeshRenderer mesh, MaterialPropertyBlock block)
+            {
+                surface = mesh;
+                node = mesh.transform;
+                properties = block;
+            }
+
+            internal void Show(Vector3 center, float halfWidth, float halfDepth, float charge, bool acid, Color ink)
+            {
+                if (!surface.enabled) surface.enabled = true;
+                if (outline != null)
+                {
+                    outline.SetPosition(0, center + new Vector3(-halfWidth, 0, -halfDepth));
+                    outline.SetPosition(1, center + new Vector3(-halfWidth, 0, halfDepth));
+                    outline.SetPosition(2, center + new Vector3(halfWidth, 0, halfDepth));
+                    outline.SetPosition(3, center + new Vector3(halfWidth, 0, -halfDepth));
+                    outline.widthMultiplier = Mathf.Lerp(.032f, .076f, charge);
+                    ink.a = Mathf.Lerp(.45f, .92f, charge);
+                    outline.startColor = outline.endColor = ink;
+                    return;
+                }
+                node.position = center;
+                node.localScale = new Vector3(halfWidth, 1f, halfDepth);
+                properties.SetVector(Zone, new Vector4(charge, acid ? 1f : 0f, 2f * halfWidth, 2f * halfDepth));
+                properties.SetColor(Ink, ink);
+                surface.SetPropertyBlock(properties);
+            }
+
+            internal void Hide() => surface.enabled = false;
         }
 
         LineRenderer MakeLine(string name, int count)
@@ -314,25 +401,18 @@ namespace ZombieSurvivalRun
         public void WarnBossStrike(float center, float depth, float halfWidth, float charge, bool aimed)
         {
             if (lineMaterial == null) return;
-            if (bossWarning == null)
-            {
-                bossWarning = MakeLine("Boss strike ground boundary", 4);
-                bossWarning.loop = true;
-            }
-            bossWarning.enabled = true;
-            bossWarning.SetPosition(0, new Vector3(center - halfWidth, .026f, -.6f));
-            bossWarning.SetPosition(1, new Vector3(center - halfWidth, .026f, depth - .45f));
-            bossWarning.SetPosition(2, new Vector3(center + halfWidth, .026f, depth - .45f));
-            bossWarning.SetPosition(3, new Vector3(center + halfWidth, .026f, -.6f));
-            bossWarning.widthMultiplier = Mathf.Lerp(.032f, .076f, charge);
-            bossWarning.startColor = bossWarning.endColor = new Color(1f, aimed ? .63f : .27f,
-                aimed ? .19f : .09f, Mathf.Lerp(.45f, .92f, charge));
+            if (bossWarning == null) bossWarning = MakeZone("Boss strike");
+            const float near = -.6f;
+            float far = depth - .45f;
+            // A strip locked at the road edge must not continue through the rail.
+            float left = Mathf.Max(-ZSRRoadChunk.RailX, center - halfWidth);
+            float right = Mathf.Min(ZSRRoadChunk.RailX, center + halfWidth);
+            bossWarning.Show(new Vector3((left + right) * .5f, .026f, (near + far) * .5f),
+                (right - left) * .5f, (far - near) * .5f, charge, false,
+                aimed ? new Color(1f, .57f, .10f) : new Color(1f, .19f, .065f));
         }
 
-        public void ClearBossWarning()
-        {
-            if (bossWarning != null) bossWarning.enabled = false;
-        }
+        public void ClearBossWarning() => bossWarning?.Hide();
 
         public void BossStrike(Vector3 at)
         {
@@ -454,6 +534,17 @@ namespace ZombieSurvivalRun
             return trail;
         }
 
+        internal bool SpitApproaching(float x)
+        {
+            for (int i = 0; i < spits.Length; i++)
+            {
+                ref var slot = ref spits[i];
+                if (slot.Line != null && slot.Line.enabled && Mathf.Abs(slot.Landing.x - x) <= SpitHalfWidth)
+                    return true;
+            }
+            return false;
+        }
+
         public void LaunchSpit(Vector3 from, float lane, float speed, float depthRatio = 1f)
         {
             if (lineMaterial == null) return;
@@ -470,19 +561,12 @@ namespace ZombieSurvivalRun
                     slot.Line.endColor = new Color(.77f, .96f, .21f, .92f);
                     slot.Line.numCapVertices = 3;
                 }
-                if (slot.Mark == null)
-                {
-                    slot.Mark = MakeLine("Toxic ground footprint",4);
-                    slot.Mark.loop = true;
-                    slot.Mark.widthMultiplier = .038f;
-                    slot.Mark.startColor = slot.Mark.endColor = new Color(.70f,.91f,.19f,.65f);
-                }
+                if (slot.Mark == null) slot.Mark = MakeZone("Toxic landing");
                 slot.From = slot.Head = from;
                 slot.Landing = new Vector3(lane, .16f, SpitSeconds * speed);
                 slot.Age = slot.Scroll = 0f;
                 slot.HalfDepth = Mathf.Max(.001f, .95f * depthRatio);
                 SetSpitMark(slot);
-                slot.Mark.enabled = true;
                 slot.LaunchFrame = Time.frameCount;
                 slot.Line.SetPosition(0, from);
                 slot.Line.SetPosition(1, from);
@@ -493,12 +577,10 @@ namespace ZombieSurvivalRun
 
         static void SetSpitMark(SpitSlot shot)
         {
-            Vector3 ground = shot.Landing + Vector3.back*shot.Scroll;
+            Vector3 ground = shot.Landing + Vector3.back * shot.Scroll;
             ground.y = .031f;
-            shot.Mark.SetPosition(0,ground+new Vector3(-.83f,0f,-shot.HalfDepth));
-            shot.Mark.SetPosition(1,ground+new Vector3(-.83f,0f,shot.HalfDepth));
-            shot.Mark.SetPosition(2,ground+new Vector3(.83f,0f,shot.HalfDepth));
-            shot.Mark.SetPosition(3,ground+new Vector3(.83f,0f,-shot.HalfDepth));
+            shot.Mark.Show(ground, SpitHalfWidth, shot.HalfDepth, shot.Age / SpitSeconds, true,
+                new Color(.65f, .97f, .085f));
         }
 
         public void TickSpits(float dt, float speed)
@@ -521,11 +603,11 @@ namespace ZombieSurvivalRun
                 if (shot.Age < SpitSeconds) continue;
 
                 shot.Line.enabled = false;
-                shot.Mark.enabled = false;
+                shot.Mark.Hide();
                 ToxicBurst(shot.Head);
                 var game = ZSRGame.Instance;
                 Vector3 offset = shot.Head - game.Hero.transform.position;
-                if (Mathf.Abs(offset.x) <= .83f && Mathf.Abs(offset.z) <= shot.HalfDepth) game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
+                if (Mathf.Abs(offset.x) <= SpitHalfWidth && Mathf.Abs(offset.z) <= shot.HalfDepth) game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
             }
         }
 
@@ -634,7 +716,7 @@ namespace ZombieSurvivalRun
             foreach (var shot in spits)
             {
                 if (shot.Line != null) shot.Line.enabled = false;
-                if (shot.Mark != null) shot.Mark.enabled = false;
+                shot.Mark?.Hide();
             }
             foreach (var blast in blasts)
             {
@@ -662,6 +744,8 @@ namespace ZombieSurvivalRun
         {
             if (lineMaterial != null) Destroy(lineMaterial);
             if (particleMaterial != null) Destroy(particleMaterial);
+            if (zoneMaterial != null) Destroy(zoneMaterial);
+            if (zoneMesh != null) Destroy(zoneMesh);
         }
     }
 }

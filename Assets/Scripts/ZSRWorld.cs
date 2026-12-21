@@ -61,7 +61,7 @@ namespace ZombieSurvivalRun
     {
         const float Length = 46f;
         const float DeckWidth = 9.7f;
-        const float RailX = 4.98f;
+        internal const float RailX = 4.98f;
         int chapter;
         Vector3 origin;
         double phase;

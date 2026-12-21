@@ -1,5 +1,6 @@
 extern alias engine;
 global using Vector2 = engine::UnityEngine.Vector2;
+global using Vector4 = engine::UnityEngine.Vector4;
 global using Vector3 = engine::UnityEngine.Vector3;
 global using Color = engine::UnityEngine.Color;
 global using Mathf = engine::UnityEngine.Mathf;
@@ -38,13 +39,29 @@ namespace UnityEngine
         public void SetActive(bool value) => active = value;
         public T AddComponent<T>() where T : MonoBehaviour, new() => new T { gameObject = this };
     }
-    public sealed class LineRenderer
+    static class Shader { public static int PropertyToID(string key) => key == "_Zone" ? 1 : 2; }
+    public sealed class MaterialPropertyBlock
+    {
+        public Vector4 Zone;
+        public Color Ink;
+        public void SetVector(int id, Vector4 value) { if (id == 1) Zone = value; }
+        public void SetColor(int id, Color value) { if (id == 2) Ink = value; }
+    }
+    public class Renderer
+    {
+        public bool enabled;
+        public readonly Transform transform = new();
+        public Vector4 Zone;
+        public Color Ink;
+        public void SetPropertyBlock(MaterialPropertyBlock block) { Zone = block.Zone; Ink = block.Ink; }
+    }
+    public sealed class MeshRenderer : Renderer {}
+    public sealed class LineRenderer : Renderer
     {
         public readonly Vector3[] Points;
         public LineRenderer(int count=2) { Points = new Vector3[count]; }
         public bool loop;
         public float widthMultiplier;
-        public bool enabled;
         public float startWidth, endWidth;
         public Color startColor, endColor;
         public int numCapVertices;
@@ -154,8 +171,20 @@ namespace ZombieSurvivalRun
         public Vector3 Head => spits[0].Head;
         public Vector3 Tail => spits[0].Line.Points[0];
         public float Age => spits[0].Age;
-        public Vector3[] Footprint => spits[0].Mark.Points;
-        public bool MarkVisible => spits[0].Mark.enabled;
+        public readonly List<MeshRenderer> Zones = new();
+        readonly MaterialPropertyBlock zoneProperties = new();
+        public bool OutlineOnly;
+        public LineRenderer Outline;
+        DangerZone MakeZone(string name)
+        {
+            if (OutlineOnly) return new DangerZone(Outline = new LineRenderer(4));
+            var mesh = new MeshRenderer();
+            Zones.Add(mesh);
+            return new DangerZone(mesh, zoneProperties);
+        }
+        public Vector3 Corner(int sign) => Zones[0].transform.position + sign *
+            new Vector3(Zones[0].transform.localScale.x, 0, Zones[0].transform.localScale.z);
+        public bool MarkVisible => Zones[0].enabled;
         public bool Paused => particles.isPaused;
         public readonly List<Vector3> ShotEnds = new();
         public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle) => ShotEnds.Add(end);
@@ -405,31 +434,38 @@ static class ToxicSpitProbe
 
         for (int i = 0; i < 4 * hz && actor.Attacks == 0; i++) Step();
         Require(actor.Attacks == 1 && fx.Active == 0 && game.Hero.Health == 200, "Wind-up before release");
+        Require(game.AcidThreat, "Warn while the living attacker charges against the current lane");
         float chargeTime = game.Elapsed;
         Pause();
         if (lateralDodge) game.Hero.transform.position = Vector3.right * 3f;
         for (int i = 0; i < hz && fx.Active == 0; i++) Step();
         Require(fx.Active == 1 && fx.Age == 0 && fx.Tail == fx.Head && game.Hero.Health == 200,
             "One shot released, no advancement or damage on launch frame");
-        Require(fx.MarkVisible && Math.Abs(fx.Footprint[0].x+.83f)<.0001f &&
-            Math.Abs(fx.Footprint[2].x-.83f)<.0001f &&
-            Math.Abs(fx.Footprint[0].z-(game.PavementSpeed*.48f-.95f*game.DepthRatio))<.0001f,
+        Require(game.AcidThreat == !lateralDodge && fx.Zones[0].Zone.x == 0f && fx.Zones[0].Zone.y == 1f,
+            "The live warning follows the locked lane, independently of the shooter");
+        Require(fx.MarkVisible && Math.Abs(fx.Corner(-1).x+.83f)<.0001f &&
+            Math.Abs(fx.Corner(1).x-.83f)<.0001f &&
+            Math.Abs(fx.Corner(-1).z-(game.PavementSpeed*.48f-.95f*game.DepthRatio))<.0001f,
             "Ground footprint initialized at the damage width and road-relative landing on release");
         float releaseTime = game.Elapsed;
         if (paceDodge) Require(game.pace.TryChange(ZSRPace.Walk), "Walk pace entered");
         for (int i = 0; i < hz && fx.Age < .12f; i++) Step();
         Require(fx.Age >= .12f && fx.Active == 1 && Vector3.Distance(fx.Tail, fx.Head) <= .951f &&
             game.Hero.Health == 200, "Visible arc before any damage");
+        float sweep = fx.Zones[0].Zone.x;
+        Require(Math.Abs(sweep - fx.Age / .48f) < .0001f, "Ground sweep uses projectile time");
         Pause();
+        Require(sweep == fx.Zones[0].Zone.x, "Paused charge must not change");
         for (int i = 0; i < hz && fx.Active > 0; i++) Step();
         Require(fx.Active == 0 && Math.Abs(fx.Head.x) < .0001f && fx.Age > .479f,
             "Completed flight aims at the lane chosen during wind-up");
-        Require(!fx.MarkVisible && Math.Abs(fx.Footprint[0].z-(fx.Head.z-.95f*game.DepthRatio))<.0001f,
+        Require(!game.AcidThreat && !fx.MarkVisible && Math.Abs(fx.Corner(-1).z-(fx.Head.z-.95f*game.DepthRatio))<.0001f,
             "Footprint follows the road and clears on impact");
         Require(paceDodge ? Math.Abs(fx.Head.z) > .95f*game.DepthRatio : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
         int expected = lateralDodge || paceDodge ? 200 : 200 - Mathf.RoundToInt(8 * game.Plan.IncomingDamage);
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.DamageFlash > 0f) == (expected < 200), "Hit feedback only on successful contact");
+        if (expected < 200) Require(game.CurrentNotice.StartsWith("КИСЛОТА"), "No stale warning obscures the hit");
         float flightTime = game.Elapsed - releaseTime;
         // Bound cleanup by the remaining physical
         // distance to the actual recycle plane and the slowest pavement speed;
@@ -474,15 +510,49 @@ static class ToxicSpitProbe
         var fx = game.combatEffects;
         var from = new Vector3(0, 1.5f, 11f);
         for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
-        Require(fx.Active == 6 && fx.Allocated == 6, "Projectile pool holds six visible shots");
+        Require(fx.Active == 6 && fx.Allocated == 6 && fx.Zones.Count == 6, "Projectile pool holds six visible shots");
         for (int i = 0; i < hz; i++) { game.BeginFrame(1f / hz); game.EndFrame(); }
         Require(fx.Active == 0 && game.Hero.Health == 200 - 6 * 8, "Only six projectiles cause damage");
         fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
-        Require(fx.Allocated == 6 && fx.Active == 1, "Reuse disabled line with no extra allocation");
+        Require(fx.Allocated == 6 && fx.Active == 1 && fx.Zones.Count == 6 && fx.Zones[0].Zone.x == 0f, "Reuse disabled line with no extra allocation");
         var hidden = new ZSRCombatEffects();
         hidden.HideSource();
         hidden.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(hidden.Active == 0 && hidden.Allocated == 0, "Rendering unavailable: no invisible projectile");
+    }
+
+    static void CheckDangerZones()
+    {
+        var game = new ZSRGame(15);
+        var fx = game.combatEffects;
+        fx.WarnBossStrike(4.2f,8,1.18f,.5f,true);
+        var zone = fx.Zones.Single();
+        Require(zone.enabled && zone.Zone.y == 0 && zone.Zone.x == .5f &&
+            Math.Abs(fx.Corner(1).x - ZSRRoadChunk.RailX) < .00001f &&
+            Math.Abs(fx.Corner(-1).x - 3.02f) < .00001f, "Clip only the unreachable side of a boss strip");
+        fx.LaunchSpit(Vector3.forward*8,0,10);
+        Require(fx.Zones.Count == 2 && fx.Zones[1].Zone.y == 1 && zone.Zone.y == 0 && zone.Zone.x == .5f,
+            "Concurrent marks must keep independent properties");
+        fx.WarnBossStrike(0,8,2.9f,.81f,false);
+        Require(fx.Zones.Count == 2 && Math.Abs(zone.Zone.z-5.8f)<.001f && zone.Ink.g<.3f,
+            "Reuse boss quad for the wide strike");
+        fx.ClearBossWarning();
+        Require(!zone.enabled && fx.Zones[1].enabled, "Clearing boss strip leaves the toxic landing intact");
+        var fallback = new ZSRCombatEffects { OutlineOnly = true };
+        fallback.LaunchSpit(Vector3.forward*8,1,10);
+        Require(fallback.Outline.enabled && Math.Abs(fallback.Outline.Points[0].x-.17f)<.0001f &&
+            fallback.Outline.Points[2].z>5f, "Fallback has a visible outline at the physical footprint");
+
+        game = new ZSRGame(5);
+        game.Spawn(ZombieType.Toxic,15f);
+        for (int i=0; i<120 && !game.AcidThreat; i++)
+        {
+            game.BeginFrame(1f/60f); game.First.Step(); game.EndFrame();
+        }
+        Require(game.AcidThreat && game.combatEffects.Active == 0, "Cancellation test needs an actual wind-up");
+        game.First.TakeHit(100000, Vector3.zero, game.First.AimPoint);
+        Require(!game.AcidThreat, "Death must cancel the warning before release");
+        Console.WriteLine("DANGER PASS: clipped strip, concurrent sweeps, charge, reuse, fallback, cancelled wind-up.");
     }
 
     static void CheckHitStride(int hz)
@@ -835,6 +905,7 @@ static class ToxicSpitProbe
         Console.WriteLine("WARMUP PASS: 180 waves, at most one new rig per preparation, no live targets before spawn, none constructed on prepared spawn frame.");
         CheckCrowdRejection();
         CheckWaveCulling();
+        CheckDangerZones();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {

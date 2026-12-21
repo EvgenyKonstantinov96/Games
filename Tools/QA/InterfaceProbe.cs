@@ -258,17 +258,20 @@ static class Program
   game.DamageFlash=0;Invoke("UpdateHUD",game);
   Assert(signal.color.g==1f && signal.color.r<1f,"Damage notice retains acid colour after flash");
   game.DamageFlash=.4f;game.BossAlive=true;
-  game.CurrentNoticePriority=ZSRNoticePriority.Threat;game.CurrentNotice="ТОКСИН — СМЕНИ ПОЛОСУ";
+  game.AcidThreat=true;
   game.Pace=ZSRPace.Surge;game.PaceRecharge=ZSRRunPace.RechargeSeconds;
   game.DamageSeconds=6;Invoke("UpdateHUD",game);
-  Assert(signal.color.r==1 && signal.color.g<.4f && notice.sizeDelta.x==326 && notice.anchoredPosition.y==-153 &&
-         HasText(game.CurrentNotice),"Full width toxin instruction must override acid tint even during a flash");
+  Assert(signal.color.g>.9f && signal.color.r<.8f && notice.sizeDelta.x==326 && notice.anchoredPosition.y==-153 &&
+         HasText("ТОКСИН — СМЕНИ ПОЛОСУ"),"Live toxin instruction must be readable during damage");
+  game.AcidThreat=false;Invoke("UpdateHUD",game);
+  Assert(HasText(game.CurrentNotice)&&notice.sizeDelta.x==266,"Impact immediately restores the actual damage notice");
+  game.AcidThreat=true;Invoke("UpdateHUD",game);
   var label="↑ РЫВОК +"+Mathf.RoundToInt((ZSRRunPace.SurgeScale-1)*100)+"%";
   Assert(HasText(label),"Surge caption must match gameplay");
   float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;
   Assert(ShieldX()==84,"Second bonus moves into second slot");
   Dump(Path.Combine(Output,"hud-threat.json"));
-  game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
+  game.AcidThreat=false;game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
   game.DamageFlash=0;game.Hero.Health=0;game.BossAlive=false;game.Pace=ZSRPace.Walk;
   Invoke("UpdateHUD",game);
   Assert(HasText("↓ БЫСТРЫЙ ШАГ") && ShieldX()==9 && !notice.gameObject.activeSelf,"Walk, expired bonus and hidden notice");
@@ -291,7 +294,7 @@ static class Program
   Assert(trail.rectTransform.sizeDelta.x<289 && trail.rectTransform.sizeDelta.x>health.rectTransform.sizeDelta.x,"Trail settles");
   game.Hero.Health=112;Invoke("UpdateHUD",game);
   Assert(health.color.r<.3f && health.rectTransform.sizeDelta.x==289 && trail.rectTransform.sizeDelta.x==289,"Healed HP resets both bars");
-  Console.WriteLine("HUD ALERT PASS: "+label+", brisk walk, cooldown, boss priority during acid flash, bonus slot compaction and zero HP.");
+  Console.WriteLine("HUD ALERT PASS: "+label+", brisk walk, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.");
   game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));
   Assert(Active(host.transform).Any(o=>o.GetComponent<Text>()?.text.StartsWith("До улучшения оружия") == true),"Replay tips are based on the current upgrade shortfall");
   Tap("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. 999");

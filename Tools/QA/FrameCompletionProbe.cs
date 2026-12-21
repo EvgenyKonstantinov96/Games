@@ -1,4 +1,5 @@
 extern alias engine;
+global using Color = engine::UnityEngine.Color;
 global using Vector2 = engine::UnityEngine.Vector2;
 global using Vector3 = engine::UnityEngine.Vector3;
 global using DefaultExecutionOrder = engine::UnityEngine.DefaultExecutionOrder;
@@ -106,6 +107,11 @@ namespace ZombieSurvivalRun
     }
     partial class ZSRCombatEffects
     {
+        sealed class DangerZone
+        {
+            public void Show(Vector3 center,float w,float d,float t,bool acid,Color ink) {}
+            public void Hide() {}
+        }
         public int Explosions,SpitImpacts; public Vector3 LastExplosion;
         public Vector3 ShieldAnchor;
         public int ShieldUpdates;
@@ -119,7 +125,7 @@ namespace ZombieSurvivalRun
         void ToxicBurst(Vector3 at) { ZSRGame.Instance.Events.Add("acid"); SpitImpacts++; }
         public void ArmFinalSpit(float step,float speed,float x)
         {
-            spits[0] = new SpitSlot { Line=new LineRenderer{enabled=true}, Mark=new LineRenderer{enabled=true},
+            spits[0] = new SpitSlot { Line=new LineRenderer{enabled=true}, Mark=new DangerZone(),
                 Landing=new Vector3(x,.16f,SpitSeconds*speed), From=new Vector3(x,1f,2f),
                 HalfDepth=.16f, Age=SpitSeconds-step*.5f, Scroll=(SpitSeconds-step*.5f)*speed,
                 LaunchFrame=Time.frameCount-1 };

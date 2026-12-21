@@ -151,6 +151,20 @@ namespace ZombieSurvivalRun
         public bool MagnetActive => magnetTimer > 0;
         public bool IsReloading => reloading;
         internal float ReloadProgress => reloading ? Mathf.Clamp01(1f - reloadTimer / ZSRWeaponProfile.For(Weapon).Reload) : 0f;
+        // Read after actor updates and projectile resolution. A killed
+        // spitter cancels a wind-up, but cannot recall a released shot.
+        internal bool AcidThreat
+        {
+            get
+            {
+                float x = Hero.PositionX;
+                if (combatEffects.SpitApproaching(x)) return true;
+                foreach (var actor in enemies)
+                    if (actor != null && actor.ChargingSpitAt(x) && actor.gameObject.activeInHierarchy) return true;
+                return false;
+            }
+        }
+
         public string CurrentNotice => noticeTimer > 0 ? notice : "";
         internal ZSRNoticePriority CurrentNoticePriority => noticeTimer > 0f ? noticePriority : ZSRNoticePriority.Status;
         public int Grenades { get; private set; }

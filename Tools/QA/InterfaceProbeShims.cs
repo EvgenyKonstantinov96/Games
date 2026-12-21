@@ -93,6 +93,7 @@ namespace ZombieSurvivalRun {
  public class ZSRGame {
    internal const float RunLaneLimit=4.3f;
    internal ZSRBossStrike Strike;
+   internal bool AcidThreat;
    internal float StrikeSeconds;
    internal bool TryGetBossStrike(out ZSRBossStrike strike,out float seconds)
    { strike=Strike;seconds=StrikeSeconds;return BossAlive&&seconds>0f; }

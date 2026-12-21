@@ -278,6 +278,9 @@ namespace ZombieSurvivalRun
         float courseZ, physicalPursuit;
         ZSRBossStrike bossStrike;
         bool bossWarningLocked;
+        internal bool ChargingSpitAt(float x) =>
+            Kind == ZombieType.Toxic && Alive && attackTelegraphed && !contacted && courseZ > 1.25f &&
+            Mathf.Abs(spitLane - x) <= ZSRCombatEffects.SpitHalfWidth;
 
         internal bool TryGetStrike(out ZSRBossStrike strike, out float seconds)
         {
@@ -540,7 +543,6 @@ namespace ZombieSurvivalRun
                     attackTimer = .42f;
                     if (production != null) production.Attack();
                     game.ToxicBurst(production != null ? production.MouthPosition : AimPoint);
-                    game.NotifyThreat("ТОКСИН — СМЕНИ ПОЛОСУ", 1.25f);
                 }
                 else if (attackTelegraphed)
                 {

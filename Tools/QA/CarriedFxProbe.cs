@@ -111,6 +111,7 @@ namespace ZombieSurvivalRun
             Console.WriteLine("BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.");
         }
         static void Burst(Vector3 pos, Color color, int count, float size, float speed, float life) {}
+        sealed class DangerZone { internal void Hide() {} }
         static void ClearBossWarning() {}
         static void Destroy(GameObject go) => go.SetActive(false);
         void RenderPose() {

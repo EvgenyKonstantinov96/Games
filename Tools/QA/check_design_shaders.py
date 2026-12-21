@@ -24,7 +24,7 @@ local_warnings = set()
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     (folder / "Packages").symlink_to(packages, target_is_directory=True)
-    for name in ("ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate", "ZSRPanorama", "ZSRCombatFX"):
+    for name in ("ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate", "ZSRPanorama", "ZSRCombatFX", "ZSRDangerZone"):
         shader = (root / "Assets/Resources/ProductionArt" / (name + ".shader")).read_text()
         for dependency in re.findall(r'UsePass "Universal Render Pipeline/Lit/(\w+)"', shader):
             assert f'Name "{dependency}"' in lit, dependency

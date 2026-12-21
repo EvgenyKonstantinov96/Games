@@ -70,7 +70,7 @@ namespace ZombieSurvivalRun
         string bossTitle;
         Meter strikeTimer;
         (bool aimed, int direction)? shownStrike;
-        (ZSRNoticePriority priority, bool acid, bool boss)? shownAlert;
+        (ZSRNoticePriority priority, bool acid, bool boss, bool toxic)? shownAlert;
         (float intensity, float side, bool acid)? shownFlash;
         static readonly string SurgeLabel = "↑ РЫВОК +" + Mathf.RoundToInt(100f * (ZSRRunPace.SurgeScale - 1f)) + "%";
         ZSRPace lastPace;
@@ -1170,7 +1170,8 @@ namespace ZombieSurvivalRun
 
         void UpdateAlert(ZSRGame g, bool boss)
         {
-            string message = g.CurrentNotice;
+            bool toxic = g.AcidThreat;
+            string message = toxic ? "ТОКСИН — СМЕНИ ПОЛОСУ" : g.CurrentNotice;
             if (hudMessage.text != message)
             {
                 bool wasVisible = !string.IsNullOrEmpty(hudMessage.text);
@@ -1181,8 +1182,8 @@ namespace ZombieSurvivalRun
             bool acid = g.LastDamageKind == ZSRDamageKind.Acid;
             // The flash is shorter than a notice. Keep the actual alert type
             // readable even when a threat overrides a recent hit.
-            var priority = g.CurrentNoticePriority;
-            var alert = (priority, acid, boss);
+            var priority = toxic ? ZSRNoticePriority.Threat : g.CurrentNoticePriority;
+            var alert = (priority, acid, boss, toxic);
             if (shownAlert != alert)
             {
                 shownAlert = alert;
@@ -1194,11 +1195,12 @@ namespace ZombieSurvivalRun
                 Color ink = priority switch
                 {
                     ZSRNoticePriority.Damage => acid ? new Color(.84f,1f,.44f) : new Color(1f,.83f,.64f),
+                    ZSRNoticePriority.Threat when toxic => new Color(.84f,1f,.44f),
                     ZSRNoticePriority.Threat => new Color(1f,.76f,.62f),
                     _ => Gold
                 };
                 hudMessage.color = ink;
-                noticeAccent.color = threat ? new Color(1f,.26f,.10f) : ink;
+                noticeAccent.color = toxic ? new Color(.62f,.96f,.12f) : threat ? new Color(1f,.26f,.10f) : ink;
             }
             float intensity = Mathf.Clamp01(g.DamageFlash / .65f);
             var flash = (intensity, g.DamageOffsetX, acid);

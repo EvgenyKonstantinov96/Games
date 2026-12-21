@@ -64,7 +64,7 @@ def main():
     for name in ("BeyondFive", "GrenadeDamage", "GrenadeRadius"):
         game_methods.append(next(line for line in game.splitlines() if f" {name}(" in line and "static" in line))
     effects = [method(fx, sig) for sig in ("struct SpitSlot", "static void SetSpitMark(", "public void TickSpits(")]
-    effects.append(next(line for line in fx.splitlines() if "const float SpitSeconds" in line))
+    effects.extend(line for line in fx.splitlines() if "const float Spit" in line)
     effects.append(next(line for line in fx.splitlines() if "readonly SpitSlot[] spits" in line))
     runtime = editor / "NetCoreRuntime"
     shared = max((runtime / "shared/Microsoft.NETCore.App").iterdir(), key=lambda p: tuple(map(int,p.name.split("."))))
