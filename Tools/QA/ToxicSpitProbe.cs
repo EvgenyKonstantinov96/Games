@@ -79,7 +79,7 @@ namespace UnityEngine.InputSystem
 
 namespace ZombieSurvivalRun
 {
-    sealed class ZSRSupportDrone { public bool CanReach(Vector3 at) => true; }
+    sealed class ZSRSupportDrone { public Vector3 Muzzle; public bool CanReach(Vector3 at) => true; }
     sealed class ZSRHero : MonoBehaviour
     {
         public int Health = 200;
@@ -198,6 +198,7 @@ namespace ZombieSurvivalRun
         bool reloading;
         int damageMultiplier = 1, runWeaponRank = 1, SelectedHero = 0;
         ZSRZombie gunTarget;
+        public ZSRZombie DroneAcquire(float x, ZSRSupportDrone turret) => FindTarget(x, .65f, turret);
         public ZSRZombie Acquire(float x, bool gun = true) => FindTarget(x, .6f, gun: gun);
         readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
         readonly AudioClip[,] weaponVariations = new AudioClip[4, 2];
@@ -579,8 +580,17 @@ static class ToxicSpitProbe
         Require(game.Acquire(1f) == game.Last, "A clear change of lane must switch targets");
         game.AddCover(new Vector3(.625f,0f,4f),.35f,2f);
         Require(game.Acquire(1f) == game.First, "Pick exposed flank over nearer blocked target");
+        var drone = new ZSRSupportDrone { Muzzle = game.Hero.Muzzle };
+        Require(game.DroneAcquire(1f, drone) == game.First, "Drone must prefer a clear shot over nearer cover");
+        drone.Muzzle = new Vector3(0, 3.2f, 0);
+        Require(game.DroneAcquire(1f, drone) == game.Last && game.Acquire(1f) == game.First,
+            "Drone uses its own height and does not change player targeting");
+        Console.WriteLine("DRONE COVER PASS: low muzzle picks exposed flank, high muzzle sees over cover, gun lock independent.");
         game.First.gameObject.SetActive(false);
         Require(game.Acquire(1f) == game.Last, "Retain cover hit when no exposed flank remains");
+        drone.Muzzle = game.Hero.Muzzle;
+        Require(game.DroneAcquire(1f, drone) == null && game.Acquire(1f, false) == game.Last,
+            "Drone holds fire when all lanes are blocked, grenade can still arc over cover");
         game.RecycleZombie(game.Last);
         Require(game.Acquire(0f) == null, "No stale gun lock on pooled or inactive enemies");
         Console.WriteLine("TARGET PASS: tracking across a tie, grenade isolation, cover, lane change, retirement.");

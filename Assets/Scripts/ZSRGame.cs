@@ -908,11 +908,11 @@ namespace ZombieSurvivalRun
             ZSRZombie best = null, behindCover = null;
             float score = float.MaxValue, coveredScore = float.MaxValue;
             bool droneTarget = turret != null;
-            bool testCover = gun && obstacles.Count > 0;
-            Vector3 muzzle = testCover ? Hero.Muzzle : default;
+            bool testCover = (gun || droneTarget) && obstacles.Count > 0;
+            Vector3 muzzle = testCover ? (droneTarget ? turret.Muzzle : Hero.Muzzle) : default;
             foreach (var z in enemies)
             {
-                if (z == null || !z.Alive || !z.gameObject.activeInHierarchy || z.DistanceZ > 52) continue;
+                if (z == null || !z.Alive || z.DistanceZ > 52 || !z.gameObject.activeInHierarchy) continue;
                 var aim = droneTarget ? z.AimPoint : default;
                 if ((droneTarget ? aim.z : z.DistanceZ) < minDepth) continue;
                 float dist = Mathf.Abs((droneTarget ? aim.x : z.X) - lateralCenter);
