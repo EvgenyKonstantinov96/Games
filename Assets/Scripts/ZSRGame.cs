@@ -679,7 +679,7 @@ namespace ZombieSurvivalRun
 
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
 
-            shootTimer -= dt; waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
+            waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
             bonusTimer = Mathf.Max(0, bonusTimer - dt);
             shieldTimer = Mathf.Max(0, shieldTimer - dt);
             hitRecovery = Mathf.Max(0, hitRecovery - dt);
@@ -718,12 +718,7 @@ namespace ZombieSurvivalRun
             PrepareCrowdSteering();
             var trackedTarget = FindTarget(Hero.PositionX, .6f, gun: true);
             if (trackedTarget != null) Hero.TrackAim(trackedTarget.AimPoint);
-            if (!reloading && !Hero.IsUsingItem && shootTimer <= 0) Shoot(trackedTarget);
-            if (reloading)
-            {
-                reloadTimer -= dt;
-                if (reloadTimer <= 0) { reloading = false; Ammo = Magazine; }
-            }
+            TickWeapon(trackedTarget, dt);
 
             UpdateDrone(dt);
 
@@ -948,9 +943,33 @@ namespace ZombieSurvivalRun
             return take == 0 ? weaponAudio[index] : weaponVariations[index, take - 1] ?? weaponAudio[index];
         }
 
+        void TickWeapon(ZSRZombie target, float dt)
+        {
+            // Accumulated float subtraction can leave a few microseconds
+            // on an exact frame boundary (e.g. 3.1 s at 20 Hz).
+            const float clockTolerance = .00001f;
+            // Complete the previous interval before firing. A reload started
+            // by this frame's last round must get its full duration.
+            if (reloading)
+            {
+                reloadTimer -= dt;
+                if (reloadTimer > clockTolerance) return;
+                reloading = false;
+                Ammo = Magazine;
+                shootTimer = reloadTimer;
+                reloadTimer = 0f;
+            }
+            else if (shootTimer > 0f) shootTimer -= dt;
+
+            // Tracking already runs each frame. Keep an idle weapon ready
+            // without polling delays or a backlog of shots during item use.
+            if (shootTimer > clockTolerance) return;
+            if (target == null || Hero.IsUsingItem) { shootTimer = 0f; return; }
+            Shoot(target);
+        }
+
         void Shoot(ZSRZombie target)
         {
-            if (target == null) { shootTimer = .08f; return; }
             var profile = ZSRWeaponProfile.For(Weapon);
             float rate = profile.ShotInterval(SelectedHero);
             if (activeBonus == BonusKind.RapidFire && bonusTimer > 0) rate *= RapidFireInterval;

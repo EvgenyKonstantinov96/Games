@@ -83,6 +83,7 @@ namespace ZombieSurvivalRun
     sealed class ZSRHero : MonoBehaviour
     {
         public int Health = 200;
+        public bool IsUsingItem;
         public float PreviousX => PositionX;
         public Vector3 VisualFeet => transform.position;
         public float PositionX => transform.position.x;
@@ -198,6 +199,15 @@ namespace ZombieSurvivalRun
         bool reloading;
         int damageMultiplier = 1, runWeaponRank = 1, SelectedHero = 0;
         ZSRZombie gunTarget;
+        public ZSRZombie TrackedTarget;
+        public float RemainingReload => reloadTimer;
+        public float RemainingInterval => shootTimer;
+        public void SetLoadout(int hero, bool rapid)
+        {
+            SelectedHero = hero;
+            activeBonus = BonusKind.RapidFire;
+            bonusTimer = rapid ? 12f : 0f;
+        }
         public ZSRZombie DroneAcquire(float x, ZSRSupportDrone turret) => FindTarget(x, .65f, turret);
         public ZSRZombie Acquire(float x, bool gun = true) => FindTarget(x, .6f, gun: gun);
         readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
@@ -265,6 +275,46 @@ static class ToxicSpitProbe
     static void Require(bool ok, string message)
     {
         if (!ok) throw new InvalidOperationException(message);
+    }
+
+    static void CheckWeaponClock(int hz)
+    {
+        float dt = 1f / hz;
+        foreach (WeaponType weapon in Enum.GetValues(typeof(WeaponType)))
+        foreach (int hero in new[] { 0, 1 })
+        foreach (bool rapid in new[] { false, true })
+        {
+            var profile = ZSRWeaponProfile.For(weapon);
+            var game = new ZSRGame(4) { Weapon = weapon, Ammo = 2 };
+            game.SetLoadout(hero, rapid);
+            game.Spawn(ZombieType.Armored, 20f);
+            game.AddCover(Vector3.forward * 3f, 2f, 3f);
+            void Step() { game.BeginFrame(dt); game.EndFrame(); }
+
+            Step();
+            game.TrackedTarget = game.First;
+            Step();
+            float interval = profile.ShotInterval(hero) * (rapid ? ZSRGame.RapidFireInterval : 1f);
+            Require(game.Ammo == 1 && Math.Abs(game.RemainingInterval - interval) < .00001f,
+                "Ready weapon fires on acquisition without an idle polling delay or shot debt");
+            game.Hero.IsUsingItem = true;
+            for (int i = 0; i < hz; ++i) Step();
+            Require(game.Ammo == 1 && game.RemainingInterval == 0f, "Item use cannot accumulate shots");
+            game.Hero.IsUsingItem = false;
+            Step();
+            Require(game.Ammo == 0 && game.Reloading && game.RemainingReload == profile.Reload,
+                "Last round starts a full reload without double spending the frame");
+            int frames = 0;
+            while (game.Reloading && ++frames <= hz * 4) Step();
+            Require(frames * dt >= profile.Reload - .0001f && frames * dt <= profile.Reload + dt + .0001f &&
+                game.Ammo == profile.Magazine - 1, "Reload ends on the first eligible shot frame");
+            int next = 0;
+            while (game.Ammo == profile.Magazine - 1 && ++next <= hz) Step();
+            float expected = profile.Reload + interval;
+            Require((frames + next) * dt >= expected - .0001f && (frames + next) * dt <= expected + dt + .0001f &&
+                game.Ammo == profile.Magazine - 2, $"Second round uses the weapon cadence after reload {weapon} {hero} {rapid} {hz} Hz, t={(frames + next)*dt}, expected {expected}, ammo {game.Ammo}");
+        }
+        Console.WriteLine($"WEAPON CLOCK PASS {hz} Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.");
     }
 
     static void CheckNotices(int hz)
@@ -740,6 +790,7 @@ static class ToxicSpitProbe
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {
+            CheckWeaponClock(hz);
             CheckNotices(hz);
             var first = Attack(hz, 5, false, false);
             Attack(hz, 5, true, false);
