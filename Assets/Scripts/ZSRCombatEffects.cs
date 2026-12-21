@@ -585,6 +585,7 @@ namespace ZombieSurvivalRun
 
         public void TickSpits(float dt, float speed)
         {
+            if (dt <= 0f) return;
             for (int i = 0; i < spits.Length; i++)
             {
                 ref var shot = ref spits[i];
@@ -606,8 +607,13 @@ namespace ZombieSurvivalRun
                 shot.Mark.Hide();
                 ToxicBurst(shot.Head);
                 var game = ZSRGame.Instance;
-                Vector3 offset = shot.Head - game.Hero.transform.position;
-                if (Mathf.Abs(offset.x) <= SpitHalfWidth && Mathf.Abs(offset.z) <= shot.HalfDepth) game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
+                // The projectile may land partway through this frame. Sample
+                // the same swept player path as contact and gate resolution.
+                var hero = game.Hero;
+                float impactX = Mathf.Lerp(hero.PreviousX, hero.PositionX, step / dt);
+                if (Mathf.Abs(shot.Head.x - impactX) <= SpitHalfWidth &&
+                    Mathf.Abs(shot.Head.z - hero.transform.position.z) <= shot.HalfDepth)
+                    game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
             }
         }
 

@@ -86,6 +86,7 @@ namespace ZombieSurvivalRun
             return x + model.transform.localPosition.x;
         }
         public float PositionX => transform.position.x;
+        public float PreviousX => PositionX;
         public Vector3 VisualFeet => transform.position + model.transform.localPosition;
         public Vector3 ItemOrigin => transform.position + new Vector3(0,1.35f,.3f); }
     class ZSRZombie

@@ -1482,7 +1482,7 @@ namespace ZombieSurvivalRun
 
         public void HurtPlayer(int amount, ZSRDamageKind kind = ZSRDamageKind.Claw, float sourceX = 0f)
         {
-            if (!IsRunning || hitRecovery > 0f) return;
+            if (!IsRunning || Hero.Health <= 0 || hitRecovery > 0f) return;
             if (IsShielded)
             {
                 combatEffects.ShieldImpact(Hero.VisualFeet);
@@ -1492,7 +1492,8 @@ namespace ZombieSurvivalRun
             float reduction = 1f - ArmorReduction(ItemLevel(ItemType.Armor));
             int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * Plan.IncomingDamage * reduction));
             hitRecovery = Level > 15 ? .26f : 0f;
-            Hero.Health = Mathf.Max(0, Hero.Health - finalDamage);
+            finalDamage = Mathf.Min(Hero.Health, finalDamage);
+            Hero.Health -= finalDamage;
             Hero.Hit();
             DamageFlash = .65f;
             // Hold the direction at impact, even if a dodge then crosses the attacker.

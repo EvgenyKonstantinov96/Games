@@ -101,7 +101,8 @@ namespace ZombieSurvivalRun
     {
         public int Health = 200;
         public bool IsUsingItem;
-        public float PreviousX => PositionX;
+        public float? StartOfStepX;
+        public float PreviousX => StartOfStepX ?? PositionX;
         public Vector3 VisualFeet => transform.position;
         public float PositionX => transform.position.x;
         public Vector3 ItemOrigin => transform.position;
@@ -521,6 +522,46 @@ static class ToxicSpitProbe
         Require(hidden.Active == 0 && hidden.Allocated == 0, "Rendering unavailable: no invisible projectile");
     }
 
+    static void CheckAcidCrossings()
+    {
+        int cases = 0;
+        foreach (int hz in new[] {20,30,60,120})
+        foreach (float side in new[] {-1f, 1f})
+        foreach (bool entering in new[] {true,false})
+        {
+            var game = new ZSRGame(5);
+            var fx = game.combatEffects;
+            float dt = 1f / hz;
+            const float speed = 10f;
+            fx.LaunchSpit(Vector3.forward * 10, 0, speed, 1);
+            // Put impact one quarter into the last render interval.
+            float remaining = .48f - .25f * dt;
+            while (remaining > .00001f)
+            {
+                float step = Math.Min(remaining, dt);
+                game.BeginFrame(step);
+                game.EndFrame();
+                remaining -= step;
+            }
+            float halfTravel = (entering ? 1f : -1f) * 4f * dt;
+            game.Hero.StartOfStepX = side * (.83f + halfTravel);
+            game.Hero.transform.position = Vector3.right * (side * (.83f - halfTravel));
+            game.BeginFrame(dt);
+            game.EndFrame();
+            Require(fx.Active == 0 && (game.Hero.Health == 200) == entering,
+                $"Acid must test the actual impact instant at {hz} Hz, entering={entering}, side={side}");
+            cases++;
+        }
+        var fatal = new ZSRGame(4);
+        fatal.Hero.Health = 3;
+        fatal.HurtPlayer(8, ZSRDamageKind.Acid, -1);
+        fatal.HurtPlayer(16, ZSRDamageKind.Claw, 1);
+        Require(fatal.Hero.Health == 0 && fatal.LastDamageKind == ZSRDamageKind.Acid &&
+            fatal.CurrentNotice == "КИСЛОТА  -3 HP" && fatal.DamageOffsetX == -1,
+            "Report only the HP lost and preserve the first fatal cause");
+        Console.WriteLine($"ACID CROSSING PASS: {cases} entries and exits inside the impact frame at 20–120 Hz, fatal damage clamp and cause.");
+    }
+
     static void CheckDangerZones()
     {
         var game = new ZSRGame(15);
@@ -906,6 +947,7 @@ static class ToxicSpitProbe
         CheckCrowdRejection();
         CheckWaveCulling();
         CheckDangerZones();
+        CheckAcidCrossings();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {
