@@ -44,6 +44,18 @@ Shader "ZSR/Bridge Light"
                 bool stud = input.uv.y < -.5 && input.position.y < .01;
                 float distanceFade = stud ? smoothstep(10.0, 29.0, output.position.w)
                                           : smoothstep(18.0, 64.0, output.position.w);
+                if (input.uv.y >= 0)
+                {
+                    // Return is strongest along the sightline of a wet track.
+                    // Evaluate in world space so two halves of a wrapped spill
+                    // agree as the camera moves. No screen-space reflection.
+                    float3 eye = GetCameraPositionWS() - TransformObjectToWorld(input.position.xyz);
+                    float crossSlope = eye.x * eye.x / max(dot(eye, eye), .01);
+                    distanceFade += (1.0 - distanceFade) * .46 * smoothstep(.012, .28, crossSlope);
+                    half3 amber = (half3)lerp(half3(2.62h, 1.02h, .22h), _Tint.rgb, .16h);
+                    half3 service = (half3)lerp(half3(1.06h, 1.48h, 1.93h), _Tint.rgb, .20h);
+                    output.color.rgb = lerp(amber, service, input.color.r);
+                }
                 output.color.a *= (half)(1.0 - distanceFade);
                 return output;
             }
@@ -78,8 +90,7 @@ Shader "ZSR/Bridge Light"
                 half sheen = (half)smoothstep(.19h, .34h, gloss);
                 half water = (half)smoothstep(.42h, .86h, gloss);
                 half highlight = (half)(ripple.a * (.28h + .72h * ripple.r) * (.42h + .52h * sheen + .45h * water));
-                half3 optics = (half3)lerp(half3(2.62h, 1.02h, .22h), _Tint.rgb, .16h);
-                return half4(optics * highlight, 0) * input.color.a;
+                return half4(input.color.rgb * highlight, 0) * input.color.a;
             }
             ENDHLSL
         }

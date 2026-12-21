@@ -74,6 +74,7 @@ namespace ZombieSurvivalRun
             var go = new GameObject("SCENERY / independent parallax city (0.06x to 0.18x)");
             go.transform.SetParent(world, false);
             var city = go.AddComponent<ZSRParallaxCity>();
+            var district = DistrictSeed(sector);
             if (panorama != null && panorama.TryGetComponent<Renderer>(out var renderer) &&
                 renderer.sharedMaterial.HasProperty("_HorizonColor"))
             {
@@ -87,9 +88,15 @@ namespace ZombieSurvivalRun
                     1 => new Color(1.01f, 1.18f, .88f),
                     _ => new Color(1.20f, 1.15f, .93f)
                 });
+                // Backlight a different cloud gap in each district. Match the
+                // painted horizon of each sky in UV space, even on tablets.
+                float offset = (district.Roll(29, 0) - .5f) * .10f;
+                float power = .74f + .36f * district.Roll(29, 1);
+                horizon.SetVector("_Afterglow", new Vector4(offset, chapter == 0 ? .137f : .075f,
+                    power, chapter == 1 ? .075f : .18f));
                 renderer.SetPropertyBlock(horizon);
             }
-            city.Construct(chapter, DistrictSeed(sector));
+            city.Construct(chapter, district);
             return city;
         }
 

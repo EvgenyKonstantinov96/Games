@@ -149,7 +149,9 @@ def check_footprints(track, rows, indices):
     assert (uv > 0).all() and world.sum()/baseline < .82
     assert np.all(np.isclose((world/uv)[:, None], [rail, lamp, close], rtol=.001).any(axis=1))
     ripple = np.asarray(Image.open(ROOT/'Assets/Resources/ProductionArt/RoadReflection.png'))[::-1]/255.
-    weight = ripple[:, :, 3]*(.14+.86*ripple[:, :, 0])
+    lamp_faces = np.isclose(world/uv, lamp, rtol=.001)
+    assert lamp_faces.sum() == 8 and np.all(wet[:, :, 7] == lamp_faces[:, None])
+    weight = ripple[:, :, 3]*(.28+.72*ripple[:, :, 0])
     y, x = np.indices(weight.shape)
     u, v = (x+.5)/weight.shape[1], (y+.5)/weight.shape[0]
     count = np.zeros_like(x)
@@ -192,8 +194,20 @@ def main():
     assert np.allclose(wet[:, 6], (wet[:, 2] + length*.5)/repeat, atol=1e-6)
     assert np.all((np.abs(wet[:, 0]) > 1) & (np.abs(wet[:, 0]) < width*.5))
     def edge(z):
-        return sorted(map(tuple, wet[wet[:, 2] == z][:, [0, 3, 4, 10]].round(5)))
+        return sorted(map(tuple, wet[wet[:, 2] == z][:, [0, 3, 4, 7, 10]].round(5)))
     assert edge(-length*.5) and edge(-length*.5) == edge(length*.5)
+    # Compare identical world-space spill points on either side of a wrap.
+    # The same light fades when viewed across the road instead of straight on.
+    for x in (-3.87, 0., 3.87):
+        for z in (1., 15., 58.):
+            def attenuation(points):
+                side = (points[:, 0] - x)**2
+                t = np.clip((side/(side + (points[:, 1] - 2.79)**2 + (z + 6.48)**2) - .012)/.268, 0, 1)
+                return np.sort(1 - .46*t*t*(3 - 2*t))
+            a = attenuation(wet[wet[:, 2] == -length*.5])
+            b = attenuation(wet[wet[:, 2] == length*.5])
+            assert np.allclose(a, b) and a.min() >= .54 and a.max() <= 1
+    print("OPTICS PASS: 2 service and 24 rail spill sources, equal attenuation at 9 wrap/camera settings.")
     lights = rows[(rows[:, 4] < 0) & (rows[:, 1] > .1)]
     assert np.abs(lights[:, 0]).min() > width/2
     lenses = lights[lights[:, 4] < -1.5].reshape(-1, 4, 11)

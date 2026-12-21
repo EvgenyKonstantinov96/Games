@@ -61,7 +61,12 @@ Shader "ZSR/Character"
                 half edge = graze * graze * (half)saturate(0.8h + 0.8h * n.y);
                 half3 spill = (half3)lerp(half3(.11h, .22h, .36h), half3(.54h, .245h, .075h),
                                    saturate(.48h + .8h * n.x));
-                half3 bounce = surface.albedo * half3(.115h, .14h, .19h);
+                // Let the sky catch the upper planes of the pack, cheekbones
+                // and raised knees. Modulate by albedo so creases stay dark.
+                // Keep the fill smooth across LODs, even at grazing angles.
+                half sky = (half)saturate(.38h + .62h * n.y - .24h * n.x);
+                half3 bounce = surface.albedo * (half3(.09h, .11h, .14h)
+                    + sky * half3(.145h, .176h, .235h));
                 half3 accent = (half3)(bounce + spill * edge * (.65h + .35h * surface.smoothness));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     accent *= .36h;

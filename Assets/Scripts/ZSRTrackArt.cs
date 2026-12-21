@@ -306,13 +306,15 @@ namespace ZombieSurvivalRun
                     // Their source lenses and short spill stay on the rail.
                     float shift = side * ((marker % 4 == 0) ? .40f : -.40f);
                     Spill(outerX - RailReflectionInset + shift, post - RailReflectionOffset + shift,
-                        RailReflectionWidth, RailReflectionLength, RailReflectionStrength);
-                    Spill(outerX - .73f, lensZ - .56f, .46f, .89f, .88f);
+                        RailReflectionWidth, RailReflectionLength, RailReflectionStrength, 0f);
+                    Spill(outerX - .73f, lensZ - .56f, .46f, .89f, .88f, 0f);
                     SillLight(lensZ);
                 }
                 float lampZ = side < 0 ? -10f : 12f;
+                // The taller service lamps reflect blue-white light on the inner
+                // apron. Encode the source in unused vertex colour, not a new pass.
                 Spill(outerX - LampReflectionInset, lampZ - LampReflectionOffset,
-                    LampReflectionWidth, LampReflectionLength, LampReflectionStrength);
+                    LampReflectionWidth, LampReflectionLength, LampReflectionStrength, 1f);
 
                 // Six worn lane dashes per 23 m tile. The raised reflectors sit
                 // halfway between dashes and below foot contact height.
@@ -347,7 +349,7 @@ namespace ZombieSurvivalRun
                     Face(a, P(-.04f, .108f, -.55f), e, d, core, -3f, -2f);
                 }
 
-                void Spill(float offset, float z, float w, float h, float strength)
+                void Spill(float offset, float z, float w, float h, float strength, float highLamp)
                 {
                     // The 128 px ripple narrows at both ends. Follow its silhouette
                     // without rescaling either the reflection or the asphalt UVs.
@@ -365,13 +367,13 @@ namespace ZombieSurvivalRun
 
                     void Slice(float v0, float v1, float wrap)
                     {
-                        float u0 = Mathf.Abs(v0 - .5f) * (40f / 128f);
-                        float u1 = Mathf.Abs(v1 - .5f) * (40f / 128f);
+                        float u0 = Mathf.Abs(v0 - .5f) * (39.5f / 128f);
+                        float u1 = Mathf.Abs(v1 - .5f) * (39.5f / 128f);
                         Vector3 Point(float u, float v) => new Vector3(
                             side * (offset + (v - .5f) * .24f) + (2f * u - 1f) * w,
                             -.015f, near + 2f * h * v + wrap);
                         Face(Point(u0, v0), Point(1f - u0, v0), Point(1f - u1, v1), Point(u1, v1),
-                            new Color(1f, 1f, 1f, strength), v0, v1, u0, u1);
+                            new Color(highLamp, 1f, 1f, strength), v0, v1, u0, u1);
                     }
                 }
             }

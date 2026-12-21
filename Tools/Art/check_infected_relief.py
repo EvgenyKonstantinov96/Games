@@ -1,15 +1,16 @@
-"""Compile and inspect the actual relief vertices against the four shipped FBXs.
+"""Compile and inspect the actual relief vertices against all seven shipped FBXs.
 
 blender -b -t 2 --python-exit-code 1 -P Tools/Art/check_infected_relief.py -- \
     --unity-data /path/to/Editor/Data --out /tmp/relief.jpg
 
 Optional output pairs the original and augmented rigs per actor.
-Use --wardrobe for Armored and Runner instead of Boss and Toxic. This uses
+Use --wardrobe for Armored and Runner or --workers for Walker, Brute and Crawler. This uses
 Blender with matching light/material settings, not Unity rendering or import.
 """
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,7 +28,12 @@ parser.add_argument('--unity-data', type=Path, required=True)
 parser.add_argument('--out', type=Path)
 parser.add_argument('--wardrobe', action='store_true')
 parser.add_argument('--samples', type=int, default=24)
+parser.add_argument('--workers',action='store_true',help='Preview Walker, Brute and Crawler side by side')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+
+
+references = {k:float(v) for k,v in re.findall(r'"(\w+)" => (\.\d+)f', (ROOT/'Assets/Scripts/ZSRInfectedRelief.cs').read_text())}
+camera = {k:float(v) for k,v in re.findall(r'const float RunCamera(Height|Depth) = (-?[\d.]+)f', (ROOT/'Assets/Scripts/ZSRGame.cs').read_text())}
 
 
 def geometry():
@@ -48,7 +54,7 @@ class ZSRVisuals {
 }
 class ReadRelief {
     static void Main() {
-        foreach (string kind in new[]{ "Boss", "Toxic", "Armored", "Runner" }) {
+        foreach (string kind in new[]{ "Walker", "Brute", "Crawler", "Boss", "Toxic", "Armored", "Runner" }) {
             var r = new ZSRInfectedRelief.Relief(kind);
             var positions = r.vertices.Select(p => new[]{p.x,p.y,p.z});
             var uv = r.uv.Select(p => new[]{p.x,p.y});
@@ -71,8 +77,8 @@ class ReadRelief {
                         '-r:'+core, *['-r:'+str(f) for f in shared.glob('*.dll')],
                         str(source), str(ROOT/'Assets/Scripts/ZSRInfectedRelief.cs')], check=True)
         rows = subprocess.check_output([str(dotnet),str(target)], text=True).splitlines()
-        assert len(rows) == 4
-        return dict(zip(('Boss','Toxic','Armored','Runner'), map(json.loads, rows)))
+        assert len(rows) == 7
+        return dict(zip(('Walker','Brute','Crawler','Boss','Toxic','Armored','Runner'), map(json.loads, rows)))
 
 
 def import_actor(kind):
@@ -91,7 +97,7 @@ def anchor(rig, kind):
         return rig.matrix_world @ rig.pose.bones[key].head
     origin = point('Chest')
     up = point('Head') - origin
-    scale = up.length / {'Boss':.41975, 'Toxic':.36205, 'Armored':.39078, 'Runner':.37219}[kind]
+    scale = up.length / references[kind]
     expected = rig.parent.scale.x if rig.parent else 1.
     assert abs(scale - expected) < .001, (kind, scale)
     up.normalize()
@@ -113,9 +119,10 @@ def centre_camera(rig, kind):
     f = pos('ForwardMarker') - pos('Pelvis')
     front = (f - up * f.dot(up)).normalized()
     height, scale = {'Boss':(2.14,2.60), 'Toxic':(1.84,1.09),
-                     'Armored':(1.98,1.14), 'Runner':(1.86,.97)}[kind]
+                     'Armored':(1.98,1.14), 'Runner':(1.86,.97),
+                     'Walker':(1.89,1.),'Brute':(2.10,1.22),'Crawler':(1.72,.70)}[kind]
     world_unit = (height * .86 - .095) / rise.length
-    return ankles + (up * (2.96/scale - .095) + front * ((8 + 6.82)/scale)) / world_unit
+    return ankles + (up * (camera['Height']/scale - .095) + front * ((8 - camera['Depth'])/scale)) / world_unit
 
 
 def inspect(kind, data):
@@ -125,9 +132,10 @@ def inspect(kind, data):
     faces = [indices[i:i+3][::-1] for i in range(0,len(indices),3)]
     assert len(data['uv']) == len(points) and len(faces) < 1200
     # Limits within the source shoulders and well below the top of the head.
-    wardrobe = kind in ('Armored','Runner')
+    wardrobe = kind not in ('Boss','Toxic')
     half_width, max_rise = {'Boss':(.46,.51),'Toxic':(.32,.44),
-                            'Armored':(.36,.41),'Runner':(.18,.35)}[kind]
+                            'Armored':(.36,.41),'Runner':(.18,.35),
+                            'Walker':(.18,.34),'Brute':(.24,.42),'Crawler':(.17,.26)}[kind]
     assert all(abs(p.x)<half_width and -.14<p.y<max_rise and -.27<p.z<.43 for p in points)
     if wardrobe:
         assert len(faces) <= 320
@@ -190,10 +198,10 @@ def inspect(kind, data):
             visible = 0
             exposed = 0
             for p,(u,v) in zip(points, data['uv']):
-                if p.z < .1 or (not wardrobe and u < .80):
+                if kind != 'Crawler' and (p.z < .1 or (not wardrobe and u < .80)):
                     continue
                 nearest, normal, idx, dist = body.find_nearest(p)
-                if normal.z > .1 and normal.dot(p-nearest) > .002:
+                if normal.z * (-1 if kind == 'Crawler' else 1) > .1 and normal.dot(p-nearest) > .002:
                     exposed += 1
                 if frame in (33,39,45,51):
                     ray = p - eye
@@ -264,6 +272,8 @@ def preview():
     shader.inputs['Roughness'].default_value = .46
 
     pair = ('Armored','Armored','Runner','Runner') if args.wardrobe else ('Boss','Boss','Toxic','Toxic')
+    if args.workers:
+        pair = ('Walker','Walker','Brute','Brute','Crawler','Crawler')
     for i,name in enumerate(pair):
         rig, skin = import_actor(name)
         skin.data.materials.clear()
@@ -271,9 +281,12 @@ def preview():
         offset = bpy.data.objects.new('Placement', None)
         bpy.context.collection.objects.link(offset)
         rig.parent = offset
-        offset.rotation_euler.z = math.pi * 1.075
+        offset.rotation_euler.z = math.pi * (.91 if name=='Crawler' else 1.075)
         offset.scale *= 1.15 if args.wardrobe else (1 if name=='Boss' else 1.35)
-        if args.wardrobe:
+        if args.workers:
+            offset.scale = (1.,1.,1.)
+            offset.location = ((-2.10,-1.38,-.54,.43,1.25,2.03)[i],0, .65 if name=='Crawler' else -.14 if name=='Brute' else 0)
+        elif args.wardrobe:
             offset.location = ((-1.89,-.56,.74,1.83)[i], 0, -.16 if name=='Armored' else -.07)
         else:
             offset.location = ((-1.77,-.48,.78,1.73)[i], 0, 0 if name=='Boss' else -.30)
@@ -292,7 +305,7 @@ def preview():
             uv.data[loop.index].uv = model['uv'][loop.vertex_index]
         for poly in mesh.polygons:
             poly.use_smooth = True
-        mesh.materials.append(atlas if args.wardrobe else mat)
+        mesh.materials.append(mat if name in ('Boss','Toxic') else atlas)
         obj = bpy.data.objects.new(name+' Relief',mesh)
         bpy.context.collection.objects.link(obj)
     for pos, colour, strength, size in (((-3,-5,5),(.78,.84,1),600,4),
@@ -306,7 +319,9 @@ def preview():
         lamp.rotation_euler = (Vector((0,0,1.5))-lamp.location).to_track_quat('-Z','Y').to_euler()
     bpy.ops.object.camera_add(location=(0,-8,2.63))
     scene.camera = cam = bpy.context.object
-    cam.rotation_euler = (Vector((0,0,1.46))-cam.location).to_track_quat('-Z','Y').to_euler()
+    if args.workers:
+        cam.location.z = 4.45
+    cam.rotation_euler = (Vector((0,0,1.16 if args.workers else 1.46))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type = 'ORTHO'
     cam.data.ortho_scale = 5.08
     scene.render.image_settings.file_format = 'JPEG'

@@ -8,7 +8,7 @@ namespace ZombieSurvivalRun
     /// <summary>Chest-anchored reliefs for the bundled infected FBXs.</summary>
     internal static class ZSRInfectedRelief
     {
-        static readonly Dictionary<string, Mesh> Meshes = new(4);
+        static readonly Dictionary<string, Mesh> Meshes = new(7);
         static Material material;
 
         internal static MeshRenderer Attach(string kind, Transform actor, Dictionary<string, Transform> bones, Material atlas)
@@ -16,7 +16,8 @@ namespace ZombieSurvivalRun
             // Bind-pose distances in the shipped rigs, before Unity unit conversion.
             float reference = kind switch
             {
-                "Boss" => .41975f, "Toxic" => .36205f, "Armored" => .39078f, "Runner" => .37219f, _ => 0f
+                "Boss" => .41975f, "Toxic" => .36205f, "Armored" => .39078f, "Runner" => .37219f,
+                "Walker" => .36618f, "Brute" => .41119f, "Crawler" => .31075f, _ => 0f
             };
             if (reference == 0f) return null;
             if (!bones.TryGetValue("Chest", out var chest) || !bones.TryGetValue("Head", out var head) ||
@@ -30,7 +31,7 @@ namespace ZombieSurvivalRun
             if (normal.sqrMagnitude < .5f) return null;
             float sign = Vector3.Dot(chest.TransformVector(normal), actor.forward) < 0f ? -1f : 1f;
             float scale = up.magnitude / reference;
-            bool wardrobe = kind == "Armored" || kind == "Runner";
+            bool wardrobe = kind != "Boss" && kind != "Toxic";
             if (!Meshes.TryGetValue(kind, out var mesh) || mesh == null)
                 Meshes[kind] = mesh = Build(kind, wardrobe);
             if (!wardrobe && material == null) material = MakeMaterial();
@@ -89,9 +90,9 @@ namespace ZombieSurvivalRun
         // X is across, Y is up and Z points out of the sternum.
         internal sealed class Relief
         {
-            internal readonly List<Vector3> vertices = new(720);
-            internal readonly List<Vector2> uv = new(720);
-            internal readonly List<int> indices = new(3600);
+            internal readonly List<Vector3> vertices;
+            internal readonly List<Vector2> uv;
+            internal readonly List<int> indices;
             internal static readonly uint[] Pigment = {
                 0x140f19, 0x301823, 0x692b3b, 0xc08479, 0x58131c, 0xc52012, 0xff4d1a, 0xffbf78,
                 0x151718, 0x304224, 0x6c7f2c, 0xa89c45, 0x2b4017, 0x6a9d0d, 0xafe31a, 0xf2fd61
@@ -104,6 +105,11 @@ namespace ZombieSurvivalRun
             readonly float row;
             internal Relief(string kind)
             {
+                // Allocate once per class, with smaller buffers for garments.
+                int capacity = kind switch { "Boss" or "Toxic" => 800, "Armored" => 384, _ => 192 };
+                vertices = new List<Vector3>(capacity);
+                uv = new List<Vector2>(capacity);
+                indices = new List<int>(capacity > 384 ? 3600 : capacity * 3);
                 row = kind == "Boss" ? .25f : .75f;
                 switch (kind)
                 {
@@ -111,6 +117,9 @@ namespace ZombieSurvivalRun
                     case "Toxic": Glands(); break;
                     case "Armored": ShoulderPlates(); break;
                     case "Runner": TornJacket(); break;
+                    case "Walker": WorkShirt(); break;
+                    case "Brute": Overalls(); break;
+                    case "Crawler": ShoulderBlades(); break;
                 }
             }
 
@@ -252,6 +261,98 @@ namespace ZombieSurvivalRun
                 }
             }
 
+            // Follow the Walker's existing open placket. Sides have different
+            // lengths and the starched tips lift away from the faded work shirt.
+            void WorkShirt()
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float tear = s > 0 ? .052f : 0f;
+                    var edge = new Vector3[] {
+                        new(.015f,-.082f+tear,.184f), new(.021f,-.045f+tear,.250f),
+                        new(.029f,.041f,.251f), new(.026f,.100f,.238f),
+                        new(.054f,.162f,.220f), new(.056f,.217f,.201f),
+                        new(.041f,.262f,.173f), new(.061f,.325f,.091f)
+                    };
+                    var inner = new Vector3[] {
+                        new(.001f,-.055f+tear,.179f), new(.004f,.008f+tear,.215f),
+                        new(.010f,.047f,.222f), new(.014f,.102f,.213f),
+                        new(.035f,.159f,.200f), new(.042f,.217f,.184f),
+                        new(.033f,.261f,.146f), new(.045f,.307f,.077f)
+                    };
+                    var seam = new Vector3[] {
+                        new(.068f,-.071f+tear,.162f), new(.120f,-.011f+tear,.157f),
+                        new(.105f,.041f,.191f), new(.137f,.094f,.152f),
+                        new(.119f,.172f,.168f), new(.141f,.220f,.135f),
+                        new(.156f,.270f,.094f), new(.116f,.314f,.055f)
+                    };
+                    Strip(s, 17, inner, edge);
+                    Strip(s, 23, edge, seam);
+                    var lapel = new Vector3[] {new(.076f,.124f+tear,.221f),new(.091f,.210f,.198f),
+                        new(.123f,.255f,.160f),seam[7]};
+                    Strip(s, 2, new Vector3[] {edge[4],edge[5],edge[6],edge[7]},lapel);
+                    Strip(s, 17, lapel, new Vector3[] {new(.090f,.118f+tear,.174f),
+                        new(.110f,.209f,.171f), new(.136f,.259f,.128f),new(.119f,.291f,.063f)});
+                    Strip(s, 8, new Vector3[] {edge[4],edge[5],edge[6]},new Vector3[] {
+                        new(.064f,.158f,.223f),new(.065f,.216f,.204f),new(.049f,.262f,.174f)});
+                }
+            }
+
+            // Construction worker's bib. Raised canvas cords, a folded pocket
+            // and two brass clasps sit on the original overall straps.
+            void Overalls()
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Vector3[] Sling(float x, float z) => new Vector3[] {
+                        new(.124f+x,.011f,.272f+z),new(.134f+x,.077f,.323f+z),
+                        new(.148f+x,.159f,.305f+z),new(.153f+x,.242f,.276f+z),
+                        new(.163f+x,.293f,.219f+z),new(.175f+x,.363f,.110f+z),
+                        new(.182f+x,.407f,-.018f+z),new(.174f+x,.359f,-.090f+z)
+                    };
+                    var band = Sling(-.018f,.007f);
+                    var binding = Sling(.034f,-.005f);
+                    Strip(s, 20, Sling(-.033f,-.042f),band);
+                    Strip(s, 2, band,binding);
+                    Strip(s, 8, binding,Sling(.045f,-.048f));
+                    Strip(s, 5, new Vector3[]{band[2],new(.124f,.173f,.322f),
+                        new(.125f,.204f,.311f),new(.130f,.213f,.281f)},
+                        new Vector3[]{binding[2],new(.186f,.173f,.305f),
+                        new(.187f,.204f,.293f),new(.182f,.213f,.260f)});
+
+                    var centre = new Vector3[]{new(0,-.087f,.275f),new(0,-.042f,.355f),
+                        new(0,.071f,.354f),new(0,.134f,.292f),new(0,.145f,.242f)};
+                    var bib = new Vector3[]{new(.159f,-.072f,.212f),new(.161f,-.012f,.305f),
+                        band[1],new(.139f,.126f,.302f),band[2]};
+                    Strip(s, 2,centre,bib);
+                    Strip(s, 8,new Vector3[]{centre[2],new(0,.089f,.354f),new(0,.099f,.312f)},
+                        new Vector3[]{bib[2],new(.113f,.097f,.329f),new(.110f,.107f,.291f)});
+                }
+            }
+
+            // The low silhouette exposes the back. Trace two broken ridges
+            // down the shoulder blades, away from the crawling arm chains.
+            void ShoulderBlades()
+            {
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float drop = s < 0 ? .015f : 0f;
+                    for (int i = 0; i < 3; ++i)
+                    {
+                        float h = .236f - i * .058f - drop;
+                        float w = .135f - i * .012f;
+                        var root = new Vector3[]{new(.016f,h,.006f),new(.047f,h+.009f,-.075f),
+                            new(w-.035f,h+.014f,-.056f),new(w,h-.005f,.012f)};
+                        var ridge = new Vector3[]{new(.013f,h-.010f,-.122f),new(.052f,h-.003f,-.137f),
+                            new(w-.021f,h-.014f,-.132f),new(w+.024f,h-.043f,-.047f)};
+                        var baseLine = new Vector3[]{new(.019f,h-.040f,-.058f),new(.058f,h-.044f,-.064f),
+                            new(w-.025f,h-.063f,-.028f),new(w,h-.088f,.025f)};
+                        Strip(s, 15, ridge,root);
+                        Strip(s, 19, baseLine,ridge);
+                    }
+                }
+            }
+
             void ShoulderPlates()
             {
                 // A single arched shell wraps each shoulder from the breastplate
@@ -305,6 +406,9 @@ namespace ZombieSurvivalRun
                     Strip(s, 23, seam, strap);
                     Strip(s, 3, strap, binding);
                     Strip(s, 8, binding, Web(.049f,-.015f));
+                    // Folded steel keeper over the webbing.
+                    Strip(s, 23, new Vector3[]{strap[3],new(.108f,.216f,.248f),strap[4]},
+                        new Vector3[]{binding[3],new(.146f,.216f,.243f),binding[4]});
                     Strip(s, 5,
                         new Vector3[] { strap[2], new(.071f,.125f,.268f), new(.080f,.147f,.264f), new(.083f,.157f,.252f) },
                         new Vector3[] { binding[2], new(.108f,.125f,.264f), new(.117f,.147f,.260f), new(.120f,.157f,.248f) });
@@ -351,6 +455,11 @@ namespace ZombieSurvivalRun
                                 new(-.033f,.163f,.190f), new(-.039f,.200f,.163f) },
                             new Vector3[] { new(.055f,.060f,.202f), new(.044f,.076f,.210f),
                                 new(.005f,.118f,.212f), new(-.023f,.162f,.198f), new(-.037f,.201f,.163f) });
+                    // Worn zipper piping and the turned-back hood seam.
+                    Strip(s, 8, new Vector3[]{fold[1],fold[2],fold[3],fold[4],fold[5],fold[6]},
+                        new Vector3[]{new(.062f,.004f,.229f),new(.096f,.030f+sag,.223f),
+                        new(.085f+sag,.081f,.223f),new(.121f,.122f,.223f),
+                        new(.110f,.173f,.222f),new(.092f+sag,.248f,.196f)});
                     Strip(s, 17, torn, fold);
                     Strip(s, 1, fold, flap);
                     Strip(s, 15, flap, lining);
@@ -369,8 +478,8 @@ namespace ZombieSurvivalRun
                     Bloom(new Vector3(s * .206f, .241f + d, .256f), new Vector3(s * .46f, .34f, 1f),
                         .046f, .039f, .046f, s * .7f, 7, 6.9f);
                     Scute(new Vector3(s * .172f, .310f, .120f), new Vector3(s * .223f, .484f - d, .171f), .057f, .079f);
-                    Scute(new Vector3(s * .252f, .300f, .085f), new Vector3(s * .333f, .481f + d, .102f), .066f, .097f);
-                    Scute(new Vector3(s * .321f, .280f, .077f), new Vector3(s * .449f, .424f - d, .079f), .059f, .086f);
+                    Scute(new Vector3(s * .252f, .300f, .085f), new Vector3(s * .360f, .488f + d, .062f), .071f, .106f);
+                    Scute(new Vector3(s * .321f, .280f, .077f), new Vector3(s * .458f, .400f - d, .037f), .065f, .105f);
                     Scute(new Vector3(s * .242f, .261f, .165f), new Vector3(s * .337f, .367f, .205f), .068f, .059f);
                     Scute(new Vector3(s * .110f, .165f, .280f), new Vector3(s * .051f, .202f, .374f), .043f, .034f);
                     Scute(new Vector3(s * .093f, .092f, .287f), new Vector3(s * .039f, .077f, .366f), .045f, .031f);
@@ -405,6 +514,10 @@ namespace ZombieSurvivalRun
                 Split(.016f, .010f, new Vector3(-.060f, .169f, .193f),
                     new Vector3(-.018f, .128f, .222f), new Vector3(.021f, .143f, .221f),
                     new Vector3(.065f, .181f, .198f), new Vector3(.105f, .178f, .186f));
+                // Different-sized satellite sacs extend the back cluster
+                // past the shoulder line on a three-quarter approach.
+                Bloom(new Vector3(-.190f, .224f, -.064f), new Vector3(-.8f, .6f, -.3f),
+                    .086f, .081f, .092f, .3f, 7, 6.9f);
                 Bloom(new Vector3(.087f, .173f, .172f), new Vector3(.18f, .26f, 1f),
                     .047f, .053f, .053f, -.85f, 9, 6.9f);
                 Bloom(new Vector3(.133f, .216f, .143f), new Vector3(.48f, .33f, 1f),
@@ -431,7 +544,7 @@ namespace ZombieSurvivalRun
                 Bloom(new Vector3(-.099f, .287f, -.137f), new Vector3(-.4f, .6f, -1),
                     .092f, .103f, .110f, 1.1f, 12, 6.9f);
                 Bloom(new Vector3(-.018f, .211f, -.116f), new Vector3(0, .12f, -1),
-                    .073f, .088f, .072f, -.7f, 11, 6.4f);
+                    .073f, .088f, .072f, -.7f, 8, 6.4f);
                 Bloom(new Vector3(-.098f, .133f, -.108f), new Vector3(-.2f, -.2f, -1),
                     .040f, .058f, .055f, .1f, 9, 6.7f);
             }

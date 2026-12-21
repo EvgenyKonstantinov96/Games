@@ -66,7 +66,15 @@ namespace ZombieSurvivalRun
         public Material sharedMaterial = new();
         public void SetPropertyBlock(MaterialPropertyBlock block) {}
     }
-    class MaterialPropertyBlock { public void SetColor(string name, Color color) {} }
+    class MaterialPropertyBlock
+    {
+        public static Vector4 afterglow;
+        public void SetColor(string name, Color color) {}
+        public void SetVector(string name, Vector4 value)
+        {
+            if (name == "_Afterglow") afterglow = value;
+        }
+    }
     static class ZSRVisuals
     {
         public static readonly Material Concrete = new(), ConcreteDeluxe = new(), ConcreteDark = new(),
@@ -178,11 +186,35 @@ namespace ZombieSurvivalRun
             Require(origins.SequenceEqual(roots.Select(root => root.World)), "Skyline retry lost phase");
         }
 
+        void CheckRoadContinuity()
+        {
+            var steps = new[] { 1f / 120, 1f / 30, 1f / 90, .05f, 1f / 60, .011f };
+            const int frames = 24000;
+            float worst = 0;
+            Transform.Reads = Transform.Writes = 0;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                float speed = (frame / 73 % 3) switch { 0 => 12f, 1 => 6.4f, _ => 17.5f };
+                foreach (var chunk in road) chunk.Tick(speed * steps[frame % steps.Length]);
+                for (int i = 0; i < 4; i++)
+                {
+                    float step = road[(i + 1) % 4].transform.World.z - road[i].transform.World.z;
+                    float error = Math.Abs(step - (step < 0 ? -138f : 46f));
+                    worst = Math.Max(error, worst);
+                }
+            }
+            Console.WriteLine($"DECK: {frames} mixed steps, maximum seam {worst*1000:F5} mm, " +
+                $"{Transform.Reads} reads and {Transform.Writes} writes.");
+            Require(worst < .000017f, "Accumulating road joint error");
+            Require(Transform.Reads == 0 && Transform.Writes == frames * 4, "Road transform budget");
+        }
+
         void CheckRoutes()
         {
             var buildings = ZSRCityArchitecture.Buildings;
             var streets = new Dictionary<(int, int), string>();
             var skyline = new HashSet<string>();
+            var skies = new Dictionary<int, (float x, float power)>();
             var skyTick = typeof(ZSRParallaxCity).GetMethod("Update",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             int reused = 0;
@@ -200,6 +232,13 @@ namespace ZombieSurvivalRun
                 Plan = next;
                 RebuildRoad();
                 Require(compatible == (previous == streetRoot), "Route replacement key");
+                var glow = MaterialPropertyBlock.afterglow;
+                Require(Math.Abs(glow.x) <= .05f && glow.z >= .74f && glow.z <= 1.101f &&
+                    glow.y == (Chapter == 0 ? .137f : .075f) && glow.w == (Chapter == 1 ? .075f : .18f),
+                    "Backlight detached from its sky");
+                if (skies.TryGetValue(Plan.Sector, out var previousGlow))
+                    Require(previousGlow == (glow.x, glow.z), "District lost its sky");
+                skies[Plan.Sector] = (glow.x, glow.z);
                 if (compatible) reused++;
                 Require(road.Count == 4 && buildings.Count == 52, "Unexpected street density");
                 // Conservative footprint including the authored entrance canopy.
@@ -254,6 +293,7 @@ namespace ZombieSurvivalRun
                             Require(buildings[i].root.World.z is >= -27f and <= 153f, "Parallax wrap");
                     }
                 }
+                if (level == 1) CheckRoadContinuity();
                 RebuildRoad();
                 Require(GameObject.Created == created && atmosphereChanges == level * 2, "Retry rebuilt objects or skipped atmosphere");
                 Require(ZSRTrackArt.Banks.Count == 4, "Retry rebuilt the bridge details");
@@ -263,6 +303,8 @@ namespace ZombieSurvivalRun
                 for (int i = 0; i < 4; i++)
                     Require(road[i].transform.position.z == 46f * (i - .5f), "Deck seam at restart");
             }
+            Require(skies.Values.Distinct().Count() == 40, "Repeated sky placement");
+            Console.WriteLine("ATMOSPHERE PASS: 40 reproducible backlight placements across three painted themes.");
             Require(skyline.Count == 40 && streets.Values.Distinct().Count() == 120, "Missing district layouts");
             Console.WriteLine($"STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, {reused} compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.");
         }

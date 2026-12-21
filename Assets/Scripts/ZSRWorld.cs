@@ -64,6 +64,7 @@ namespace ZombieSurvivalRun
         const float RailX = 4.98f;
         int chapter;
         Vector3 origin;
+        double phase;
         ParticleSystem[] landmarkEffects;
 
         public void Build(int index, int sourceLevel)
@@ -71,6 +72,7 @@ namespace ZombieSurvivalRun
             var plan = new ZSRLevelPlan(sourceLevel);
             var district = ZSRParallaxCity.DistrictSeed(plan.Sector);
             chapter = plan.Environment;
+            phase = 0;
             origin = new Vector3(0, 0, Length * (index - .5f));
             transform.position = origin;
             ZSRTrackArt.PlaceRoadDeck(transform, DeckWidth, Length);
@@ -93,6 +95,7 @@ namespace ZombieSurvivalRun
 
         internal void ResetLayout()
         {
+            phase = 0;
             transform.position = origin;
             foreach (var effect in landmarkEffects)
             {
@@ -186,12 +189,17 @@ namespace ZombieSurvivalRun
 
         public void Tick(float travel)
         {
-            var position = transform.position;
-            position.z -= travel;
-            // Recycle when the trailing edge is 14 m behind the runner,
-            // clear of the camera. The new front edge starts beyond 124 m.
-            if (position.z < -Length * .5f - 14f) position.z += Length * 4f;
-            transform.position = position;
+            if (travel <= 0f) return;
+            // Every section integrates the same bounded phase. Reading each
+            // rounded world position back into the next step opened tiny gaps
+            // between the pavement and the adjoining light ribbons.
+            const float loop = Length * 4f;
+            phase += travel;
+            if (phase >= loop) phase %= loop;
+            double z = origin.z - phase;
+            // Recycle 14 m behind the runner. The new front edge is beyond 124 m.
+            if (z < -Length * .5f - 14f) z += loop;
+            transform.position = new Vector3(origin.x, origin.y, (float)z);
         }
     }
 
