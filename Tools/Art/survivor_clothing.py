@@ -109,7 +109,8 @@ def hidden_body(actor, pack):
         for index in tuple(hidden):
             point=actor.body.geometry.get(index)
             if point is not None and (exposed_arm(actor,point,actor.body.bind_weights[index],.20) or
-               (actor.hero and actor.h*.54<point.z<actor.h*.615)):
+               (actor.hero and actor.h*.54<point.z<actor.h*.615) or
+               (actor.name=="Eva" and actor.h*.523<point.z<actor.h*.65)):
                 hidden.remove(index)
     if actor.name in ("Runner","Toxic","Crawler"):
         for index in tuple(hidden):
@@ -217,6 +218,14 @@ def append_garment(actor, pack):
                 zone=math.exp(-((p.z-knee.z)/.13)**2)
                 fold=zone*(.005+.005*math.cos((p.z-knee.z)*76+(p.x-knee.x)*15))
                 slack=.008*math.exp(-((p.z-(knee.z+.19))/.16)**2)
+                # Stagger the gathering under the rear knee strap and at
+                # the leather collar. Tension runs diagonally into the seam.
+                if actor.hero:
+                    calf = math.exp(-((p.z-.35)/.087)**2)
+                    rear = min(1.,max(0.,-radial.y/.043))
+                    angle = math.atan2(radial.x, -radial.y)
+                    fold += calf*(.006+.005*math.sin(69*p.z+2.7*math.sin(angle)))
+                    fold += rear*zone*.004*(1+math.cos(92*p.z-3.1*angle))
                 p+=radial.normalized()*(fold+slack)
         if actor.hero and leg>.70 and .145<p.z<.39:
             # Gather the trouser hem into the field boot instead of a wide,
@@ -312,6 +321,18 @@ def append_garment(actor, pack):
             total=sum(value for _,value in ranked)
             softened.append({bone:value/total for bone,value in ranked})
         weights=softened
+    if actor.name == "Eva":
+        # Newly cropped tails retain the old long shirt's thigh weights.
+        # Let both sides of the hem ride on the pelvis through a split step.
+        for index,entries in enumerate(weights):
+            blend = smooth(.528,.562,positions[index].z/actor.h)
+            if not blend:
+                continue
+            for key in ("ThighL", "ThighR"):
+                if key in entries:
+                    share = entries[key]*blend
+                    entries[key] -= share
+                    entries["Pelvis"] = entries.get("Pelvis",0) + share
     accepted = []
     for face in faces:
         center = sum((positions[i] for i, _ in face), Vector((0, 0, 0)))/len(face)
@@ -339,7 +360,7 @@ def append_garment(actor, pack):
                 continue
         accepted.append((tuple(i for i, _ in face), tuple(uv[j] for _, j in face)))
     garment_base,garment_face=append_reduced(actor, actor.name+" fitted garment", positions, accepted,
-                                           [slot]*len(accepted), weights, .62 if actor.hero else .43)
+                                           [slot]*len(accepted), weights, .71 if actor.hero else .54)
     if actor.hero:
         append_tailoring(actor,garment_base,garment_face)
 
@@ -603,4 +624,35 @@ def append_fitted_head_part(actor,pack,family,name,tile,ratio):
         points.append(actor.body.shape(point))
     assert len(points)==len(source),(label,'fitted vertex count')
     geometry=[(tuple(i for i,_ in face),tuple(uv[j] for _,j in face)) for face in faces]
-    append_reduced(actor,actor.name+' '+name,points,geometry,[tile]*len(geometry),[{'Head':1.} for _ in points],ratio)
+    weights = [{'Head':1.} for _ in points]
+    tiles = [tile]*len(geometry)
+    if family == 'teeth':
+        # The proxy contains 32 separate teeth AND a continuous soft
+        # inner mouth. Use the helper bindings to drive the lower arcade.
+        # Treating the gums as enamel creates a solid white rectangle.
+        adjacent = [set() for _ in points]
+        for face,_ in geometry:
+            for i in face:
+                adjacent[i].update(face)
+        components = []
+        unseen = set(range(len(points)))
+        while unseen:
+            group = set()
+            pending = {unseen.pop()}
+            while pending:
+                i = pending.pop()
+                group.add(i)
+                other = adjacent[i] & unseen
+                pending.update(other)
+                unseen.difference_update(other)
+            components.append(group)
+        gums = max(components,key=len)
+        assert len(components) == 33, label
+        tiles = [15 if ids[0] in gums else tile for ids,_ in geometry]
+        for i,(ids,amounts,_) in enumerate(mapping):
+            jaw = sum(actor.body.bind_weights[j].get('Jaw',0.)*w for j,w in zip(ids,amounts))
+            if jaw > .5:
+                weights[i] = {'Jaw':1.}
+        # Preserve the rigidity of each tooth across the entire bite.
+        assert all(len({next(iter(weights[j])) for j in c}) == 1 for c in components if c != gums), label
+    append_reduced(actor,actor.name+' '+name,points,geometry,tiles,weights,ratio)

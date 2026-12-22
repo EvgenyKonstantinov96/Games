@@ -82,15 +82,18 @@ def deform_bone(name):
     return "Head"
 
 
-@lru_cache(maxsize=1)
-def read_weights(data):
+@lru_cache(maxsize=2)
+def read_weights(data, hinged_jaw=False):
     path = data / "rigs/default_weights.mhw"
     if not path.is_file():
         raise FileNotFoundError(f"Missing CC0 MakeHuman vertex weights: {path}")
     source = json.loads(path.read_text())["weights"]
     weights = defaultdict(lambda:defaultdict(float))
     for source_bone, entries in source.items():
-        key = deform_bone(source_bone)
+        # Keep the source mandible and lower lip influence. Do not bind the
+        # upper teeth or nose to the moving chin. Survivor faces stay at rest.
+        lower = source_bone.startswith(('tongue', 'oris07.')) or source_bone in ('jaw','oris01')
+        key = 'Jaw' if hinged_jaw and lower else deform_bone(source_bone)
         for index, weight in entries:
             weights[index][key] += weight
     return weights
@@ -165,7 +168,7 @@ class Body:
             apply_target(self.source, data / "targets/expression/units/caucasian/mouth-open.target",
                          {"Boss":.93,"Toxic":.79,"Walker":.65,"Runner":.59,
                           "Crawler":.68,"Brute":.66}.get(name,.35))
-        self.bind_weights = read_weights(data)
+        self.bind_weights = read_weights(data, not character.hero)
         self.used = sorted({i for face in self.faces for i, _ in face})
         self.marks = {key: sum((self.source[i] for i in sorted(group)), Vector((0, 0, 0))) / len(group)
                       for key, group in groups.items()}
@@ -378,7 +381,8 @@ class Body:
         indices = {i:k for k,i in enumerate(used)}
         atlas_faces = [(tuple(indices[i] for i in face), coords) for face, coords in atlas_faces]
         base, first_face = append_reduced(actor, actor.name+" anatomical mesh", [points[i] for i in used],
-                                          atlas_faces, tiles, [weights[i] for i in used], .53 if actor.hero else .40)
+                                          atlas_faces, tiles, [weights[i] for i in used], .53 if actor.hero else
+                                          .45 if actor.tank or actor.crawler else .50)
         if actor.hero:
             self.hair(base, first_face)
 
@@ -405,7 +409,7 @@ class Body:
         hand = weights.get("Hand"+side,0.)+digits
         upper = weights.get("UpperArm"+side,0.)
         lower = weights.get("Forearm"+side,0.)
-        if weights.get("Head",0.) > .5:
+        if weights.get("Head",0.) + weights.get("Jaw",0.) > .5:
             return "skin"
         if actor.tank:
             arm=sum(value for bone,value in weights.items() if bone.startswith(('UpperArm','Forearm','Hand','Finger')))

@@ -51,7 +51,68 @@ def stance_share(name, side, walking=False):
     return stance
 
 
+def stride_load(name, phase, walking):
+    """Side load, pelvis rotation and heave. Negative X is the left foot.
+
+    A running body loads early and is highest during flight. A walking
+    body vaults over the supporting leg, highest near mid-stance instead.
+    The two harmonics are periodic in position, velocity and acceleration.
+    """
+    if walking:
+        amplitude, low, center, travel = .009, .055, .27, .025
+    else:
+        amplitude, low, center, travel = {
+            'Max': (.014, .105, .135, .016),
+            'Eva': (.013, .105, .130, .015),
+            'Runner': (.021, .125, .17, .024),
+            'Walker': (.015, .062, .27, .034),
+            'Armored': (.011, .064, .28, .024),
+            'Toxic': (.013, .056, .25, .029),
+            'Brute': (.018, .080, .27, .032),
+            'Boss': (.014, .084, .27, .030),
+            'Crawler': (.008, .076, .28, .016),
+        }[name]
+    weight = math.cos(math.tau * (phase-center))
+    heave = -amplitude * math.cos(2 * math.tau * (phase-low))
+    if name in ('Walker','Toxic'):
+        heave += .008 * weight  # yield further onto the shorter right stance
+    # Forward hip on landing, trailing hip on release. The support leg
+    # changes long before the opposite ankle has reached full extension.
+    twist = -.079 * math.cos(math.tau * (phase + .035))
+    return -weight * travel, weight, heave, twist
+
+
+def crawl_hand(phase):
+    # The arm opposite the stepping leg supports the trunk. Use exactly
+    # the sole's ground speed and match its tangent on *both* ends of swing.
+    front, back, stance, _, _ = PROFILES['Crawler']
+    speed = (front + back) / stance
+    u = (phase + .5) % 1
+    planted = .58
+    reach = .680 - speed * u
+    if u <= planted:
+        return reach, 0.
+    t = (u-planted) / (1-planted)
+    return reach + speed*t*t*(3-2*t), .105*math.sin(math.pi*t)**2
+
+
 def foot_target(name, side, phase, ankle, walking=False):
+    """Round off foot reversal before IK so the knee never snaps at toe-off."""
+    foot, toe, u, bend = _roll_step(name, side, phase, ankle, walking)
+    # The long double-support poses leave few samples for heel recovery.
+    # A symmetric, cyclic five-tap filter preserves linear stance velocity,
+    # avoids a time lag and doesn't low-pass the intentional ankle rotation.
+    # Use the authored 24-frame cycle, independent of the runtime frame rate.
+    if name not in ("Max", "Eva"):
+        center = foot.copy()
+        for dt, weight in ((1/24, .24), (2/24, .085)):
+            before = _roll_step(name, side, phase-dt, ankle, walking)[0]
+            after = _roll_step(name, side, phase+dt, ankle, walking)[0]
+            foot += weight * (before + after - 2*center)
+    return foot, toe, u, bend
+
+
+def _roll_step(name, side, phase, ankle, walking):
     """Roll over the heel and forefoot before an eased airborne recovery."""
     front, back, stance, lift, right_phase = PROFILES[name]
     if walking:
@@ -80,14 +141,17 @@ def foot_target(name, side, phase, ankle, walking=False):
                   + tangent*(2*t3-3*t2+recover))
         pitch = eased_keys(((0, -31 if running else -22), (.23, -42 if running else -25),
                             (.57, -3), (.82, 15), (1, 11)), recover)
-        # Fold the trailing knee early, then extend before landing. Late,
-        # symmetrical lift looks like marching rather than a running recovery.
-        # Settle the loaded boot earlier on Max's longer leg. Preserve
-        # heel recovery, the landing tangent and both support endpoints.
-        descent = .37 if name == 'Max' else .45
-        keys = ((0,0),(.20,.90),(.34,1),(.62,descent),(.85,.12),(1,0)) if running else \
-               ((0,0),(.17,.41),(.40,1),(.70,.68),(1,0))
-        clearance = lift*eased_keys(keys, recover)
+        # A continuous lift with a single apex. A higher-order tail on the
+        # run folds the heel early without a pause halfway back to the road.
+        u = recover
+        if running:
+            clearance = lift * (u/.32)**1.55 * ((1-u)/.68)**3.29
+            # Brake the trailing boot earlier and delay extension. Keep
+            # the position and tangent at landing and release unchanged.
+            travel += .78 * u*u*(1-u)**2 * math.sin(math.tau*u)
+            clearance += (.023 if name == "Max" else .041) * math.sin(math.pi*u)**2
+        else:
+            clearance = lift * (u/.43)**1.9 * ((1-u)/.57)**2.52
 
     if name == "Crawler":
         travel -= .31

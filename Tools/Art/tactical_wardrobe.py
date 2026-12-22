@@ -2,6 +2,7 @@
 import math
 from mathutils import Vector
 from character_hardware import buckle
+from field_finish import wrist_kit, boot_finish
 from makehuman_body import smooth
 
 
@@ -331,6 +332,19 @@ def append_field_gear(actor):
         # centered behind this waist. Fit its rings to the actual clothed torso
         # so the rear cannot float while the front disappears into the body.
         torso=('Pelvis','Spine','Chest','ThighL','ThighR')
+        # The belt is rigidly anchored to the pelvis. Blend the narrow band
+        # of cloth and skin directly beneath it into the same anchor, fading
+        # back to the original weights towards both hip sockets and ribs.
+        from makehuman_body import smooth
+        from infected_surface import mixed_weights
+        for index, point in enumerate(body):
+            weights = actor.weights[index]
+            if sum(weights.get(bone,0.) for bone in torso) < .95:
+                continue
+            t = point.z/h
+            influence = smooth(.527,.552,t) * (1-smooth(.585,.634,t))
+            if influence:
+                actor.weights[index] = mixed_weights(((weights,1-influence),({'Pelvis':1.},influence)))
         faces=[face for face in fitted_faces
                if all(sum(actor.weights[i].get(bone,0.) for bone in torso)>.60 for i in face)]
         waist=BVHTree.FromPolygons(actor.vertices,faces,all_triangles=False)
@@ -346,12 +360,12 @@ def append_field_gear(actor):
             center=centers[point.z]
             hit,_,_,_=waist.ray_cast(center+direction*.5,-direction,1.)
             assert hit is not None,(actor.name,'belt misses waist',tuple(point))
-            actor.vertices[index]=tuple(hit+direction*.006)
+            actor.vertices[index]=tuple(hit+direction*.009)
         front,_,_,_=waist.ray_cast(Vector((0,.5,h*.568)),Vector((0,-1,0)),1.)
         assert front is not None,(actor.name,'buckle misses waist')
         for index in range(belt_end,len(actor.vertices)):
             point=actor.body.pelvis_form(Vector(actor.vertices[index]))
-            point.y+=front.y+.006+.0115+.001-.152
+            point.y+=front.y+.009+.0115+.001-.152
             actor.vertices[index]=tuple(point)
     for side,sign in (('L',-1),('R',1)):
         hip=actor.bones['Thigh'+side][0]
@@ -528,6 +542,8 @@ def append_field_boots(actor):
                 b,_,wb=sample(xcenter+.015,z+(.010 if direction>0 else 0))
                 a.y+=.007;b.y+=.007
                 actor.loft([(a,.0015,.0015,wa),(b,.0015,.0015,wb)],[8],3,0)
+        boot_finish(actor, side, ankle, center, [face for face,_ in source])
+        wrist_kit(actor, side)
         actor.boot_details[side]={'native_rim':rim,'rings':[list(row.values()) for row in rings],
                                   'tongue':list(range(tongue_start,tongue_start+len(tongue_rows)*3)),
                                   'native_width':high.x-low.x,'ankle_width':target_rx*2,

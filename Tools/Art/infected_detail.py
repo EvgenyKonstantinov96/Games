@@ -6,6 +6,7 @@ not stand in for a body, a shoulder or a muscle.
 """
 import math
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from character_hardware import buckle
 from infected_surface import clamp_reduced_uvs, distress_garment, fitted_relief, mixed_weights, projected_ribbon, shell_patch, surface
 
@@ -519,9 +520,74 @@ def append_infection(actor):
 
 
 def append_infected_details(actor, pack):
+    append_limb_detail(actor)
     if actor.name in ('Walker', 'Crawler'):
         from survivor_clothing import append_hair
         append_hair(actor, pack)
     # Teeth are fitted to the existing open-mouth morph, never a replacement jaw.
     from survivor_clothing import append_fitted_head_part
     append_fitted_head_part(actor, pack, 'teeth', 'teeth_base', 16, .25)
+
+
+def append_limb_detail(actor):
+    """Class details away from the torso attachments, fitted to the deforming skin."""
+    if actor.name == 'Boss':
+        # The keratin fans out over the left shoulder and continues down
+        # the upper arm. Each blade grows out of an anatomical ridge.
+        field = surface(actor)
+        ids = sorted(field.points)
+        lookup = {id_:i for i,id_ in enumerate(ids)}
+        tree = BVHTree.FromPolygons([field.points[j] for j in ids],
+            [tuple(lookup[j] for j in tri) for tri,_ in field.triangles], all_triangles=True)
+        for side, sign in (('L', -1), ('R', 1)):
+            shoulder, elbow, _ = actor.bones['UpperArm'+side]
+            for i in range(3 if sign < 0 else 2):
+                anchor = shoulder.lerp(elbow, .16 + .18*i)
+                if sign < 0:
+                    anchor += Vector((-.072,-.015,.057))*(1-i*.25)
+                direction = Vector((sign*(.57+i*.28), .26-.17*i, 1-.22*i)).normalized()
+                # Project the root along the actual outward direction.
+                root,_,idx,_ = tree.ray_cast(anchor, direction, .32)
+                assert root is not None, (actor.name, side, i, 'missing shoulder surface')
+                triangle = field.triangles[idx][0]
+                weights = mixed_weights((actor.body.bind_weights[j],1/3) for j in triangle)
+                length = (.155 if sign < 0 else .109) * (1-.24*i)
+                rings = []
+                for along, width in ((-.23,.039),(.04,.043),(.19,.035),(.58,.019),(1,.0015)):
+                    p = root + direction*(along*length) + Vector((0,-.020,.012))*along**2
+                    rings.append((p,width,width*.74,weights))
+                actor.loft(rings,[15,14,18,19],8,.054,Vector((0,1,0)))
+        return
+    if actor.name == 'Crawler':
+        # Tendons fan out from the exposed spine under the torn shirt.
+        for sign in (-1, 1):
+            z = actor.h*.760
+            fitted_relief(actor, Vector((sign*.070, actor.body.back_at(z), z)),
+                          Vector((sign*.46,0,1)), .037, .103, .030, front=False,
+                          pigment=15, pigment_width=.24)
+        return
+    for side, sign in (('L',-1),('R',1)):
+        elbow,wrist,_ = actor.bones['Forearm'+side]
+        axis = wrist-elbow
+        if actor.name == 'Armored':
+            knee = actor.bones['Shin'+side][0]
+            shell_patch(actor, 'Patella cup with binding', knee,
+                        (.096,.149,.112),4,.012,.029,(.24*sign,1,.08),.67,.02,
+                        crest_axis=(0,0,1),rim_tile=3)
+        elif actor.name == 'Brute':
+            # Raised extensor tendons follow the stretched forearm.
+            for j in (-1,1):
+                center = elbow.lerp(wrist,.46) + Vector((j*.038,0,0))
+                fitted_relief(actor, center, axis, .034, .128, .024,
+                              pigment=15 if j==sign else None,pigment_width=.21)
+        elif actor.name == 'Toxic':
+            for j in range(3 if sign>0 else 1):
+                center = elbow.lerp(wrist, .25+.24*j)
+                fitted_relief(actor,center,axis,.035-.004*j,.053-.006*j,.032-.004*j,
+                              pigment=21,pigment_width=.68)
+        elif (actor.name == 'Runner' and sign<0) or (actor.name == 'Walker' and sign>0):
+            # One bound arm, visible on the forward reach; the other is bare.
+            for j in range(2):
+                shell_patch(actor, 'Frayed wrist wrap', elbow.lerp(wrist,.63+j*.14),
+                            (.075,.106,.037), 18 if j else 8, .006, .008,
+                            (.35*sign,1,0), .75, .06, rim_tile=3)

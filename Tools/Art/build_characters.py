@@ -12,7 +12,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gait import eased_keys, foot_target, carry_pose
+from gait import eased_keys, foot_target, carry_pose, stride_load, crawl_hand
 from makehuman_body import Body, SIDES
 from character_atlas import uv as atlas_uv, SIZE, SLOTS, PAD
 
@@ -75,6 +75,8 @@ class Character:
         self.bone("Spine", spine, chest, "Pelvis")
         self.bone("Chest", chest, neck, "Spine")
         self.bone("Head", neck, body.joint("head-2"), "Chest")
+        if not self.hero:
+            self.bone("Jaw", body.joint("mouth"), body.joint("jaw"), "Head")
         self.bone("ForwardMarker", waist+v(0,.40,0), waist+v(0,.48,0), "Pelvis")
         for side, sign in SIDES:
             key = "r-" if sign < 0 else "l-"
@@ -205,8 +207,7 @@ class Character:
         for side, sign in SIDES:
             if self.name == "Armored":
                 knee = self.bones["Shin"+side][0]
-                self.panel(knee+v(0,.064,-.025), (.098,.029,.114), 4, "Shin"+side)
-                self.panel(knee+v(0,.083,.012), (.065,.012,.014), self.trim, "Shin"+side)
+                self.panel(knee+v(0,.101,.012), (.059,.009,.012), self.trim, "Shin"+side)
         from survivor_clothing import append_fitted_head_part
         append_fitted_head_part(self,CLOTHING,'eyes','low-poly',
                                 36 if self.name=='Max' else 37 if self.name=='Eva' else 38,.85)
@@ -241,6 +242,16 @@ class Character:
         append_infection(self)
 
     def skin_mesh(self):
+        # Cut hems, torn garments and hidden body patches leave loose points.
+        # Exclude them from all LODs, bounds and the fall contact solver.
+        used = sorted({i for face in self.faces for i in face})
+        remap = {i:j for j,i in enumerate(used)}
+        self.faces = [tuple(remap[i] for i in face) for face in self.faces]
+        self.vertices = [self.vertices[i] for i in used]
+        self.weights = [self.weights[i] for i in used]
+        if self.hero:
+            self.knee_mounts = {side:([remap[i] for i in ids], back)
+                                for side,(ids,back) in self.knee_mounts.items()}
         data=bpy.data.meshes.new(self.name+" skin")
         data.from_pydata(self.vertices,[],self.faces)
         data.update()
@@ -311,6 +322,17 @@ class Character:
         return end
 
     def leg_pose(self, side, foot, pole, toe=None, toe_pitch=0):
+        if self.hero and toe is not None:
+            # Exponential reach envelope retains a slight knee bend near
+            # extension, with a continuous first derivative at the transition.
+            hip = self.rig.pose.bones['Thigh'+side].head
+            span = sum((self.bones[k+side][1]-self.bones[k+side][0]).length
+                       for k in ('Thigh','Shin'))
+            delta = foot-hip
+            start = span-.043
+            if delta.length > start:
+                delta.length = start+.028*(1-math.exp((start-delta.length)/.028))
+                foot = hip+delta
         foot = self.bend_chain("Thigh"+side,"Shin"+side,foot,pole)
         direction = toe if toe is not None else v(0,.16,-.06)
         self.aim_bone("Foot"+side,foot,direction)
@@ -471,9 +493,27 @@ class Character:
                 direction=Quaternion(axis,amount)@(wrist_rotation@(end-start))
                 self.aim_bone(bone.name,bone.head.copy(),direction)
 
+    def infected_expression(self, phase, moving, attack, hit, death):
+        # Rotate about the skull's transverse axis *after* head posing. A
+        # negative opening angle lowers the incisors in +Y-forward rig space.
+        peak = {"Walker":8, "Runner":10, "Toxic":12, "Armored":6,
+                "Brute":11, "Boss":14, "Crawler":9}[self.name]
+        pant = .14*(1-math.cos(math.tau*phase)) if moving else 0.
+        opening = peak*(pant + max(0.,attack) + .36*hit + .27*death)
+        jaw = self.rig.pose.bones['Jaw']
+        head = self.rig.pose.bones['Head']
+        axis = (head.matrix @ head.bone.matrix_local.inverted()).to_3x3() @ v(1,0,0)
+        posed = Matrix.Rotation(-math.radians(opening), 4, axis) @ jaw.matrix
+        posed.translation = jaw.head.copy()
+        jaw.matrix = posed
+        bpy.context.view_layer.update()
+
     def infected_arm(self,side,sign,phase,moving,attack,death,boss_strike):
         arm=self.rig.pose.bones['UpperArm'+side];origin=arm.head.copy()
-        swing=math.cos(math.tau*(phase+.14)) if moving else -.06*sign
+        # Opposite arm leads the contacting leg. Elbow flexion lags the
+        # shoulder rather than the hand rising in lockstep with the knee.
+        swing=-math.cos(math.tau*(phase+.055)) if moving else -.06*sign
+        trail=-math.cos(math.tau*(phase-.035)) if moving else 0.
         if boss_strike:
             # Keep the telegraphed two-arm strike and its established contact time.
             self.aim_bone(arm.name,origin,v(sign*(.45-.20*attack),.34+.91*attack,-.79+.48*attack))
@@ -481,20 +521,15 @@ class Character:
             self.aim_bone(forearm.name,forearm.head.copy(),v(sign*.13,.39+.72*attack,-.88+.39*attack))
             return
         if self.crawler:
-            support=(phase+.5)%1
-            if support<.67:
-                reach=.65-.18*support/.67;lift=0
-            else:
-                t=(support-.67)/.33;t=t*t*(3-2*t)
-                reach=.47+.18*t;lift=.10*math.sin(math.pi*t)
-            target=v(sign*self.shoulder*.58,reach+.17*max(0,attack),.035+lift)
+            reach,lift=crawl_hand(phase) if moving else (.52,0.)
+            target=v(sign*self.shoulder*.50,reach+.17*max(0,attack),.037+lift)
             end=self.bend_chain(arm.name,'Forearm'+side,target,v(sign*.9,-.4,-.2))
             self.orient_hand(side,end,v(0,1,.04),v(0,.04,-1))
             return
         # Reach targets and elbow poles are independent. Extending an arm no
         # longer straightens its elbow into the same stiff soldier-like swing.
         if self.name=='Runner':
-            offset=v(sign*.06,.12+.21*swing,-.36+.045*swing)
+            offset=v(sign*.06,.12+.17*swing,-.36+.072*trail)
         elif self.name=='Toxic':
             offset=v(-sign*.025,.30+.07*swing if side=='R' else .055+.04*swing,
                      -.27 if side=='R' else -.47)
@@ -505,9 +540,11 @@ class Character:
         else:
             offset=v(sign*.025,.26+.09*swing if side=='L' else .06+.10*swing,
                      -.36 if side=='L' else -.48)
+        if moving and self.name != 'Runner':
+            offset.z += (.015 if self.tank else .029)*trail
         offset+=v(sign*.08*death,.38*max(0,attack),.16*max(0,attack)-.09*death)
         end=self.bend_chain(arm.name,'Forearm'+side,origin+offset,v(sign*.15,-1,-.4))
-        self.orient_hand(side,end,v(-sign*.08,.14+.70*max(0,attack),-1),v(-sign,.10,0))
+        self.orient_hand(side,end,v(-sign*.08,.14+.70*max(0,attack)+.16*trail,-1),v(-sign,.10,0))
 
     def animate(self):
         # Contact, compression, passing and extension poses. Feet are solved against
@@ -540,15 +577,13 @@ class Character:
                 reload=eased_keys([(0,0),(.24,1),(.67,1),(1,0)],t) if state=="Reload" else 0
                 care=eased_keys([(0,0),(.24,1),(.70,1),(1,0)],t) if state=="Medkit" else 0
                 swing_throw=eased_keys([(0,0),(.17,-.38),(.31,-1),(.42,.85),(.61,.64),(1,0)],t) if state=="Throw" else 0
-                crouch=.55 if self.crawler else .035 if walking else .058 if moving and self.hero else .098 if moving else .025
+                crouch=.528 if self.crawler else .035 if walking else .058 if moving and self.hero else .098 if moving else .025
                 crouch += (1 if self.tank else .70)*.59*death
                 if boss_strike: crouch += .085*max(0.,attack) - .041*min(0.,attack)
-                swing = eased_keys(((0,0),(.23,.96),(.50,0),(.73,-.96),(1,0)),f) if moving else 0.
-                # The pelvis yields under the new support leg and rises
-                # through push-off. Counter-rotation keeps the chest balanced.
-                contact=eased_keys(((0,-.003),(.17,-.018),(.59,.017),(1,-.003)),(f*2)%1) if moving else 0
-                if walking: contact *= .46
-                pelvis=self.bones["Pelvis"][0]+v(.025*swing,.015-.17*death,-crouch+contact)
+                sway,swing,contact,twist = stride_load(self.name,f,walking) if moving else (0.,)*4
+                if moving and self.hero and not walking:
+                    crouch = .067 if self.name == "Max" else .075
+                pelvis=self.bones["Pelvis"][0]+v(sway,.015-.17*death,-crouch+contact)
                 placements = {}
                 for side,s in (("L",-1),("R",1)):
                     foot=self.bones["Foot"+side][0].copy()
@@ -558,13 +593,8 @@ class Character:
                             foot.x=self.bones['Thigh'+side][0].x*(.85 if walking else .76)
                         else:foot.x-=s*.027
                         foot,toe,phase,toe_pitch=foot_target(self.name,side,f,foot,walking)
-                        hip,knee,_=self.bones["Thigh"+side]
-                        ankle=self.bones["Shin"+side][1]
-                        span=(knee-hip).length+(ankle-knee).length-.026
-                        shift = pelvis-self.bones["Pelvis"][0]
-                        horizontal=(foot.x-hip.x-shift.x)**2+(foot.y-hip.y-shift.y)**2
-                        if span*span>horizontal:
-                            pelvis.z=min(pelvis.z,foot.z+math.sqrt(span*span-horizontal))
+                        # Never let the recovering leg move the entire torso.
+                        # Resolve its reach against the posed hip in leg_pose.
                     else:
                         phase=0
                         toe=None
@@ -572,27 +602,35 @@ class Character:
                         if boss_strike: foot.x += s*.096
                         if self.crawler: foot.y-=.32
                     placements[side]=(foot,toe,phase,toe_pitch)
-                pelvis_roll = .068*swing if self.hero else .17*swing
+                pelvis_roll = (.049 if self.hero else .092)*swing
                 tilt=.014*math.sin(math.tau*(f*2-.12)) if self.hero and moving else 0
                 pelvis_axis=v(pelvis_roll,1.8,.50) if self.crawler else v(pelvis_roll+.037*attack,.047+tilt+.47*death,.99)
-                self.aim_bone("Pelvis",pelvis,pelvis_axis,.067*swing)
-                pitch={"Crawler":3.0,"Runner":.31,"Walker":.24,"Brute":.18,
+                self.aim_bone("Pelvis",pelvis,pelvis_axis,twist)
+                pitch={"Crawler":10.2,"Runner":.31,"Walker":.24,"Brute":.18,
                        "Toxic":.28,"Boss":.13,"Armored":.155}.get(self.name,.11)
                 droop = .14 if self.name in ("Walker","Toxic") else 0
                 spine = self.rig.pose.bones["Spine"]
                 spine_direction = (spine.tail-spine.head).normalized()
                 spine_target=v(0,1.9,1) if self.crawler else spine_direction+v(droop*.33,.10*pitch+.19*death,0)
-                self.aim_bone("Spine",spine.head.copy(),spine_target,.026*swing)
+                if self.name == "Eva":
+                    # The scout's bind spine runs back to the waist then
+                    # sharply forward. Inheriting the aimed pelvic rotation
+                    # folded the chest over the trigger hand. Aim the trunk
+                    # in model space, keeping the forward lean during a fall.
+                    spine_target = v(0, .185 + .46*death, 1)
+                self.aim_bone("Spine",spine.head.copy(),spine_target,.32*twist)
                 chest=self.rig.pose.bones["Chest"].head.copy()
                 if walking: pitch *= .54
-                self.aim_bone("Chest",chest,v(droop-.067*swing+.085*rear,
-                              pitch+.46*attack-.30*rear-.10*fire+.90*death,1-.71*death),-.05*swing)
+                self.aim_bone("Chest",chest,v(droop-.055*swing+.085*rear,
+                              pitch+.46*attack-.30*rear-.10*fire+.90*death,1-.71*death),-.67*twist)
                 if droop and not death:
                     head=self.rig.pose.bones["Head"]
                     self.aim_bone("Head",head.head.copy(),v(-.20+.045*swing,.21+.082*swing,.99))
                 elif not self.hero and not death:
                     head=self.rig.pose.bones['Head']
                     self.aim_bone('Head',head.head.copy(),v(.045*swing,.80 if self.crawler else .17,1))
+                if not self.hero:
+                    self.infected_expression(f, moving, attack, rear, death)
                 if self.hero:
                     # Shoulder girdle yields slightly under the rifle/backpack.
                     # Solve wrists after this adjustment so the weapon stays gripped.
@@ -606,7 +644,7 @@ class Character:
                                    f if moving else 0,walking,state in ('Fire','WalkFire'))
                 for side,s in SIDES:
                     foot,toe,phase,toe_pitch=placements[side]
-                    self.leg_pose(side,foot,v(s*.08,1,.24 if self.crawler else 0),toe,toe_pitch)
+                    self.leg_pose(side,foot,v(s*.08,1,.34 if self.crawler else 0),toe,toe_pitch)
                     if self.hero:
                         thigh=self.rig.pose.bones['Thigh'+side]
                         shin=self.rig.pose.bones['Shin'+side]
@@ -616,6 +654,8 @@ class Character:
                     if not self.hero:
                         self.infected_arm(side,s,phase,moving,attack,death,boss_strike)
                     curl = (1. if side=='R' else .8) if self.hero else 0. if self.crawler else .27+.45*max(0.,attack)
+                    if not self.hero and moving and not self.crawler:
+                        curl += .069*math.sin(math.tau*(phase-.08))
                     if self.hero and side == "L":
                         curl -= .65*care+.80*max(0.,swing_throw)
                     self.grip_fingers(side,curl)
@@ -638,7 +678,13 @@ class Character:
         """Keep the detailed hero silhouette nearby and cut skinning work in distant waves."""
         self.mesh.name = self.name+"_LOD0"
         self.lod_meshes = [self.mesh]
+        # Spend extra detail only at the closest distance. Cap crowd cost
+        # against the previous middle and far budgets per archetype.
+        triangles = sum(len(face)-2 for face in self.faces)
+        budget = {"Max":23798, "Eva":20777, "Armored":14537, "Boss":15758, "Brute":13387,
+                  "Crawler":15553, "Runner":11692, "Toxic":14012, "Walker":12921}[self.name]
         for index, ratio in ((1,.48),(2,.23)):
+            ratio *= min(1., budget / triangles)
             proxy = self.mesh.copy()
             proxy.data = self.mesh.data.copy()
             proxy.name = self.name+"_LOD"+str(index)
@@ -718,7 +764,7 @@ class Character:
         bpy.ops.export_scene.fbx(filepath=str(OUT/(self.name+".fbx")),use_selection=True,
             object_types={"ARMATURE","MESH"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False,
             bake_anim_use_all_bones=True,bake_anim_use_nla_strips=False,bake_anim_use_all_actions=False,
-            bake_anim_simplify_factor=1.0, mesh_smooth_type="FACE",path_mode="STRIP")
+            bake_anim_simplify_factor=.38, mesh_smooth_type="FACE",path_mode="STRIP")
         print(f"BUILT {self.name}: {len(self.vertices)} vertices, {len(self.faces)} faces")
 
 
