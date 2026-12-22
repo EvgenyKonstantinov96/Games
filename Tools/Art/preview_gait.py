@@ -38,8 +38,8 @@ atlas.node_tree.links.new(normals.outputs["Color"], normal.inputs["Color"])
 atlas.node_tree.links.new(normal.outputs["Normal"], shader.inputs["Normal"])
 
 cast = (
-    ("Eva",(-1.94,0,0),math.pi*.52), ("Max",(-.73,0,0),math.pi*.65),
-    ("Walker",(.73,0,0),math.pi*.92), ("Runner",(1.94,0,0),math.pi*1.04),
+    ("Eva",(-1.80,0,0),math.pi*.52), ("Max",(-.45,0,0),math.pi*.65),
+    ("Walker",(.91,0,0),math.pi*.92), ("Runner",(1.94,0,0),math.pi*1.04),
 )
 if walking:
     cast = (("Eva",(-.79,0,0),math.pi*.51), ("Max",(.79,0,0),math.pi*.66))
@@ -147,13 +147,17 @@ bpy.ops.object.camera_add(location=(.02,-11,4.1))
 camera = bpy.context.object
 camera.rotation_euler = (Vector((0,0,.97))-camera.location).to_track_quat("-Z","Y").to_euler()
 camera.data.type = "ORTHO"
-camera.data.ortho_scale = 6.2 if falling else 4.04 if walking else 5.44
+camera.data.ortho_scale = 6.2 if falling else 4.04 if walking else 5.62
 if weapon_review:
     camera.location=(.02,-10,3.1)
     camera.rotation_euler=(Vector((-.15,0,1.28))-camera.location).to_track_quat('-Z','Y').to_euler()
     camera.data.ortho_scale=3.6
 scene.camera = camera
 scene.render.engine = "CYCLES"
+# Reuse static atlas and stage data between the 24 samples of a pass.
+scene.render.use_persistent_data = True
+scene.cycles.use_animated_seed = False
+scene.cycles.max_bounces = 2
 scene.cycles.samples = 20
 if '--samples' in args:scene.cycles.samples=int(args[args.index('--samples')+1])
 scene.cycles.use_denoising = False
