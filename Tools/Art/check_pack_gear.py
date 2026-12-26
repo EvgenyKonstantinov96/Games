@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,15 +138,46 @@ def validate(name, rig, skin, geo):
     print(f'GEAR TILT {name}: {4*len(frames)} pitch/bank limit combinations clear of body.')
 
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--out', type=Path)
-parser.add_argument('--before', type=Path)
-parser.add_argument('--before-fbx', type=Path, help='Compare the old and new skins with the same field kit')
-parser.add_argument('--samples',type=int,default=14)
-args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-for hero in ('Max','Eva'):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    validate(hero,*load(hero),gear_mesh(hero))
+def validate_ponytail(rig, skin, geo):
+    """Check actual animated mesh against both the sewn and rigid parts of Eva's pack."""
+    groups = {skin.vertex_groups[key].index for key in ('HairTie','HairTail')}
+    pack = skin.vertex_groups['Pack'].index
+    moving = {v.index for v in skin.data.vertices
+              if any(g.group in groups and g.weight > .01 for g in v.groups)}
+    sewn = {v.index for v in skin.data.vertices
+            if any(g.group == pack and g.weight > .9 for g in v.groups)}
+    hair_faces = [p.vertices[:] for p in skin.data.polygons if moving.intersection(p.vertices)]
+    sewn_faces = [p.vertices[:] for p in skin.data.polygons if sewn.issuperset(p.vertices)]
+    assert hair_faces and sewn_faces
+    kept = sorted({i for face in hair_faces for i in face})
+    remap = {i:j for j,i in enumerate(kept)}
+    faces = [tuple(remap[i] for i in f) for f in hair_faces]
+    rigid = [p.vertices[:] for p in geo.polygons]
+    pivot = rig.data.bones['Pack']
+    local = [pivot.matrix_local.inverted() @ (pivot.head_local + v.co) for v in geo.vertices]
+    scene = bpy.context.scene
+    graph = bpy.context.evaluated_depsgraph_get()
+    tests = 0
+    for frame in (1,33,39,45,51,59,101,121,156,171,206,244,272):
+        scene.frame_set(frame)
+        points = [v.co.copy() for v in skin.evaluated_get(graph).data.vertices]
+        transform = rig.pose.bones['Pack'].matrix
+        sewn_tree = BVHTree.FromPolygons(points,sewn_faces)
+        detail = BVHTree.FromPolygons([transform @ v for v in local],rigid)
+        for pitch,bank in ((-7,-9),(-7,9),(7,-9),(7,9)):
+            for name,share in (('HairTie',.42),('HairTail',1.)):
+                bone = rig.pose.bones[name]
+                # Apply offsets to the keyed local orientation. Reset the frame
+                # between cases so no previous rotation can accumulate.
+                bone.rotation_mode = 'QUATERNION'
+                bone.rotation_quaternion @= Euler((radians(pitch*share),0,radians(bank*share)),'ZXY').to_quaternion()
+            bpy.context.view_layer.update()
+            mesh = skin.evaluated_get(graph).data
+            hair = BVHTree.FromPolygons([mesh.vertices[i].co.copy() for i in kept],faces)
+            assert not hair.overlap(sewn_tree) and not hair.overlap(detail), (frame,pitch,bank,'ponytail intersects pack')
+            tests += 1
+            scene.frame_set(frame)
+    print(f'PONYTAIL Eva: {tests} spring limit poses clear of fabric and rigid pack parts.')
 
 
 def review(out):
@@ -225,5 +256,19 @@ def review(out):
     bpy.ops.render.render(write_still=True)
 
 
-if args.out:
-    review(args.out.resolve())
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--before', type=Path)
+    parser.add_argument('--before-fbx', type=Path, help='Compare the old and new skins with the same field kit')
+    parser.add_argument('--samples',type=int,default=14)
+    args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    for hero in ('Max','Eva'):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        rig,skin = load(hero)
+        geo = gear_mesh(hero)
+        validate(hero,rig,skin,geo)
+        if hero == 'Eva':
+            validate_ponytail(rig,skin,geo)
+    if args.out:
+        review(args.out.resolve())

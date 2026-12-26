@@ -30,7 +30,7 @@ namespace ZombieSurvivalRun
                 return acceleration;
             }
         }
-        Vector2 angle, angularVelocity;
+        Vector2 angle, angularVelocity, tipAngle, tipVelocity;
         Transform pack;
         Quaternion packRest;
         Vector2 packAngle, packVelocity;
@@ -65,9 +65,11 @@ namespace ZombieSurvivalRun
                 var acceleration = hairAnchor.Acceleration(neck.position, dt);
                 var target = new Vector2(Mathf.Clamp(-acceleration.y * .19f, -7f, 7f),
                     Mathf.Clamp(acceleration.x * .17f, -9f, 9f));
-                angle = Vector2.SmoothDamp(angle, target, ref angularVelocity, .17f, 110f, dt);
+                angle = Vector2.SmoothDamp(angle, target, ref angularVelocity, .10f, 110f, dt);
+                // The lower lock follows the tie, trailing it on a reversal.
+                tipAngle = Vector2.SmoothDamp(tipAngle, angle, ref tipVelocity, .087f, 130f, dt);
                 tie.localRotation = tieRest * Quaternion.Euler(angle.x*.42f, 0f, angle.y*.42f);
-                tail.localRotation = tailRest * Quaternion.Euler(angle.x, 0f, angle.y);
+                tail.localRotation = tailRest * Quaternion.Euler(tipAngle.x, 0f, tipAngle.y);
             }
             if (pack != null)
             {

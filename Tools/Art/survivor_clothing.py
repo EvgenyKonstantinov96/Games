@@ -444,6 +444,10 @@ def append_hair(actor, pack):
     scale = Vector((1,1,1))
     for axis,(a,b,reference) in axes.items():
         scale[axis] = abs(body.source[a][axis]-body.source[b][axis])/reference
+    weights=[]
+    if actor.name=='Eva':
+        tie=actor.bones['HairTie'][0]
+        tail=actor.bones['HairTail'][0]
     points=[]
     for indices,amounts,offset in mapping:
         point=sum((body.source[i]*weight for i,weight in zip(indices,amounts)),Vector((0,0,0)))
@@ -464,24 +468,27 @@ def append_hair(actor, pack):
             front=smooth(.065,.122,fitted.y)*(1-smooth(.035,.082,abs(fitted.x)))
             fitted.z+=.009*front*(1-crown)
             fitted.z+=.012*crown*smooth(.018,.075,fitted.x)*smooth(-.035,.10,fitted.y)
-        if actor.name=='Eva' and fitted.y<-.105 and fitted.z<actor.h*.955:
-            t=min(1,max(0,(actor.h*.950-fitted.z)/(actor.h*.16)))
-            # Gather into the tie, then let the ponytail arc away from the
-            # neck. The original animated HairTie/HairTail weights remain.
-            fitted.x+=.025*math.sin(math.pi*t)
-            fitted.y-=.027*math.sin(math.pi*t)
+        if actor.name=='Eva':
+            # Evaluate the nape mask before sculpting. The fitted ponytail is
+            # in front of y=-.10, so a fixed world-space cutoff missed it.
+            down=tie.z-fitted.z
+            loose=(smooth(-.010,.066,down)*(1-smooth(.036,.060,abs(fitted.x)))*
+                   (1-smooth(-.004,.012,fitted.y)))
+            t=min(1.,max(0.,down/(.128*actor.h)))
+            arch=math.sin(math.pi*t)
+            end=loose*smooth(-.035,.074,tail.z-fitted.z)
+            weights.append({'Head':1-loose,'HairTie':loose-end,'HairTail':end})
+            # Sweep clear of the collar, keeping the roots on the scalp.
+            fitted.x+=loose*(.154*t+.012*arch)
+            fitted.y-=loose*(.052*t+.022*arch)
+            fitted.z+=loose*.113*t*t
+        else:
+            weights.append({'Head':1.})
         points.append(fitted)
     geometry=[(tuple(i for i,_ in face),tuple(uv[j] for _,j in face)) for face in faces]
     if not actor.hero:
         # Sparse, irregular remaining locks rather than the survivor's groomed cap.
         geometry=[face for index,face in enumerate(geometry) if index%7 not in (0,1)]
-    weights=[]
-    for point in points:
-        if actor.name=="Eva" and point.y<-.10 and point.z<actor.h*.96:
-            t=min(1,max(0,(actor.h*.94-point.z)/(actor.h*.14)))
-            weights.append({"HairTie":1-t,"HairTail":t})
-        else:
-            weights.append({"Head":1.0})
     tile=34 if name=="short01" else 35
     append_reduced(actor,actor.name+" swept hair",points,geometry,[tile]*len(geometry),weights,.58)
     if actor.name=='Eva':
@@ -559,13 +566,17 @@ def append_crown_locks(actor,points,geometry):
     if actor.name=='Max':
         paths=(((.070,-.005,.982),(.045,.035,1.003),(.008,.077,1.002),(-.044,.104,.975)),
                ((.044,-.052,.989),(.017,-.007,1.006),(-.026,.049,1.003),(-.061,.088,.978)),
-               ((-.005,-.062,.990),(-.026,-.014,1.005),(-.057,.036,.991),(-.081,.064,.963)))
-        widths=(.008,.007,.006);tile=34
+               ((-.005,-.062,.990),(-.026,-.014,1.005),(-.057,.036,.991),(-.081,.064,.963)),
+               ((.052,-.057,.958),(.032,-.041,.991),(-.012,-.011,1.005),(-.048,.020,.992)),
+               ((.070,-.021,.955),(.062,-.018,.978),(.041,.003,.994),(.025,.038,.997)))
+        widths=(.008,.007,.006,.010,.007);tile=34
     else:
         paths=(((.025,.090,.986),(-.018,.055,1.001),(-.061,-.002,.984),(-.060,-.068,.956)),
                ((.065,.070,.975),(.062,.026,.993),(.063,-.033,.975),(.037,-.090,.944)),
-               ((-.030,.078,.981),(-.064,.043,.984),(-.083,-.012,.961),(-.057,-.070,.943)))
-        widths=(.009,.008,.007);tile=35
+               ((-.030,.078,.981),(-.064,.043,.984),(-.083,-.012,.961),(-.057,-.070,.943)),
+               ((.003,.064,.997),(.016,.006,.999),(.011,-.051,.974),(.003,-.069,.945)),
+               ((-.022,.033,.997),(-.034,-.012,.988),(-.041,-.052,.967),(-.020,-.069,.945)))
+        widths=(.009,.008,.007,.010,.009);tile=35
     for path,width in zip(paths,widths):
         guides=[Vector((x,y,z*h)) for x,y,z in path]
         rows=[start.lerp(end,step/3) for start,end in zip(guides,guides[1:])
@@ -576,7 +587,7 @@ def append_crown_locks(actor,points,geometry):
             tangent=rows[min(len(rows)-1,i+1)]-rows[max(0,i-1)]
             lateral=direction.cross(tangent).normalized()
             taper=.12+.88*math.sin(math.pi*i/(len(rows)-1))**.55
-            for across,lift in ((-1,.0005),(-.4,.0028),(.4,.0028),(1,.0005),(.5,-.0008),(-.5,-.0008)):
+            for across,lift in ((-1,.0005),(-.4,.006*taper),(.4,.004*taper),(1,.0005),(.5,-.0008),(-.5,-.0008)):
                 ray=(point+lateral*width*taper*across-center).normalized()
                 hit,normal,_,_=groom.ray_cast(center+ray*.38,-ray,.55)
                 if hit is None:

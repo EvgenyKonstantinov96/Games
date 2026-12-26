@@ -233,8 +233,11 @@ namespace ZombieSurvivalRun
             if (legPhase < stance) return supportTarget;
             if (planted) releaseOffset = appliedOffset;
             float swing = Mathf.Clamp01((legPhase - stance) / (1f - stance));
-            float release = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, swing * 2.5f));
-            Vector3 target = ankle.position + releaseOffset * (1f - release) + Vector3.up * lift +
+            // Free the boot sideways over half the swing, keeping the faster
+            // vertical and roadwise recovery for toe clearance after push-off.
+            Vector3 offset = releaseOffset * (1f - Mathf.SmoothStep(0f, 1f, swing * 2.5f));
+            offset.x = releaseOffset.x * (1f - Mathf.SmoothStep(0f, 1f, swing * 2f));
+            Vector3 target = ankle.position + offset + Vector3.up * lift +
                 Vector3.right * (lead * Mathf.SmoothStep(0f, 1f, swing));
             // Quaternion interpolation between Run and Walk can dip a free
             // sole beneath either authored contact plane. Preserve its sampled

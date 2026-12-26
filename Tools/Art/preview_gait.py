@@ -11,6 +11,10 @@ from mathutils import Vector,Matrix
 args = sys.argv[sys.argv.index("--")+1:]
 assets, output = map(lambda x: Path(x).resolve(), args[:2])
 output.mkdir(parents=True, exist_ok=True)
+heroes = "--heroes" in args
+if heroes:
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from check_pack_gear import gear_mesh
 walking = "--walk" in args
 falling = "--fall" in args
 weapon_review = '--weapon-review' in args
@@ -43,6 +47,8 @@ cast = (
 )
 if walking:
     cast = (("Eva",(-.79,0,0),math.pi*.51), ("Max",(.79,0,0),math.pi*.66))
+if heroes:
+    cast=(("Eva",(-.73,0,0),math.pi*.30),("Max",(.74,0,0),math.pi*.58))
 if weapon_review:
     cast=(("Eva",(-.85,0,0),math.pi*.55),("Max",(.85,0,0),math.pi*.62))
 if falling:
@@ -68,6 +74,21 @@ for name, position, yaw in cast:
 
     if name in ('Max','Eva'):
         scene.frame_set(1)
+        if heroes:
+            kit = [(name,'Pack')]
+            if name == 'Eva':
+                kit.append(('Waist','Pelvis'))
+            for part,anchor in kit:
+                obj=bpy.data.objects.new(part+' detail',gear_mesh(part,assets.parent/'Meshes'))
+                bpy.context.collection.objects.link(obj)
+                obj.data.materials.append(atlas)
+                obj.parent=rig
+                bind=rig.data.bones[anchor]
+                local=bind.matrix_local.inverted() @ Matrix.Translation(bind.head_local)
+                def follow_kit(scene,depsgraph=None,mesh=obj,bone=rig.pose.bones[anchor],offset=local):
+                    mesh.matrix_local=bone.matrix @ offset
+                bpy.app.handlers.frame_change_post.append(follow_kit)
+                follow_kit(scene)
         grip=rig.pose.bones['WeaponGrip'].head
         forward=(rig.pose.bones['WeaponForward'].head-grip).normalized()
         right=forward.cross(Vector((0,0,1))).normalized();up=right.cross(forward).normalized()
@@ -148,6 +169,10 @@ camera = bpy.context.object
 camera.rotation_euler = (Vector((0,0,.97))-camera.location).to_track_quat("-Z","Y").to_euler()
 camera.data.type = "ORTHO"
 camera.data.ortho_scale = 6.2 if falling else 4.04 if walking else 5.62
+if heroes:
+    camera.location=(.02,-10,2.1)
+    camera.rotation_euler=(Vector((-.20,0,.98))-camera.location).to_track_quat('-Z','Y').to_euler()
+    camera.data.ortho_scale=3.55
 if weapon_review:
     camera.location=(.02,-10,3.1)
     camera.rotation_euler=(Vector((-.15,0,1.28))-camera.location).to_track_quat('-Z','Y').to_euler()

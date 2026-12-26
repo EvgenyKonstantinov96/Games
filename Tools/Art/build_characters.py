@@ -321,7 +321,7 @@ class Character:
         self.aim_bone(lower,joint,end-joint)
         return end
 
-    def leg_pose(self, side, foot, pole, toe=None, toe_pitch=0):
+    def leg_pose(self, side, foot, pole, toe=None, toe_pitch=0, running=False):
         if self.hero and toe is not None:
             # Exponential reach envelope retains a slight knee bend near
             # extension, with a continuous first derivative at the transition.
@@ -329,9 +329,10 @@ class Character:
             span = sum((self.bones[k+side][1]-self.bones[k+side][0]).length
                        for k in ('Thigh','Shin'))
             delta = foot-hip
-            start = span-.043
+            margin, cushion = (.060, .042) if running else (.043, .028)
+            start = span-margin
             if delta.length > start:
-                delta.length = start+.028*(1-math.exp((start-delta.length)/.028))
+                delta.length = start+cushion*(1-math.exp((start-delta.length)/cushion))
                 foot = hip+delta
         foot = self.bend_chain("Thigh"+side,"Shin"+side,foot,pole)
         direction = toe if toe is not None else v(0,.16,-.06)
@@ -568,7 +569,10 @@ class Character:
                 f=t%1
                 impact=eased_keys([(0,0),(.16,1),(.36,.46),(1,0)],t)
                 death=eased_keys([(0,0),(.19,.12),(.52,.61),(.8,.97),(1,1)],t) if state=="Death" else 0
-                fire=eased_keys([(0,1),(.12,.57),(.32,.12),(.45,0),(1,0)],t) if state in ("Fire","WalkFire") else 0
+                # The two aim takes loop on gait phase. Actual recoil is driven
+                # by ZSRBundledCharacter.Fire, never by a foot contact.
+                shooting=state in ("Fire","WalkFire")
+                fire=.15 if shooting and self.hero else 0
                 rear=impact if state=="Hit" else 0
                 # The boss windup is 0.49 seconds for an 18-frame attack take.
                 key={"Toxic":.70,"Boss":.81,"Brute":.63}.get(self.name,.54)
@@ -641,10 +645,11 @@ class Character:
                         self.aim_bone(clavicle.name,clavicle.head.copy(),
                                       direction+v(0,-s*.006*shoulder_sway,s*.004*shoulder_sway))
                     self.hero_arms(swing * (.55 if walking else 1.),care,swing_throw,reload,fire,rear,death,
-                                   f if moving else 0,walking,state in ('Fire','WalkFire'))
+                                   f if moving else 0,walking,shooting)
                 for side,s in SIDES:
                     foot,toe,phase,toe_pitch=placements[side]
-                    self.leg_pose(side,foot,v(s*.08,1,.34 if self.crawler else 0),toe,toe_pitch)
+                    self.leg_pose(side,foot,v(s*.08,1,.34 if self.crawler else 0),toe,toe_pitch,
+                                  running=self.hero and moving and not walking)
                     if self.hero:
                         thigh=self.rig.pose.bones['Thigh'+side]
                         shin=self.rig.pose.bones['Shin'+side]

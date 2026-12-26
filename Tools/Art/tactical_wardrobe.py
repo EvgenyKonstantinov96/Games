@@ -138,6 +138,18 @@ def leg_webbing(actor, side, sign, hip, knee):
         return a,thigh+z,.036 if j==1 else .028
     strip((.90,1.14),(-.004,.014,.034),clasp,lambda i,j: 4 if j==1 else 3)
 
+    # Articulated rear gaiter. Two overlapping ridges slant in opposite
+    # directions as the cuff wraps around the calf, tapering into the cloth.
+    angles = (-1.18,-.91,-.62,-.34,0,.32,.61,.94,1.22,1.51,1.82)
+    for layer,base in enumerate((knee.z-.156,knee.z-.191)):
+        def cuff(i,j,a,row):
+            dz,lift = row
+            taper = math.sin(math.pi*i/(len(angles)-1))**.5
+            diagonal = (.019 if layer else -.015)*math.sin(a-.3)
+            return a,base+diagonal+dz*taper+.003*j, .001+lift*taper
+        strip(angles, ((-.012,.001),(-.009,.008),(.004,.006),(.006,0)), cuff,
+              lambda i,j: fabric if j==3 or (i in (8,9) and j==2) else 3)
+
 
 def append_field_gear(actor):
     h,w=actor.h,actor.shoulder
@@ -335,7 +347,6 @@ def append_field_gear(actor):
         # The belt is rigidly anchored to the pelvis. Blend the narrow band
         # of cloth and skin directly beneath it into the same anchor, fading
         # back to the original weights towards both hip sockets and ribs.
-        from makehuman_body import smooth
         from infected_surface import mixed_weights
         for index, point in enumerate(body):
             weights = actor.weights[index]
@@ -367,6 +378,20 @@ def append_field_gear(actor):
             point=actor.body.pelvis_form(Vector(actor.vertices[index]))
             point.y+=front.y+.009+.0115+.001-.152
             actor.vertices[index]=tuple(point)
+    # Rear belt kit. Seat the pouch against each fitted belt (different
+    # waist depth on the two bodies), then run two loops over the webbing.
+    scout=actor.name=='Eva'
+    x,z=(.072 if scout else -.078),h*.565
+    belt=actor.vertices[belt_start:belt_end]
+    def belt_back(u):
+        return min(belt,key=lambda v:(v[0]-u)**2+(v[2]-z)**2 if v[1]<.025 else 1)[1]
+    y=belt_back(x)-.025
+    for u in (x-.028,x+.028):
+        actor.panel((u,(belt_back(u)+y)*.5,z+.010),
+                    (.020,abs(y-belt_back(u))+.018,.070),3,'Pelvis')
+    pouch((x,y,z),(.102,.055,.090),1 if scout else 0,'Pelvis')
+    actor.panel((x,y-.034,z-.013),(.020,.008,.047),3,'Pelvis')
+    buckle(actor,(x,y-.041,z-.007),(.030,.010,.020),4,'Pelvis',front=False)
     for side,sign in (('L',-1),('R',1)):
         hip=actor.bones['Thigh'+side][0]
         knee=actor.bones['Shin'+side][0]

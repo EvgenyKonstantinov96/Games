@@ -103,9 +103,11 @@ def foot_target(name, side, phase, ankle, walking=False):
     # A symmetric, cyclic five-tap filter preserves linear stance velocity,
     # avoids a time lag and doesn't low-pass the intentional ankle rotation.
     # Use the authored 24-frame cycle, independent of the runtime frame rate.
-    if name not in ("Max", "Eva"):
+    survivor = name in ("Max", "Eva")
+    if not survivor or not walking:
         center = foot.copy()
-        for dt, weight in ((1/24, .24), (2/24, .085)):
+        near, far = (.288, .102) if survivor else (.24, .085)
+        for dt, weight in ((1/24, near), (2/24, far)):
             before = _roll_step(name, side, phase-dt, ankle, walking)[0]
             after = _roll_step(name, side, phase+dt, ankle, walking)[0]
             foot += weight * (before + after - 2*center)
