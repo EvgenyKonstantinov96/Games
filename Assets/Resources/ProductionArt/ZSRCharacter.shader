@@ -27,7 +27,7 @@ Shader "ZSR/Character"
 
             HLSLPROGRAM
             #pragma target 3.0
-            #pragma vertex LitPassVertex
+            #pragma vertex CharacterVertex
             #pragma fragment CharacterFragment
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -43,12 +43,25 @@ Shader "ZSR/Character"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 
-            half4 CharacterFragment(Varyings input) : SV_Target
+            // RGB stays white. Meshes without the packed contact channel
+            // (infected, relief pieces) have equal channels or zero RGB.
+            Varyings CharacterVertex(Attributes input, half4 paint : COLOR, out half cavity : TEXCOORD4)
+            {
+                cavity = saturate(paint.r - paint.a);
+                return LitPassVertex(input);
+            }
+
+            half4 CharacterFragment(Varyings input, half cavity : TEXCOORD4) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 SurfaceData surface;
                 InitializeStandardLitSurfaceData(input.uv, surface);
+                // Ambient contact under straps and seam lips. Preserve
+                // direct key highlights and avoid a new texture fetch.
+                half contact = (half)(1.0h - cavity);
+                surface.occlusion *= contact;
+                surface.albedo *= (half)(1.0h - .32h * cavity);
                 InputData lighting;
                 InitializeInputData(input, surface.normalTS, lighting);
                 InitializeBakedGIData(input, lighting);
@@ -71,7 +84,7 @@ Shader "ZSR/Character"
                 #ifndef UNITY_COLORSPACE_GAMMA
                     accent *= .36h;
                 #endif
-                lit += accent * (half3)saturate(1.0h - lit);
+                lit += accent * contact * (half3)saturate(1.0h - lit);
                 return half4(MixFog(lit, lighting.fogCoord), 1.0h);
             }
             ENDHLSL

@@ -172,6 +172,38 @@ def leg_webbing(actor, side, sign, hip, knee):
               lambda i,j: fabric if j==3 or (i in (8,9) and j==2) else 3)
 
 
+def back_padding(actor, mount, scout):
+    """Compress two contoured pads between the carrier and the animated coat."""
+    from field_finish import sampler
+    # Project onto the fitted garment only. Loose straps and hair can sit
+    # behind it in the bind pose and must never serve as the support surface.
+    cloth = 41 if scout else 40
+    faces = [f for f,(tile,_) in zip(actor.faces, actor.tiles) if tile==cloth]
+    project = sampler(actor, faces)
+    for side in (-1,1):
+        first = len(actor.vertices)
+        for dz,span in ((-.137,.72),(-.118,.94),(-.065,1),(-.010,1),(.045,1),(.097,.94),(.125,.74)):
+            # One loop end inherits the jacket's exact barycentric skin
+            # weights. The opposite edge is buried in the rigid pack.
+            for x,outer in ((-1,False),(-.92,True),(.92,True),(1,False)):
+                point = mount+Vector((side*.060+x*.052*span,0,dz))
+                if outer:
+                    actor.vertices.append(tuple(point+Vector((0,.007,0))))
+                    actor.weights.append({'Pack':1.})
+                else:
+                    project(point,Vector((0,-1,0)),-.009)
+        for j in range(6):
+            for i in range(4):
+                a=first+j*4+i
+                b=first+j*4+(i+1)%4
+                actor.faces.append((a,b,b+4,a+4))
+                actor.tiles.append((3 if j in (0,5) else 8,((0,0),(1,0),(1,1),(0,1))))
+        for j in (0,6):
+            face=tuple(first+4*j+i for i in range(4))
+            actor.faces.append(face if j else face[::-1])
+            actor.tiles.append((3,((0,0),(1,0),(1,1),(0,1))))
+
+
 def append_field_gear(actor):
     h,w=actor.h,actor.shoulder
     body=[Vector(p) for p in actor.vertices]
@@ -188,21 +220,21 @@ def append_field_gear(actor):
         return sum(values[:4] if back else values[-4:])/4
 
     def patch(x0,x1,z0,z1,tile,back=False,offset=.017):
+        # Project onto the real vest underlayer. Nearest points could pick
+        # the chin at the front neckline or the neck behind the shoulders.
+        from field_finish import sampler
+        project = sampler(actor,[f for f,(m,_) in zip(actor.faces,actor.tiles) if m==40])
         first=len(actor.vertices)
         nu,nv=6,6
         for j in range(nv+1):
             t=j/nv
-            z=z0+(z1-z0)*t
             for i in range(nu+1):
                 u=i/nu
-                edge=math.sin(math.pi*t)*.008
-                taper=1-.26*smooth(.68,1,t)-.07*(1-smooth(0,.18,t))
+                taper=1-.28*smooth(.68,1,t)-.07*(1-smooth(0,.18,t))
                 x=(x0+x1)*.5+(x1-x0)*(u-.5)*taper
-                height=z-.030*(1-abs(u*2-1))**2*smooth(.82,1,t)
-                y=surface(x,height,back)+(-1 if back else 1)*(offset+edge*math.sin(math.pi*u))
-                actor.vertices.append((x,y,height))
-                chest=smooth(h*.65,h*.77,height)
-                actor.weights.append({'Spine':1-chest,'Chest':chest})
+                z=z0+(z1-z0)*t-.024*(1-abs(u*2-1))**2*smooth(.82,1,t)
+                edge = min(1.,i,j,nu-i,nv-j)
+                project(Vector((x,.025,z)),Vector((0,-1 if back else 1,0)),.001+offset*edge)
         for j in range(nv):
             for i in range(nu):
                 a=first+j*(nu+1)+i
@@ -251,8 +283,12 @@ def append_field_gear(actor):
                 n=(i+1)%count;c,d=outline[n]
                 ids=(first+ring*count+i,first+ring*count+n,
                      first+(ring+1)*count+n,first+(ring+1)*count+i)
-                face(ids,((i/count,ring*.5),(n/count,ring*.5),
-                          (n/count,(ring+1)*.5),(i/count,(ring+1)*.5)),tile)
+                if bone=='Pack' and not ring:
+                    span=max(.15,min(1.,math.hypot(c-a,d-b)/.14))
+                    face(ids,((0,0),(0,span),(1,span),(1,0)),tile)
+                else:
+                    face(ids,((i/count,ring*.5),((i+1)/count,ring*.5),
+                              ((i+1)/count,(ring+1)*.5),(i/count,(ring+1)*.5)),tile)
         for i,(a,b) in enumerate(outline):
             n=(i+1)%count;c,d=outline[n]
             face((first+2*count+i,first+2*count+n,front),
@@ -271,8 +307,8 @@ def append_field_gear(actor):
                     (min(.024,size[0]*.23),.006,min(.035,size[2]*.20)),4,bone)
 
     if actor.name=='Max':
-        patch(-.175,.175,h*.646,h*.827,0)
-        patch(-.158,.158,h*.655,h*.821,0,True)
+        patch(-.161,.161,h*.646,h*.810,0)
+        patch(-.158,.158,h*.655,h*.818,0,True)
         # Twin MOLLE strips, magazine pockets and an asymmetric utility pouch.
         for row in range(3):
             z=h*(.736+row*.025)
@@ -293,59 +329,83 @@ def append_field_gear(actor):
     for side in ('L','R'):
         sleeve_patch(actor, side)
 
-    # Shoulder straps follow a rounded route across the real shoulders.
+    # Padded shoulder harness. Profile in the Pack bind frame, measured on
+    # the jacket from the front buckle, over the shoulder and into the side seam.
+    mount=actor.bones['Pack'][0]
+    scout=actor.name=='Eva'
+    profile=([(341,2),(337,61),(304,126),(277,175),(244,211),(207,235),
+              (167,248),(133,248),(98,235),(73,213),(57,178),(44,130),(32,64),(11,-27)]
+             if scout else
+             [(370,-9),(365,58),(336,121),(292,164),(263,202),(233,226),
+              (200,241),(169,245),(139,233),(115,204),(95,166),(68,119),(38,67),(10,-30)])
     for side in (-1,1):
-        x=side*w*.245
-        front=surface(x,h*.80)+.027
-        rear=surface(x,h*.80,True)-.025
-        points=[Vector((x,front,h*.705)),Vector((x,front,h*.790)),
-                Vector((x,front*.42,h*.844)),Vector((x,rear*.42,h*.844)),
-                Vector((x,rear,h*.792)),Vector((x,rear,h*.707))]
-        actor.loft([(p,.021 if i in (0,len(points)-1) else .022,.008,{'Chest':1.})
-                    for i,p in enumerate(points)],[3]*(len(points)-1),6,0,
-                   Vector((1,0,0)))
-        actor.panel((x,front+.012,h*.790),(.043,.016,.052),4,'Chest')
+        rings=[]
+        for i,(depth,dz) in enumerate(profile):
+            t=math.sin(math.pi*i/(len(profile)-1))
+            x=side*((.120 if scout else .144)-.020*t)
+            rings.append((mount+Vector((x,depth*.001,dz*.001)),.021+.010*t,.011,{'Chest':1.}))
+        actor.loft(rings,[3]*(len(rings)-1),6,0,Vector((1,0,0)))
+        x,y,z=rings[1][0]
+        actor.panel((x,y+.008,z),(.047,.016,.055),4,'Chest')
+        # Reinforcement strip along the rounded strap, continuous weave.
+        first=len(actor.vertices)
+        for i,(pt,width,_,weights) in enumerate(rings):
+            tangent=(rings[min(i+1,len(rings)-1)][0]-rings[max(0,i-1)][0]).normalized()
+            direction=tangent.cross(Vector((1,0,0))).normalized()
+            for sign in (-1,1):
+                actor.vertices.append(tuple(pt+direction*.0105+Vector((.016*sign,0,0))))
+                actor.weights.append(weights)
+            if i:
+                a=first+(i-1)*2
+                u,v=(i-1)/(len(rings)-1),i/(len(rings)-1)
+                actor.faces.append((a,a+2,a+3,a+1))
+                actor.tiles.append((51,((u,0),(v,0),(v,1),(u,1))))
 
-    # Backpack side gussets, lid, zip and three real webbing straps.
+    # The lumbar padding is sewn directly onto the jacket. Exterior
+    # pockets, zips and hardware share the rigid frame of the carrier.
+    from build_pack_gear import max_gear, eva_gear, eva_waist
+    z = mount.z
+    y = mount.y-.016
+    width,height = (.255,.303) if scout else (.295,.338)
+    actor.gear_normals = {}
+    back_padding(actor, mount, scout)
     pack_start=len(actor.vertices)
-    z=h*.735
-    y=surface(0,z,True)-.085
-    width=.295 if actor.name=='Max' else .255
-    height=.338 if actor.name=='Max' else .303
-    is_scout=actor.name=='Eva'
-    pouch((0,y,z),(width,.155,height),3 if is_scout else 0,'Chest')
+    pouch((0,y,z),(width,.155,height),49,'Pack')
     for side in (-1,1):
-        pouch((side*width*.55,y+.012,z-.039),(.071,.105,.167),3 if is_scout else 0,'Chest')
-        strap_x=side*width*.30
-        actor.panel((strap_x,y-.084,z),(.018,.014,height*.87),8 if is_scout else 3,'Chest')
-        buckle(actor,(strap_x,y-.092,z+.023),(.029,.008,.030),4,'Chest',front=False)
-    for row in range(2 if is_scout else 3):
-        row_z=z-.003+row*.042 if is_scout else z-.055+row*.047
+        cx=side*width*.55
+        pouch((cx,y+.012,z-.039),(.071,.105,.167),49,'Pack')
+        # Broad retention bands and contrasting tape keep the side
+        # pockets legible in profile as the arms swing past them.
+        for dz in (-.080,-.016):
+            # A thin loop of tape around the gusset needs no hidden caps.
+            start=len(actor.vertices)
+            for rise in (-.008,.008):
+                for dx,dy in ((-.025,-.060),(.025,-.060),(.040,-.043),(.040,.043),
+                              (.025,.060),(-.025,.060),(-.040,.043),(-.040,-.043)):
+                    actor.vertices.append((cx+dx,y+.010+dy,z+dz+rise))
+                    actor.weights.append({'Pack':1.})
+            for j in range(8):
+                a,b=start+j,start+(j+1)%8
+                actor.faces.append((a,b,b+8,a+8))
+                actor.tiles.append((51,((j/8,0),((j+1)/8,0),((j+1)/8,1),(j/8,1))))
+        actor.panel((side*width*.30,y-.084,z-.035),(.021,.014,height*.65),3,'Pack')
+    for row in range(2 if scout else 3):
+        row_z=z-.003+row*.042 if scout else z-.055+row*.047
         for column in (-1,0,1):
             webbing_loop(actor,(column*width*.235,y-.082,row_z),width*.198)
-    if is_scout:
-        # Rear-access medical pouch matches Eva's existing thigh first-aid kit.
-        pouch((0,y-.084,z-.067),(.126,.035,.070),1,'Chest')
-        actor.panel((0,y-.113,z-.071),(.032,.003,.007),16,'Chest')
-        actor.panel((0,y-.114,z-.071),(.007,.003,.032),16,'Chest')
-    # A zip channel and a small hanging pull replace the broad decorative
-    # bar. Low raised seams follow the actual pouch face and remain attached
-    # to Pack along with the rest of the equipment after the weight remap.
-    zip_z=z+height*.31
-    actor.panel((0,y-.087,zip_z),(width*.62,.005,.009),3,'Chest')
-    # The cover obscures the teeth and rear piping. Reuse those
-    # vertices on the legs, keeping the exposed pull and zipper tape.
-    buckle(actor,(width*.23,y-.094,zip_z-.014),(.014,.005,.026),4,'Chest',front=False)
-    # The handle rises above the lid, with short sewn ends, rather than a
-    # new ornament floating beside the silhouette.
+    if scout:
+        pouch((0,y-.084,z-.067),(.126,.035,.070),50,'Pack')
     handle=[Vector((x,y-.018,z+height*.48+rise)) for x,rise in
             ((-.043,0),(-.040,.018),(-.020,.030),(.020,.030),(.040,.018),(.043,0))]
-    actor.loft([(p,.007,.003,{'Chest':1.}) for p in handle],[3]*5,6,0)
-    if actor.name=='Max':
+    actor.loft([(p,.007,.003,{'Pack':1.}) for p in handle],[3]*5,6,0)
+    if not scout:
         actor.surface((-.147,y,z+.10),(-.157,y-.008,z+.282),
-                      [(0,.009,.009),(.85,.006,.006),(1,.003,.003)],4,'Chest',8)
+                      [(0,.009,.009),(.85,.006,.006),(1,.003,.003)],4,'Pack',8)
     for index in range(pack_start,len(actor.vertices)):
         actor.weights[index]={'Pack':1.}
+    (eva_gear() if scout else max_gear()).sew(actor,'Pack')
+    if scout:
+        eva_waist().sew(actor,'Pelvis')
 
     # Belt, cargo pockets, leg straps and kneepads are weighted to their actual
     # leg chains; the knee pad blends across the joint rather than floating.

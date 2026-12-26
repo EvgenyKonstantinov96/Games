@@ -12,7 +12,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 from character_atlas import SIZE, SLOTS
-from character_surface_detail import (equipment_maps, garment_maps, hair_maps,
+from character_surface_detail import (equipment_maps, garment_maps, hair_maps, harness_maps,
                                       inset, normal_from_height, normalize_normal, pixels, read_image,
                                       relief, rgb, skin_maps, surface)
 
@@ -41,7 +41,7 @@ COLORS = {"Max": (52, 65, 73), "Eva": (125, 39, 38), "Walker": (98, 85, 70),
 def build_hero_garments(skin_pack, output_dir, include_skin=False):
     """Refresh only survivor UV islands, preserving every unrelated atlas texel.
 
-    Requires the shipped atlases as input. Keep infected and gear islands,
+    Requires the shipped atlases as input. Keep infected and unrelated gear islands,
     emission, texture dimensions and import settings intact.
     """
     from survivor_clothing import WARDROBE
@@ -55,6 +55,8 @@ def build_hero_garments(skin_pack, output_dir, include_skin=False):
             fitted=inset(image)
             target.paste(normalize_normal(fitted) if channel==1 else fitted,SLOTS[slot][:2])
 
+    for slot in (49,50,51):
+        paste(slot,harness_maps(SLOTS[slot][2:],slot))
     with ZipFile(skin_pack) as pack:
         names = pack.namelist()
         for index,name in enumerate(("Max","Eva")):
@@ -85,6 +87,8 @@ def build_characters(skin_pack, output_dir):
 
     for slot, color in enumerate(PAL):
         paste(slot, equipment_maps(color, SLOTS[slot][2:], slot))
+    for slot in (49,50,51):
+        paste(slot,harness_maps(SLOTS[slot][2:],slot))
     with ZipFile(skin_pack) as pack:
         names = pack.namelist()
         for index, (folder, tint) in enumerate(SKINS):
@@ -149,7 +153,7 @@ def main():
     parser.add_argument("--skin-pack", type=Path, required=True)
     parser.add_argument("--characters-only", action="store_true")
     parser.add_argument("--hero-garments-only", action="store_true",
-                        help="Refresh only Max/Eva garment regions in existing output atlases")
+                        help="Refresh only Max/Eva garment and harness regions in existing output atlases")
     parser.add_argument("--hero-surfaces-only", action="store_true",
                         help="Refresh Max/Eva skin and garment regions in existing output atlases")
     parser.add_argument("--output-dir", type=Path, help="Isolated map destination for character-only and hero-only runs")

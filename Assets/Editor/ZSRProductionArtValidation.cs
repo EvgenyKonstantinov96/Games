@@ -78,8 +78,7 @@ namespace ZombieSurvivalRun.EditorTools
                 if (shader == null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
                     errors.Add(name + ": missing, unsupported or failed shader");
             }
-            foreach (string name in new[] { "pack_max", "pack_eva", "pack_waist",
-                         "combat_drone", "combat_rotor", "combat_grenade", "combat_medkit", "track_guardrail",
+            foreach (string name in new[] { "combat_drone", "combat_rotor", "combat_grenade", "combat_medkit", "track_guardrail",
                          "track_chapter_ruins", "track_chapter_industrial", "track_chapter_evacuation",
                          "track_maintenance", "track_streetlamp" })
             {
@@ -155,7 +154,6 @@ namespace ZombieSurvivalRun.EditorTools
                 for (int i = 0; i < levels.Length; i++)
                 {
                     int expectedParts = 1;
-                    if (hero && i == 0) expectedParts += name == "Eva" ? 2 : 1;
                     bool closeKit = (name == "Armored" || name == "Runner") && i == 0;
                     if (closeKit) expectedParts++;
                     if ((name == "Toxic" || name == "Boss") && i < 2) expectedParts++;
@@ -168,6 +166,15 @@ namespace ZombieSurvivalRun.EditorTools
                 foreach (var renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     var expected = renderer.name.EndsWith("_LOD0") ? SkinQuality.Bone4 : SkinQuality.Auto;
+                    if (hero)
+                    {
+                        if (renderer.sharedMesh == null ||
+                            !renderer.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                            errors.Add(name + ": missing baked contact channel in " + renderer.name);
+                        var mount = Array.Find(renderer.bones, b => b != null && b.name == "Pack");
+                        if (mount == null || mount.parent == null || mount.parent.name != "Chest")
+                            errors.Add(name + ": backpack is missing its chest anchor in " + renderer.name);
+                    }
                     if (renderer.quality != expected)
                         errors.Add(name + ": wrong skin weights on " + renderer.name);
                 }

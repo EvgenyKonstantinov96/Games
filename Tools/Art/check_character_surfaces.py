@@ -55,7 +55,7 @@ def inspect(assets, repeat=None, skin_pack=None, isolated=False):
         x, y, width, height = SLOTS[slot]
         return array[y:y+height, x:x+width]
 
-    dielectric = tuple(range(9, 22))+tuple(range(24, 39))+tuple(range(40, 49))+(0, 1, 2, 3, 6, 7, 8)
+    dielectric = tuple(range(9, 22))+tuple(range(24, 39))+tuple(range(40, 52))+(0, 1, 2, 3, 6, 7, 8)
     for slot in dielectric:
         if slot in SLOTS:
             assert not tile(packed, slot)[:, :, 0].any(), f"Metallic skin/cloth/hair: slot {slot}"

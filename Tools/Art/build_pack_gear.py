@@ -1,16 +1,8 @@
-"""Bake the two Pack accessories and the waist yoke. Run with Python and NumPy.
-
-Coordinates in mm relative to the Pack or Pelvis bone, X across the back, Y
-outwards and Z up. OBJ uses Y up, -Z towards the chase camera. All surfaces
-sample the existing character atlas. No new texture or material is required.
-"""
+"""Sewn hardware for the FBX builder. X across the back, Y outward, Z up, in mm."""
 from math import cos, sin, tau
-from pathlib import Path
 
 import numpy as np
-from character_atlas import uv
 
-OUT = Path(__file__).resolve().parents[2] / "Assets/Resources/Meshes"
 RED, WEB, GRAPHITE, AMBER, TEAL, HIDE = 1, 3, 4, 5, 7, 8
 IVORY, CANVAS, LED, METAL = 16, 19, 22, 23
 
@@ -21,25 +13,32 @@ def unit(x):
 
 class Gear:
     def __init__(self):
-        self.channels = {"v": {}, "vt": {}, "vn": {}}
+        self.points = {}
         self.faces = []
 
-    def index(self, key, values):
-        table = self.channels[key]
-        return table.setdefault(tuple(round(float(c), 7) for c in values), len(table)+1)
-
     def face(self, slot, points, normals=None, coords=None):
+        # Reflect the local outward axis into the rig's -Y and reverse winding.
+        corners = []
         if normals is None:
             a, b, c = np.array(points[:3])
             normals = [unit(np.cross(b-a, c-a))] * len(points)
-        corners = []
-        for (x,y,z), normal, (s,t) in zip(points, normals, coords or [(0,0), (1,0), (1,1), (0,1)]):
-            nx,ny,nz = normal
-            corners.append("%d/%d/%d" % (self.index("v", (x*.001, z*.001, -y*.001)),
-                self.index("vt", uv(slot, s, t)), self.index("vn", (nx,nz,-ny))))
-        self.faces.append([corners[0], corners[1], corners[2]])
-        if len(corners) == 4:
-            self.faces.append([corners[0], corners[2], corners[3]])
+        for (x,y,z), (nx,ny,nz), st in zip(points, normals, coords or [(0,0),(1,0),(1,1),(0,1)]):
+            key = tuple(round(float(c)*.001,7) for c in (x,-y,z))
+            corners.append((self.points.setdefault(key,len(self.points)), st, (nx,-ny,nz)))
+        for i in range(1,len(corners)-1):
+            self.faces.append((slot,(corners[i+1],corners[i],corners[0])))
+
+    def sew(self, actor, bone):
+        start = len(actor.vertices)
+        origin = actor.bones[bone][0]
+        for point in self.points:
+            actor.vertices.append(tuple(a+b for a,b in zip(origin,point)))
+            actor.weights.append({bone:1.})
+        for slot,corners in self.faces:
+            ids, st, normals = zip(*corners)
+            actor.gear_normals[len(actor.faces)] = normals
+            actor.faces.append(tuple(start+i for i in ids))
+            actor.tiles.append((slot,st))
 
     def panel(self, x, y, z, width, height, slot, bevel=0, depth=0):
         """Camera-facing corners and a slim, sloping stitched lip."""
@@ -105,16 +104,6 @@ class Gear:
                     self.face(slots[i], [points[i], *(edge if i else reversed(edge))],
                               coords=[(.5,.5),*(coords if i else reversed(coords))])
 
-    def export(self, name):
-        lines = [f"o pack_{name}"]
-        for key,table in self.channels.items():
-            lines.extend(key+" "+" ".join(f"{x:.7f}" for x in values) for values in table)
-        lines.extend("f "+" ".join(corners) for corners in self.faces)
-        print(name, len(self.channels['v']), 'positions,',len(self.faces),'triangles,',
-              len({c for f in self.faces for c in f}),'distinct position/uv/normal combinations')
-        assert len(self.faces) <= 1000
-        (OUT/f"pack_{name}.obj").write_text("\n".join(lines)+"\n")
-
 
 def storm_flap(gear, scout):
     """A fitted storm cover folded across the lid, tucked under two straps.
@@ -125,7 +114,7 @@ def storm_flap(gear, scout):
     """
     cap = 152 if scout else 169
     half = 129 if scout else 149
-    cloth = RED if scout else HIDE
+    cloth = 50 if scout else 49
     trim = CANVAS if scout else AMBER
     # rear depth, height down from lid, width and material to the next fold
     rows = [(52, 9, .92, cloth), (67,-11,.94,cloth), (95,-10,.97,cloth),
@@ -139,7 +128,7 @@ def storm_flap(gear, scout):
         t = columns[j]
         edge = max(0, (abs(t)-.84)/.16)
         cinch = 1 if abs(t)==.62 else 0
-        return np.array((t*width*half, y - 32*edge - 6*cinch,
+        return np.array((t*width*half, y - 32*edge - 6*cinch - 2*abs(t),
                          cap-drop - 12*edge - 5*cinch - max(0,1-1.6*abs(t))*max(0,i-2)*3))
     for i,(*_,slot) in enumerate(rows[:-1]):
         for j in range(len(columns)-1):
@@ -150,24 +139,32 @@ def storm_flap(gear, scout):
     # through the clasp, covering the shallow trough under compression.
     for side in (-1,1):
         x = side*(76 if scout else 88)
-        # Fold the underside of each load lifter back into the front of
-        # the bag. Anchor both ends on Pack so chest movement cannot pull
-        # them apart. Clear the shoulder straps and hair during turns.
-        shoulder = side*(104 if scout else 121)
-        end = -56 if scout else -94
-        strap=[(x,-8,cap-35,WEB),(shoulder,end+27,cap+20,WEB),
-               (shoulder,end+2,cap+43,WEB),(shoulder,end,cap+53,WEB),
-               (shoulder,end+17,cap+49,AMBER),
-               (shoulder,end+29,cap+46,WEB),(shoulder,end+37,cap+43,METAL),
-               (shoulder-5*side,end+49,cap+38,WEB),
+        # Run from inside the shoulder harness, over the lid and back into
+        # the sewn webbing. The upper fold is supported by the padded yoke.
+        shoulder = side*(105 if scout else 129)
+        end = -58 if scout else -99
+        strap=[(shoulder,end+14,cap-27,WEB),(shoulder,end,cap-1,WEB),
+               (shoulder,end+6,cap+12,WEB),(shoulder,end+13,cap+15,AMBER),
+               (shoulder,end+27,cap+15,WEB),(shoulder,end+36,cap+16,WEB),
+               (shoulder-8*side,end+50,cap+12,METAL),
+               (x+5*side,42,cap+10,WEB),
                (x,62,cap+13,WEB),(x,94,cap+13,WEB),(x,122,cap-5,WEB),
                (x,127,cap-50,GRAPHITE),(x,127,cap-68,WEB),
                (x,115,cap-99,WEB),(x,106,cap-111,WEB)]
         def pt(j,d):
             cx,y,z,_ = strap[j]
-            return cx+d*(19 if j<8 else 12),y,z
+            return cx+d*(18 if j<7 else 13),y,z
         for i,(*_,slot) in enumerate(strap[:-1]):
-            gear.face(slot,[pt(i+1,-1),pt(i,-1),pt(i,1),pt(i+1,1)])
+            u,v=i/14,(i+1)/14
+            # A folded, double-sided tape over the shoulder. The inner
+            # run remains visible from the side with backface culling on.
+            quad=[pt(i+1,-1),pt(i,-1),pt(i,1),pt(i+1,1)]
+            gear.face(51 if slot==WEB else slot,quad,coords=[(v,0),(u,0),(u,1),(v,1)])
+            if i<9:
+                gear.face(WEB, [(a,b,c-3) for a,b,c in reversed(quad)])
+                for a,b in ((1,0),(3,2)):
+                    p,q=quad[a],quad[b]
+                    gear.face(WEB,[p,q,(q[0],q[1],q[2]-3),(p[0],p[1],p[2]-3)])
         gear.panel(x,131,cap-69,34,34,METAL,depth=16)
         gear.panel(x,132,cap-69,23,23,WEB)
         gear.panel(x,133,cap-69,23,9,AMBER)
@@ -208,7 +205,7 @@ def max_gear():
     for z in (65,73,81):
         gear.panel(-159,65,z,37,3,METAL)
     # High-visibility rescue chevrons sewn to the central MOLLE loops.
-    gear.panel(0,111,9,101,84,HIDE,10,12)
+    gear.panel(0,111,9,101,84,49,10,24)
     gear.panel(0,113,9,94,77,WEB,8,2)
     for z,slot in ((-16,AMBER),(10,IVORY)):
         for side in (-1,1):
@@ -223,7 +220,7 @@ def eva_gear():
     gear = Gear()
     # A flat, legible marker covers the existing 126 x 70 mm pouch. No
     # second bag, belt case or dangling element near the hip.
-    gear.panel(0,135,-68,106,64,RED,8,19)
+    gear.panel(0,135,-68,106,64,50,8,24)
     gear.panel(0,136,-68,20,53,IVORY)
     for x in (-18.25,18.25):
         gear.panel(x,136,-68,16.5,20,IVORY)
@@ -309,9 +306,3 @@ def flare_holder(gear):
            (137,21,IVORY),(152,21,RED),(165,22,GRAPHITE),(181,23,AMBER),(187,19,WEB)]
     gear.cable([(137+.16*z,37,z) for z,r,m in rings],
                [r for z,r,m in rings],[m for z,r,m in rings[:-1]],6)
-
-
-if __name__=="__main__":
-    max_gear().export('max')
-    eva_gear().export('eva')
-    eva_waist().export('waist')

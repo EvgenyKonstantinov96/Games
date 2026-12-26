@@ -33,11 +33,8 @@ namespace ZombieSurvivalRun
     {
         readonly Transform neck = new(), tie = new(), tail = new();
         Quaternion tieRest = new(), tailRest = new();
-        AnchorMotion hairAnchor, packAnchor;
+        AnchorMotion hairAnchor;
         Vector2 angle, angularVelocity, tipAngle, tipVelocity;
-        readonly Transform pack = new();
-        Quaternion packRest = new();
-        Vector2 packAngle, packVelocity;
 
         public static void CheckUnevenFrames()
         {
@@ -67,36 +64,24 @@ namespace ZombieSurvivalRun
                     ZSRGame.Instance.IsRunning=true;
                 }
                 neck.position=start+Vector3.right*(2f*i/hz);
-                pack.position=neck.position-Vector3.up*.35f;
                 LateUpdate();
-                if(angle.magnitude>.002f||packAngle.magnitude>.002f)
-                    throw new Exception($"Spurious startup / constant-velocity / resume impulse at {hz} Hz frame {i}: hair {angle.magnitude:F3}, pack {packAngle.magnitude:F3} deg");
+                if(angle.magnitude>.002f)
+                    throw new Exception($"Spurious startup / constant-velocity / resume impulse at {hz} Hz frame {i}: hair {angle.magnitude:F3} deg");
             }
             // Keep the carrier moving uniformly while the head recoils.
-            float hairPeak=0f, falsePackPeak=0f, lagPeak=0f, tipPeak=0f;
+            float hairPeak=0f, lagPeak=0f, tipPeak=0f;
             for(int i=0;i<hz;i++)
             {
-                pack.position=start+Vector3.right*(4f+2f*i/hz)-Vector3.up*.35f;
-                neck.position=pack.position+Vector3.up*(.35f+.045f*MathF.Sin(17f*i/hz));
+                neck.position=start+Vector3.right*(4f+2f*i/hz)+Vector3.up*(.045f*MathF.Sin(17f*i/hz));
                 LateUpdate();
                 hairPeak=Math.Max(hairPeak,angle.magnitude);
                 tipPeak=Math.Max(tipPeak,tail.localRotation.Angles.magnitude);
                 lagPeak=Math.Max(lagPeak,Math.Abs(angle.x-tail.localRotation.Angles.x));
-                falsePackPeak=Math.Max(falsePackPeak,packAngle.magnitude);
             }
             if(tipPeak<.05f||lagPeak<.05f)
                 throw new Exception("Free end of the ponytail is frozen or rigidly following its root");
-            if(hairPeak<.05f||falsePackPeak>.002f)
-                throw new Exception($"Head-only impulse affects the pack: hair {hairPeak:F3}, pack {falsePackPeak:F3} deg");
-            float packPeak=0f;
-            for(int i=0;i<hz;i++)
-            {
-                pack.position=start+Vector3.right*(6f+2f*i/hz)+Vector3.up*(-.35f+.05f*MathF.Sin(18f*i/hz));
-                LateUpdate();
-                packPeak=Math.Max(packPeak,packAngle.magnitude);
-            }
-            if(packPeak<.02f)throw new Exception("Pack motion disabled");
-            Console.WriteLine($"ANCHORS PASS {hz} Hz: no startup or pause kick, head impulse hair/pack {hairPeak:F3}/{falsePackPeak:F3} deg, tip/lag {tipPeak:F3}/{lagPeak:F3}, pack response {packPeak:F3} deg.");
+            if(hairPeak<.05f) throw new Exception("No ponytail response");
+            Console.WriteLine($"ANCHORS PASS {hz} Hz: no startup or pause kick, hair {hairPeak:F3} deg, tip/lag {tipPeak:F3}/{lagPeak:F3}.");
         }
 
         public void Check(int hz)
@@ -106,25 +91,19 @@ namespace ZombieSurvivalRun
             {
                 float t=frame/(float)hz;
                 neck.position=new Vector3(MathF.Sin(t*6)*1.2f,1.7f+MathF.Sin(t*13)*.035f,0);
-                pack.position=neck.position-Vector3.up*.35f;
                 LateUpdate();
                 if(!float.IsFinite(angle.x)||!float.IsFinite(angle.y)||Math.Abs(angle.x)>7.01f||Math.Abs(angle.y)>9.01f)
                     throw new Exception("Ponytail spring outside its anatomical limits");
                 if(!float.IsFinite(tipAngle.x)||!float.IsFinite(tipAngle.y)||Math.Abs(tipAngle.x)>7.01f||Math.Abs(tipAngle.y)>9.01f)
                     throw new Exception("Hair tip exceeded angular limits");
-                if(!float.IsFinite(packAngle.x)||!float.IsFinite(packAngle.y)||Math.Abs(packAngle.x)>2.201f||Math.Abs(packAngle.y)>2.501f)
-                    throw new Exception("Strapped pack exceeded angular limits");
             }
             var saved=(angle,angularVelocity,tipAngle,tipVelocity,tail.localRotation.Angles);
-            var packSaved=(packAngle,packVelocity,pack.localRotation.Angles);
             ZSRGame.Instance.IsRunning=false;
             for(int frame=0;frame<hz*2;frame++)LateUpdate();
             if(saved!=(angle,angularVelocity,tipAngle,tipVelocity,tail.localRotation.Angles))throw new Exception("Pause moved the ponytail");
-            if(packSaved!=(packAngle,packVelocity,pack.localRotation.Angles))throw new Exception("Pause moved the pack");
             ZSRGame.Instance.IsRunning=true;
             for(int frame=0;frame<hz*3;frame++)LateUpdate();
             if(angle.magnitude>.001f||tipAngle.magnitude>.001f)throw new Exception("Spring failed to settle");
-            if(packAngle.magnitude>.001f)throw new Exception("Pack failed to settle");
         }
     }
 }
@@ -139,6 +118,6 @@ class SecondaryMotionProbe
             new ZombieSurvivalRun.ZSRSecondaryMotion().Check(hz);
             new ZombieSurvivalRun.ZSRSecondaryMotion().CheckAttachments(hz);
         }
-        Console.WriteLine("SECONDARY PASS: bounded ponytail and pack springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.");
+        Console.WriteLine("SECONDARY PASS: bounded ponytail springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.");
     }
 }

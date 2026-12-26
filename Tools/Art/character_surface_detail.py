@@ -192,8 +192,20 @@ def garment_maps(pack, garment, size, color, infected, seed):
         # Broad compression folds follow the fitted garment's physical
         # coordinates across UV seams. Keep them at the knees and sleeves,
         # with small worn crests and darker valleys under the same relief.
-        fold_zone = (.72*knees + .50*elbows)*coverage
+        # Pull lines run across the back of the knee and fan out from
+        # the two shoulder straps. Work in garment space across UV islands.
+        rear = np.clip((.10-xyz[:,:,2])*1.9,0,1)
+        bend = np.exp(-((height+3.68)/.65)**2)*rear
+        ankle = np.exp(-((height+5.9)/.78)**2)
+        shoulder = np.exp(-((height-4.6)/1.2)**2)*rear
+        fold_zone = (.72*knees+.82*elbows+.95*bend+.68*ankle)*coverage
         folds = np.sin((height + .23*abs(xyz[:, :, 0]) - .31*xyz[:, :, 2])*18)*fold_zone
+        folds += .66*shoulder*np.sin((height-.58*abs(xyz[:,:,0]))*13+patina)*coverage
+        creases = (gray-blur(gray, max(2,size[0]/85))) + .24*(ao-blur(ao,5))
+        paint += np.clip(creases*104,-20,22)[:,:,None]
+        # Distinguish worn denim from the jacket in the shaded chase view.
+        paint *= np.where(denim,1.10,1.16)[:,:,None]
+        paint += (patina-.5)[:,:,None]*np.array([10,8,7])
         paint *= (1-dirt*.50)[:, :, None]
         paint += folds[:, :, None]*np.array([8, 8, 7])
         paint += (seam*3 + ridge*6)[:, :, None]*np.array([1., .94, .84])
@@ -434,3 +446,25 @@ def equipment_maps(rgb_color, size, slot):
         height = fine*.0015
         gloss[:] = 82
     return rgb(paint), normal_from_height(height, 9), surface(metallic, gloss)
+
+def harness_maps(size, slot):
+    """Warp, weft, bound edge, two stitch rows and wear at the fold."""
+    y,x = np.mgrid[:size[1],:size[0]]
+    u,v = (x+.5)/size[0],(y+.5)/size[1]
+    strap = slot == 51
+    edge = np.minimum(v,1-v)
+    if not strap:
+        edge = np.minimum(edge,np.minimum(u,1-u))
+    seam = np.exp(-((edge-.075)/.018)**2)
+    rolled = np.exp(-((edge-.033)/.023)**2)
+    along = x if strap else np.where(abs(u-.5)<abs(v-.5),x,y)
+    thread = np.exp(-((edge-.115)/.012)**2)*np.clip(1.35+np.cos(along*.76),0,1)
+    fleck = grain(size,slot*3,.5)
+    wear = grain(size,slot+987,5.)
+    warp = np.sin(x*1.75)*np.sin(y*1.73)+.6*np.cos((x-y)*.51)
+    crease = np.cos(14*u+1.6*np.sin(v*4)+.24*wear)
+    field = 1+.08*wear+.056*fleck+.04*warp+.11*crease-.45*seam+.22*rolled
+    tint = {49:(124,91,58),50:(158,48,31),51:(53,48,43)}[slot]
+    color = field[:,:,None]*tint+thread[:,:,None]*[117,105,78]
+    relief = .08*rolled-.095*seam+.09*thread+.014*warp+.009*fleck+.18*crease
+    return rgb(color), normal_from_height(relief,3.), surface(0,55+wear*5+rolled*30+thread*15)

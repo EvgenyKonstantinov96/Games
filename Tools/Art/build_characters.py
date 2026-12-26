@@ -45,6 +45,40 @@ def v(x, y, z):
     return Vector((x, y, z))
 
 
+def seam_shadows(skins):
+    """Short-range diffuse occlusion in vertex alpha, sampled in bind space.
+
+    All LODs see the same surface. Ignore distant contacts (e.g. arms past
+    the ribs), so a pose change cannot leave a long static cast shadow.
+    """
+    from mathutils.bvhtree import BVHTree
+    source = skins[0].data
+    tree = BVHTree.FromPolygons([p.co for p in source.vertices],
+                                [p.vertices[:] for p in source.polygons])
+    taps = []
+    reach = .068
+    for i in range(24):
+        r = math.sqrt((i+.5)/24)
+        angle = math.tau*i*.61803398875
+        taps.append(Vector((r*math.cos(angle),r*math.sin(angle),math.sqrt(1-r*r))))
+    for skin in skins:
+        data = skin.data
+        channel = data.color_attributes.new(name="Contact",type="BYTE_COLOR",domain="POINT")
+        for vertex in data.vertices:
+            normal = vertex.normal
+            if normal.length_squared < .5:
+                channel.data[vertex.index].color = (1,1,1,1)
+                continue
+            rotation = Vector((0,0,1)).rotation_difference(normal)
+            origin = vertex.co+.0015*normal
+            depth = 0.
+            for ray in taps:
+                distance = tree.ray_cast(origin, rotation @ ray, reach)[3]
+                if distance is not None:
+                    depth += 1-distance/reach
+            channel.data[vertex.index].color = (1,1,1,1-min(.68,depth*.94/len(taps)))
+
+
 class Character:
     def __init__(self, spec):
         self.name, self.h, self.shoulder, self.hips, self.cloth, self.skin, self.trim = spec
@@ -263,6 +297,14 @@ class Character:
         for p,(tile,coords) in zip(data.polygons,self.tiles):
             for loop,(x,y) in zip(p.loop_indices,coords):
                 uv.data[loop].uv = atlas_uv(tile,x,y)
+        if self.hero:
+            # Solid bevels and round cables need their authored split normals.
+            # Only the small sewn hardware overrides the smooth body shading.
+            normals=[v.vector[:] for v in data.corner_normals]
+            for index,values in self.gear_normals.items():
+                for loop,normal in zip(data.polygons[index].loop_indices,values):
+                    normals[loop] = normal
+            data.normals_split_custom_set(normals)
         groups={name:skin.vertex_groups.new(name=name) for name in self.bones}
         for i, weights in enumerate(self.weights):
             for key,weight in weights.items():
@@ -771,6 +813,8 @@ class Character:
             self.lod_meshes.append(proxy)
 
     def export(self):
+        if self.hero:
+            seam_shadows(self.lod_meshes)
         bpy.ops.object.select_all(action="DESELECT")
         self.rig.select_set(True)
         for skin in self.lod_meshes:

@@ -42,11 +42,11 @@ def boot_finish(actor, side, ankle, center, surface_faces):
         first = len(actor.vertices)
         half = width*(.86 if row<2 or row==6 else 1.)
         for dy,depth in ((-.011,-.001),(-.007,.003),(.007,.003),(.011,-.001)):
-            for x in (-1,-.82,-.26,0,.26,.82,1):
+            for x in (-1,-.72,0,.72,1):
                 turn = (.010 if row<3 else -.010)*(1-abs(x))
                 p = Vector((ankle.x+half*x,ankle.y+y+turn+dy,0))
                 project(p,down,-.001 if abs(x)==1 else depth)
-        grid(actor,first,7,4,lambda i,j:23 if j==1 and i in (1,4) else 3,True)
+        grid(actor,first,5,4,lambda i,j:23 if j==1 and i in (1,2) else 3,True)
 
     # Wrap the heel in a raised leather counter and sew in a pull tab.
     first = len(actor.vertices)
@@ -74,16 +74,17 @@ def wrist_kit(actor,side):
     project = sampler(actor,faces)
     first = len(actor.vertices)
     # Continuous cuff with raised lips. Close the seam with shared indices.
+    sides = 12
     for z,rise in ((-.069,-.001),(-.066,.006),(-.060,.008),(-.056,.006),
                    (-.033,.006),(-.029,.008),(-.024,.005),(-.020,-.001)):
-        for i in range(16):
-            a = i*math.tau/16
+        for i in range(sides):
+            a = i*math.tau/sides
             project(wrist+axis*z,math.cos(a)*outward+math.sin(a)*across,rise)
     for j in range(7):
-        for i in range(16):
-            a = first+j*16+i
-            b = first+j*16+(i+1)%16
-            actor.faces.append((a,b,b+16,a+16))
+        for i in range(sides):
+            a = first+j*sides+i
+            b = first+j*sides+(i+1)%sides
+            actor.faces.append((a,b,b+sides,a+sides))
             tile = 3 if j in (0,3,6) else 8 if side=='L' else 4
             actor.tiles.append((tile,((0,0),(1,0),(1,1),(0,1))))
     if side != 'L':

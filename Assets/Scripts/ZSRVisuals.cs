@@ -348,6 +348,8 @@ namespace ZombieSurvivalRun
             t.color=c;
             return t;
         }
+        static Material weaponBody, weaponTrim;
+
         /// <summary>
         /// Four independent, authored OBJ weapon silhouettes shipped in Resources/Meshes.
         /// No generic assault rifle reused for pistol, shotgun or minigun.
@@ -357,11 +359,20 @@ namespace ZombieSurvivalRun
             string key = kind == WeaponType.Pistol ? "pistol" :
                 kind == WeaponType.Shotgun ? "shotgun" :
                 kind == WeaponType.Minigun ? "minigun" : "rifle";
+            // Keep the receiver distinct from worn metal without changing
+            // the shared town/vehicle materials or adding any mesh passes.
+            if (weaponBody == null || weaponTrim == null)
+            {
+                weaponBody = Mat(new Color(.125f,.15f,.18f),.58f);
+                weaponTrim = Mat(new Color(.36f,.41f,.45f),.70f);
+                if (weaponBody.HasProperty("_Metallic")) weaponBody.SetFloat("_Metallic",.30f);
+                if (weaponTrim.HasProperty("_Metallic")) weaponTrim.SetFloat("_Metallic",.68f);
+            }
             var root = Pivot("ZSR 3D " + kind + " / weapon", parent, Vector3.zero);
             MeshPart("lux_weapon_" + key, "detailed weapon housing", root,
-                Vector3.zero, Vector3.one, Gunmetal);
+                Vector3.zero, Vector3.one, weaponBody);
             MeshPart("lux_weapon_" + key + "_steel", "detailed steel barrel", root,
-                Vector3.zero, Vector3.one, Steel);
+                Vector3.zero, Vector3.one, weaponTrim);
             return root;
         }
         static Material wreckParticles;

@@ -415,13 +415,15 @@ def append_tailoring(actor,garment_base,garment_face):
                                           (next_j/count,(ring+1)/4),(j/count,(ring+1)/4))))
         actor.cuff_fit[side]={'boundary':ids,'vertices':(first,len(actor.vertices)),
                               'maximum_seam_gap':.0007}
+    # Max already has a closed collar in his native shirt. A second
+    # unattached facing used to protrude above it during the aiming pose.
+    if actor.name == "Max":
+        return
     # Front collar/facing edges frame the neck; the scout's open red jacket
     # remains separate from her pale undershirt. Surface sampling prevents
     # the facings from floating over a generic fixed-depth chest.
     for sign in (-1,1):
         outline=((.045,.746),(.088,.770),(.101,.827),(.068,.848),(.042,.815))
-        if actor.name=='Max':
-            outline=((.050,.805),(.081,.814),(.095,.845),(.062,.857),(.045,.835))
         first=len(actor.vertices)
         for x,z in outline:
             x*=sign;z*=h
@@ -490,7 +492,8 @@ def append_hair(actor, pack):
         # Sparse, irregular remaining locks rather than the survivor's groomed cap.
         geometry=[face for index,face in enumerate(geometry) if index%7 not in (0,1)]
     tile=34 if name=="short01" else 35
-    append_reduced(actor,actor.name+" swept hair",points,geometry,[tile]*len(geometry),weights,.58)
+    append_reduced(actor,actor.name+" swept hair",points,geometry,[tile]*len(geometry),weights,
+                   .43 if actor.name=="Max" else .58)
     if actor.name=='Eva':
         append_groomed_locks(actor)
     if actor.hero:

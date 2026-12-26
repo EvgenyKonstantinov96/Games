@@ -152,11 +152,9 @@ namespace ZombieSurvivalRun
                 }
             }
             foreach (var renderer in skins) renderer.sharedMaterial = atlasMaterial;
-            var gear = hero
-                ? ZSRPackGear.Attach(name, bones.GetValueOrDefault("Pack"), pelvis, forward, head, atlasMaterial)
-                : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
-            var waist = hero && name == "Eva" ? ZSRPackGear.AttachWaist(pelvis, forward, head, atlasMaterial) : null;
-            ConfigureDistanceModels(instance, skins, gear, name == "Boss" || name == "Toxic" ? 1 : 0, waist);
+            // Both packs, their fittings and Eva's yoke are part of the FBX skin.
+            var gear = hero ? null : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
+            ConfigureDistanceModels(instance, skins, gear, name == "Boss" || name == "Toxic" ? 1 : 0);
 
             var animator = instance.GetComponent<Animator>();
             if (animator == null) animator = instance.AddComponent<Animator>();
@@ -183,8 +181,7 @@ namespace ZombieSurvivalRun
                 actor.forearmRight = bones.GetValueOrDefault("ForearmR");
                 actor.strideContacts = new ZSRStrideContacts(leftAnkle, rightAnkle, pelvis, root.transform);
                 ZSRSecondaryMotion.Attach(root.transform, head,
-                    bones.GetValueOrDefault("HairTie"), bones.GetValueOrDefault("HairTail"),
-                    bones.GetValueOrDefault("Pack"));
+                    bones.GetValueOrDefault("HairTie"), bones.GetValueOrDefault("HairTail"));
             }
             else
             {
@@ -213,7 +210,7 @@ namespace ZombieSurvivalRun
         }
 
         static void ConfigureDistanceModels(GameObject model, SkinnedMeshRenderer[] skins, Renderer gear,
-            int gearLastLOD, Renderer waist)
+            int gearLastLOD)
         {
             if (skins.Length < 3) return;
             var levels = new LOD[3];
@@ -227,11 +224,9 @@ namespace ZombieSurvivalRun
                 // Keep elbow, hip and knee weights close up, even on Android Medium (two bones).
                 renderer.quality = index == 0 ? SkinQuality.Bone4 : SkinQuality.Auto;
                 bool hasGear = gear != null && index <= gearLastLOD;
-                bool hasWaist = waist != null && index == 0;
-                var parts = new Renderer[1 + (hasGear ? 1 : 0) + (hasWaist ? 1 : 0)];
+                var parts = new Renderer[hasGear ? 2 : 1];
                 parts[0] = renderer;
                 if (hasGear) parts[1] = gear;
-                if (hasWaist) parts[parts.Length - 1] = waist;
                 levels[index] = new LOD(coverage[index], parts);
             }
             var group = model.GetComponent<LODGroup>();
