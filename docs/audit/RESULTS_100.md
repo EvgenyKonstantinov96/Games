@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Крепление рюкзаков Макса и Евы](HARNESS_RU.md) · [журнал проверок](HARNESS_CHECKS.txt) · [бег в Blender](../design/harness-run-blender.gif). Код и модели `ee10870`, база `235892b`. Приёмка в Unity и на Android остаётся открытой. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Бег Макса и Евы](HERO_DYNAMICS_RU.md) · [журнал проверок](HERO_DYNAMICS_CHECKS.txt) · [цикл в Blender](../design/hero-dynamics-run-blender.gif). Код и модели `9fff401`, база `be608ed`. Приёмка в Unity и на Android остаётся открытой. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Девять моделей и механика шага](ARTICULATION_RU.md) · [замеры](ARTICULATION_CHECKS.txt) · [цикл движения в Blender](../design/stride-cycle-blender.gif). Модели `82320b8`, база `4e8d247`. Проверки FBX и расчётов C# не меняют статус приёмки Unity и Android. **2 PASS, 98 BLOCKED, 0 FAIL**.
