@@ -184,7 +184,7 @@ def max_gear():
                (71,42,CANVAS),(77,40,WEB),(98,40,WEB),(102,42,CANVAS),(145,43,HIDE),
                (152,43,HIDE),(161,30,HIDE)]
     gear.cable([(x,101,-165+3*cos(.03*x)) for x,r,m in profile],
-               [r for x,r,m in profile],[m for x,r,m in profile[:-1]],8)
+               [r for x,r,m in profile],[m for x,r,m in profile[:-1]],10)
     for x in (-88,88):
         gear.panel(x,114,-103,21,86,WEB)
         gear.panel(x,118,-92,29,28,METAL,depth=4)
@@ -240,6 +240,15 @@ def eva_gear():
             (154,85,-42),(144,85,-47),(131,85,-45),(122,85,-33),(104,85,20)]
     gear.cable(clip,[5]*9,[METAL,METAL,AMBER,METAL,METAL,METAL,METAL,METAL,METAL],6,True)
     gear.cable([(150,85,18),(155,85,-10)],[7,7],[CANVAS],6)
+    # Rescue shock cord woven through four anchor loops. Two passes cross
+    # at staggered depths, clear of the white first-aid marker below.
+    for sign in (-1,1):
+        for z in (-22,48):
+            gear.panel(61*sign,116,z,17,14,WEB,depth=25)
+            gear.panel(61*sign,117,z,10,5,METAL)
+        gear.cable([(60*sign,114,-22),(39*sign,119,-12),(0,122+sign*3,11),
+                    (-37*sign,119,33),(-60*sign,114,48)],
+                   [3,3,3,3,3],[WEB,CANVAS,CANVAS,WEB],5)
     storm_flap(gear,True)
     flare_holder(gear)
     return gear

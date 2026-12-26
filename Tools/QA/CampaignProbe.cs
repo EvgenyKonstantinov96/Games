@@ -424,6 +424,12 @@ static class CampaignProbe
                 Require(pair.right != BonusKind.Shield || (level >= 2 && (mask & 1) == 0), "Shield unavailable");
             }
         }
+        for(int chapter=0; chapter<3; chapter++)
+        {
+            float gap = Traffic.GateInterval(1,chapter);
+            Require(gap>=7f && gap<10f && gap+Traffic.GateInterval(2,chapter)==32f+4f*chapter,
+                "Gates must allow a short overlap without doubling reward frequency");
+        }
         var initial = Traffic.GateChoices(24, 0, 132, 132, false, false);
         var middle = Traffic.GateChoices(24, 1, 94, 132, false, false);
         var finalPair = Traffic.GateChoices(24, 2, 132, 132, false, true);

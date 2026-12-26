@@ -490,7 +490,9 @@ namespace ZombieSurvivalRun
             Vector2 travel = motion.Pursue(heroX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering);
             courseZ += travel.y;
             if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
-            Vector3 p = new Vector3(Mathf.Clamp(previous.x + travel.x, -4.45f, 4.45f), previous.y, depthMap.ToMeters(courseZ));
+            float requestedX = previous.x + travel.x;
+            Vector3 p = new Vector3(Mathf.Clamp(requestedX, -4.45f, 4.45f), previous.y, depthMap.ToMeters(courseZ));
+            if (p.x != requestedX) motion.BlockSide(requestedX - p.x);
             float dx = heroX - p.x;
             TravelVelocity = (p - previous) / dt;
             // Knockback moves the body but must not run the leg clip backwards.

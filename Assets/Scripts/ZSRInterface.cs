@@ -55,6 +55,8 @@ namespace ZombieSurvivalRun
         readonly Text[] hudBonuses = new Text[5];
         readonly RectTransform[] bonusPlates = new RectTransform[5];
         readonly int[] bonusSeconds = new int[5];
+        readonly Meter[] bonusMeters = new Meter[5];
+        readonly float[] bonusDurations = new float[5];
         UnityEngine.UI.Button firstButton;
         const float H = 844f;
         UnityEngine.UI.Image damageLeft, damageRight;
@@ -714,7 +716,7 @@ namespace ZombieSurvivalRun
         void Bonuses(ZSRGame g)
         {
             TitleBar("БОНУСЫ В ЗАБЕГЕ", g);
-            Label("Выбирайте ворота по знаку на трассе.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
+            Label("Ворота идут парами. Можно сочетать эффекты.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
             for (int i = 0; i < 6; i++)
             {
                 var kind = (BonusKind)i;
@@ -730,7 +732,7 @@ namespace ZombieSurvivalRun
                     BonusKind.DoubleDamage => "Удваивает урон выстрелов",
                     BonusKind.RapidFire => "+" + Mathf.RoundToInt((1f / ZSRGame.RapidFireInterval - 1f) * 100f) + "% к темпу стрельбы",
                     BonusKind.Shield => "Поглощает весь входящий урон",
-                    BonusKind.Heal => "Восстанавливает до " + ZSRGame.GateHealAmount + " HP",
+                    BonusKind.Heal => "До +" + ZSRGame.GateHealAmount + " HP. При полном HP даёт аптечку.",
                     BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
                     _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
                 };
@@ -738,7 +740,7 @@ namespace ZombieSurvivalRun
                 Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.#", Russian) + " с",
                     313, y + 8, 52, 24, 12, art.tint);
             }
-            Label("Двойной урон и высокий темп заменяют друг друга.", 17, 707, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
+            Label("×2 и ТЕМП работают вместе. Повтор обновляет время.", 17, 707, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
         }
 
         void Items(ZSRGame g)
@@ -981,6 +983,9 @@ namespace ZombieSurvivalRun
                 hudBonuses[i] = ButtonCaption("", 6, 0, 63, 21, TimedBonuses[i] == BonusKind.Magnet ? 10 : 12,
                     tint, TextAnchor.MiddleCenter, plate);
                 bonusSeconds[i] = -1;
+                // Ranks cannot change mid-run. Avoid polling PlayerPrefs on HUD refresh.
+                bonusDurations[i] = g.BonusDuration(TimedBonuses[i]);
+                bonusMeters[i] = Bar("bonus remaining", 2, 19, 67, 2, tint, plate);
             }
             bossBackdrop = Block("boss hp backdrop panel", 32, bossTop, 326, 37, new Color(.075f,.036f,.052f,.93f));
             // After the first chapter the level title names a district, not the enemy.
@@ -1091,7 +1096,8 @@ namespace ZombieSurvivalRun
             bool reflow = false;
             for (int i = 0; i < hudBonuses.Length; i++)
             {
-                int seconds = Mathf.CeilToInt(g.BonusRemaining(TimedBonuses[i]));
+                float remaining = g.BonusRemaining(TimedBonuses[i]);
+                int seconds = Mathf.CeilToInt(remaining);
                 int previous = bonusSeconds[i];
                 if (previous != seconds)
                 {
@@ -1104,6 +1110,9 @@ namespace ZombieSurvivalRun
                     if (seconds > 0) hudBonuses[i].text = ZSRVeilGateView.Appearance(TimedBonuses[i]).label + " " + seconds;
                 }
                 if (seconds <= 0) continue;
+                // Whole UI points keep the canvas clean between visible changes.
+                float fraction = Mathf.Clamp01(remaining / bonusDurations[i]);
+                bonusMeters[i].Set(Mathf.RoundToInt(fraction * 67f) / 67f);
                 if (reflow) bonusPlates[i].anchoredPosition = new Vector2(9 + active * 75, -bonusTop);
                 active++;
             }

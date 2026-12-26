@@ -623,19 +623,10 @@ namespace ZombieSurvivalRun
             }
             var gap = transform.InverseTransformVector(footLeft.position - footRight.position);
             var swing = movement.CounterSwing(gap.z);
-            // The rib cage follows the planted leg. Arms follow the shoulders
-            // with a short delay, larger for heavy rigs. Trapezoidal integration
-            // treats the two foot samples symmetrically at different frame rates.
-            float lag = infected.Kind switch
-            {
-                ZombieType.Runner => .032f,
-                ZombieType.Armored or ZombieType.Brute or ZombieType.Boss => .064f,
-                _ => .048f
-            };
-            if (!armSampled || dt >= lag * 2f || swingWeight <= 0f)
-                trailingArm = swing.y;
-            else
-                trailingArm += (lastArmTarget + swing.y - 2f * trailingArm) * (dt / (2f * lag + dt));
+            // Sampled arms lag behind the rib cage, including an uneven
+            // frame during a turn. Reset only on a fresh spawn or reach.
+            trailingArm = !armSampled || swingWeight <= 0f ? swing.y
+                : movement.FollowArm(trailingArm, lastArmTarget, swing.y, dt);
             lastArmTarget = swing.y;
             armSampled = true;
             float fade = swingWeight * swingWeight * (3f - 2f * swingWeight);

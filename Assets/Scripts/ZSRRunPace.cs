@@ -267,7 +267,9 @@ namespace ZombieSurvivalRun
             if (step <= 0f) return;
             // A cut changes the target immediately while the body transfers
             // its weight over several frames. This never moves the gameplay root.
-            const float response = 38f;
+            // Preserve the first push-off. Give a reversing torso time to
+            // pass through neutral without delaying the input or camera.
+            float response = speed * target < 0f ? 32f : 38f;
             float offset = speed - target;
             float decay = MathF.Exp(-response * step);
             float travel = (acceleration + response * offset) * step;

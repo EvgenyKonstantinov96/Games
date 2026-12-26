@@ -132,6 +132,29 @@ def build():
     rough_height += repair * (.055 + .036 * stones) - .15 * join
     gloss += repair * (.24 + .57 * water - gloss) * .47
 
+    # Intermittent braking marks turn toward the wreck lane. The rubber
+    # covers only dry peaks. The same curved paths drive albedo, normal
+    # and smoothness before painting, so no transparent overlay is needed.
+    for start, span, center, bend in ((1.2,6.8,-2.62,-.63),(13.7,7.6,1.97,1.08)):
+        t = np.clip((z-start)/span,0,1)
+        pressure = np.sin(np.pi*t)**1.4
+        for offset in (-.66,.66):
+            local = x-center-bend*t*t-offset + .009*stones
+            trace = np.clip((.113-abs(local))*51,0,1)
+            grooves = .58+.42*np.cos(152*local+.74*np.sin(23*z))**2
+            skid = trace*pressure*grooves*np.clip(.75+.16*stones+.10*grain,0,1)*(1-water)
+            road -= skid[...,None]*np.array([17,19,21])
+            gloss += .15*skid
+            rough_height -= .055*skid
+
+    # Shattered pale stone and tar at the outer verge. Wet areas keep
+    # their existing reflection and the clear lane edges are painted last.
+    chips = np.clip((shoulder-.19)*1.25,0,1)*np.clip((stones-.86)*2.1,0,1)
+    chips *= np.clip(.74+grain*.38,0,1)*(1-water)
+    road += chips[...,None]*np.array([32,23,14])
+    rough_height += chips*.18
+    gloss -= chips*.09
+
     # Six dashes in the longer tile: physical paint widths and spacing stay fixed.
     wear = periodic_noise(rng, 112, 190) + .36 * grain + .22 * broad
     jitter = periodic_noise(rng, 9, 198) * .006

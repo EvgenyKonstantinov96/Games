@@ -20,6 +20,7 @@ namespace ZombieSurvivalRun
     {
         public int Calls, PauseCalls;
         public bool Paused;
+        public void BonusPickup(Vector3 position, Color tint) { Calls++; }
         public void SetPaused(bool paused) { PauseCalls++; Paused = paused; }
         public void Heal(Vector3 hand,Vector3 body,bool kit,object anchor=null){Calls++;}
     }
@@ -50,7 +51,8 @@ namespace ZombieSurvivalRun
         float DepthRatio=>.3f;
         ZSRSupportDrone drone;
         float droneTimer, droneShotTimer;
-        float BonusDuration(BonusKind kind) => kind == BonusKind.Turret ? 12f : 0f;
+        float doubleTimer, rapidTimer, shieldTimer, magnetTimer;
+        float BonusDuration(BonusKind kind) => kind == BonusKind.RapidFire ? 11f : 12f;
         void CancelGesture() => canceledGestures++;
         readonly HeroState Hero=new();
         readonly Effects combatEffects=new();
@@ -62,6 +64,39 @@ namespace ZombieSurvivalRun
 
         public static void Check()
         {
+            foreach (var first in new[] { BonusKind.RapidFire, BonusKind.DoubleDamage })
+            {
+                var other = first == BonusKind.DoubleDamage ? BonusKind.RapidFire : BonusKind.DoubleDamage;
+                var run = new MedicalGame();
+                run.ApplyBonus(first);
+                run.TickBonuses(8f);
+                run.ApplyBonus(other);
+                Need(run.BonusRemaining(first)==run.BonusDuration(first)-8f &&
+                     run.BonusRemaining(other)==run.BonusDuration(other), "Clobbered bonus");
+                run.ApplyBonus(BonusKind.Shield);
+                run.ApplyBonus(BonusKind.Magnet);
+                run.ApplyBonus(BonusKind.Turret);
+                run.TickBonuses(4f);
+                Need(run.BonusRemaining(first)==0f && run.BonusRemaining(other)>0f, "Independent expiry");
+                run.ApplyBonus(other);
+                Need(run.BonusRemaining(other)==run.BonusDuration(other), "Unbounded stacking");
+                Need(run.shieldTimer==8f && run.magnetTimer==8f && run.droneTimer==8f, "Separate clocks");
+                run.TickBonuses(40f);
+                foreach(var kind in Enum.GetValues<BonusKind>()) Need(run.BonusRemaining(kind)==0f,"Nonzero timer");
+                run.Hero.Health=run.Hero.MaxHealth-1;
+                run.ApplyBonus(BonusKind.Heal);
+                Need(run.Hero.Health==run.Hero.MaxHealth && run.Medkits==2, "Overheal");
+                run.ApplyBonus(BonusKind.Heal);
+                Need(run.Medkits==3, "Full HP gate wasted");
+                run.TogglePause();
+                run.ApplyBonus(first);
+                run.TogglePause();
+                run.Hero.Health=0;
+                foreach(var kind in Enum.GetValues<BonusKind>()) run.ApplyBonus(kind);
+                Need(run.Medkits==3 && run.Hero.Health==0 && run.BonusRemaining(first)==0f &&
+                     run.droneTimer==0f && run.shieldTimer==0f && run.magnetTimer==0f, "Stale pickup");
+            }
+            Console.WriteLine("GATE PASS: both power orders, independent expiry, refresh bounds, five clocks, heal, full HP, pause and defeat.");
             var g=new MedicalGame();g.Hero.Health=0;g.UseMedkit();
             Need(g.Hero.Health==0&&g.Medkits==2&&g.Hero.Uses==0&&g.combatEffects.Calls==0,
                 "Defeated survivor used or consumed a medkit");
@@ -113,6 +148,7 @@ namespace ZombieSurvivalRun
             Need(g.drone == support && g.Drones == 1 && g.droneTimer == 4f && g.droneShotTimer == .1f,
                 "Duplicate manual deployment consumed a charge or reset active support");
             g.StartDrone();
+            Need(g.droneShotTimer == .1f, "Refreshing a drone delayed its next shot");
             Need(g.drone == support && g.Drones == 1 && g.droneTimer == 12f,
                 "A support gate must refresh the existing drone for free");
             g.droneTimer = 0f;

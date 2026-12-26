@@ -96,6 +96,26 @@ def build_atlas():
             layer[corrosion] = (121, 83, 62)
             metallic[corrosion]=.06;smooth[corrosion]=.16
             relief += zinc*.006-corrosion*.018
+            # Pressed lap joint and oxidised fasteners at each bay end.
+            overlap = np.clip((.062-x)*120,0,1)
+            crease = np.exp(-((x-.063)/.011)**2)
+            layer += (13*overlap-37*crease)[...,None]
+            relief += .078*overlap-.045*crease
+            smooth += .13*overlap-.10*crease
+            for height in (.24,.76):
+                r = np.hypot((x-.030)*9, y-height)
+                head = np.clip((.117-r)*20,0,1)
+                stain = np.clip((.20-r)*13,0,1)*(1-head)
+                layer += (head*46-stain*31)[...,None]
+                relief += head*.16-stain*.042
+                smooth += head*.14-stain*.12
+            # Long, oblique bare scrapes split along the corrugation.
+            for u,v in ((.22,.34),(.68,.77)):
+                chip = abs(y-v-.32*(x-u)+.009*low)
+                nick = (chip<.022) & (abs(x-u)<.136) & (grains>.17)
+                layer[nick] += (46,43,35)
+                relief[nick] -= .048
+                smooth[nick] = .64
         elif index == TAILLIGHT:
             layer += (12*np.sin(y*70))[..., None]
         elif index == RUBBLE:
@@ -225,7 +245,7 @@ class Prop:
                 faces.append([int(x.split("/")[0])-1 for x in line.split()[1:]])
         self.add(np.array(points)*np.array(scale), faces, tile)
 
-    def octagon(self, rings, tile, front=None):
+    def octagon(self, rings, tile, front=None, open_base=False):
         # Each ring is a rectangle with bevels at the corners.
         pts = []
         for y, sx, sz, bevel, cx, cz in rings:
@@ -235,7 +255,7 @@ class Prop:
             )]
         # Positive Y-up normal on top. Tangents are populated by Unity from UVs.
         n = len(rings)
-        faces = [list(range(8))]
+        faces = [] if open_base else [list(range(8))]
         faces += [[r*8+i, (r+1)*8+i, (r+1)*8+(i+1)%8, r*8+(i+1)%8]
                   for r in range(n-1) for i in range(8)]
         faces += [list(reversed(range((n-1)*8, n*8)))]
@@ -363,7 +383,7 @@ def build_guardrail():
         z = 46*((i+.5)/11-.5)
         rail.octagon([(.05,.143,.121,.032,0,z),(.13,.143,.121,.032,0,z),
                       (.16,.084,.081,.024,0,z),(.73,.084,.081,.024,0,z),
-                      (.80,.073,.072,.019,0,z)], REBAR)
+                      (.80,.073,.072,.019,0,z)], REBAR, open_base=True)
         for side in (-1, 1):
             # Domed bolt heads catch the grazing light. The back is embedded
             # in the zinc sheet, so only the six visible facets are submitted.
@@ -372,6 +392,11 @@ def build_guardrail():
             head.append((side * .117, .666, z))
             faces = [[j, (j + 1) % 6, 6] for j in range(6)]
             rail.add(head, [face[::side] for face in faces], RIM)
+            # Flared cleat tying the lower rail to the same upright. Its
+            # buried base and inside edge do not need duplicate end caps.
+            clip = [(side*x,y,z+dz) for dz in (-.11,.11)
+                    for x,y in ((.079,.194),(.123,.308))]
+            rail.add(clip, [[0,1,3,2][::side]], RIM)
             if i % 2 == 0:
                 # A slim six-sided backing and optical panel share the rail mesh.
                 tab = [(-.23, .690), (-.20, .655), (.20, .655),

@@ -207,9 +207,9 @@ namespace ZombieSurvivalRun
         public int Level = 1, UnlockedLevel = 1000, ClearedLevel;
         public int SelectedHero, Earned, Payout, Eliminated, Grenades, Medkits, Drones, Magazine, Ammo;
         int waveIndex, coinIndex, gateIndex, obstacleIndex, preparedSlots;
-        float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer, bonusTimer;
+        float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer, doubleTimer, rapidTimer;
         float shieldTimer, hitRecovery, DamageFlash, magnetTimer, droneTimer, noticeTimer;
-        int damageMultiplier, runWeaponRank;
+        int runWeaponRank;
         public int WeaponLevel => 3;
         bool reloading, bossSpawned;
         object boss;

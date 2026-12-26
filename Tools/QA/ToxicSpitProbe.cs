@@ -221,13 +221,13 @@ namespace ZombieSurvivalRun
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
         float hitRecovery, shieldTimer = 0f;
-        float shootTimer, bonusTimer = 0f, reloadTimer;
+        float shootTimer, rapidTimer = 0f, reloadTimer;
         string notice = "";
         float noticeTimer;
         ZSRNoticePriority noticePriority;
-        BonusKind activeBonus = BonusKind.DoubleDamage;
         bool reloading;
-        int damageMultiplier = 1, runWeaponRank = 1, SelectedHero = 0;
+        float doubleTimer = 0f;
+        int runWeaponRank = 1, SelectedHero = 0;
         ZSRZombie gunTarget;
         public ZSRZombie TrackedTarget;
         public float RemainingReload => reloadTimer;
@@ -235,8 +235,7 @@ namespace ZombieSurvivalRun
         public void SetLoadout(int hero, bool rapid)
         {
             SelectedHero = hero;
-            activeBonus = BonusKind.RapidFire;
-            bonusTimer = rapid ? 12f : 0f;
+            rapidTimer = rapid ? 12f : 0f;
         }
         public ZSRZombie DroneAcquire(float x, ZSRSupportDrone turret) => FindTarget(x, .65f, turret);
         public ZSRZombie Acquire(float x, bool gun = true) => FindTarget(x, .6f, gun: gun);

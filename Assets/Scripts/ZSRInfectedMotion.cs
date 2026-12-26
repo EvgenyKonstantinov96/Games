@@ -40,6 +40,31 @@ namespace ZombieSurvivalRun
             return degreesPerMetre * Mathf.Clamp(ankleGap, -.8f, .8f);
         }
 
+        // Exact solution of lag * d(arm)/dt = shoulder - arm for
+        // a linear shoulder sweep. No snapping when dt crosses two lags.
+        internal float FollowArm(float arm, float previous, float next, float dt)
+        {
+            if (dt <= 0f || kind == ZombieType.Crawler) return arm;
+            float lag = kind switch
+            {
+                ZombieType.Runner => .032f,
+                ZombieType.Armored or ZombieType.Brute or ZombieType.Boss => .064f,
+                _ => .048f
+            };
+            float t = dt / lag;
+            float approach = 1f - Mathf.Exp(-t);
+            float ramp = t < .01f ? t * (.5f - t / 6f) : 1f - approach / t;
+            return arm + (previous - arm) * approach + (next - previous) * ramp;
+        }
+
+        // Do not keep running sideways into the guardrail. Preserve
+        // the facing and let the next pursuit step ease it back.
+        internal void BlockSide(float outward)
+        {
+            if (outward * sideSpeed > 0f) sideSpeed = 0f;
+            if (outward * impulse.x > 0f) impulse.x = 0f;
+        }
+
         internal void Reset(ZombieType type)
         {
             this = default;

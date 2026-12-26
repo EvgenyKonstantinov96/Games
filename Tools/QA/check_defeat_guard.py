@@ -25,10 +25,13 @@ with tempfile.TemporaryDirectory() as temp:
     clock = (ROOT/'Assets/Scripts/ZSRRunFrame.cs').read_text()
     extracted.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun {'+
         block(clock,'internal struct ZSRFrameClock')+
+        "static class ZSRVeilGateView { public static (Color tint,string title) Appearance(BonusKind kind) => (default,kind.ToString()); }"+
         block(source,'public enum ItemType')+block(source,'public enum ZSRState')+
         block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+' partial class MedicalGame {'+
-        ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(',
+        ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(', 'public void ApplyBonus(', 'void TickBonuses(',
             'public void StartDrone()', 'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
+        source[source.index('internal const int GateHealAmount'):source.index(';',source.index('internal const int GateHealAmount'))+1]+
+        source[source.index('internal float BonusRemaining('):source.index('};',source.index('internal float BonusRemaining('))+2]+
         medical_member+'}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{
         'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))

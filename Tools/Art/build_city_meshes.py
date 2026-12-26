@@ -84,13 +84,48 @@ class Building:
         for floor in range(1, floors):
             v = (trim + floor * usable / floors) / 224
             y = top - (top - bottom) * v
-            self.wing(x, front_z - .003, y - .0015, y + .0015,
-                      width, .009, 8, .001)
+            # A straight sill projects only 0.0075 units from the wall.
+            # Spend its sub-pixel bevels on accessible fire escapes instead.
+            self.wing(x, front_z - .003, y - .0015, y + .0015, width, .009, 8)
         for column in range(1, columns):
             u = (8 + column * 208 / columns) / 224
             px = x - width / 2 + width * u
             self.wing(px, front_z - .002, bottom + .018, top - .015,
-                      .005, .008, 8, .001)
+                      .005, .008, 8)
+
+    def escape(self, wear):
+        """Cantilevered landings on the street face, joined into the tower."""
+        x, face, bottom, pitch = ((.183,-.36,.27,.11),(-.32,-.45,.19,.125),
+                                 (-.09,-.385,.216,.139),(-.237,-.356,.32,.115))[self.profile]
+        # Replace the hotel's shallow balconies on the solid service core
+        # and the equivalent central strip of the battered apartments.
+        nose = face - .086
+        count = 3 if wear else 4
+        for i in range(count):
+            y = bottom + i*pitch
+            self.wing(x,face-.038,y-.009,y,.19,.096,9)
+            # Flat steel parapet with openings between the vertical ends.
+            for s in (-1,1):
+                self.wing(x+s*.087,nose+.008,y,y+.034,.009,.012,8)
+            self.wing(x,nose+.008,y+.032,y+.038,.185,.012,11)
+            if not i:
+                continue
+            sign = 1 if i%2 else -1
+            # Open risers between alternating landings. Camera-facing outer
+            # stringer and a separate handrail keep the gaps visible.
+            for rise,half in ((-.004,.007),(.029,.0025)):
+                z = nose+.024
+                a,b = x-sign*.069,x+sign*.069
+                h = y+rise
+                outline=[(a,h-pitch-half,z),(a,h-pitch+half,z),
+                         (b,h+half,z),(b,h-half,z)]
+                self.face(outline[::sign],11)
+            for tread in range(1,6):
+                t = tread/6
+                px = x+sign*(t-.5)*.138
+                py = y - pitch*(1-t)
+                self.face([(px-.014,py,nose+.028),(px-.014,py,face-.009),
+                           (px+.014,py,face-.009),(px+.014,py,nose+.028)],9)
 
     def street_entrance(self, wear):
         # A recessed shutter, jambs and stone threshold make a legible ground
@@ -193,7 +228,7 @@ def build(profile, wear):
     if profile in (1,2):
         for floor in range(4):
             y=.20+floor*.14
-            for side in (-1,1):
+            for side in ((1,) if profile==1 else (-1,1)):
                 x=side*.32
                 b.wing(x,-.43,y,y+.012,.21,.12,8,.008)
                 b.wing(x,-.478,y+.012,y+.044,.21,.016,9,.004)
@@ -206,6 +241,7 @@ def build(profile, wear):
         b.window_relief(-.075, -.385, .12, .70, .78)
     else:
         b.window_relief(-.045, -.356, .12, .84, .616)
+    b.escape(wear)
     b.street_entrance(wear)
     b.roof_services(wear)
     return b.save(wear)

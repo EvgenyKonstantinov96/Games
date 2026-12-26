@@ -539,7 +539,55 @@ def facial_ridges(actor):
                       pigment_width=.24)
 
 
+def leg_damage(actor):
+    """Folds and wear on the moving leg. Rays sample only its own clothing."""
+    from field_finish import sampler
+    # The guard has a fitted undersuit rather than a separate clothing proxy.
+    guard = actor.name == "Armored"
+    for side, sign in (('L', -1), ('R', 1)):
+        thigh = 'Thigh'+side
+        hip, knee, _ = actor.bones[thigh]
+        faces = [f for f,(tile,_) in zip(actor.faces,actor.tiles)
+                 if tile in ((2,) if guard else (42,43,44,45))
+                 and all(actor.weights[i].get(thigh,0.) > .30 for i in f)]
+        project = sampler(actor, faces)
+        # One torn seam on the loaded side, doubled ballistic bands on
+        # the guard. Use folded cloth, with the ends turned into the thigh.
+        count = 2 if guard or sign == (1 if actor.name in ('Runner','Brute') else -1) else 1
+        for layer in range(count):
+            first = len(actor.vertices)
+            for j,(rise, height) in enumerate(((-.019,-.002),(-.014,.005),
+                                              (.002,.010),(.009,.005),(.013,-.001))):
+                for i in range(10):
+                    u = i/9
+                    angle = -1.02+2.42*u
+                    # Keep the landing hip free when the walker rolls onto its right side.
+                    if actor.name == "Walker" and sign > 0:
+                        angle = -.68+1.22*u
+                    ray = Vector((sign*math.sin(angle),math.cos(angle),0))
+                    slope = (.028 if guard else .10)*math.sin(angle+layer*2.9)
+                    t = .38+layer*.20+slope+rise/(hip.z-knee.z)
+                    if not guard:
+                        t += .014*math.cos(i*2.7+sign)
+                    h = height if 0<i<9 else -.002
+                    project(knee.lerp(hip,t),ray,h)
+            for j in range(4):
+                for i in range(9):
+                    a = first+j*10+i
+                    face = (a,a+1,a+11,a+10)
+                    uv = ((i/9,j/4),((i+1)/9,j/4),((i+1)/9,(j+1)/4),(i/9,(j+1)/4))
+                    if guard:
+                        tile = 4 if j==1 and i in (5,6) else 51
+                    elif layer:
+                        tile = 3 if j==1 else 18
+                    else:
+                        tile = 15 if j==1 and i in (2,3,4) else 20 if j<2 else 8
+                    actor.faces.append(face[::-1] if sign>0 else face)
+                    actor.tiles.append((tile,uv[::-1] if sign>0 else uv))
+
+
 def append_infected_details(actor, pack):
+    leg_damage(actor)
     append_limb_detail(actor)
     facial_ridges(actor)
     if actor.name in ('Walker', 'Crawler'):

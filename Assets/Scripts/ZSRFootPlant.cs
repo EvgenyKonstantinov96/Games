@@ -55,15 +55,15 @@ namespace ZombieSurvivalRun
             // Aim the landing boot into a reversal before the hips finish
             // transferring their weight. Limit its lead to the front of the shoe.
             const float maxLead = .04f;
-            sideSpeed = Mathf.Lerp(sideSpeed, sideways, 1f - Mathf.Exp(-dt * 34f));
-            float landingLead = Mathf.Clamp(sideSpeed * .008f, -maxLead, maxLead);
+            sideSpeed = Mathf.Lerp(sideSpeed, sideways, 1f - Mathf.Exp(-dt * 42f));
+            float landingLead = Mathf.Clamp(sideSpeed * .009f, -maxLead, maxLead);
             // A reversal changes the landing direction, but is still a quick
             // side step even while its filtered signed speed crosses zero.
             sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), 1f - Mathf.Exp(-dt * 14f));
             float sprint = ZSRHeroGait.SprintBlend(pavement);
             // End support once the hip has passed the foot by a usable
             // fraction of this rig's stance. Eva has a narrower pelvis.
-            float sideReach = hipWidth * .87f;
+            float sideReach = hipWidth * .78f;
             float sideStepReach = sideReach + maxLead;
             // Use this frame's actual travel when a cut starts. The filtered
             // travel only keeps the next heel placement stable as it lets up.
@@ -235,10 +235,10 @@ namespace ZombieSurvivalRun
             if (legPhase < stance) return supportTarget;
             if (planted) releaseOffset = appliedOffset;
             float swing = Mathf.Clamp01((legPhase - stance) / (1f - stance));
-            // Free the boot sideways over half the swing, keeping the faster
+            // Recover sideways over 60% of the swing, keeping the faster
             // vertical and roadwise recovery for toe clearance after push-off.
             Vector3 offset = releaseOffset * (1f - Mathf.SmoothStep(0f, 1f, swing * 2.5f));
-            offset.x = releaseOffset.x * (1f - Mathf.SmoothStep(0f, 1f, swing * 2f));
+            offset.x = releaseOffset.x * (1f - Mathf.SmoothStep(0f, 1f, swing / .60f));
             Vector3 target = ankle.position + offset + Vector3.up * lift +
                 Vector3.right * (lead * Mathf.SmoothStep(0f, 1f, swing));
             // Quaternion interpolation between Run and Walk can dip a free

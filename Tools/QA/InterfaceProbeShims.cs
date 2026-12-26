@@ -125,8 +125,8 @@ namespace ZombieSurvivalRun {
    public bool IsReloading=false,BossAlive=false;public bool IsRunning=>State==ZSRState.Playing; public float BossHealthFraction=.62f,DroneSeconds=0,Progress=.57f,ReloadProgress;
    public string MusicLabel="МУЗЫКА ВКЛ",CurrentNotice="";public int Chapter=>Plan.Environment;public string LevelTitle=>Level>15?Plan.District.ToUpperInvariant():Level switch {5=>"МУТАНТ У ВОРОТ",7=>"ПРОРЫВ К КВАРТАЛАМ",12=>"ВОЕННЫЙ КОРИДОР",_=>"ТЁМНЫЙ ПРОСПЕКТ"};
    public float BonusDuration(BonusKind k)=>k switch{BonusKind.DoubleDamage=>10,BonusKind.RapidFire=>11,BonusKind.Shield=>8,BonusKind.Magnet=>12,BonusKind.Turret=>12,_=>0};
-   public float DamageSeconds;
-   public float BonusRemaining(BonusKind k)=>State==ZSRState.Playing?(k==BonusKind.Shield?7:k==BonusKind.DoubleDamage?DamageSeconds:0):0;
+   public float DamageSeconds, RapidSeconds;
+   public float BonusRemaining(BonusKind k)=>State==ZSRState.Playing?(k==BonusKind.Shield?7:k==BonusKind.DoubleDamage?DamageSeconds:k==BonusKind.RapidFire?RapidSeconds:0):0;
    public void SelectHero(int value)=>SelectedHero=value;public void SelectWeapon(WeaponType w){if(!WeaponLevelUnlocked(w))return; if(!WeaponOwned(w)){if(Coins<WeaponPrice(w))return;Coins-=WeaponPrice(w);ownedWeapons.Add(w);} Weapon=w;}public void SelectLevel(int l)=>Level=Math.Clamp(l,1,UnlockedLevel);public void StartLevel(int l){if(l>UnlockedLevel)return;SelectLevel(l);State=ZSRState.Playing;}
    public void GoMenu()=>State=ZSRState.Menu;public void GoHeroes()=>State=ZSRState.Heroes;public void GoArsenal()=>State=ZSRState.Arsenal;public void GoBonuses()=>State=ZSRState.Bonuses;public void GoItems()=>State=ZSRState.Items;public void GoLevels()=>State=ZSRState.Levels;
    public void TogglePause()=>State=State==ZSRState.Playing?ZSRState.Paused:ZSRState.Playing;public void Retry()=>StartLevel(Level);public void NextLevel()=>StartLevel(Level+1);

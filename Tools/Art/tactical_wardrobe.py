@@ -155,6 +155,15 @@ def leg_webbing(actor, side, sign, hip, knee):
     strip(panel, ((-.049,.002),(-.040,.010),(.000,.009),(.006,.018),
                   (.024,.015),(.034,.003)), reinforcement,
           lambda i,j: 3 if j in (1,3) or i in (1,7) else 49)
+    # Fold-over keeper and exposed latch follow the rear pocket curvature
+    # and inherit its skinning instead of attaching a box to the femur.
+    def keeper(i,j,a,row):
+        dz,rise = row
+        return a, thigh+dz+.010-.013*a, rise
+    strip((-.12,.13), ((-.026,.006),(-.019,.015),(-.012,.021),
+                       (-.001,.021),(.005,.024),(.019,.020)),
+          keeper, lambda i,j: (5 if scout else 19) if j==3 else 51)
+
     # Twin folded diagonal lines release into the inner knee as it flexes.
     # Lift the crease, then return to the cloth at both ends.
     for n in (0,1):

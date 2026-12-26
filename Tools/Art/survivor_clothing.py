@@ -226,6 +226,19 @@ def append_garment(actor, pack):
                     angle = math.atan2(radial.x, -radial.y)
                     fold += calf*(.006+.005*math.sin(69*p.z+2.7*math.sin(angle)))
                     fold += rear*zone*.004*(1+math.cos(92*p.z-3.1*angle))
+                # Keep the four contact points of each survivor knee guard fixed.
+                # Weight-bearing folds converge towards the outer seam.
+                # Follow both thigh centres up the leg, not the pelvis centre.
+                hip = actor.bones['Thigh'+side][0]
+                t = (p.z-knee.z)/(hip.z-knee.z)
+                onset = .32 if actor.hero else .02
+                if onset < t < .76 and (actor.name != "Walker" or p.x < 0):
+                    delta = p-knee.lerp(hip,t)
+                    angle = math.atan2(abs(delta.x),delta.y)
+                    bias = .32 if side == 'L' else -.41
+                    tension = math.sin(math.pi*(t-onset)/(.76-onset))**2
+                    wave = t*22 + 2.8*math.cos(angle+bias)
+                    fold += tension*(.004 if actor.hero else .007)*(1+math.sin(wave))
                 p+=radial.normalized()*(fold+slack)
         if actor.hero and leg>.70 and .145<p.z<.39:
             # Gather the trouser hem into the field boot instead of a wide,

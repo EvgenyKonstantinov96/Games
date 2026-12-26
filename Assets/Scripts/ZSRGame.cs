@@ -144,7 +144,8 @@ namespace ZombieSurvivalRun
             BonusKind.Shield => shieldTimer,
             BonusKind.Magnet => magnetTimer,
             BonusKind.Turret => droneTimer,
-            BonusKind.DoubleDamage or BonusKind.RapidFire when kind == activeBonus => bonusTimer,
+            BonusKind.DoubleDamage => doubleTimer,
+            BonusKind.RapidFire => rapidTimer,
             _ => 0f
         };
         internal const float MagnetRadius = 3.6f;
@@ -255,8 +256,7 @@ namespace ZombieSurvivalRun
         public void CycleMusic() { if (music != null) music.Cycle(); }
         ZSRZombie boss;
         float shootTimer, reloadTimer, waveTimer, coinTimer, gateTimer, carTimer;
-        float bonusTimer, shieldTimer, magnetTimer, droneTimer, noticeTimer, droneShotTimer, hitRecovery;
-        int damageMultiplier = 1;
+        float doubleTimer, rapidTimer, shieldTimer, magnetTimer, droneTimer, noticeTimer, droneShotTimer, hitRecovery;
         int runWeaponRank = 1;
         ZSRZombie gunTarget;
         int waveIndex, coinIndex, gateIndex, obstacleIndex;
@@ -264,7 +264,6 @@ namespace ZombieSurvivalRun
         bool reloading, bossSpawned;
         string notice = "";
         ZSRNoticePriority noticePriority;
-        BonusKind activeBonus = BonusKind.DoubleDamage;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -629,12 +628,11 @@ namespace ZombieSurvivalRun
             coinTimer = 1.7f;
             gateTimer = 8.5f;
             carTimer = 9f;
-            bonusTimer = 0;
+            doubleTimer = rapidTimer = 0;
             shieldTimer = hitRecovery = DamageFlash = 0;
             noticeTimer = 0f;
             magnetTimer = 0;
             droneTimer = 0;
-            damageMultiplier = 1;
             reloading = false;
             bossSpawned = false;
             boss = null;
@@ -696,17 +694,17 @@ namespace ZombieSurvivalRun
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
 
             waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
-            bonusTimer = Mathf.Max(0, bonusTimer - dt);
-            shieldTimer = Mathf.Max(0, shieldTimer - dt);
+            TickBonuses(dt);
             hitRecovery = Mathf.Max(0, hitRecovery - dt);
             DamageFlash = Mathf.Max(0f, DamageFlash - dt);
-            magnetTimer = Mathf.Max(0, magnetTimer - dt);
-            droneTimer = Mathf.Max(0, droneTimer - dt);
             noticeTimer = Mathf.Max(0, noticeTimer - dt);
 
-            if (bonusTimer <= 0) damageMultiplier = 1;
             if (coinTimer <= 0) { SpawnCoins(); coinTimer = 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
-            if (gateTimer <= 0 && Elapsed < LevelLength - 13f) { SpawnGates(); gateTimer = 16f + Chapter * 2f; }
+            if (gateTimer <= 0 && Elapsed < LevelLength - 13f)
+            {
+                SpawnGates();
+                gateTimer += GateInterval(gateIndex, Chapter);
+            }
             if (carTimer <= 0 && Elapsed < LevelLength - 10f) { SpawnObstacle(); carTimer = Plan.HazardDelay(obstacleIndex); }
             if (Elapsed < LevelLength - (IsBossLevel ? 18f : 5f))
             {
@@ -1011,7 +1009,7 @@ namespace ZombieSurvivalRun
         {
             var profile = ZSRWeaponProfile.For(Weapon);
             float rate = profile.ShotInterval(SelectedHero);
-            if (activeBonus == BonusKind.RapidFire && bonusTimer > 0) rate *= RapidFireInterval;
+            if (rapidTimer > 0f) rate *= RapidFireInterval;
             // Carry the fraction of the frame after the scheduled shot without
             // building a backlog during reloads, item use, or a pause.
             shootTimer = Mathf.Max(-FrameStep, shootTimer) + rate;
@@ -1025,7 +1023,7 @@ namespace ZombieSurvivalRun
                 WeaponType.Shotgun => .70f, _ => .26f
             });
             Ammo--;
-            int damage = profile.Damage(runWeaponRank) * damageMultiplier;
+            int damage = profile.Damage(runWeaponRank) * (doubleTimer > 0f ? 2 : 1);
             var hit = target.ShotSurface(muzzle);
             bool blocked = TryShotBlock(muzzle, hit, out var end);
             if (blocked) SpawnImpact(end, true, end - muzzle);
@@ -1183,7 +1181,8 @@ namespace ZombieSurvivalRun
             b.Build(second, 2.5f, depth);
             a.gameObject.SetActive(true);
             b.gameObject.SetActive(true);
-            Notify("ВЫБЕРИ УЛУЧШЕНИЕ", 2f);
+            Notify("← " + ZSRVeilGateView.Appearance(first).label + "    •    " +
+                ZSRVeilGateView.Appearance(second).label + " →", 2f);
         }
 
         void SpawnObstacle()
@@ -1305,6 +1304,11 @@ namespace ZombieSurvivalRun
             return depth;
         }
 
+        // Paired choices leave a short window to combine two effects.
+        // Each pair occupies the same time as two old gate intervals.
+        internal static float GateInterval(int spawned, int chapter) =>
+            (spawned & 1) != 0 ? 8f : 24f + 4f * chapter;
+
         internal static (BonusKind left, BonusKind right) GateChoices(int level, int sequence,
             int health, int maximum, bool shieldActive, bool droneActive)
         {
@@ -1321,6 +1325,7 @@ namespace ZombieSurvivalRun
 
         public void ApplyBonus(BonusKind kind)
         {
+            if (!IsRunning || Hero.Health <= 0) return;
             audioSource.PlayOneShot(winAudio, .37f);
             var appearance = ZSRVeilGateView.Appearance(kind);
             combatEffects.BonusPickup(Hero.VisualFeet, appearance.tint);
@@ -1330,22 +1335,39 @@ namespace ZombieSurvivalRun
                     shieldTimer = BonusDuration(kind);
                     break;
                 case BonusKind.DoubleDamage:
+                    doubleTimer = BonusDuration(kind);
+                    break;
                 case BonusKind.RapidFire:
-                    damageMultiplier = kind == BonusKind.DoubleDamage ? 2 : 1;
-                    activeBonus = kind;
-                    bonusTimer = BonusDuration(kind);
+                    rapidTimer = BonusDuration(kind);
                     break;
                 case BonusKind.Magnet:
                     magnetTimer = BonusDuration(kind);
                     break;
                 case BonusKind.Heal:
-                    HealHero(GateHealAmount, false);
+                    // A kit may have finished healing after the pair spawned.
+                    if (Hero.Health >= Hero.MaxHealth)
+                    {
+                        Medkits++;
+                        Notify("АПТЕЧКА В ЗАПАС  +1", 1.65f);
+                    }
+                    else HealHero(GateHealAmount, false);
                     return;
                 case BonusKind.Turret:
                     StartDrone();
                     break;
             }
-            Notify(appearance.title.ToUpperInvariant(), 1.65f);
+            bool combo = (kind == BonusKind.DoubleDamage || kind == BonusKind.RapidFire)
+                && doubleTimer > 0f && rapidTimer > 0f;
+            Notify(combo ? "×2 УРОН  +  ТЕМП" : appearance.title.ToUpperInvariant(), 1.65f);
+        }
+
+        void TickBonuses(float dt)
+        {
+            doubleTimer = Mathf.Max(0f, doubleTimer - dt);
+            rapidTimer = Mathf.Max(0f, rapidTimer - dt);
+            shieldTimer = Mathf.Max(0f, shieldTimer - dt);
+            magnetTimer = Mathf.Max(0f, magnetTimer - dt);
+            droneTimer = Mathf.Max(0f, droneTimer - dt);
         }
 
         internal void WarnBossStrike(float x, float z, float halfWidth, float charge, bool aimed)
@@ -1442,9 +1464,12 @@ namespace ZombieSurvivalRun
 
         public void StartDrone()
         {
-            if (drone == null) drone = ZSRSupportDrone.Launch(worldRoot.transform, Hero.VisualFeet);
+            if (drone == null)
+            {
+                drone = ZSRSupportDrone.Launch(worldRoot.transform, Hero.VisualFeet);
+                droneShotTimer = .25f;
+            }
             droneTimer = BonusDuration(BonusKind.Turret);
-            droneShotTimer = .25f;
         }
 
         void UpdateDrone(float dt)

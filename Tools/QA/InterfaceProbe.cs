@@ -271,6 +271,18 @@ static class Program
   float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;
   Assert(ShieldX()==84,"Second bonus moves into second slot");
   Dump(Path.Combine(Output,"hud-threat.json"));
+  float[] MeterWidths()=>Active(host.transform).Where(o=>o.name=="bonus remaining")
+     .Select(o=>((RectTransform)o.transform).sizeDelta.x).OrderBy(w=>w).ToArray();
+  game.RapidSeconds=11;Invoke("UpdateHUD",game);
+  var combo=MeterWidths();
+  Assert(combo.Length==3 && Math.Abs(combo[0]-40)<.01f && Math.Abs(combo[1]-59)<.01f &&
+         combo[2]==67 && HasText("ТЕМП 11"),"Three independently scaled bonus clocks");
+  game.RapidSeconds=10.6f;Invoke("UpdateHUD",game);
+  Assert(MeterWidths()[2]<67 && HasText("ТЕМП 11"),"Meter must move inside one countdown second");
+  game.DamageSeconds=0;Invoke("UpdateHUD",game);
+  Assert(MeterWidths().Length==2 && HasText("ТЕМП 11"),"One bonus expiring cleared another");
+  game.RapidSeconds=0;
+  Console.WriteLine("BONUS HUD PASS: three clocks, subsecond fill and independent expiry.");
   game.AcidThreat=false;game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
   game.DamageFlash=0;game.Hero.Health=0;game.BossAlive=false;game.Pace=ZSRPace.Walk;
   Invoke("UpdateHUD",game);

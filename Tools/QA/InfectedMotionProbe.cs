@@ -112,6 +112,27 @@ static class InfectedMotionProbe
 
     static void Main()
     {
+        foreach (var kind in Enum.GetValues<ZombieType>())
+        foreach(float side in new[]{-1f,1f})
+        {
+            var state = new ZSRInfectedMotion();
+            state.Reset(kind);
+            state.Pursue(side,1f,12f,.1f);
+            state.BlockSide(side);
+            Check(state.SideSpeed==0f, "Sliding at rail");
+            state.Pursue(-side,1f,12f,.01f);
+            state.BlockSide(side);
+            Check(side*state.SideSpeed<0f, "Rail blocked escape");
+            foreach(float dt in new[]{.008f,.032f,.064f,.14f})
+            {
+                float a=state.FollowArm(10f,10f,-10f,dt);
+                float mid=state.FollowArm(10f,10f,0f,dt*.5f);
+                float b=state.FollowArm(mid,0f,-10f,dt*.5f);
+                Check(Math.Abs(a-b)<.0001f,"Frame partition changed shoulder response");
+                Check(kind==ZombieType.Crawler ? a==10f : a>-10f && a<10f,"Arm jumped to target");
+            }
+        }
+        Console.WriteLine("RAIL AND ARM PASS: both sides, seven classes, 8/32/64/140 ms shoulder sweep vs two half steps.");
         float worst = 0f;
         foreach (ZombieType type in Enum.GetValues(typeof(ZombieType)))
         {
