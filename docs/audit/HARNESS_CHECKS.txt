@@ -1,0 +1,765 @@
+Backpack attachment | source & assets ee10870e46bf18d3940aeb8e4ada4250fdc3e4bb | base 235892b
+Offline checks only. Native Unity import, Play Mode, GPU and Android remain blocked.
+SHA256 c6e912e2677b3f2965fd471d1e6afc593a06d37c422ebabe724a6d8f78226e9b Assets/Resources/ProductionArt/Max.fbx
+SHA256 d7247a65adb50121fb17d0aef570c1f99b9476f4ac3c6140392f52885bdd901f Assets/Resources/ProductionArt/Eva.fbx
+SHA256 20ec22bb9ce80c4d52bfc69c4a9b3e3a1177f69fddd1d2c1b950d3c8d742b889 Assets/Resources/ProductionArt/CharacterAtlas.png
+SHA256 ac8c23d4026b6be5551241eb6d95242c56a4f7842c9a9b18c7ea4f1100e61324 Assets/Resources/ProductionArt/CharacterAtlas_normal.png
+SHA256 1db1fb125eaf7f5eefc4407a6646e0d46be019d778cd7bb619161f13a95b4f5f Assets/Resources/ProductionArt/CharacterAtlas_surface.png
+
+--- managed ---
+Git HEAD ee10870e46bf18d3940aeb8e4ada4250fdc3e4bb
+Package version evidence from package.json
+com.unity.ugui 2.0.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.ugui
+com.unity.render-pipelines.core 17.3.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.core
+com.unity.render-pipelines.universal 17.3.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
+com.unity.render-pipelines.universal-config 17.0.3 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal-config
+com.unity.path-tracing 1.0.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.path-tracing
+com.unity.inputsystem 1.16.0 <CHECK>/input
+com.unity.mathematics 1.3.3 <CHECK>/com.unity.mathematics
+com.unity.collections 2.7.1 <CHECK>/com.unity.collections
+com.unity.burst 1.8.31 <CHECK>/com.unity.burst
+Package inputs used by the game compiler; ordered per-target paths listed below
+PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb <CHECK>/Unity.Burst.dll Android Editor
+PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe <CHECK>/Unity.Collections.dll Android Editor
+PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 <CHECK>/Unity.InputSystem.dll Android Editor
+PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 <CHECK>/Unity.Mathematics.dll Android Editor
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 <CHECK>/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 <CHECK>/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 <CHECK>/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e <CHECK>/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 <CHECK>/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 <CHECK>/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 <CHECK>/Unity.UnifiedRayTracing.Runtime.dll Android
+PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 <CHECK>/UnityEngine.UI.dll Android Editor
+PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 <CHECK>/editor/Unity.PathTracing.Runtime.dll  Editor
+PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 <CHECK>/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
+PACKAGE d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3 <CHECK>/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll  Editor
+PACKAGE 78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50 <CHECK>/editor/Unity.RenderPipelines.Core.Runtime.dll  Editor
+PACKAGE 63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb <CHECK>/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll  Editor
+PACKAGE 1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f <CHECK>/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll  Editor
+PACKAGE c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11 <CHECK>/editor/Unity.RenderPipelines.Universal.Runtime.dll  Editor
+PACKAGE cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728 <CHECK>/editor/Unity.UnifiedRayTracing.Runtime.dll  Editor
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 <INPUT_MANIFEST>
+Source counts 32 runtime, 20 editor
+Source digest before c7d4c2f0a8ee05dd6e21898ad47c8ce896dd0bebb340b9276e7825f38d8990a5
+TARGET Android managed runtime
+Assembly-CSharp 32 sources | compiler exit=0 | fresh PE=True | <CHECK>/Assembly-CSharp.dll
+OUTPUT 310784 3d7520bc17253205ebf7bef2d685482fab32f71a22a8928b0f43b39e19ad17f7 <CHECK>/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 32 sources | compiler exit=0 | fresh PE=True | <CHECK>/editor/Assembly-CSharp.dll
+OUTPUT 311808 9ef2faf61bac153225ae2018dc12cda7b405426764340ac39f27d0d5541b3814 <CHECK>/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | <CHECK>/editor/Assembly-CSharp-Editor.dll
+OUTPUT 126464 12287a1aa9612e83e60b1c9989bf58da6654937aa65c522d5b195dad9f826f6f <CHECK>/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after c7d4c2f0a8ee05dd6e21898ad47c8ce896dd0bebb340b9276e7825f38d8990a5 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+--- shaders ---
+ZSRCharacter VULKAN base vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRCharacter D3D11 base vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRBridgeLight VULKAN base vertex + fragment OK
+ZSRBridgeLight D3D11 base vertex + fragment OK
+ZSRBonusGate VULKAN base vertex + fragment OK
+ZSRBonusGate D3D11 base vertex + fragment OK
+ZSRPanorama VULKAN base vertex + fragment OK
+ZSRPanorama D3D11 base vertex + fragment OK
+ZSRCombatFX VULKAN base vertex + fragment OK
+ZSRCombatFX D3D11 base vertex + fragment OK
+ZSRDangerZone VULKAN base vertex + fragment OK
+ZSRDangerZone D3D11 base vertex + fragment OK
+DXC PASS: 32 stages, 1246 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+
+--- fit ---
+FBX version: 7400
+FIT before Max: 289 frames, 5202 lumbar probes, peak gap 35.750 mm, 5142 over 1 mm, 429 rigid vertices, peak shift vs Chest 0.0010 mm.
+FBX version: 7400
+CONTACT MAP Max_LOD1: 30643 corners, alpha 0.322..1.000
+CONTACT MAP Max_LOD2: 14495 corners, alpha 0.322..1.000
+CONTACT MAP Max_LOD0: 67184 corners, alpha 0.322..1.000
+FIT after Max: 289 frames, 5202 lumbar probes, peak gap 0.000 mm, 0 over 1 mm, 1008 rigid vertices, peak shift vs Chest 0.0010 mm.
+FBX version: 7400
+FIT before Eva: 289 frames, 5202 lumbar probes, peak gap 37.532 mm, 5202 over 1 mm, 460 rigid vertices, peak shift vs Chest 0.0011 mm.
+FBX version: 7400
+CONTACT MAP Eva_LOD1: 26781 corners, alpha 0.322..1.000
+CONTACT MAP Eva_LOD0: 61632 corners, alpha 0.322..1.000
+CONTACT MAP Eva_LOD2: 12446 corners, alpha 0.322..1.000
+FIT after Eva: 289 frames, 5202 lumbar probes, peak gap 0.000 mm, 0 over 1 mm, 953 rigid vertices, peak shift vs Chest 0.0011 mm.
+YOKE Eva: 23532 rays, no exposed skin in rear belt seam.
+PONYTAIL Eva: 52 spring limit poses clear of fabric and rigid pack parts.
+Blender 4.3.2
+
+Blender quit
+
+--- survivor_refinement ---
+FBX version: 7400
+FBX version: 7400
+Max: all 56 rest bones/hierarchy preserved; max rest matrix error 0; 11 idle/walk/walk-fire frames unchanged, max matrix error 0; LOD vertex/triangle counts [(15773, 27181), (12270, 11421), (8171, 5439)] -> [(15951, 27440), (12850, 11409), (8583, 5441)]; FBX SHA256 c6e912e2677b3f2965fd471d1e6afc593a06d37c422ebabe724a6d8f78226e9b
+FBX version: 7400
+FBX version: 7400
+Eva: all 58 rest bones/hierarchy preserved; max rest matrix error 0; 11 idle/walk/walk-fire frames unchanged, max matrix error 0; LOD vertex/triangle counts [(13989, 23684), (12033, 9950), (8186, 4747)] -> [(14645, 24648), (12702, 9951), (8688, 4750)]; FBX SHA256 d7247a65adb50121fb17d0aef570c1f99b9476f4ac3c6140392f52885bdd901f
+PASS exported survivor rest skeletons, idle/walk preservation and unchanged mobile budgets. Run-shape/contact and actual Unity playback require separate checks.
+Blender 4.3.2
+
+Blender quit
+
+--- characters ---
+FBX version: 7400
+EYES Armored LOD0: atlas 38, left/right faces 74/72
+EYES Armored LOD1: atlas 38, left/right faces 26/28
+EYES Armored LOD2: atlas 38, left/right faces 7/8
+LOD Armored: [16882, 6977, 3337] triangles, one skeleton and atlas
+ANATOMY Armored 5614 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.35x, forefoot flexion 20.0/13.4 degrees
+FALL Armored: 22 poses, pavement error 0.000 m, head 1.66 to 0.35 m
+PASS Armored 52 bones, 9012 verts, 16882 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Boss LOD0: atlas 38, left/right faces 74/72
+EYES Boss LOD1: atlas 38, left/right faces 22/22
+EYES Boss LOD2: atlas 38, left/right faces 8/6
+LOD Boss: [17426, 7563, 3623] triangles, one skeleton and atlas
+ANATOMY Boss    4447 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.53x, forefoot flexion 20.2/15.0 degrees
+FALL Boss: 22 poses, pavement error 0.000 m, head 1.82 to 0.57 m
+BOSS attack reach L/R 0.769/0.769 m, ankle drift L/R 0.000/0.000 m
+PASS Boss    52 bones, 9582 verts, 17426 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Brute LOD0: atlas 38, left/right faces 74/72
+EYES Brute LOD1: atlas 38, left/right faces 24/25
+EYES Brute LOD2: atlas 38, left/right faces 10/11
+LOD Brute: [15305, 6424, 3075] triangles, one skeleton and atlas
+ANATOMY Brute   4344 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.46x, forefoot flexion 20.3/13.9 degrees
+FALL Brute: 22 poses, pavement error 0.000 m, head 1.78 to 0.50 m
+PASS Brute   52 bones, 8291 verts, 15305 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Crawler LOD0: atlas 38, left/right faces 72/74
+EYES Crawler LOD1: atlas 38, left/right faces 28/30
+EYES Crawler LOD2: atlas 38, left/right faces 8/8
+LOD Crawler: [17369, 7465, 3577] triangles, one skeleton and atlas
+ANATOMY Crawler 1822 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.39x, forefoot flexion 14.4/12.1 degrees
+FALL Crawler: 22 poses, pavement error 0.000 m, head 0.51 to 0.25 m
+PASS Crawler 52 bones, 10931 verts, 17369 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Eva LOD0: atlas 37, left/right faces 72/74
+EYES Eva LOD1: atlas 37, left/right faces 16/16
+EYES Eva LOD2: atlas 37, left/right faces 6/6
+LOD Eva: [24648, 9951, 4750] triangles, one skeleton and atlas
+ANATOMY Eva     2222 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.39x, forefoot flexion 28.4/24.6 degrees
+GAIT Eva     L ankle-roll 56.9 degrees, support 0.004..0.026 m, toe-off 0.026 m, swing 0.289 m, rearward travel 0.663 m, loop error 0.0000 m
+WALK Eva     L reach 0.551 m vs 0.895 m running, 28/34 frames near the ground, match with firing variant
+GAIT Eva     R ankle-roll 56.9 degrees, support 0.004..0.026 m, toe-off 0.026 m, swing 0.289 m, rearward travel 0.663 m, loop error 0.0000 m
+WALK Eva     R reach 0.551 m vs 0.895 m running, 28/34 frames near the ground, match with firing variant
+PASS Eva     58 bones, 14645 verts, 24648 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+FBX version: 7400
+EYES Max LOD0: atlas 36, left/right faces 72/74
+EYES Max LOD1: atlas 36, left/right faces 22/22
+EYES Max LOD2: atlas 36, left/right faces 8/8
+LOD Max: [27440, 11409, 5441] triangles, one skeleton and atlas
+ANATOMY Max     4431 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.60x, forefoot flexion 27.9/23.9 degrees
+GAIT Max     L ankle-roll 56.8 degrees, support 0.006..0.018 m, toe-off 0.029 m, swing 0.289 m, rearward travel 0.708 m, loop error 0.0000 m
+WALK Max     L reach 0.551 m vs 0.933 m running, 28/34 frames near the ground, match with firing variant
+GAIT Max     R ankle-roll 56.8 degrees, support 0.006..0.018 m, toe-off 0.029 m, swing 0.289 m, rearward travel 0.708 m, loop error 0.0000 m
+WALK Max     R reach 0.551 m vs 0.933 m running, 28/34 frames near the ground, match with firing variant
+PASS Max     56 bones, 15951 verts, 27440 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+FBX version: 7400
+EYES Runner LOD0: atlas 38, left/right faces 74/72
+EYES Runner LOD1: atlas 38, left/right faces 29/29
+EYES Runner LOD2: atlas 38, left/right faces 9/9
+LOD Runner: [14218, 5612, 2688] triangles, one skeleton and atlas
+ANATOMY Runner  2134 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.24x, forefoot flexion 20.3/16.7 degrees
+FALL Runner: 22 poses, pavement error 0.000 m, head 1.55 to 0.32 m
+GAIT Runner  ankle travel L/R 0.830/0.838 m, ankle lift L/R 0.238/0.240 m
+PASS Runner  52 bones, 7926 verts, 14218 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Toxic LOD0: atlas 38, left/right faces 72/74
+EYES Toxic LOD1: atlas 38, left/right faces 27/28
+EYES Toxic LOD2: atlas 38, left/right faces 9/8
+LOD Toxic: [17139, 6725, 3222] triangles, one skeleton and atlas
+ANATOMY Toxic   2309 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.35x, forefoot flexion 20.3/13.6 degrees
+FALL Toxic: 22 poses, pavement error 0.000 m, head 1.54 to 0.32 m
+GAIT Toxic   ankle travel L/R 0.486/0.396 m, ankle lift L/R 0.124/0.080 m
+PASS Toxic   52 bones, 10052 verts, 17139 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+EYES Walker LOD0: atlas 38, left/right faces 74/72
+EYES Walker LOD1: atlas 38, left/right faces 25/25
+EYES Walker LOD2: atlas 38, left/right faces 8/8
+LOD Walker: [15330, 6202, 2971] triangles, one skeleton and atlas
+ANATOMY Walker  2387 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.36x, forefoot flexion 19.4/19.9 degrees
+FALL Walker: 22 poses, pavement error 0.000 m, head 1.59 to 0.29 m
+GAIT Walker  ankle travel L/R 0.462/0.374 m, ankle lift L/R 0.115/0.078 m
+PASS Walker  52 bones, 9604 verts, 15330 triangles, 1–168 frames, smooth custom normals
+Blender 4.3.2
+
+Blender quit
+
+--- hero_layers ---
+FBX version: 7400
+WEAPONS Max: maximum right-palm-to-grip distances {'pistol': 0.019826373294950045, 'rifle': 0.030784184572331216, 'shotgun': 0.0448065045931147, 'minigun': 0.055784671892657185}; all four muzzle rings centered on authored axis.
+HERO MASK Max: 96 action/gait samples, prior maximum foot mismatch 0.932 m, layered error 0.000000 m. Hand pose relative to spine preserved.
+FBX version: 7400
+WEAPONS Eva: maximum right-palm-to-grip distances {'pistol': 0.020755243172067835, 'rifle': 0.036089008753213345, 'shotgun': 0.05058477176700187, 'minigun': 0.0587155646687373}; all four muzzle rings centered on authored axis.
+HERO MASK Eva: 96 action/gait samples, prior maximum foot mismatch 0.906 m, layered error 0.000000 m. Hand pose relative to spine preserved.
+Blender 4.3.2
+
+Blender quit
+
+--- weapon_carry ---
+FBX version: 7400
+PACK Max/Max_LOD2: 1377 vertices rigidly bound to Pack below Chest.
+PACK Max/Max_LOD0: 1008 vertices rigidly bound to Pack below Chest.
+GUARDS Max: closed LOD0 shells with sidewalls/back caps after UV seam welding.
+PACK Max/Max_LOD1: 1735 vertices rigidly bound to Pack below Chest.
+CARRY built/Max/run: support-hand span 4.89 mm in weapon frame.
+CARRY built/Max/fire: support-hand span 3.40 mm in weapon frame.
+CARRY built/Max/walk: support-hand span 3.43 mm in weapon frame.
+CARRY built/Max/walk-fire: support-hand span 2.63 mm in weapon frame.
+FBX version: 7400
+PACK Eva/Eva_LOD2: 1110 vertices rigidly bound to Pack below Chest.
+PACK Eva/Eva_LOD0: 953 vertices rigidly bound to Pack below Chest.
+GUARDS Eva: closed LOD0 shells with sidewalls/back caps after UV seam welding.
+PACK Eva/Eva_LOD1: 1408 vertices rigidly bound to Pack below Chest.
+CARRY built/Eva/run: support-hand span 4.38 mm in weapon frame.
+CARRY built/Eva/fire: support-hand span 3.00 mm in weapon frame.
+CARRY built/Eva/walk: support-hand span 2.98 mm in weapon frame.
+CARRY built/Eva/walk-fire: support-hand span 2.21 mm in weapon frame.
+Blender 4.3.2
+
+Blender quit
+
+--- weapon_motion ---
+FBX version: 7400
+WEAPON Max/run: angular travel 4.67 deg, vertical travel 47.09 mm, support-hand span 0.79 mm; deforming wrist mount
+WEAPON Max/fire: angular travel 3.04 deg, vertical travel 40.54 mm, support-hand span 0.68 mm; deforming wrist mount
+WEAPON Max/walk: angular travel 2.93 deg, vertical travel 30.00 mm, support-hand span 1.38 mm; deforming wrist mount
+WEAPON Max/walk-fire: angular travel 1.90 deg, vertical travel 25.46 mm, support-hand span 0.55 mm; deforming wrist mount
+WEAPON MOTION PASS Max: all four carry cycles, angular motion, support hand and loop seams. Blender, not Unity.
+FBX version: 7400
+WEAPON Eva/run: angular travel 4.67 deg, vertical travel 44.13 mm, support-hand span 0.67 mm; deforming wrist mount
+WEAPON Eva/fire: angular travel 3.04 deg, vertical travel 37.58 mm, support-hand span 0.00 mm; deforming wrist mount
+WEAPON Eva/walk: angular travel 2.91 deg, vertical travel 29.89 mm, support-hand span 0.70 mm; deforming wrist mount
+WEAPON Eva/walk-fire: angular travel 1.89 deg, vertical travel 25.40 mm, support-hand span 0.82 mm; deforming wrist mount
+WEAPON MOTION PASS Eva: all four carry cycles, angular motion, support hand and loop seams. Blender, not Unity.
+Blender 4.3.2
+
+Blender quit
+
+--- survivor_dynamics ---
+FBX version: 7400
+CYCLE Max 33-57: upper closure 0.000 deg / 0.074 mm, knee second difference 37.07 mm, hands/grip 9.10 mm
+CYCLE Max 59-83: upper closure 0.000 deg / 0.023 mm, knee second difference 37.07 mm, hands/grip 7.25 mm
+CYCLE Max 219-253: upper closure 0.000 deg / 0.128 mm, knee second difference 48.12 mm, hands/grip 3.79 mm
+CYCLE Max 255-289: upper closure 0.000 deg / 0.040 mm, knee second difference 48.12 mm, hands/grip 2.86 mm
+FBX version: 7400
+CYCLE Eva 33-57: upper closure 0.000 deg / 0.192 mm, knee second difference 38.02 mm, hands/grip 8.69 mm
+CYCLE Eva 59-83: upper closure 0.040 deg / 0.000 mm, knee second difference 38.02 mm, hands/grip 6.84 mm
+CYCLE Eva 219-253: upper closure 0.000 deg / 0.000 mm, knee second difference 52.39 mm, hands/grip 3.80 mm
+CYCLE Eva 255-289: upper closure 0.000 deg / 0.000 mm, knee second difference 52.39 mm, hands/grip 2.99 mm
+HAIR Eva_LOD0 HairTie: 866 weighted vertices, peak 19.83 mm, rigid head 0.000 mm
+HAIR Eva_LOD1 HairTie: 505 weighted vertices, peak 19.84 mm, rigid head 0.000 mm
+HAIR Eva_LOD2 HairTie: 287 weighted vertices, peak 19.81 mm, rigid head 0.000 mm
+HAIR Eva_LOD0 HairTail: 769 weighted vertices, peak 7.66 mm, rigid head 0.000 mm
+HAIR Eva_LOD1 HairTail: 385 weighted vertices, peak 7.62 mm, rigid head 0.000 mm
+HAIR Eva_LOD2 HairTail: 242 weighted vertices, peak 7.62 mm, rigid head 0.000 mm
+Blender 4.3.2
+
+Blender quit
+
+--- motion_contacts ---
+FBX version: 7400
+JOINTS Armored: peak adjacent rotation 11.44 deg, loop 0.06 mm / 0.000 deg, knee flexion 48.8..75.5 deg.
+CONTACT/CONTINUITY PASS Armored — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Boss: peak adjacent rotation 12.17 deg, loop 0.01 mm / 0.000 deg, knee flexion 45.6..77.2 deg.
+CONTACT/CONTINUITY PASS Boss — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Brute: peak adjacent rotation 12.38 deg, loop 0.02 mm / 0.000 deg, knee flexion 45.2..76.2 deg.
+CONTACT/CONTINUITY PASS Brute — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Crawler: peak adjacent rotation 17.41 deg, loop 0.00 mm / 0.000 deg, knee flexion 85.4..130.6 deg.
+CRAWLER L: skin floor 0.81 mm, lowest hand 0.81 mm, recovery 105.83 mm; 17/24 frames within 35 mm of contact plane.
+CRAWLER R: skin floor 0.81 mm, lowest hand 0.81 mm, recovery 105.23 mm; 18/24 frames within 35 mm of contact plane.
+CONTACT/CONTINUITY PASS Crawler — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Eva: peak adjacent rotation 14.07 deg, loop 0.16 mm / 0.040 deg, knee flexion 36.8..108.9 deg.
+CONTACT Eva: peak knee height 0.623 m, foot separation 0.187 m; maximum palm-pad/fore-end distance 12.04 mm, minimum upward palm normal 0.992, minimum finger middle-joint bend 62.1 deg.
+CONTACT/CONTINUITY PASS Eva — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Max: peak adjacent rotation 16.57 deg, loop 0.07 mm / 0.000 deg, knee flexion 28.7..103.9 deg.
+CONTACT Max: peak knee height 0.675 m, foot separation 0.224 m; maximum palm-pad/fore-end distance 15.85 mm, minimum upward palm normal 0.992, minimum finger middle-joint bend 61.4 deg.
+CONTACT/CONTINUITY PASS Max — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Runner: peak adjacent rotation 14.66 deg, loop 0.03 mm / 0.000 deg, knee flexion 32.0..101.4 deg.
+CONTACT/CONTINUITY PASS Runner — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Toxic: peak adjacent rotation 10.42 deg, loop 0.00 mm / 0.000 deg, knee flexion 48.6..81.9 deg.
+CONTACT/CONTINUITY PASS Toxic — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Walker: peak adjacent rotation 11.84 deg, loop 0.00 mm / 0.000 deg, knee flexion 46.9..79.3 deg.
+CONTACT/CONTINUITY PASS Walker — Blender FBX, not Unity.
+Blender 4.3.2
+
+Blender quit
+
+--- secondary_motion ---
+ANCHOR CLOCK PASS: constant acceleration across alternating 8 and 35 ms frames.
+ANCHORS PASS 20 Hz: no startup or pause kick, hair 1.311 deg, tip/lag 0.825/0.991.
+ANCHORS PASS 30 Hz: no startup or pause kick, hair 1.380 deg, tip/lag 0.866/1.156.
+ANCHORS PASS 60 Hz: no startup or pause kick, hair 1.424 deg, tip/lag 0.924/1.323.
+ANCHORS PASS 120 Hz: no startup or pause kick, hair 1.453 deg, tip/lag 0.970/1.396.
+SECONDARY PASS: bounded ponytail springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.
+
+--- gestures ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.665963–0.665963 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.332982–0.332982 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2532m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6660m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0982m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9679m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- review ---
+BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+--- campaign ---
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD wreck x1: 1.94 x 1.44 x 4.08 m
+HAZARD barrier x1: 2.16 x 0.94 x 0.70 m
+HAZARD spikes x2: 2.12 x 0.42 x 0.96 m
+HAZARD rubble x1: 1.98 x 0.78 x 1.68 m
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.177 scale/s.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.250s at run/surge and 0.400s at walk.
+HERO PASS: walk 5.425–6.2, run 35–40 and surge 44.1–50.4 km/h across 1000 levels. Walk weight 0.824–0.923. Both heroes: 216.1–252.1 run steps/min, up to 264.0 surge, bounded heading and bank.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+FILM PASS: 9850 six-wave blocks, 72000 bonus contexts and recorded level 24 choices.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.890s for gates, 2.024s for hazards.
+ECONOMY lv 40: 4 replay(s) with sample wallet 1500 and payout 1911.
+ECONOMY lv 300: 6 replay(s) with sample wallet 4000 and payout 3367.
+ECONOMY lv 950: 8 replay(s) with sample wallet 16000 and payout 7007.
+CAMPAIGN PASS: 1000 distinct openings, 246345 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 4.55 s at level 165. Math model at 57% firing uptime.
+PRESSURE: 16=1.15×, 65=1.10×, 250=1.30×, 500=1.37×, 750=1.48×, 999=1.59× enemy HP/s vs. best unlocked sustained single-target DPS.
+TRAFFIC PASS: 7240 obstacle windows, 1794 moves, 1.300 s minimum clearance at sprint speed.
+7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation 0.0001 m.
+Lateral hit travel Walker 0.457 m, Brute 0.192 m. Boss held its anchor.
+Verified turn and lean within .001 degrees across rates, bounded impulses, flinch recovery, reset and ground lock.
+Verified opposing shoulder swing, crawler exclusion and directional falls settled before ground contact.
+
+--- upper_aim ---
+ARM REACH PASS: 4000 moving/reachable/unreachable targets, fixed segment lengths, sampled elbow side and degenerate arm guard. Actual production vector math.
+ARM SCALE PASS: 60 transformed solves at .01–10x, 2 mm equal/unequal segments, reachable/overreaching/near-shoulder targets, full fold, straight sample, finite lengths and invalid guards. Actual production vector math.
+AIM REVERSAL 20 Hz: first frame velocity change 280.0 deg/s.
+UPPER AIM PASS 20 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 30 Hz: first frame velocity change 224.7 deg/s.
+UPPER AIM PASS 30 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 60 Hz: first frame velocity change 138.7 deg/s.
+UPPER AIM PASS 60 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 120 Hz: first frame velocity change 77.9 deg/s.
+UPPER AIM PASS 120 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+ARM LAG PASS: 7 kinds x 20/30/60/120 Hz, reversal, settling, reach and crawler support.
+CROSSOVER PASS: 7 infected, both rig orientations, 21 foot gaps each. Extracted pose and restore, stand-in joints.
+TORSO AIM PASS: a routine fresh shot leaves the filtered steering pose intact.
+UPPER RIG PASS 20 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 20 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 20 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.377/2.377 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.147/3.147 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.787/5.787 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.386/1.386 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 30 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 30 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 30 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.373/2.373 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.143/3.143 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.783/5.783 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.382/1.382 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 60 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 60 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 60 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.369/2.369 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.139/3.139 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.779/5.779 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.378/1.378 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 120 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 120 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 120 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.367/2.367 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.137/3.137 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.777/5.777 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.376/1.376 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+FBX AIM Max: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0004 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Max: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.013 mm, item/reload/death restore. SHA256 c6e912e2677b3f2965fd471d1e6afc593a06d37c422ebabe724a6d8f78226e9b. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+FBX AIM Eva: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0003 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Eva: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 d7247a65adb50121fb17d0aef570c1f99b9476f4ac3c6140392f52885bdd901f. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+
+--- carried_fx ---
+BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.
+FX steady, 120 frames: renderer reads=0, setters=0, point uploads=0, position writes=0, particle flow writes=0
+FX strafe, 120 frames: renderer reads=0, setters=0, point uploads=0, position writes=240, particle flow writes=0
+FX expired, 120 frames: renderer reads=0, setters=0, point uploads=0, position writes=0, particle flow writes=0
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+
+--- regular ---
+GROUND PASS: fixed ground plane, no steering writes over 120 settled frames per route.
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.909 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+RUN CLIP: 202 hero/speed pairs, largest derivative change at contact 0.0090.
+SWING Max run n=5580 lateral rms speed=0.125 m/s, accel=2.4 m/s2
+SOLE REPLAY Max run: 237 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Max run: knee 8.16 m/s, hinge 0.04 deg, 98 deg/s, flexion rate 1151 deg/s, swing peak 117.7 deg, ankle 0.534 m.
+FOOTWORK Max run: ankle width 0.186..0.217m, knee width ≥0.253m, sole/shin axes ≥0.369/0.222m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max run: peak local hip sideways motion 0.18 m/s; ankle 0.22 m/s, across input changes 0.00 m/s.
+SWING Max walk n=2590 lateral rms speed=0.011 m/s, accel=1.5 m/s2
+SOLE REPLAY Max walk: 178 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 9.5 mm (peak 0.62 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+KNEE REPLAY Max walk: knee 4.96 m/s, hinge 0.04 deg, 30 deg/s, flexion rate 829 deg/s, swing peak 67.9 deg, ankle 0.222 m.
+FOOTWORK Max walk: ankle width 0.243..0.246m, knee width ≥0.262m, sole/shin axes ≥0.257/0.248m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max walk: peak local hip sideways motion 0.21 m/s; ankle 0.03 m/s, across input changes 0.00 m/s.
+SWING Max surge n=5645 lateral rms speed=0.141 m/s, accel=2.8 m/s2
+SOLE REPLAY Max surge: 271 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+KNEE REPLAY Max surge: knee 10.26 m/s, hinge 0.04 deg, 120 deg/s, flexion rate 1400 deg/s, swing peak 117.7 deg, ankle 0.536 m.
+FOOTWORK Max surge: ankle width 0.187..0.217m, knee width ≥0.253m, sole/shin axes ≥0.370/0.222m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surge: peak local hip sideways motion 0.22 m/s; ankle 0.24 m/s, across input changes 0.00 m/s.
+SWING Max changes n=49195 lateral rms speed=0.486 m/s, accel=48.0 m/s2
+SOLE REPLAY Max changes: 1799 plant entries; max accumulated sole drift roadwise 0.069 mm, sideways 2.098 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.550s; hip lowering up to 9.3 mm (peak 0.62 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 20Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.02
+KNEE REPLAY Max changes: knee 9.05 m/s, hinge 0.04 deg, 805 deg/s, flexion rate 1151 deg/s, swing peak 117.9 deg, ankle 0.534 m.
+FOOTWORK Max changes: ankle width 0.160..0.395m, knee width ≥0.224m, sole/shin axes ≥0.175/0.173m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max changes: peak local hip sideways motion 0.29 m/s; ankle 7.90 m/s, across input changes 6.37 m/s.
+SWING Max surgeCut n=52066 lateral rms speed=0.475 m/s, accel=53.7 m/s2
+SOLE REPLAY Max surgeCut: 2133 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.098 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.400s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.38
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.26
+KNEE REPLAY Max surgeCut: knee 10.98 m/s, hinge 0.04 deg, 810 deg/s, flexion rate 1469 deg/s, swing peak 118.0 deg, ankle 0.537 m.
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.226m, sole/shin axes ≥0.354/0.211m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surgeCut: peak local hip sideways motion 0.22 m/s; ankle 7.90 m/s, across input changes 6.35 m/s.
+SWING Max steadyCut n=51885 lateral rms speed=0.468 m/s, accel=52.9 m/s2
+SOLE REPLAY Max steadyCut: 2047 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.099 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.400s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.86
+KNEE REPLAY Max steadyCut: knee 9.05 m/s, hinge 0.04 deg, 813 deg/s, flexion rate 1151 deg/s, swing peak 118.0 deg, ankle 0.535 m.
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.355/0.209m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max steadyCut: peak local hip sideways motion 0.18 m/s; ankle 7.90 m/s, across input changes 6.36 m/s.
+SWING Max rapidCut n=55670 lateral rms speed=0.800 m/s, accel=85.5 m/s2
+SOLE REPLAY Max rapidCut: 1958 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.461 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.98
+KNEE REPLAY Max rapidCut: knee 9.07 m/s, hinge 0.04 deg, 818 deg/s, flexion rate 1153 deg/s, swing peak 117.9 deg, ankle 0.535 m.
+FOOTWORK Max rapidCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.349/0.198m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max rapidCut: peak local hip sideways motion 0.18 m/s; ankle 7.93 m/s, across input changes 6.38 m/s.
+SWING Max walkReverse n=54902 lateral rms speed=0.607 m/s, accel=51.3 m/s2
+SOLE REPLAY Max walkReverse: 1558 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+KNEE REPLAY Max walkReverse: knee 4.40 m/s, hinge 0.04 deg, 312 deg/s, flexion rate 912 deg/s, swing peak 68.5 deg, ankle 0.225 m.
+FOOTWORK Max walkReverse: ankle width 0.160..0.395m, knee width ≥0.231m, sole/shin axes ≥0.175/0.172m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max walkReverse: peak local hip sideways motion 0.21 m/s; ankle 4.32 m/s, across input changes 3.61 m/s.
+SWING Max surgeReverse n=54933 lateral rms speed=0.838 m/s, accel=89.4 m/s2
+SOLE REPLAY Max surgeReverse: 2212 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.461 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.26
+KNEE REPLAY Max surgeReverse: knee 11.18 m/s, hinge 0.04 deg, 792 deg/s, flexion rate 1400 deg/s, swing peak 117.9 deg, ankle 0.537 m.
+FOOTWORK Max surgeReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.349/0.197m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surgeReverse: peak local hip sideways motion 0.22 m/s; ankle 7.90 m/s, across input changes 6.34 m/s.
+SWING Max releaseReverse n=55271 lateral rms speed=0.723 m/s, accel=75.0 m/s2
+SOLE REPLAY Max releaseReverse: 1985 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 1.997 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.14
+KNEE REPLAY Max releaseReverse: knee 9.07 m/s, hinge 0.04 deg, 817 deg/s, flexion rate 1152 deg/s, swing peak 117.9 deg, ankle 0.535 m.
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.349/0.202m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max releaseReverse: peak local hip sideways motion 0.18 m/s; ankle 7.92 m/s, across input changes 6.41 m/s.
+SWING Eva run n=5620 lateral rms speed=0.108 m/s, accel=2.4 m/s2
+SOLE REPLAY Eva run: 241 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Eva run: knee 8.90 m/s, hinge 0.04 deg, 128 deg/s, flexion rate 1086 deg/s, swing peak 123.0 deg, ankle 0.532 m.
+FOOTWORK Eva run: ankle width 0.157..0.182m, knee width ≥0.213m, sole/shin axes ≥0.358/0.190m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva run: peak local hip sideways motion 0.17 m/s; ankle 0.19 m/s, across input changes 0.00 m/s.
+SWING Eva walk n=2594 lateral rms speed=0.015 m/s, accel=1.8 m/s2
+SOLE REPLAY Eva walk: 177 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 36.5 mm (peak 0.84 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Eva walk: knee 5.70 m/s, hinge 0.04 deg, 35 deg/s, flexion rate 1134 deg/s, swing peak 71.1 deg, ankle 0.221 m.
+FOOTWORK Eva walk: ankle width 0.202..0.205m, knee width ≥0.216m, sole/shin axes ≥0.217/0.208m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva walk: peak local hip sideways motion 0.21 m/s; ankle 0.05 m/s, across input changes 0.00 m/s.
+SWING Eva surge n=5693 lateral rms speed=0.118 m/s, accel=2.5 m/s2
+SOLE REPLAY Eva surge: 270 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Eva surge: knee 11.20 m/s, hinge 0.04 deg, 156 deg/s, flexion rate 1329 deg/s, swing peak 123.0 deg, ankle 0.535 m.
+FOOTWORK Eva surge: ankle width 0.157..0.181m, knee width ≥0.213m, sole/shin axes ≥0.358/0.190m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surge: peak local hip sideways motion 0.21 m/s; ankle 0.21 m/s, across input changes 0.00 m/s.
+SWING Eva changes n=49728 lateral rms speed=0.401 m/s, accel=45.3 m/s2
+SOLE REPLAY Eva changes: 1802 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.001 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.550s; hip lowering up to 37.1 mm (peak 0.83 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.98
+WORST LATERAL CONTACT INPUT: course 21.68, 120Hz, initial phase 0.02
+KNEE REPLAY Eva changes: knee 9.81 m/s, hinge 0.04 deg, 963 deg/s, flexion rate 1123 deg/s, swing peak 123.2 deg, ankle 0.533 m.
+FOOTWORK Eva changes: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.141/0.139m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva changes: peak local hip sideways motion 0.29 m/s; ankle 7.91 m/s, across input changes 5.86 m/s.
+SWING Eva surgeCut n=52497 lateral rms speed=0.397 m/s, accel=49.8 m/s2
+SOLE REPLAY Eva surgeCut: 2128 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.098 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.26
+KNEE REPLAY Eva surgeCut: knee 11.96 m/s, hinge 0.04 deg, 945 deg/s, flexion rate 1361 deg/s, swing peak 123.2 deg, ankle 0.535 m.
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.342/0.171m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surgeCut: peak local hip sideways motion 0.21 m/s; ankle 7.89 m/s, across input changes 6.35 m/s.
+SWING Eva steadyCut n=52319 lateral rms speed=0.371 m/s, accel=46.9 m/s2
+SOLE REPLAY Eva steadyCut: 2060 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.099 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.26
+KNEE REPLAY Eva steadyCut: knee 9.81 m/s, hinge 0.04 deg, 944 deg/s, flexion rate 1088 deg/s, swing peak 123.2 deg, ankle 0.533 m.
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.342/0.176m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva steadyCut: peak local hip sideways motion 0.17 m/s; ankle 7.90 m/s, across input changes 6.37 m/s.
+SWING Eva rapidCut n=56272 lateral rms speed=0.662 m/s, accel=78.4 m/s2
+SOLE REPLAY Eva rapidCut: 1885 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.461 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.38
+KNEE REPLAY Eva rapidCut: knee 9.83 m/s, hinge 0.04 deg, 946 deg/s, flexion rate 1091 deg/s, swing peak 123.2 deg, ankle 0.533 m.
+FOOTWORK Eva rapidCut: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.335/0.165m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva rapidCut: peak local hip sideways motion 0.17 m/s; ankle 7.92 m/s, across input changes 6.36 m/s.
+SWING Eva walkReverse n=55689 lateral rms speed=0.502 m/s, accel=46.9 m/s2
+SOLE REPLAY Eva walkReverse: 1555 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.62
+KNEE REPLAY Eva walkReverse: knee 3.37 m/s, hinge 0.04 deg, 342 deg/s, flexion rate 729 deg/s, swing peak 71.6 deg, ankle 0.224 m.
+FOOTWORK Eva walkReverse: ankle width 0.129..0.317m, knee width ≥0.193m, sole/shin axes ≥0.144/0.142m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva walkReverse: peak local hip sideways motion 0.21 m/s; ankle 4.32 m/s, across input changes 3.61 m/s.
+SWING Eva surgeReverse n=55647 lateral rms speed=0.714 m/s, accel=83.8 m/s2
+SOLE REPLAY Eva surgeReverse: 2100 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 0.461 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.38
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.26
+KNEE REPLAY Eva surgeReverse: knee 11.98 m/s, hinge 0.04 deg, 924 deg/s, flexion rate 1333 deg/s, swing peak 123.2 deg, ankle 0.536 m.
+FOOTWORK Eva surgeReverse: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.339/0.165m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surgeReverse: peak local hip sideways motion 0.21 m/s; ankle 7.90 m/s, across input changes 6.35 m/s.
+SWING Eva releaseReverse n=55845 lateral rms speed=0.606 m/s, accel=70.2 m/s2
+SOLE REPLAY Eva releaseReverse: 1944 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 1.997 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 21.68, 120Hz, initial phase 0.74
+KNEE REPLAY Eva releaseReverse: knee 9.82 m/s, hinge 0.04 deg, 945 deg/s, flexion rate 1090 deg/s, swing peak 123.3 deg, ankle 0.533 m.
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.339/0.167m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva releaseReverse: peak local hip sideways motion 0.17 m/s; ankle 7.91 m/s, across input changes 6.40 m/s.
+
+--- irregular ---
+GROUND PASS: fixed ground plane, no steering writes over 120 settled frames per route.
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.909 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+RUN CLIP: 202 hero/speed pairs, largest derivative change at contact 0.0090.
+IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.
+SWING Max run n=4885 lateral rms speed=0.130 m/s, accel=3.2 m/s2
+SOLE REPLAY Max run: 180 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 17.08, 60Hz, initial phase 0.07
+KNEE REPLAY Max run: knee 10.19 m/s, hinge 0.04 deg, 120 deg/s, flexion rate 1446 deg/s, swing peak 117.7 deg, ankle 0.534 m.
+FOOTWORK Max run: ankle width 0.186..0.218m, knee width ≥0.253m, sole/shin axes ≥0.371/0.222m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max run: peak local hip sideways motion 0.23 m/s; ankle 0.27 m/s, across input changes 0.00 m/s.
+SWING Max walk n=2279 lateral rms speed=0.011 m/s, accel=1.8 m/s2
+SOLE REPLAY Max walk: 136 plant entries; max accumulated sole drift roadwise 0.003 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 9.4 mm (peak 0.77 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 21.68, 120Hz, initial phase 0.07
+KNEE REPLAY Max walk: knee 5.97 m/s, hinge 0.04 deg, 36 deg/s, flexion rate 930 deg/s, swing peak 67.9 deg, ankle 0.222 m.
+FOOTWORK Max walk: ankle width 0.243..0.246m, knee width ≥0.262m, sole/shin axes ≥0.257/0.248m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max walk: peak local hip sideways motion 0.26 m/s; ankle 0.05 m/s, across input changes 0.00 m/s.
+SWING Max surge n=4938 lateral rms speed=0.147 m/s, accel=3.7 m/s2
+SOLE REPLAY Max surge: 207 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+KNEE REPLAY Max surge: knee 12.73 m/s, hinge 0.04 deg, 148 deg/s, flexion rate 1771 deg/s, swing peak 117.7 deg, ankle 0.536 m.
+FOOTWORK Max surge: ankle width 0.187..0.218m, knee width ≥0.253m, sole/shin axes ≥0.369/0.221m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surge: peak local hip sideways motion 0.28 m/s; ankle 0.30 m/s, across input changes 0.00 m/s.
+SWING Max changes n=43410 lateral rms speed=0.513 m/s, accel=54.0 m/s2
+SOLE REPLAY Max changes: 1378 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 2.846 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.639s; hip lowering up to 9.3 mm (peak 0.62 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.26
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.02
+KNEE REPLAY Max changes: knee 10.78 m/s, hinge 0.04 deg, 808 deg/s, flexion rate 1451 deg/s, swing peak 117.9 deg, ankle 0.534 m.
+FOOTWORK Max changes: ankle width 0.160..0.395m, knee width ≥0.224m, sole/shin axes ≥0.174/0.172m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max changes: peak local hip sideways motion 0.33 m/s; ankle 7.90 m/s, across input changes 6.37 m/s.
+SWING Max surgeCut n=45396 lateral rms speed=0.490 m/s, accel=58.5 m/s2
+SOLE REPLAY Max surgeCut: 1634 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 3.150 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.471s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.38
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+KNEE REPLAY Max surgeCut: knee 14.41 m/s, hinge 0.04 deg, 817 deg/s, flexion rate 1810 deg/s, swing peak 117.9 deg, ankle 0.537 m.
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.226m, sole/shin axes ≥0.353/0.206m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surgeCut: peak local hip sideways motion 0.28 m/s; ankle 7.89 m/s, across input changes 6.34 m/s.
+SWING Max steadyCut n=45328 lateral rms speed=0.496 m/s, accel=58.9 m/s2
+SOLE REPLAY Max steadyCut: 1566 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.315 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.471s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.38
+KNEE REPLAY Max steadyCut: knee 10.94 m/s, hinge 0.04 deg, 813 deg/s, flexion rate 1442 deg/s, swing peak 117.9 deg, ankle 0.534 m.
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.353/0.210m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max steadyCut: peak local hip sideways motion 0.23 m/s; ankle 7.87 m/s, across input changes 6.38 m/s.
+SWING Max rapidCut n=48493 lateral rms speed=0.817 m/s, accel=92.0 m/s2
+SOLE REPLAY Max rapidCut: 1530 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.837 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.26
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.14
+KNEE REPLAY Max rapidCut: knee 10.74 m/s, hinge 0.04 deg, 827 deg/s, flexion rate 1461 deg/s, swing peak 117.9 deg, ankle 0.535 m.
+FOOTWORK Max rapidCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.347/0.200m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max rapidCut: peak local hip sideways motion 0.23 m/s; ankle 7.93 m/s, across input changes 6.37 m/s.
+SWING Max walkReverse n=47749 lateral rms speed=0.620 m/s, accel=58.2 m/s2
+SOLE REPLAY Max walkReverse: 1191 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 4.6 mm (peak 0.19 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.86
+WORST LATERAL CONTACT INPUT: course 11.7, 30Hz, initial phase 0.02
+KNEE REPLAY Max walkReverse: knee 6.92 m/s, hinge 0.04 deg, 312 deg/s, flexion rate 1473 deg/s, swing peak 68.5 deg, ankle 0.225 m.
+FOOTWORK Max walkReverse: ankle width 0.160..0.395m, knee width ≥0.231m, sole/shin axes ≥0.175/0.171m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max walkReverse: peak local hip sideways motion 0.26 m/s; ankle 4.32 m/s, across input changes 3.85 m/s.
+SWING Max surgeReverse n=47781 lateral rms speed=0.870 m/s, accel=99.1 m/s2
+SOLE REPLAY Max surgeReverse: 1740 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.837 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.98
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.86
+KNEE REPLAY Max surgeReverse: knee 14.37 m/s, hinge 0.04 deg, 800 deg/s, flexion rate 1752 deg/s, swing peak 117.9 deg, ankle 0.537 m.
+FOOTWORK Max surgeReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.348/0.195m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max surgeReverse: peak local hip sideways motion 0.29 m/s; ankle 7.90 m/s, across input changes 6.35 m/s.
+SWING Max releaseReverse n=48135 lateral rms speed=0.747 m/s, accel=81.9 m/s2
+SOLE REPLAY Max releaseReverse: 1548 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 3.207 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.02
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.26
+KNEE REPLAY Max releaseReverse: knee 11.24 m/s, hinge 0.04 deg, 816 deg/s, flexion rate 1461 deg/s, swing peak 117.9 deg, ankle 0.535 m.
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.350/0.201m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Max releaseReverse: peak local hip sideways motion 0.23 m/s; ankle 7.92 m/s, across input changes 6.43 m/s.
+SWING Eva run n=4918 lateral rms speed=0.112 m/s, accel=3.1 m/s2
+SOLE REPLAY Eva run: 183 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Eva run: knee 11.13 m/s, hinge 0.04 deg, 157 deg/s, flexion rate 1349 deg/s, swing peak 123.0 deg, ankle 0.532 m.
+FOOTWORK Eva run: ankle width 0.157..0.182m, knee width ≥0.213m, sole/shin axes ≥0.360/0.190m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva run: peak local hip sideways motion 0.20 m/s; ankle 0.23 m/s, across input changes 0.00 m/s.
+SWING Eva walk n=2282 lateral rms speed=0.016 m/s, accel=2.2 m/s2
+SOLE REPLAY Eva walk: 136 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 36.2 mm (peak 1.02 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+KNEE REPLAY Eva walk: knee 6.53 m/s, hinge 0.04 deg, 43 deg/s, flexion rate 1260 deg/s, swing peak 71.1 deg, ankle 0.221 m.
+FOOTWORK Eva walk: ankle width 0.202..0.205m, knee width ≥0.216m, sole/shin axes ≥0.217/0.208m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva walk: peak local hip sideways motion 0.26 m/s; ankle 0.05 m/s, across input changes 0.00 m/s.
+SWING Eva surge n=4989 lateral rms speed=0.124 m/s, accel=3.4 m/s2
+SOLE REPLAY Eva surge: 207 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.07
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.07
+KNEE REPLAY Eva surge: knee 13.96 m/s, hinge 0.04 deg, 193 deg/s, flexion rate 1663 deg/s, swing peak 123.0 deg, ankle 0.534 m.
+FOOTWORK Eva surge: ankle width 0.157..0.182m, knee width ≥0.213m, sole/shin axes ≥0.358/0.190m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surge: peak local hip sideways motion 0.26 m/s; ankle 0.26 m/s, across input changes 0.00 m/s.
+SWING Eva changes n=43855 lateral rms speed=0.396 m/s, accel=48.2 m/s2
+SOLE REPLAY Eva changes: 1389 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 2.297 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.639s; hip lowering up to 36.4 mm (peak 0.84 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.38
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+KNEE REPLAY Eva changes: knee 11.63 m/s, hinge 0.04 deg, 953 deg/s, flexion rate 1366 deg/s, swing peak 123.2 deg, ankle 0.533 m.
+FOOTWORK Eva changes: ankle width 0.129..0.317m, knee width ≥0.185m, sole/shin axes ≥0.142/0.141m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva changes: peak local hip sideways motion 0.30 m/s; ankle 7.91 m/s, across input changes 6.15 m/s.
+SWING Eva surgeCut n=45774 lateral rms speed=0.407 m/s, accel=51.6 m/s2
+SOLE REPLAY Eva surgeCut: 1659 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 3.150 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.471s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.98
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.74
+KNEE REPLAY Eva surgeCut: knee 14.53 m/s, hinge 0.04 deg, 1028 deg/s, flexion rate 1740 deg/s, swing peak 123.2 deg, ankle 0.535 m.
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.343/0.176m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surgeCut: peak local hip sideways motion 0.27 m/s; ankle 7.89 m/s, across input changes 6.36 m/s.
+SWING Eva steadyCut n=45721 lateral rms speed=0.405 m/s, accel=57.5 m/s2
+SOLE REPLAY Eva steadyCut: 1561 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.304 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.471s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 11.7, 120Hz, initial phase 0.74
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.14
+KNEE REPLAY Eva steadyCut: knee 11.93 m/s, hinge 0.04 deg, 1097 deg/s, flexion rate 1361 deg/s, swing peak 123.3 deg, ankle 0.533 m.
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.343/0.178m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva steadyCut: peak local hip sideways motion 0.22 m/s; ankle 7.87 m/s, across input changes 6.29 m/s.
+SWING Eva rapidCut n=48971 lateral rms speed=0.687 m/s, accel=86.3 m/s2
+SOLE REPLAY Eva rapidCut: 1516 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.837 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.14
+KNEE REPLAY Eva rapidCut: knee 11.96 m/s, hinge 0.04 deg, 1123 deg/s, flexion rate 1355 deg/s, swing peak 123.3 deg, ankle 0.533 m.
+FOOTWORK Eva rapidCut: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.337/0.166m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva rapidCut: peak local hip sideways motion 0.22 m/s; ankle 7.93 m/s, across input changes 6.39 m/s.
+SWING Eva walkReverse n=48446 lateral rms speed=0.529 m/s, accel=53.8 m/s2
+SOLE REPLAY Eva walkReverse: 1198 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 21.68, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.38
+KNEE REPLAY Eva walkReverse: knee 5.21 m/s, hinge 0.04 deg, 342 deg/s, flexion rate 1149 deg/s, swing peak 71.6 deg, ankle 0.224 m.
+FOOTWORK Eva walkReverse: ankle width 0.129..0.317m, knee width ≥0.193m, sole/shin axes ≥0.145/0.142m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva walkReverse: peak local hip sideways motion 0.26 m/s; ankle 4.32 m/s, across input changes 3.84 m/s.
+SWING Eva surgeReverse n=48453 lateral rms speed=0.732 m/s, accel=94.9 m/s2
+SOLE REPLAY Eva surgeReverse: 1684 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 2.837 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 17.08, 120Hz, initial phase 0.86
+KNEE REPLAY Eva surgeReverse: knee 14.61 m/s, hinge 0.04 deg, 1121 deg/s, flexion rate 1660 deg/s, swing peak 123.2 deg, ankle 0.535 m.
+FOOTWORK Eva surgeReverse: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.336/0.167m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva surgeReverse: peak local hip sideways motion 0.27 m/s; ankle 7.90 m/s, across input changes 6.35 m/s.
+SWING Eva releaseReverse n=48616 lateral rms speed=0.616 m/s, accel=75.3 m/s2
+SOLE REPLAY Eva releaseReverse: 1543 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 3.207 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.3 mm (peak 0.01 m/s); fixed bone lengths.
+WORST ROADWISE CONTACT INPUT: course 17.08, 120Hz, initial phase 0.5
+WORST LATERAL CONTACT INPUT: course 11.7, 120Hz, initial phase 0.74
+KNEE REPLAY Eva releaseReverse: knee 11.96 m/s, hinge 0.04 deg, 1119 deg/s, flexion rate 1354 deg/s, swing peak 123.2 deg, ankle 0.533 m.
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.337/0.166m, maximum crossing 0.000s, core overlap 0.000s.
+POSE REPLAY Eva releaseReverse: peak local hip sideways motion 0.22 m/s; ankle 7.92 m/s, across input changes 6.42 m/s.
+
+--- mips ---
+Character: 51 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Track: 15 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Combat: 10 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+City: 16 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+FACADE FINISH: eight envelopes. Lit windows coincide with dielectric glass; mullions carry metal, timber and broken openings stay rough.
+
+--- premium ---
+BRIDGE PASS: 1600 loop steps, at least 6.29 m deck overlap, 1480 guardrail triangles.
+ATLAS PASS: nonoverlapping 2048 islands; 768² hero skins, nine times previous skin pixels, one shared material.
+UI IMPORT PASS: original proportions, no mipmaps, clamp and uncompressed desktop art; native face crops.
+MENU PASS: 13 distinct antialiased atlas symbols with clear gutters; all 55 level/district titles fit the home mission card.
+ASSETS PASS: Cyrillic and symbols in both fonts, 700-weight button captions, rounded button alpha, isolated boss emission, four unique arsenal icons.
+
+--- textures ---
+{
+  "result": "PASS",
+  "normal_max_unit_error": 0.013423,
+  "smoothness_medians": {
+    "0": 35.0,
+    "3": 93.0,
+    "4": 108.0,
+    "19": 65.0,
+    "21": 123.0,
+    "24": 82.0,
+    "26": 60.0,
+    "36": 210.0,
+    "40": 38.0,
+    "41": 37.0
+  },
+  "deterministic_repeat": false,
+  "sha256": {
+    "CharacterAtlas.png": "20ec22bb9ce80c4d52bfc69c4a9b3e3a1177f69fddd1d2c1b950d3c8d742b889",
+    "CharacterAtlas_normal.png": "ac8c23d4026b6be5551241eb6d95242c56a4f7842c9a9b18c7ea4f1100e61324",
+    "CharacterAtlas_surface.png": "1db1fb125eaf7f5eefc4407a6646e0d46be019d778cd7bb619161f13a95b4f5f",
+    "CharacterAtlas_emission.png": "21021f1cb17dba849ba2afdeddaea36412e1b2da88c0056037407b7cda265d90"
+  },
+  "scope": "Python asset checks only; Unity import/render/device acceptance not tested"
+}

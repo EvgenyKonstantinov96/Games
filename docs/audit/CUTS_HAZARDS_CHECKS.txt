@@ -1,0 +1,230 @@
+
+--- build ---
+Git HEAD 3af026221ce47f9299fea85f508d7682577d07a9
+Source digest before eac19c86764ee2852753519ac631b75be78266a907313ab89209949939e8aa11
+TARGET Android managed runtime
+Assembly-CSharp 33 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 33 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+Source digest after eac19c86764ee2852753519ac631b75be78266a907313ab89209949939e8aa11 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+--- before ---
+BODY TRANSFER: 96 steering-only routes, hip 65.0 mm, shoulder 125.8 mm, head after release 150.7 mm, peak relative head speed 3.951 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SOLE REPLAY Max run: 237 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max run: peak local hip sideways motion 0.38 m/s; ankle 0.33 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max walk: 178 plant entries; max accumulated sole drift roadwise 0.003 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 15.6 mm (peak 0.57 m/s); fixed bone lengths.
+POSE REPLAY Max walk: peak local hip sideways motion 0.21 m/s; ankle 0.02 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max surge: 271 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max surge: peak local hip sideways motion 0.48 m/s; ankle 0.35 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max changes: 1799 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 47.499 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.550s; hip lowering up to 15.4 mm (peak 0.60 m/s); fixed bone lengths.
+POSE REPLAY Max changes: peak local hip sideways motion 0.38 m/s; ankle 6.68 m/s, across input changes 5.94 m/s.
+SOLE REPLAY Max surgeCut: 2134 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 47.500 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max surgeCut: peak local hip sideways motion 0.48 m/s; ankle 6.71 m/s, across input changes 5.92 m/s.
+SOLE REPLAY Max steadyCut: 2047 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 47.500 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max steadyCut: peak local hip sideways motion 0.38 m/s; ankle 6.59 m/s, across input changes 5.92 m/s.
+SOLE REPLAY Max rapidCut: 1959 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 47.409 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max rapidCut: peak local hip sideways motion 0.38 m/s; ankle 7.82 m/s, across input changes 5.95 m/s.
+SOLE REPLAY Max walkReverse: 1558 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 5.9..6.1 mm; 2.9 m dodge 0.000s; hip lowering up to 11.4 mm (peak 0.99 m/s); fixed bone lengths.
+POSE REPLAY Max walkReverse: peak local hip sideways motion 0.22 m/s; ankle 4.83 m/s, across input changes 3.59 m/s.
+SOLE REPLAY Max surgeReverse: 2212 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 47.409 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max surgeReverse: peak local hip sideways motion 0.48 m/s; ankle 7.71 m/s, across input changes 5.90 m/s.
+SOLE REPLAY Max releaseReverse: 1985 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 46.768 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+KNEE REPLAY Max releaseReverse: knee 11.07 m/s, flexion rate 1399 deg/s, swing peak 115.0 deg, ankle 0.568 m.
+POSE REPLAY Max releaseReverse: peak local hip sideways motion 0.38 m/s; ankle 7.25 m/s, across input changes 5.98 m/s.
+SOLE REPLAY Eva run: 241 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva run: peak local hip sideways motion 0.39 m/s; ankle 0.32 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva walk: 177 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.000 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 44.6 mm (peak 0.79 m/s); fixed bone lengths.
+POSE REPLAY Eva walk: peak local hip sideways motion 0.21 m/s; ankle 0.03 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva surge: 270 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva surge: peak local hip sideways motion 0.49 m/s; ankle 0.34 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva changes: 1802 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 34.741 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.550s; hip lowering up to 44.4 mm (peak 0.78 m/s); fixed bone lengths.
+POSE REPLAY Eva changes: peak local hip sideways motion 0.39 m/s; ankle 6.81 m/s, across input changes 5.83 m/s.
+SOLE REPLAY Eva surgeCut: 2128 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 31.667 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeCut: peak local hip sideways motion 0.49 m/s; ankle 6.62 m/s, across input changes 5.92 m/s.
+SOLE REPLAY Eva steadyCut: 2060 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 31.667 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva steadyCut: peak local hip sideways motion 0.39 m/s; ankle 6.65 m/s, across input changes 5.94 m/s.
+SOLE REPLAY Eva rapidCut: 1890 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 31.617 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva rapidCut: peak local hip sideways motion 0.39 m/s; ankle 7.75 m/s, across input changes 5.93 m/s.
+SOLE REPLAY Eva walkReverse: 1555 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva walkReverse: peak local hip sideways motion 0.21 m/s; ankle 4.80 m/s, across input changes 3.58 m/s.
+SOLE REPLAY Eva surgeReverse: 2100 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 31.617 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeReverse: peak local hip sideways motion 0.49 m/s; ankle 7.72 m/s, across input changes 5.91 m/s.
+SOLE REPLAY Eva releaseReverse: 1946 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 32.943 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva releaseReverse: peak local hip sideways motion 0.39 m/s; ankle 7.18 m/s, across input changes 5.97 m/s.
+
+--- steps3 ---
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.904 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SOLE REPLAY Max run: 237 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max run: peak local hip sideways motion 0.38 m/s; ankle 0.33 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max walk: 178 plant entries; max accumulated sole drift roadwise 0.003 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 15.6 mm (peak 0.57 m/s); fixed bone lengths.
+POSE REPLAY Max walk: peak local hip sideways motion 0.21 m/s; ankle 0.02 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max surge: 271 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max surge: peak local hip sideways motion 0.48 m/s; ankle 0.35 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max changes: 1799 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 37.499 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.550s; hip lowering up to 15.4 mm (peak 0.57 m/s); fixed bone lengths.
+POSE REPLAY Max changes: peak local hip sideways motion 0.38 m/s; ankle 6.66 m/s, across input changes 6.37 m/s.
+SOLE REPLAY Max surgeCut: 2134 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 37.501 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max surgeCut: peak local hip sideways motion 0.48 m/s; ankle 6.47 m/s, across input changes 6.35 m/s.
+SOLE REPLAY Max steadyCut: 2047 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 37.500 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max steadyCut: peak local hip sideways motion 0.38 m/s; ankle 6.47 m/s, across input changes 6.36 m/s.
+SOLE REPLAY Max rapidCut: 1959 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 37.409 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max rapidCut: peak local hip sideways motion 0.38 m/s; ankle 6.57 m/s, across input changes 6.38 m/s.
+SOLE REPLAY Max walkReverse: 1558 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 5.9..7.0 mm; 2.9 m dodge 0.000s; hip lowering up to 6.5 mm (peak 0.53 m/s); fixed bone lengths.
+POSE REPLAY Max walkReverse: peak local hip sideways motion 0.21 m/s; ankle 4.32 m/s, across input changes 3.66 m/s.
+SOLE REPLAY Max surgeReverse: 2212 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 37.409 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max surgeReverse: peak local hip sideways motion 0.48 m/s; ankle 6.44 m/s, across input changes 6.34 m/s.
+SOLE REPLAY Max releaseReverse: 1985 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 36.768 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+KNEE REPLAY Max releaseReverse: knee 10.00 m/s, flexion rate 1395 deg/s, swing peak 115.0 deg, ankle 0.568 m.
+POSE REPLAY Max releaseReverse: peak local hip sideways motion 0.38 m/s; ankle 6.47 m/s, across input changes 6.42 m/s.
+SOLE REPLAY Eva run: 241 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva run: peak local hip sideways motion 0.39 m/s; ankle 0.32 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva walk: 177 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 0.000 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 44.6 mm (peak 0.79 m/s); fixed bone lengths.
+POSE REPLAY Eva walk: peak local hip sideways motion 0.21 m/s; ankle 0.03 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva surge: 270 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva surge: peak local hip sideways motion 0.49 m/s; ankle 0.34 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva changes: 1802 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 25.000 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.550s; hip lowering up to 44.1 mm (peak 0.78 m/s); fixed bone lengths.
+POSE REPLAY Eva changes: peak local hip sideways motion 0.39 m/s; ankle 6.68 m/s, across input changes 5.86 m/s.
+SOLE REPLAY Eva surgeCut: 2128 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 25.000 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeCut: peak local hip sideways motion 0.49 m/s; ankle 6.47 m/s, across input changes 6.35 m/s.
+SOLE REPLAY Eva steadyCut: 2060 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 25.000 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.400s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva steadyCut: peak local hip sideways motion 0.39 m/s; ankle 6.47 m/s, across input changes 6.37 m/s.
+SOLE REPLAY Eva rapidCut: 1890 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 24.951 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva rapidCut: peak local hip sideways motion 0.39 m/s; ankle 6.51 m/s, across input changes 6.36 m/s.
+SOLE REPLAY Eva walkReverse: 1555 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 0.000 mm; support height 6.0..7.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva walkReverse: peak local hip sideways motion 0.21 m/s; ankle 4.31 m/s, across input changes 3.66 m/s.
+SOLE REPLAY Eva surgeReverse: 2100 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 24.951 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeReverse: peak local hip sideways motion 0.49 m/s; ankle 6.44 m/s, across input changes 6.35 m/s.
+SOLE REPLAY Eva releaseReverse: 1946 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 24.599 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva releaseReverse: peak local hip sideways motion 0.39 m/s; ankle 6.47 m/s, across input changes 6.41 m/s.
+
+--- var3 ---
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.904 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SOLE REPLAY Max run: 180 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max run: peak local hip sideways motion 0.47 m/s; ankle 0.40 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max walk: 136 plant entries; max accumulated sole drift roadwise 0.003 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 15.7 mm (peak 0.69 m/s); fixed bone lengths.
+POSE REPLAY Max walk: peak local hip sideways motion 0.27 m/s; ankle 0.02 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max surge: 207 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Max surge: peak local hip sideways motion 0.58 m/s; ankle 0.45 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Max changes: 1378 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 41.985 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.639s; hip lowering up to 15.3 mm (peak 0.94 m/s); fixed bone lengths.
+POSE REPLAY Max changes: peak local hip sideways motion 0.47 m/s; ankle 6.59 m/s, across input changes 6.37 m/s.
+SOLE REPLAY Max surgeCut: 1635 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 40.024 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.471s; hip lowering up to 0.4 mm (peak 0.02 m/s); fixed bone lengths.
+POSE REPLAY Max surgeCut: peak local hip sideways motion 0.60 m/s; ankle 6.45 m/s, across input changes 6.34 m/s.
+SOLE REPLAY Max steadyCut: 1566 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 43.250 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.471s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max steadyCut: peak local hip sideways motion 0.47 m/s; ankle 6.39 m/s, across input changes 6.38 m/s.
+SOLE REPLAY Max rapidCut: 1531 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 43.017 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Max rapidCut: peak local hip sideways motion 0.47 m/s; ankle 6.60 m/s, across input changes 6.37 m/s.
+SOLE REPLAY Max walkReverse: 1191 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..7.0 mm; 2.9 m dodge 0.000s; hip lowering up to 12.4 mm (peak 0.91 m/s); fixed bone lengths.
+POSE REPLAY Max walkReverse: peak local hip sideways motion 0.27 m/s; ankle 4.32 m/s, across input changes 3.91 m/s.
+SOLE REPLAY Max surgeReverse: 1740 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 42.601 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.02 m/s); fixed bone lengths.
+POSE REPLAY Max surgeReverse: peak local hip sideways motion 0.60 m/s; ankle 6.46 m/s, across input changes 6.35 m/s.
+SOLE REPLAY Max releaseReverse: 1548 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 40.657 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+KNEE REPLAY Max releaseReverse: knee 12.87 m/s, flexion rate 1667 deg/s, swing peak 115.0 deg, ankle 0.568 m.
+POSE REPLAY Max releaseReverse: peak local hip sideways motion 0.47 m/s; ankle 6.47 m/s, across input changes 6.43 m/s.
+SOLE REPLAY Eva run: 183 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva run: peak local hip sideways motion 0.48 m/s; ankle 0.41 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva walk: 136 plant entries; max accumulated sole drift roadwise 0.003 mm, sideways 0.000 mm; support height 6.0..6.1 mm; 2.9 m dodge 0.000s; hip lowering up to 43.2 mm (peak 0.95 m/s); fixed bone lengths.
+POSE REPLAY Eva walk: peak local hip sideways motion 0.27 m/s; ankle 0.03 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva surge: 207 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva surge: peak local hip sideways motion 0.59 m/s; ankle 0.44 m/s, across input changes 0.00 m/s.
+SOLE REPLAY Eva changes: 1389 plant entries; max accumulated sole drift roadwise 0.002 mm, sideways 32.899 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.639s; hip lowering up to 43.5 mm (peak 0.78 m/s); fixed bone lengths.
+POSE REPLAY Eva changes: peak local hip sideways motion 0.48 m/s; ankle 6.57 m/s, across input changes 6.15 m/s.
+SOLE REPLAY Eva surgeCut: 1659 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 34.250 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.471s; hip lowering up to 0.4 mm (peak 0.02 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeCut: peak local hip sideways motion 0.61 m/s; ankle 6.47 m/s, across input changes 6.35 m/s.
+SOLE REPLAY Eva steadyCut: 1561 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 34.240 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.471s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva steadyCut: peak local hip sideways motion 0.48 m/s; ankle 6.38 m/s, across input changes 6.33 m/s.
+SOLE REPLAY Eva rapidCut: 1517 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 33.594 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva rapidCut: peak local hip sideways motion 0.48 m/s; ankle 6.60 m/s, across input changes 6.39 m/s.
+SOLE REPLAY Eva walkReverse: 1198 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 0.000 mm; support height 6.0..7.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.0 mm (peak 0.00 m/s); fixed bone lengths.
+POSE REPLAY Eva walkReverse: peak local hip sideways motion 0.27 m/s; ankle 4.31 m/s, across input changes 3.89 m/s.
+SOLE REPLAY Eva surgeReverse: 1687 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 34.187 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.02 m/s); fixed bone lengths.
+POSE REPLAY Eva surgeReverse: peak local hip sideways motion 0.61 m/s; ankle 6.43 m/s, across input changes 6.36 m/s.
+SOLE REPLAY Eva releaseReverse: 1543 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 33.060 mm; support height 6.0..7.8 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+POSE REPLAY Eva releaseReverse: peak local hip sideways motion 0.48 m/s; ankle 6.47 m/s, across input changes 6.42 m/s.
+
+--- cam2 ---
+VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz -3.66px; release-to-peak 3.98px; max peak-to-rest at 30–120 Hz 0.33px; reversal at 30 Hz 9.63px/frame; offset 0.256m.
+TAPS: 36 routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest 0.248px.
+CAMERA PROJECTION: hero |NDC X| 0.801, far skyline step at 30 Hz 2.83px; skyline speed 84.9px/s; peak skyline/road acceleration 1983/8096px/s².
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 14210px/s², offset 0.2556m.
+
+--- key ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+100 ms keyboard hold: 0.665963–0.665963 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- mobile ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+100 ms keyboard hold: 0.665963–0.665963 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- campaign2 ---
+HAZARD wreck x1: 1.94 x 1.44 x 4.08 m
+HAZARD barrier x1: 2.16 x 0.94 x 0.70 m
+HAZARD spikes x2: 2.12 x 0.42 x 0.96 m
+HAZARD rubble x1: 1.98 x 0.78 x 1.68 m
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.250s at run/surge and 0.400s at walk.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+CAMPAIGN PASS: 1000 distinct openings, 246184 wave units, 40 sectors and 6 formations.
+TRAFFIC PASS: 7240 obstacle windows, 1794 moves, 1.300 s minimum clearance at sprint speed.
+
+--- review ---
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+
+--- combat ---
+COMBAT SPACE PASS: 1,000 level ratios, target-oriented shotgun spread, crossed actor maps, muzzle half-space, 3,000 randomized combined traffic layouts in both orders against an independent interval oracle, and 26,016 ellipse-boundary samples with rank 0–20 endpoint checks. Unity managed Vector3/Mathf, no scene execution.
+
+--- aim ---
+FBX AIM Max: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0003 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Max: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.013 mm, item/reload/death restore. SHA256 7372205a1c1974df3694685c09ec435ac773534ce5e1fe7009358fd194622a7e. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+FBX AIM Eva: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0008 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Eva: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 cf9d30e9b60620fd6702c1270d630a833c02eacc8faf26de0826445febaef1eb. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+
+--- shots ---
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+--- ../haz-toxic ---
+TOXIC PASS 20 Hz: wind-up 0.450s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+TOXIC PASS 30 Hz: wind-up 0.433s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+--- ../haz-pickup_visibility ---
+PICKUP VISIBILITY PASS: veil and reflection geometry, four gate shader/selection variants, eight coin routes and 12 gate choices; label projection, passed-gate retirement, fallback, pooled reset and original rewards. Managed observers only.
+
+--- ../haz-run_pool ---
+RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.
+
+--- native-net ---
+No native Play Mode result (Unity exit 198). See /workspace/scratch/cuts/editor-net/Editor.log
+
+--- editor-net/Editor ---
+No valid Unity Editor license found. Please activate your license.
