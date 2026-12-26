@@ -162,7 +162,30 @@ class StepContactProbe
 
     static readonly float[] FramePattern = { .61f, 1.26f, .83f, 1.37f, .96f, .72f, 1.25f };
 
-    static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase, bool irregular)
+    // Only measure free swing. The grounded ankle moves across the hero's
+    // local frame at road speed during a cut even when the sole is stationary.
+    sealed class SwingStats
+    {
+        double squaredSpeed, squaredAcceleration;
+        int samples;
+        public void Add(float speed, float previous, float frame)
+        {
+            float acceleration = (speed - previous) / frame;
+            squaredSpeed += speed * speed;
+            squaredAcceleration += acceleration * acceleration;
+            samples++;
+        }
+        public void Report(string name, string scenario)
+        {
+            double rmsSpeed = Math.Sqrt(squaredSpeed / samples);
+            double rmsAcceleration = Math.Sqrt(squaredAcceleration / samples);
+            if (samples == 0 || !double.IsFinite(rmsSpeed + rmsAcceleration))
+                throw new Exception("Missing or invalid free-swing samples");
+            Console.WriteLine($"SWING {name} {scenario} n={samples} lateral rms speed={rmsSpeed:F3} m/s, accel={rmsAcceleration:F1} m/s2");
+        }
+    }
+
+    static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase, bool irregular, SwingStats swing = null)
     {
         var path = new Transform();
         var root = new Transform {parent=path};
@@ -192,6 +215,8 @@ class StepContactProbe
         float previousHipSide = 0, previousLeftSide = 0, previousRightSide = 0;
         var pace = new ZSRRunPace();
         var clock = new ZSRFrameClock();
+        float previousLeftSpeed = 0f, previousRightSpeed = 0f;
+        bool freeLeft = false, freeRight = false;
         float wall = 0f, pressTime = -1f;
         for (int tick=0; (irregular ? wall < 5f : tick < hz*5); tick++)
         {
@@ -265,6 +290,17 @@ class StepContactProbe
             float rightSide = root.InverseTransformPoint(bones[6].position).x;
             if (tick > 0)
             {
+                if (swing != null)
+                {
+                    float l = (leftSide - previousLeftSide) / frame;
+                    float r = (rightSide - previousRightSide) / frame;
+                    if (tick > 2 && freeLeft && !contacts.LeftSupported) swing.Add(l, previousLeftSpeed, frame);
+                    if (tick > 2 && freeRight && !contacts.RightSupported) swing.Add(r, previousRightSpeed, frame);
+                    freeLeft = !contacts.LeftSupported;
+                    freeRight = !contacts.RightSupported;
+                    previousLeftSpeed = l;
+                    previousRightSpeed = r;
+                }
                 float ankleSpeed = Math.Max(Math.Abs(leftSide - previousLeftSide), Math.Abs(rightSide - previousRightSide)) / frame;
                 ankleSideSpeed = Math.Max(ankleSideSpeed, ankleSpeed);
                 hipSideSpeed = Math.Max(hipSideSpeed, Math.Abs(hipSide - previousHipSide) / frame);
@@ -417,6 +453,7 @@ class StepContactProbe
         foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut","rapidCut","walkReverse","surgeReverse","releaseReverse"})
         {
             var gap = new FootSpacingProbe.Summary();
+            var swing = new SwingStats();
             string worstCase="", worstLateralCase="";
             float worst=0, lateralSlip=0, dodge=0, drop=0, dropSpeed=0, low=float.PositiveInfinity, high=float.NegativeInfinity;
             float hipSideSpeed=0, ankleSideSpeed=0, switchAnkleSideSpeed=0;
@@ -426,7 +463,7 @@ class StepContactProbe
             foreach(int hz in irregular ? new[]{30,60,120} : new[]{20,30,60,120})
             foreach(float phase in scenario is "run" or "walk" or "surge" ? new[]{.07f} : new[]{.02f,.14f,.26f,.38f,.50f,.62f,.74f,.86f,.98f})
             {
-                var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase,irregular);
+                var trace=Replay(model,model.name=="Eva"?1:0,road,hz,scenario,phase,irregular,swing);
                 gap.Include(trace.Spacing);
                 if(trace.LongitudinalSlip>worst) {worst=trace.LongitudinalSlip;worstCase=$"course {road}, {hz}Hz, initial phase {phase}";}
                 if (!float.IsFinite(trace.LateralSlip)) throw new Exception("Invalid lateral contact drift");
@@ -448,6 +485,7 @@ class StepContactProbe
                 peakBend=Math.Max(peakBend,trace.PeakBend);
                 peakAnkle=Math.Max(peakAnkle,trace.PeakAnkle);
             }
+            swing.Report(model.name, scenario);
             Console.WriteLine($"SOLE REPLAY {model.name} {scenario}: {contacts} plant entries; max accumulated sole drift roadwise {worst*1000:F3} mm, sideways {lateralSlip*1000:F3} mm; support height {low*1000:F1}..{high*1000:F1} mm; 2.9 m dodge {dodge:F3}s; hip lowering up to {drop*1000:F1} mm (peak {dropSpeed:F2} m/s); fixed bone lengths.");
             Console.WriteLine("WORST ROADWISE CONTACT INPUT: "+worstCase);
             if (worstLateralCase.Length>0) Console.WriteLine("WORST LATERAL CONTACT INPUT: "+worstLateralCase);

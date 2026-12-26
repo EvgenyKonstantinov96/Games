@@ -18,6 +18,12 @@ def require(ok, *data):
         raise AssertionError(data)
 
 
+def peak_difference(track):
+    """Peak change of the frame-to-frame displacement, including wrap, in mm."""
+    return 1000*max((track[i-1]+track[(i+1)%len(track)]-2*p).length
+                    for i,p in enumerate(track))
+
+
 def hair_response(scene, rig):
     # Disable the take before testing manual joint input, as in LateUpdate.
     rig.animation_data_clear()
@@ -59,19 +65,20 @@ for name in ('Max','Eva'):
     for start, duration in ((33,24),(59,24),(219,34),(255,34)):
         scene.frame_set(start)
         upper = {key:bones[key].matrix.copy() for key in ('Chest','Head','HandR','HandL','WeaponGrip')}
-        tracks = {side:[] for side in 'LR'}
+        tracks = {key:[] for key in ('ShinL','ShinR','HandL','HandR','WeaponGrip')}
         for i in range(duration):
             scene.frame_set(start+i)
-            for side,track in tracks.items():
-                track.append(bones['Shin'+side].head.copy())
+            for key,track in tracks.items():
+                track.append(bones[key].head.copy())
         scene.frame_set(start+duration)
         angle = max(math.degrees(matrix.to_quaternion().rotation_difference(
             bones[key].matrix.to_quaternion()).angle) for key,matrix in upper.items())
         gap = max((matrix.translation-bones[key].head).length*1000 for key,matrix in upper.items())
-        knee = max((track[i-1]+track[(i+1)%duration]-2*p).length*1000
-                   for track in tracks.values() for i,p in enumerate(track))
-        print(f'CYCLE {name} {start}-{start+duration}: upper closure {angle:.3f} deg / {gap:.3f} mm, knee second difference {knee:.2f} mm')
+        knee = max(peak_difference(tracks[key]) for key in ('ShinL','ShinR'))
+        carry = max(peak_difference(tracks[key]) for key in ('HandL','HandR','WeaponGrip'))
+        print(f'CYCLE {name} {start}-{start+duration}: upper closure {angle:.3f} deg / {gap:.3f} mm, knee second difference {knee:.2f} mm, hands/grip {carry:.2f} mm')
         require(gap < .6 and angle < .3, name, start, 'upper loop seam', gap, angle)
+        require(carry < (10 if duration == 24 else 5), name, start, 'carry discontinuity', carry)
         if duration == 24:
             require(knee < 50, name, start, 'knee acceleration', knee)
     if name == 'Eva':

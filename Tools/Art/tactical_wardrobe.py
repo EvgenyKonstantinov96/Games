@@ -138,6 +138,27 @@ def leg_webbing(actor, side, sign, hip, knee):
         return a,thigh+z,.036 if j==1 else .028
     strip((.90,1.14),(-.004,.014,.034),clasp,lambda i,j: 4 if j==1 else 3)
 
+    # Rear thigh reinforcement between the two load-bearing straps. Follow
+    # the garment, including its hip/knee weight gradient. Roll the upper lip
+    # and taper its corners so it reads as a folded pocket in the chase view.
+    panel = (-.52,-.43,-.29,-.06,.19,.38,.49,.56)
+    def reinforcement(i,j,a,row):
+        dz,rise = row
+        lip = 1-abs(a-.02)/.55
+        return a*(.82 if j in (0,5) else 1.), thigh+dz+.010*lip-.013*a, .001+rise*lip
+    strip(panel, ((-.049,.002),(-.040,.010),(.000,.009),(.006,.018),
+                  (.024,.015),(.034,.003)), reinforcement,
+          lambda i,j: 3 if j in (1,3) or i in (1,7) else fabric)
+    # Twin folded diagonal lines release into the inner knee as it flexes.
+    # Lift the crease, then return to the cloth at both ends.
+    for n in (0,1):
+        def dart(i,j,a,d):
+            width = math.sin(math.pi*i/8)
+            slope = (.023 if n else -.017)*math.sin(a+.12)
+            return a,knee.z+.046+n*.054+slope+d,.0005+(.006 if j==1 else 0.)*width
+        strip(tuple(-1.06+i*.27 for i in range(9)), (-.006,0,.005), dart,
+              lambda i,j: fabric if j==2 and 5<=i<=7 else 3)
+
     # Articulated rear gaiter. Two overlapping ridges slant in opposite
     # directions as the cuff wraps around the calf, tapering into the cloth.
     angles = (-1.18,-.91,-.62,-.34,0,.32,.61,.94,1.22,1.51,1.82)

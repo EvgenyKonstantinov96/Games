@@ -427,16 +427,17 @@ class Character:
         pelvis.matrix = turned
         bpy.context.view_layer.update()
 
-    def hero_arms(self, swing, care, toss, reload, fire, hit, death, phase, walking, shooting):
+    def hero_arms(self, swing, care, toss, reload, fire, hit, death, phase, walking, shooting, running):
         chest = self.rig.pose.bones["Chest"]
         base = self.bones["Chest"][0]
         rise = chest.head.z-base.z
-        offset,rotation=carry_pose(phase,walking,shooting)
+        offset,rotation=carry_pose(phase,walking,shooting,running)
         action=max(care,abs(toss),reload,hit,death)
         weight=max(0,1-min(1,action))
         rotation=Quaternion().slerp(rotation,weight);offset*=weight
         pivot=v(.075,.310,self.h*.730+rise)
-        pivot+=v(.004*swing,.004*abs(swing)-fire*.008-hit*.09,death*-.29+hit*.043)
+        compression = swing*swing if running else abs(swing)
+        pivot+=v(.004*swing,.004*compression-fire*.008-hit*.09,death*-.29+hit*.043)
         for side, sign in SIDES:
             right = side == "R"
             active_hand = 0 if right else 1
@@ -448,6 +449,11 @@ class Character:
                        -reload*.17*active_hand-.19*care*active_hand+.40*toss*active_hand)
             wrist=pivot+rotation@(wrist-pivot)+offset
             pole = v(sign*.65,-.42,-1+.56*max(0,toss)*active_hand)
+            if running:
+                # The support elbow is freer than the one bracing the stock.
+                # Rotate its bend plane, keeping both hand targets unchanged.
+                lag=math.sin(math.tau*(phase-.085))*weight
+                pole.x+=lag*(.042 if right else .075)*(.55 if shooting else 1.)
             end = self.bend_chain("UpperArm"+side,"Forearm"+side,wrist,pole)
             direction=v(-.10,.30,-1) if right else v(1,.12,.08+.65*toss)
             palm=v(-1,0,.10) if right else v(-.08,0,1)
@@ -638,14 +644,19 @@ class Character:
                 if self.hero:
                     # Shoulder girdle yields slightly under the rifle/backpack.
                     # Solve wrists after this adjustment so the weapon stays gripped.
-                    shoulder_sway=eased_keys(((0,0),(.23,.96),(.50,0),(.73,-.96),(1,0)),(f+.08)%1) if moving else 0
+                    running = moving and not walking
+                    shoulder_sway = 0.
+                    if running:
+                        shoulder_sway=math.sin(math.tau*(f+.055))
+                    elif walking:
+                        shoulder_sway=eased_keys(((0,0),(.23,.96),(.50,0),(.73,-.96),(1,0)),(f+.08)%1)
                     for side,s in SIDES:
                         clavicle=self.rig.pose.bones['Clavicle'+side]
                         direction=clavicle.tail-clavicle.head
                         self.aim_bone(clavicle.name,clavicle.head.copy(),
                                       direction+v(0,-s*.006*shoulder_sway,s*.004*shoulder_sway))
                     self.hero_arms(swing * (.55 if walking else 1.),care,swing_throw,reload,fire,rear,death,
-                                   f if moving else 0,walking,shooting)
+                                   f if moving else 0,walking,shooting,running)
                 for side,s in SIDES:
                     foot,toe,phase,toe_pitch=placements[side]
                     self.leg_pose(side,foot,v(s*.08,1,.34 if self.crawler else 0),toe,toe_pitch,

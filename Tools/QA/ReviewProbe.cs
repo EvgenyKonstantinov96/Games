@@ -54,7 +54,7 @@ namespace PoseCheck
         Transform supportUpper, supportLower, supportHand;
         Quaternion sampledSupportUpper, sampledSupportLower, sampledSupportHand;
         bool sampledSupport;
-        bool sampledUpperBody, walking;
+        bool sampledUpperBody;
         float steeringRoll, steeringHeading, aimTime = .19f, gaitPhase, age, blend, blendDuration = .1f;
         float walkBlend, legWeight;
         Motion motion = Motion.Move;

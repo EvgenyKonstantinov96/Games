@@ -131,9 +131,11 @@ namespace ZombieSurvivalRun
             if (sprint > 0f && phase > authoredStance)
             {
                 float flight = (phase - authoredStance) / (1f - authoredStance);
-                float fold = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .37f, flight));
-                float extend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.37f, .94f, flight));
-                clearance += .13f * sprint * fold * (1f - extend);
+                // The FBX already lifts the heel early. Spread the extra sprint
+                // clearance over the swing instead of stacking both peaks.
+                const float apex = .48f;
+                float arch = flight < apex ? flight / apex : (.94f - flight) / (.94f - apex);
+                clearance += .10f * sprint * Mathf.SmoothStep(0f, 1f, arch);
             }
             if (stepStance >= authoredStance) return clearance;
             float cut = Mathf.Clamp01((authoredStance - stepStance) / .20f);

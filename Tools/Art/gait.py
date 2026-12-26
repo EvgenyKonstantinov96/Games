@@ -28,11 +28,19 @@ def eased_keys(keys, phase):
     return keys[-1][1]
 
 
-def carry_pose(phase,walking=False,shooting=False):
+def carry_pose(phase,walking=False,shooting=False,running=False):
     """One rigid carry frame for both wrists and the weapon, driven by the stride."""
     phase%=1
-    side=eased_keys(((0,-.15),(.25,1),(.5,.15),(.75,-1),(1,-.15)),phase)
-    step=eased_keys(((0,-.35),(.20,-1),(.58,1),(1,-.35)),(phase*2)%1)
+    if running:
+        # The wrists trail the shoulder reversal, then yield under the load.
+        # Blend the fundamental with a second harmonic for a softer
+        # trough and a quicker crest, without a pause at heel contact.
+        side=math.sin(math.tau*(phase-.028))
+        beat=math.tau*(phase*2-.235)
+        step=-.94*math.cos(beat)+.06*math.cos(2*beat)
+    else:
+        side=eased_keys(((0,-.15),(.25,1),(.5,.15),(.75,-1),(1,-.15)),phase)
+        step=eased_keys(((0,-.35),(.20,-1),(.58,1),(1,-.35)),(phase*2)%1)
     weight=(.65 if walking else 1.)*(.65 if shooting else 1.)
     rotation=(Quaternion((0,0,1),math.radians(side*1.6*weight)) @
               Quaternion((1,0,0),math.radians(step*1.8*weight)) @
