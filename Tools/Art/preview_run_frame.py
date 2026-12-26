@@ -81,7 +81,7 @@ def paint(name, color, path=None, rough=.62, emissive=False):
             normal.image=bpy.data.images.load(str(normal_path),check_existing=True)
             normal.image.colorspace_settings.name="Non-Color"
             unpack=nodes.new("ShaderNodeNormalMap")
-            unpack.inputs["Strength"].default_value=.35
+            unpack.inputs["Strength"].default_value=.56 if name == "Character atlas" else .35
             links.new(normal.outputs["Color"],unpack.inputs["Color"])
             links.new(unpack.outputs[0],shader.inputs["Normal"])
         surface_path=path.with_stem(path.stem+"_surface")
@@ -89,6 +89,7 @@ def paint(name, color, path=None, rough=.62, emissive=False):
             surface=nodes.new('ShaderNodeTexImage')
             surface.image=bpy.data.images.load(str(surface_path),check_existing=True)
             surface.image.colorspace_settings.name='Non-Color'
+            surface.image.alpha_mode='CHANNEL_PACKED'
             split=nodes.new('ShaderNodeSeparateColor');links.new(surface.outputs['Color'],split.inputs['Color'])
             links.new(split.outputs['Red'],shader.inputs['Metallic'])
             inverse=nodes.new('ShaderNodeMath');inverse.operation='SUBTRACT';inverse.inputs[0].default_value=1
@@ -165,6 +166,20 @@ if (ART/"CharacterAtlas_emission.png").exists():
     links.new(emission.outputs["Color"], light.inputs["Emission Color"])
     tint_texture(atlas, "Emission Color", emission_tint(CHARACTER_SOURCE), "Runtime character emission tint")
     light.inputs["Emission Strength"].default_value = 1.
+    # Per-corner alpha shadowing from the game FBX. Cycles supplies GI.
+    vertex = nodes.new("ShaderNodeVertexColor")
+    vertex.layer_name = "Contact"
+    shadow = nodes.new("ShaderNodeMath")
+    shadow.operation = 'MULTIPLY_ADD'
+    shadow.inputs[1].default_value = .32
+    shadow.inputs[2].default_value = .68
+    links.new(vertex.outputs['Alpha'],shadow.inputs[0])
+    tint = nodes.new("ShaderNodeMixRGB")
+    tint.blend_type = 'MULTIPLY'
+    tint.inputs[0].default_value = 1.
+    links.new(light.inputs["Base Color"].links[0].from_socket,tint.inputs[1])
+    links.new(shadow.outputs[0],tint.inputs[2])
+    links.new(tint.outputs[0],light.inputs["Base Color"])
 metal=paint("Weathered blue steel",(.079,.115,.161),rough=.54)
 asphalt=paint("Highway",(.04,.045,.053),ART/"Highway.png",.49)
 track_source = (ROOT/"Assets/Scripts/ZSRTrackArt.cs").read_text()
@@ -482,21 +497,41 @@ def frame_camera(hero_x, width, height):
 
 
 def check_framing():
+    # Project all the actual vertices as before. Cache world positions
+    # once per evaluated pose. Camera changes do not deform the skeleton.
+    import numpy as np
     lane_limit=number_setting(GAME_SOURCE,"RunLaneLimit")
     for name,rig,skin in (("Eva",eva,eva_skin),("Max",max_rig,max_skin)):
+        frames = range(219,290,4) if walking else range(1,97,4)
+        rig.parent.location.x=0.
+        poses=[]
+        for frame in frames:
+            scene.frame_set(frame)
+            evaluated=skin.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            vertices=evaluated.data.vertices
+            xyz=np.ones((len(vertices),4))
+            coords=np.empty(len(vertices)*3,dtype=np.float32)
+            vertices.foreach_get("co",coords)
+            xyz[:,:3]=coords.reshape(-1,3)
+            poses.append(xyz @ np.array(evaluated.matrix_world).T)
+        world=np.concatenate(poses)
         for width,height in ((390,844),(1080,2400),(1080,2640)):
             for hero_x in (-lane_limit,0,lane_limit):
-                rig.parent.location.x=hero_x
                 frame_camera(hero_x,width,height)
-                left,low,right,high=1,1,0,0
-                frames = range(219,290,4) if walking else range(1,97,4)
-                for frame in frames:
-                    scene.frame_set(frame)
-                    evaluated=skin.evaluated_get(bpy.context.evaluated_depsgraph_get())
-                    for vertex in evaluated.data.vertices:
-                        point=world_to_camera_view(scene,scene.camera,evaluated.matrix_world@vertex.co)
-                        left,low=min(left,point.x),min(low,point.y)
-                        right,high=max(right,point.x),max(high,point.y)
+                camera=scene.camera
+                proj=camera.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),x=width,y=height)
+                matrix=np.array(proj @ camera.matrix_world.inverted())
+                offset=matrix[:,0]*hero_x
+                clip=world @ matrix.T + offset
+                assert (clip[:,3]>0).all()
+                screen=.5+.5*clip[:,:2]/clip[:,3,None]
+                left,low=screen.min(axis=0)
+                right,high=screen.max(axis=0)
+                # Cross-check the camera transform against Blender itself.
+                for i in (0,len(screen)//2,len(screen)-1):
+                    sample=Vector((world[i,0]+hero_x,world[i,1],world[i,2]))
+                    point=world_to_camera_view(scene,camera,sample)
+                    assert max(abs(screen[i,0]-point.x),abs(screen[i,1]-point.y))<1e-5
                 assert .015<left<right<.985 and .15<low<high<.70,(width,height,hero_x,left,right,low,high)
                 assert .18<high-low<.36,(high-low)
                 viewing_depth=16 if hero_x==0 else 20

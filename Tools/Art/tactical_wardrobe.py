@@ -108,13 +108,17 @@ def leg_webbing(actor, side, sign, hip, knee):
                 if not (j and i): continue
                 n = first + j*count+i
                 face = (n-count-1,n-count,n,n-1)
-                uv = ((0,0),(1,0),(1,1),(0,1))
+                # One UV strip per panel. Avoid repeating a complete stitch
+                # border on each quad, especially on the thigh and shin.
+                u0,u1 = (i-1)/(count-1), i/(count-1)
+                v0,v1 = (j-1)/(len(rows)-1), j/(len(rows)-1)
+                uv = ((u0,v0),(u1,v0),(u1,v1),(u0,v1))
                 actor.faces.append(face if sign==1 else face[::-1])
                 actor.tiles.append((material(i,j), uv if sign==1 else uv[::-1]))
 
     # Lightweight straps slope down from the inner thigh, curving under
     # the rear flap and disappearing under the front cargo pocket.
-    fabric = 8 if scout else 0
+    fabric = 49 if scout else 0
     thigh = knee.lerp(hip,.53).z
     for index,(base,half) in enumerate(((thigh+.056,.017),(thigh-.064,.013),(knee.z-.068,.014))):
         angles = [-1.22+i*.238 for i in range(18)]
@@ -122,21 +126,23 @@ def leg_webbing(actor, side, sign, hip, knee):
             fall = (.009 if index!=1 else -.007)*math.sin(a)
             return a,base+fall+dz,.006 if i not in (0,17) else -.002
         strip(angles,(-half,half),band,
-              lambda i,j: 19 if i==6 and index==0 else fabric if i in (5,7,8,9) else 3)
+              lambda i,j: 4 if i==6 and index==0 else 51)
 
     # A shallow pleated pocket on the outside. Tapering and tilted rows
     # follow the lateral silhouette instead of widening the seat.
     angles = (.50,.72,1.02,1.33,1.58,1.76)
-    rows = ((-.088,.006),(-.068,.024),(.023,.031),(.050,.026),(.078,.005))
+    rows = ((-.088,.002),(-.076,.023),(-.067,.026),(.013,.029),
+            (.015,.038),(.024,.039),(.057,.029),(.073,.021),(.078,.002))
     def pocket(i,j,a,row):
         dz,lift = row
-        inset = (.97-a) * (.22 if j in (0,4) else 0)
-        return a+inset, thigh+dz+.012*(a-1), lift if 0<i<5 else .005
+        inset = (.97-a) * (.22 if j in (0,len(rows)-1) else 0)
+        return a+inset, thigh+dz+.012*(a-1), lift if 0<i<5 else .001
     strip(angles,rows,pocket,
-          lambda i,j: 3 if i in (1,5) or j==1 else 19 if i==3 and j==3 else fabric)
+          lambda i,j: 3 if i in (1,5) or j in (1,4,8) else 50 if scout and side=="L" else 49)
     def clasp(i,j,a,z):
-        return a,thigh+z,.036 if j==1 else .028
-    strip((.90,1.14),(-.004,.014,.034),clasp,lambda i,j: 4 if j==1 else 3)
+        return a,thigh+z,(.026,.040,.044,.043,.028)[j]+.012*(a-1)
+    strip((.90,1.14),(-.033,-.027,-.004,.035,.064),clasp,
+          lambda i,j: 4 if j==2 else 51)
 
     # Rear thigh reinforcement between the two load-bearing straps. Follow
     # the garment, including its hip/knee weight gradient. Roll the upper lip
@@ -148,7 +154,7 @@ def leg_webbing(actor, side, sign, hip, knee):
         return a*(.82 if j in (0,5) else 1.), thigh+dz+.010*lip-.013*a, .001+rise*lip
     strip(panel, ((-.049,.002),(-.040,.010),(.000,.009),(.006,.018),
                   (.024,.015),(.034,.003)), reinforcement,
-          lambda i,j: 3 if j in (1,3) or i in (1,7) else fabric)
+          lambda i,j: 3 if j in (1,3) or i in (1,7) else 49)
     # Twin folded diagonal lines release into the inner knee as it flexes.
     # Lift the crease, then return to the cloth at both ends.
     for n in (0,1):

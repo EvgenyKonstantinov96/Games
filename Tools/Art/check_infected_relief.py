@@ -27,6 +27,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--unity-data', type=Path, required=True)
 parser.add_argument('--out', type=Path)
 parser.add_argument('--wardrobe', action='store_true')
+parser.add_argument('--lineup', action='store_true',help='Show four approaching infected with their gameplay reliefs')
 parser.add_argument('--samples', type=int, default=24)
 parser.add_argument('--workers',action='store_true',help='Preview Walker, Brute and Crawler side by side')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
@@ -254,6 +255,35 @@ def preview():
             links.new(tex.outputs['Color'],shader.inputs[field])
     shader.inputs['Emission Strength'].default_value = 1.0
     shader.inputs['Roughness'].default_value = .65
+    if args.lineup:
+        # Preserve the measured albedo attenuation under the facial ridges.
+        # Cycles computes indirect light separately from the Unity shader.
+        normal.inputs['Strength'].default_value=.56
+        occlusion = nodes.new('ShaderNodeVertexColor')
+        occlusion.layer_name = 'Contact'
+        shade = nodes.new('ShaderNodeMath')
+        shade.operation = 'MULTIPLY_ADD'
+        shade.inputs[1].default_value = .32
+        shade.inputs[2].default_value = .68
+        links.new(occlusion.outputs['Alpha'],shade.inputs[0])
+        mix = nodes.new('ShaderNodeMixRGB')
+        mix.blend_type = 'MULTIPLY'
+        mix.inputs[0].default_value = 1.
+        links.new(shader.inputs['Base Color'].links[0].from_socket,mix.inputs[1])
+        links.new(shade.outputs[0],mix.inputs[2])
+        links.new(mix.outputs[0],shader.inputs['Base Color'])
+        gloss = nodes.new('ShaderNodeTexImage')
+        gloss.image = bpy.data.images.load(str(ART/'CharacterAtlas_surface.png'))
+        gloss.image.colorspace_settings.name = 'Non-Color'
+        gloss.image.alpha_mode = 'CHANNEL_PACKED'
+        split = nodes.new('ShaderNodeSeparateColor')
+        links.new(gloss.outputs['Color'],split.inputs['Color'])
+        links.new(split.outputs['Red'],shader.inputs['Metallic'])
+        inverse = nodes.new('ShaderNodeMath')
+        inverse.operation = 'SUBTRACT'
+        inverse.inputs[0].default_value = 1
+        links.new(gloss.outputs['Alpha'],inverse.inputs[1])
+        links.new(inverse.outputs[0],shader.inputs['Roughness'])
 
     def linear(c):
         v = (c & 255) / 255.
@@ -274,6 +304,10 @@ def preview():
     pair = ('Armored','Armored','Runner','Runner') if args.wardrobe else ('Boss','Boss','Toxic','Toxic')
     if args.workers:
         pair = ('Walker','Walker','Brute','Brute','Crawler','Crawler')
+    if args.lineup:
+        pair = ('Runner','Toxic','Boss','Armored')
+        scene.view_settings.look = 'AgX - Medium High Contrast'
+        scene.render.resolution_y = 760
     for i,name in enumerate(pair):
         rig, skin = import_actor(name)
         skin.data.materials.clear()
@@ -283,7 +317,10 @@ def preview():
         rig.parent = offset
         offset.rotation_euler.z = math.pi * (.91 if name=='Crawler' else 1.075)
         offset.scale *= 1.15 if args.wardrobe else (1 if name=='Boss' else 1.35)
-        if args.workers:
+        if args.lineup:
+            offset.scale = (1.,1.,1.)
+            offset.location = ((-1.94,-.83,.56,1.98)[i],0,(.12,.16,-.10,.01)[i])
+        elif args.workers:
             offset.scale = (1.,1.,1.)
             offset.location = ((-2.10,-1.38,-.54,.43,1.25,2.03)[i],0, .65 if name=='Crawler' else -.14 if name=='Brute' else 0)
         elif args.wardrobe:
@@ -292,7 +329,7 @@ def preview():
             offset.location = ((-1.77,-.48,.78,1.73)[i], 0, 0 if name=='Boss' else -.30)
         scene.frame_set(39)
         bpy.context.view_layer.update()
-        if i % 2 == 0:
+        if i % 2 == 0 and not args.lineup:
             continue
         model = data[name]
         indices = model['indices']
@@ -305,6 +342,10 @@ def preview():
             uv.data[loop.index].uv = model['uv'][loop.vertex_index]
         for poly in mesh.polygons:
             poly.use_smooth = True
+        if args.lineup and name not in ('Boss','Toxic'):
+            # These separate static attachments have no baked darkening.
+            mesh.color_attributes.new(name='Contact',type='BYTE_COLOR',domain='POINT')
+            mesh.color_attributes['Contact'].data.foreach_set('color',[1.]*(4*len(mesh.vertices)))
         mesh.materials.append(mat if name in ('Boss','Toxic') else atlas)
         obj = bpy.data.objects.new(name+' Relief',mesh)
         bpy.context.collection.objects.link(obj)
@@ -321,9 +362,11 @@ def preview():
     scene.camera = cam = bpy.context.object
     if args.workers:
         cam.location.z = 4.45
-    cam.rotation_euler = (Vector((0,0,1.16 if args.workers else 1.46))-cam.location).to_track_quat('-Z','Y').to_euler()
+    if args.lineup:
+        cam.location.z = 1.77
+    cam.rotation_euler = (Vector((0,0,1.16 if args.workers or args.lineup else 1.46))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = 5.08
+    cam.data.ortho_scale = 5.14 if args.lineup else 5.08
     scene.render.image_settings.file_format = 'JPEG'
     scene.render.image_settings.quality = 93
     scene.render.filepath = str(args.out)

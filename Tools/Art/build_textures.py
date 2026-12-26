@@ -12,7 +12,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 from character_atlas import SIZE, SLOTS
-from character_surface_detail import (equipment_maps, garment_maps, hair_maps, harness_maps,
+from character_surface_detail import (equipment_maps, garment_maps, hair_maps, harness_maps, infected_eyes,
                                       inset, normal_from_height, normalize_normal, pixels, read_image,
                                       relief, rgb, skin_maps, surface)
 
@@ -110,6 +110,8 @@ def build_characters(skin_pack, output_dir):
         for slot, name in ((36, "brown"), (37, "bluegreen"), (38, "brownlight")):
             size = SLOTS[slot][2:]
             source = read_image(pack, f"eyes/materials/{name}_eye.png", size)
+            if slot == 38:
+                source = infected_eyes(source)
             paste(slot, (source, Image.new("RGB", size, (128, 128, 255)),
                          Image.new("RGBA", size, (0, 0, 0, 210))))
         for index, (name, (garment, slot)) in enumerate(WARDROBE.items()):

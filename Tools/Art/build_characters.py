@@ -813,8 +813,7 @@ class Character:
             self.lod_meshes.append(proxy)
 
     def export(self):
-        if self.hero:
-            seam_shadows(self.lod_meshes)
+        seam_shadows(self.lod_meshes)
         bpy.ops.object.select_all(action="DESELECT")
         self.rig.select_set(True)
         for skin in self.lod_meshes:

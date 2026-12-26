@@ -304,5 +304,6 @@ def flare_holder(gear):
     """A red signal flare in a canvas sleeve tucked behind the D-shackle."""
     rings=[(22,21,WEB),(77,25,WEB),(87,24,RED),
            (137,21,IVORY),(152,21,RED),(165,22,GRAPHITE),(181,23,AMBER),(187,19,WEB)]
-    gear.cable([(137+.16*z,37,z) for z,r,m in rings],
+    # Seat the flare inside its side pocket below the moving hair tips.
+    gear.cable([(137+.16*z,37,z-34) for z,r,m in rings],
                [r for z,r,m in rings],[m for z,r,m in rings[:-1]],6)

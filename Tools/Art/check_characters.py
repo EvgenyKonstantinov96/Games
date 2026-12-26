@@ -88,6 +88,11 @@ for path in sorted(ROOT.glob("*.fbx")):
     eye_x,eye_y,eye_w,eye_h=SLOTS[eye_slot]
     for index,lod in enumerate(skins):
         assert len(lod.data.materials)==1,(path,index,'temporary atlas labels leaked into runtime material slots')
+        contact = lod.data.color_attributes.get('Contact')
+        assert contact and len(contact.data) in (len(lod.data.loops), len(lod.data.vertices)), (path, index, "missing AO")
+        alpha = [v.color[3] for v in contact.data]
+        assert .28 < min(alpha) < .75 and max(alpha) > .97, (path, index, min(alpha), max(alpha))
+        print(f"CONTACT {path.stem} LOD{index}: alpha {min(alpha):.3f}..{max(alpha):.3f}")
         lod.data.calc_loop_triangles()
         triangles.append(len(lod.data.loop_triangles))
         assert all(1<=len(v.groups)<=4 and abs(sum(g.weight for g in v.groups)-1)<.001

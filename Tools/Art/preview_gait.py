@@ -11,7 +11,8 @@ from mathutils import Vector,Matrix
 args = sys.argv[sys.argv.index("--")+1:]
 assets, output = map(lambda x: Path(x).resolve(), args[:2])
 output.mkdir(parents=True, exist_ok=True)
-harness = "--harness" in args
+full_kit = "--full-kit" in args
+harness = "--harness" in args or full_kit
 heroes = "--heroes" in args or harness
 walking = "--walk" in args
 falling = "--fall" in args
@@ -80,6 +81,8 @@ if heroes:
     cast=(("Eva",(-.73,0,0),math.pi*.30),("Max",(.74,0,0),math.pi*.58))
 if harness:
     cast=(("Eva",(-.53,0,0),math.pi*.16),("Max",(.49,0,0),math.pi*.32))
+if full_kit:
+    cast=(("Eva",(-.48,0,0),math.pi*.07),("Max",(.47,0,0),math.pi*.16))
 if weapon_review:
     cast=(("Eva",(-.85,0,0),math.pi*.55),("Max",(.85,0,0),math.pi*.62))
 if falling:
@@ -206,6 +209,9 @@ if harness:
     camera.location=(.02,-10,2.85)
     camera.rotation_euler=(Vector((-.01,0,1.32))-camera.location).to_track_quat('-Z','Y').to_euler()
     camera.data.ortho_scale=2.14
+    if full_kit:
+        camera.rotation_euler=(Vector((-.01,0,.98))-camera.location).to_track_quat('-Z','Y').to_euler()
+        camera.data.ortho_scale=2.47
     floor.hide_render=True
     ambient.inputs[0].default_value=(.025,.045,.086,1)
 if weapon_review:

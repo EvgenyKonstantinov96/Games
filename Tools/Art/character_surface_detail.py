@@ -138,6 +138,29 @@ def proxy_fields(pack, garment, size):
     return xyz, covered, trousers
 
 
+def field_seams(xyz, coverage, denim):
+    """Cut lines in the 3D pattern, so they meet across native UV seams."""
+    x,y,z = np.moveaxis(xyz,2,0)
+    # A shallow back yoke runs shoulder to shoulder. The V at the seat
+    # follows the belt; outward panels turn down the sides of each leg.
+    across = abs(x)
+    rear = np.clip((.3-z)*1.6,0,1)
+    yoke = abs(y-(5.06+.20*across+.07*z))
+    seat = abs(y-(.14+.26*across-.20*z))
+    behind = abs(across-(1.26-.16*y)+.12*z)
+    panel = np.where(y < -.48, behind, seat)
+    outside = np.minimum(abs(z-.25)+np.maximum(1.7-across,0),panel)
+    distance = np.where(denim, outside, yoke)
+    band = np.where(denim,np.clip((y+6.9)*3,0,1),
+                    np.clip((2.72-across)*2.8,0,1))
+    fade = coverage*rear*band
+    piping = np.exp(-((distance-.054)/.031)**2)*fade
+    welt = np.exp(-(distance/.025)**2)*fade
+    phase = np.where(denim & (y < -.48),y,x)
+    stitch = np.clip(.52+.94*np.sin(phase*58),0,1)*piping
+    return piping, welt, stitch
+
+
 def garment_maps(pack, garment, size, color, infected, seed):
     path = f"clothes/{garment}/{garment}"
     source = read_image(pack, path+"_diffuse.png", size)
@@ -180,6 +203,8 @@ def garment_maps(pack, garment, size, color, infected, seed):
     paint += weave[:, :, None]*1.05
     dirt = (hem*.22+wrinkle*.20+pressure*.08)*patina*coverage
     folds = np.zeros_like(height)
+    trim = 0.
+    wear_gloss = 0.
     if infected:
         dirt += (np.clip(patina-.43, 0, .6)*(.45+.55*hem)+wrinkle*.24)*coverage
         paint *= (1-dirt*.78)[:, :, None]
@@ -188,6 +213,16 @@ def garment_maps(pack, garment, size, color, infected, seed):
         chest = np.exp(-((height-4.2)/1.0)**2)*front
         stain = chest*np.clip(patina-.38, 0, .6)*.50
         paint = paint*(1-stain[:, :, None])+np.array([54, 30, 26])*stain[:, :, None]
+        # Worn canvas darkens under the chest and at the cuff. Contrast
+        # follows the original stitching and is broken up by dried dust.
+        edge = np.maximum(0.,gray-blur(gray,3.8))
+        rust = np.clip(patina*1.6-.77+weave*.055,0,1)*coverage
+        stain = rust*(.16+.42*hem+.32*pressure+.18*wrinkle)
+        paint += edge[:,:,None]*[39,33,26]
+        paint += stain[:,:,None]*[39,21,6]
+        folds = (gray-blur(gray,3.8))*coverage
+        trim = edge*.038-stain*.031
+        wear_gloss = edge*24-12*stain
     else:
         # Broad compression folds follow the fitted garment's physical
         # coordinates across UV seams. Keep them at the knees and sleeves,
@@ -209,9 +244,23 @@ def garment_maps(pack, garment, size, color, infected, seed):
         paint *= (1-dirt*.50)[:, :, None]
         paint += folds[:, :, None]*np.array([8, 8, 7])
         paint += (seam*3 + ridge*6)[:, :, None]*np.array([1., .94, .84])
-    fine_height = weave*.0028+ridge*.026-seam*.008+folds*.024
+        piping,welt,stitch = field_seams(xyz,coverage,denim)
+        x,y,z = np.moveaxis(xyz,2,0)
+        # Diagonal twill, broader fade at stress points and warm road
+        # dust. Retain the source lapels and folds instead of tinting them.
+        twill = np.sin(45*(y+.42*abs(x)-z*.22)+.38*weave)*coverage
+        rub = np.clip(.20+patina*.55+weave*.11,0,1)
+        wear = coverage*(np.clip(pressure+seam*.85+wrinkle*.26,0,1)*rub+.28*hem)
+        highlight = np.clip(.35+gray*.75+seam,0,1)
+        paint += (24*piping-35*welt+28*stitch+2.6*twill)[:,:,None]*[1,.89,.73]
+        paint += (wear*highlight)[:,:,None]*[32,24,17]
+        paint *= np.where(denim[:,:,None],[.93,1.,1.09],
+                          [1.23,.94,.90] if garment=='male_casualsuit05' else [.92,.99,1.04])
+        trim = .067*piping-.081*welt+.034*stitch+.011*twill+.016*wear
+        wear_gloss = 14*piping-11*welt+9*stitch+wear*13
+    fine_height = weave*.0028+ridge*.026-seam*.008+folds*.024+trim
     final_normal = combine_normal(normal, fine_height, 2.5)
-    gloss = np.clip(37+abrasion*13-dirt*25+gray*5+folds*4, 18, 62)
+    gloss = np.clip(37+abrasion*13-dirt*25+gray*5+folds*4+wear_gloss, 18, 83)
     return rgb(paint), final_normal, surface(0, gloss)
 
 
@@ -238,6 +287,45 @@ def stroke(size, coords, width):
     line = [(round(u*size[0]), round((1-v)*size[1])) for u, v in coords]
     draw.line(line, fill=255, width=max(1, round(width*size[0])), joint="curve")
     return pixels(image.filter(ImageFilter.GaussianBlur(max(.35, size[0]*width*.30))))/255
+
+
+def infection_map(size,slot):
+    """Asymmetric capillaries from the orbit to the temple on the head UV."""
+    rng = np.random.default_rng(815+slot)
+    mask = np.zeros(size[::-1],np.float32)
+    for side in (-1,1):
+        if side == 1 and slot in (27,29,30):
+            continue
+        uv = np.array([.84,.483+side*.048])
+        for angle in (-.98,.12,.87):
+            point = uv.copy()
+            branches = [point]
+            for i in range(5):
+                heading = angle+rng.uniform(-.6,.6)
+                point = point+.009*np.array([np.sin(heading),side*np.cos(heading)])
+                branches.append(point)
+                if i == 2:
+                    fork = heading + 1.18
+                    end = point+.012*np.array([np.sin(fork),side*np.cos(fork)])
+                    mask = np.maximum(mask,stroke(size,(point,end),.002)*.68)
+            mask = np.maximum(mask,stroke(size,branches,.003))
+    return mask
+
+
+def infected_eyes(source):
+    """Keep the original cornea and pupil placement; cloud only the iris."""
+    rgb_data = pixels(source)
+    luma = rgb_data @ np.array([.26,.58,.16])
+    # Native iris islands use opposite diagonals on the source texture.
+    yy,xx = np.mgrid[:source.height,:source.width]
+    u,v = (xx+.5)/source.width,(yy+.5)/source.height
+    radius = np.minimum(np.hypot(u-.302,v-.701),np.hypot(u-.698,v-.299))
+    iris = np.clip((.158-radius)/.054,0,1)
+    pupil = np.clip((.049-radius)/.019,0,1)
+    ring = np.exp(-((radius-.10)/.021)**2)
+    haze = np.clip(iris*.92-pupil*.78,0,1)
+    cloudy = np.array([214,176,97])*(.84+.25*ring+.15*luma/255)[:,:,None]
+    return rgb(rgb_data*(1-haze[:,:,None])+cloudy*haze[:,:,None])
 
 
 def skin_maps(source, size, tint, slot):
@@ -325,7 +413,19 @@ def skin_maps(source, size, tint, slot):
         arm *= np.clip(.65+fine*.22, 0, 1)
         paint += arm[:, :, None]*np.array([-18, -27, -20])
         height -= arm*.016
-        gloss = 60+detail*28+lesion*41+eyes*7
+        veins = infection_map(size,slot)
+        bruise = blur(veins, max(1.,size[0]/110))
+        cheekbone = sum(spot(size, (.856,.483+i*.046), (.019,.021),i*.5)
+                        for i in (-1,1))
+        sockets = sum(spot(size, (.843,.483+i*.033), (.024,.03)) for i in (-1,1))
+        paint += cheekbone[:,:,None]*[24,21,14]
+        paint *= (1-.32*sockets-.18*bruise)[:,:,None]
+        paint += veins[:,:,None]*[6,-22,-17]
+        paint += bruise[:,:,None]*[12,-17,-10]
+        # Broken, cool mottling on exposed skin with a warmer inflamed lip.
+        paint += np.clip(mottling-.18,0,1)[:,:,None]*[4,5,11]
+        height += veins*.019+cheekbone*.031-sockets*.045
+        gloss = 60+detail*28+lesion*41+eyes*7+veins*19
         if slot == 29:
             paint += halo[:, :, None]*np.array([-3, 12, -3])
             gloss += halo*25
@@ -356,6 +456,19 @@ def hair_maps(pack, name, size):
     paint += bundles[:, :, None]*np.array([47, 33, 22] if chestnut else [34, 28, 23])
     hair_height = .34*bundles + .24*strand_ridge
     gloss = (74 if chestnut else 69) + alpha*25 + 60*bundles
+    # Longitudinal fibres for the sculpted locks. Also shade the opaque
+    # support under the legacy cards, which otherwise reads as a solid cap.
+    y,x = np.mgrid[:size[1],:size[0]]
+    flow = y+2.6*np.sin(x*.033+y*.046)+.9*np.sin(x*.072-y*.101)
+    fibre = .50*np.sin(flow*1.33)+.24*np.sin(flow*2.35)+.26*np.cos(flow*.53)
+    sheen = np.cos(.31*flow-.3*np.sin(.043*x))
+    hair_height += .018*fibre+.034*sheen
+    paint *= (1+(.22*fibre+.145*sheen)*(.30+.70*alpha))[:,:,None]
+    # Keep umber detail above the black floor after filtering and mip generation.
+    paint = np.maximum(paint, (15,10,7) if chestnut else (12,9,7))
+    paint = np.minimum(paint, np.where(alpha>.06, 156 if chestnut else 82,
+                                       89 if chestnut else 49)[:,:,None])
+    gloss += 25*fibre+24*sheen
     return rgb(paint), normal_from_height(hair_height, 9), surface(0, gloss)
 
 

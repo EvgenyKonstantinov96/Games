@@ -519,8 +519,29 @@ def append_infection(actor):
         _civilian_clothing(actor)
 
 
+def facial_ridges(actor):
+    """Follow the actual eye sockets and zygomatic plane, clear of the jaw."""
+    scale = actor.h/1.94
+    heavy = actor.tank
+    # Uneven brow and hollow lower orbit cast short shadows without
+    # painting the whites of the eyes or moving eyelids out of register.
+    for sign, side in ((-1,'r-eye'),(1,'l-eye')):
+        eye = actor.body.joint(side)
+        size = scale * (1.14 if sign < 0 else .90)
+        brow = eye+Vector((.004*sign,0,.022))*scale
+        ridge = Vector((sign,0,.22 if sign<0 else .12))
+        fitted_relief(actor,brow,ridge,.012*scale,.027*scale,
+                      (.012 if heavy else .007)*size,pigment=None)
+        cheek = eye+Vector((.016*sign,0,-.024))*scale
+        fitted_relief(actor,cheek,Vector((sign,0,.42)),
+                      .010*scale,.020*scale,.007*size,
+                      pigment=21 if actor.name=='Toxic' and sign<0 else None,
+                      pigment_width=.24)
+
+
 def append_infected_details(actor, pack):
     append_limb_detail(actor)
+    facial_ridges(actor)
     if actor.name in ('Walker', 'Crawler'):
         from survivor_clothing import append_hair
         append_hair(actor, pack)

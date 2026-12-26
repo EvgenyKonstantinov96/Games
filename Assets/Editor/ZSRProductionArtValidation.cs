@@ -153,10 +153,11 @@ namespace ZombieSurvivalRun.EditorTools
                 if (levels.Length != 3) errors.Add(name + ": invalid runtime LOD count");
                 for (int i = 0; i < levels.Length; i++)
                 {
-                    int expectedParts = 1;
-                    bool closeKit = (name == "Armored" || name == "Runner") && i == 0;
-                    if (closeKit) expectedParts++;
-                    if ((name == "Toxic" || name == "Boss") && i < 2) expectedParts++;
+                    // All seven infected have a chest attachment. Only the
+                    // two luminous variants retain it at mid distance.
+                    bool luminous = name == "Toxic" || name == "Boss";
+                    bool closeKit = !hero && !luminous && i == 0;
+                    int expectedParts = closeKit || (luminous && i < 2) ? 2 : 1;
                     if (levels[i].renderers.Length != expectedParts)
                         errors.Add(name + ": missing or extra attachments in LOD" + i);
                     else if (closeKit && (levels[i].renderers[1] is not MeshRenderer kit ||
@@ -166,11 +167,11 @@ namespace ZombieSurvivalRun.EditorTools
                 foreach (var renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     var expected = renderer.name.EndsWith("_LOD0") ? SkinQuality.Bone4 : SkinQuality.Auto;
+                    if (renderer.sharedMesh == null ||
+                        !renderer.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        errors.Add(name + ": missing baked contact channel in " + renderer.name);
                     if (hero)
                     {
-                        if (renderer.sharedMesh == null ||
-                            !renderer.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
-                            errors.Add(name + ": missing baked contact channel in " + renderer.name);
                         var mount = Array.Find(renderer.bones, b => b != null && b.name == "Pack");
                         if (mount == null || mount.parent == null || mount.parent.name != "Chest")
                             errors.Add(name + ": backpack is missing its chest anchor in " + renderer.name);

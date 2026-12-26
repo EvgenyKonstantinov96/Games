@@ -448,6 +448,7 @@ def append_hair(actor, pack):
         scale[axis] = abs(body.source[a][axis]-body.source[b][axis])/reference
     weights=[]
     if actor.name=='Eva':
+        from hair_detail import tail_sweep
         tie=actor.bones['HairTie'][0]
         tail=actor.bones['HairTail'][0]
     points=[]
@@ -484,6 +485,8 @@ def append_hair(actor, pack):
             fitted.x+=loose*(.154*t+.012*arch)
             fitted.y-=loose*(.052*t+.022*arch)
             fitted.z+=loose*.113*t*t
+            extension = max(0.,min(1.,(fitted.x-.018)/.142))
+            fitted += tail_sweep(extension)*loose
         else:
             weights.append({'Head':1.})
         points.append(fitted)
@@ -493,11 +496,16 @@ def append_hair(actor, pack):
         geometry=[face for index,face in enumerate(geometry) if index%7 not in (0,1)]
     tile=34 if name=="short01" else 35
     append_reduced(actor,actor.name+" swept hair",points,geometry,[tile]*len(geometry),weights,
-                   .43 if actor.name=="Max" else .58)
+                   .31 if actor.name=="Max" else .58)
     if actor.name=='Eva':
         append_groomed_locks(actor)
     if actor.hero:
         append_crown_locks(actor,points,geometry)
+        from hair_detail import eva_locks, max_nape
+        if actor.name == "Eva":
+            eva_locks(actor)
+        else:
+            max_nape(actor,points,geometry)
 
 
 def append_groomed_locks(actor):

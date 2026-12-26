@@ -43,8 +43,8 @@ Shader "ZSR/Character"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
 
-            // RGB stays white. Meshes without the packed contact channel
-            // (infected, relief pieces) have equal channels or zero RGB.
+            // All nine FBXs use white RGB and baked occlusion in alpha.
+            // Separate relief pieces have equal channels or zero RGB.
             Varyings CharacterVertex(Attributes input, half4 paint : COLOR, out half cavity : TEXCOORD4)
             {
                 cavity = saturate(paint.r - paint.a);
@@ -80,7 +80,16 @@ Shader "ZSR/Character"
                 half sky = (half)saturate(.38h + .62h * n.y - .24h * n.x);
                 half3 bounce = surface.albedo * (half3(.09h, .11h, .14h)
                     + sky * half3(.145h, .176h, .235h));
-                half3 accent = (half3)(bounce + spill * edge * (.65h + .35h * surface.smoothness));
+                // Grazing cloth reflects light along folds. Use the existing
+                // filtered normal and smoothness maps so distant stitches
+                // fade with their mip level. Leave metal and wet eyes alone.
+                half rough = (half)saturate((.38h - surface.smoothness) * 5.0h);
+                half textile = (half)(rough * (1.0h - surface.metallic));
+                half nap = (half)saturate(.5h + dot((half3)lighting.normalWS - n,
+                                                       half3(.7h, 1.65h, -.3h)));
+                half fibre = (half)(graze * textile * (.18h + .46h * nap));
+                half3 accent = (half3)(bounce + spill * edge * (.65h + .35h * surface.smoothness)
+                    + fibre * (surface.albedo * .74h + half3(.043h,.054h,.076h)));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     accent *= .36h;
                 #endif
