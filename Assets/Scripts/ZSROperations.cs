@@ -15,12 +15,29 @@ namespace ZombieSurvivalRun
         RectTransform radioPanel;
         int previousRadio;
         Button skillButton;
-        (int charge,int seconds,int streak,int gap,int special,int meters) fieldShown;
-        int previousPower;
+        Meter skillCharge;
+        (int charge,int seconds) skillShown;
+        (int streak,int gap,int clock) pursuitShown;
+        (int kind,int side,int ticks,int first,int second,int count,int objective) objectiveShown;
+        readonly Texture2D[] toolArts=new Texture2D[Expedition.Tools.Length];
+        Texture2D ToolArt(int id)
+        {
+            if(id<3)return itemArts[id];
+            if(toolArts[id]==null)toolArts[id]=Resources.Load<Texture2D>("UI/tool_"+id);
+            return toolArts[id];
+        }
         void Operations(ZSRGame g)
         {
-            TitleBar("ШТАБ",g);
-            Label(Money(g.Coins)+" мон.",202,19,165,44,15,Gold,TextAnchor.MiddleRight);
+            Block("section header",0,0,W,90,HudGlass);
+            Button("←",13,13,48,49,Cyan,g.GoMenu,25);
+            HudCaption("ШТАБ",75,6,175,40,25,TextAnchor.MiddleLeft,content);
+            Wallet(g.Coins,260,16);
+            string section=baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
+#if UNITY_EDITOR
+            if(g.IsTesting)section=TestNotice;
+#endif
+            Label(section,76,45,177,22,12,Cyan,TextAnchor.MiddleLeft);
+            Block("section divider",14,86,362,1,HudRim);
             for(int i=0;i<Tabs.Length;i++)
             {
                 int n=i;
@@ -34,7 +51,8 @@ namespace ZombieSurvivalRun
                     int n=i,y=225+i*63;
                     var row=ButtonSurface(Expedition.Routes[n],19,y,352,57,i==0?Orange:Cyan,()=>g.Launch((Route)n));
                     ButtonCaption(Expedition.Routes[n],12,1,229,26,15,Color.white,TextAnchor.MiddleLeft,row.transform);
-                    string record=n==1?g.Read("record1")+" м":g.Read("record"+n)+" убийств";
+                    int best=g.Read("record"+n);
+                    string record=best==0?"—":n==1?best+" м":"Убито  "+best;
                     Label(n==7 && g.Read("daily")==Expedition.Day?"Выполнено":record,235,2,106,23,11,Gold,TextAnchor.MiddleRight,parent:row.transform);
                     Label(n==7?ZSRGame.DailyGoal(Expedition.Day):Expedition.Rules[n],12,25,332,27,12,TextMuted,TextAnchor.MiddleLeft,false,row.transform);
                 }
@@ -48,7 +66,7 @@ namespace ZombieSurvivalRun
                 {
                     int n=i,y=263+i*58,price=g.Price(i,weapon),rank=weapon?((g.ModMask>>i)&1):g.Read("room"+i);
                     bool max=rank==(weapon?1:3);
-                    Block("facility",19,y,352,54,rank>0?PanelLight:Panel);
+                    Block("facility card",19,y,352,54,rank>0?PanelLight:Panel);
                     Label((weapon?Expedition.Mods:Expedition.Rooms)[i],30,y+1,206,25,14,Color.white,TextAnchor.MiddleLeft);
                     Label((weapon?Expedition.Effects:Expedition.Perks)[i],30,y+24,222,25,11,TextMuted,TextAnchor.MiddleLeft,false);
                     for(int j=0;j<(weapon?1:3);j++)Block("rank",205+j*11,y+9,8,11,j<rank?Gold:Dark);
@@ -64,17 +82,18 @@ namespace ZombieSurvivalRun
                     int n=i;
                     Button((i+1)+"  "+Expedition.Tools[g.Slot(i)],19+118*i,255,113,46,i==slotIndex?Orange:Cyan,()=>slotIndex=n,12);
                 }
-                for(int i=0;i<13;i++)
+                int chosen=g.Slot(slotIndex);
+                for(int i=0;i<Expedition.Tools.Length;i++)
                 {
                     int n=i,level=Expedition.Unlock[i];
                     bool unlocked=level<=g.UnlockedLevel;
                     var item=ButtonSurface(Expedition.Tools[i],19+i%2*178,312+i/2*49,174,45,
-                        g.Slot(slotIndex)==i?Orange:Cyan,()=>g.Equip(slotIndex,n),unlocked);
-                    if(i>=3)Image(Resources.Load<Texture2D>("UI/tool_"+i),3,2,41,41,false,item.transform);
-                    ButtonCaption(Expedition.Tools[i]+(unlocked?"":" • "+level),i>=3?43:2,0,i>=3?127:170,45,12,
+                        chosen==i?Orange:Cyan,()=>g.Equip(slotIndex,n),unlocked);
+                    Image(ToolArt(i),3,2,41,41,false,item.transform);
+                    ButtonCaption(Expedition.Tools[i]+(unlocked?"":" • "+level),43,0,127,45,12,
                         unlocked?Color.white:TextMuted,TextAnchor.MiddleCenter,item.transform);
                 }
-                Label(Expedition.ToolTips[g.Slot(slotIndex)],23,654,344,34,13,Gold);
+                Label(Expedition.ToolTips[chosen],23,654,344,34,13,Gold);
                 Button("НАЧАТЬ ЗАБЕГ",20,689,350,45,Orange,()=>g.Launch(Route.Campaign),14);
             }
             else if(baseTab==4 || baseTab==6)
@@ -104,7 +123,7 @@ namespace ZombieSurvivalRun
                 for(int i=0;i<8;i++)
                 {
                     int y=231+i*51;
-                    Block("challenge",20,y,350,46,PanelLight);
+                    Block("challenge card",20,y,350,46,PanelLight);
                     Label(tasks[i],28,y,246,46,13,Color.white,TextAnchor.MiddleLeft);
                     Label(value[i],270,y,89,46,12,Gold,TextAnchor.MiddleRight);
                 }
@@ -134,13 +153,14 @@ namespace ZombieSurvivalRun
                     Button((i==0?"Макс":"Ева")+"   •   "+(!available?"Нужно 10 побед":g.Read("skin"+i)==1?"Полевой":"Стандартный"),
                         24,372+i*58,342,49,Cyan,()=>g.Setting("skin"+n,1-g.Read("skin"+n)),14,available);
                 }
-                Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык     1 / 2 / 3 — предметы\nW — рывок     S — шаг",24,485,342,174,14,TextMuted);
+                Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — шаг",24,485,342,174,14,TextMuted);
                 bool muted=g.Read("muteVoice")==1;
                 Button(muted?"ГОЛОСА  •  ВЫКЛ.":"ГОЛОСА  •  ВКЛ.",24,674,342,48,Cyan,
                     ()=>g.Setting("muteVoice",muted?0:1),14);
             }
         }
 
+        const float FieldControlsHeight = 165f;
         void DrawFieldKit(ZSRGame g,float bottom)
         {
             for(int i=0;i<3;i++)
@@ -148,28 +168,27 @@ namespace ZombieSurvivalRun
                 int n=i,tool=g.Run.slots[i];
                 string name=Expedition.Tools[tool].ToUpperInvariant();
                 lastStocks[i]=-1;
-                if(tool<3)stocks[i]=Ability(i,(ItemType)tool,name,158+76*i,bottom,()=>g.UseSlot(n),g.IsRunning);
-                else
-                {
-                    var b=ButtonSurface(name,158+76*i,bottom,72,80,Cyan,()=>g.UseSlot(n),g.IsRunning,false,HudGlass);
-                    itemButtons[i]=b;
-                    Image(Resources.Load<Texture2D>("UI/tool_"+tool),5,0,60,58,false,b.transform);
-                    ButtonCaption(name,0,58,72,20,10,Color.white,TextAnchor.MiddleCenter,b.transform);
-                    stocks[i]=ButtonCaption("",37,0,32,21,14,Gold,TextAnchor.MiddleRight,b.transform);
-                }
+                stocks[i]=Ability(i,tool,name,158+76*i,bottom,()=>g.UseSlot(n),g.IsRunning);
             }
-            float y=bottom-77;
-            radioPanel=Block("Radio",26,y-52,338,47,HudGlass);
-            radioText=Label("",8,0,322,47,13,Color.white,TextAnchor.MiddleCenter,false,radioPanel);
+            float y=H-FieldControlsHeight;
+            // Keep the feet, ground warnings and the optional boss row clear.
+            radioPanel=Block("Radio panel",20,bonusTop+96,350,42,HudGlass);
+            Block("Radio signal",7,8,3,26,Cyan,radioPanel);
+            radioText=Label("",14,0,330,42,13,Color.white,TextAnchor.MiddleCenter,false,radioPanel);
             radioPanel.gameObject.SetActive(false);
             previousRadio=-1;
-            skillButton=ButtonSurface("НАВЫК",8,y,120,47,Orange,g.Skill,false,false);
-            skillText=ButtonCaption("",2,1,116,44,12,Color.white,TextAnchor.MiddleCenter,skillButton.transform);
-            Block("pursuit",132,y,250,47,HudGlass);
+            // Disabled artwork is permanent on a static button. Here readiness
+            // changes during play, so let the Selectable tint the active skin.
+            skillButton=ButtonSurface("НАВЫК",8,y,120,47,Orange,g.Skill,true,false);
+            skillText=ButtonCaption("",2,0,116,38,12,Color.white,TextAnchor.MiddleCenter,skillButton.transform);
+            Block("charge track",12,35,96,4,Dark,skillButton.transform);
+            skillCharge=Bar("charge",12,35,96,4,Cyan,skillButton.transform);
+            Block("pursuit panel",132,y,250,47,HudGlass);
             streakText=Label("",137,y,240,23,12,Color.white);
             powerText=Label("",137,y+21,240,23,11,Gold);
-            fieldShown=(-1,-1,-1,-1,-1,-1);
-            previousPower=-1;
+            skillShown=(-1,-1);
+            pursuitShown=(-1,-1,-1);
+            objectiveShown=(-2,0,0,0,0,0,0);
         }
         void UpdateFieldKit(ZSRGame g)
         {
@@ -190,8 +209,20 @@ namespace ZombieSurvivalRun
             }
             SetEnabled(skillButton,live && r.charge==100 && r.special<=0);
             int timer=Mathf.CeilToInt(r.special),gap=Mathf.CeilToInt(r.gap);
-            int info=r.route==Route.Endless?(int)r.distance:r.route==Route.Hunt?r.bosses:r.rescued;
-            int ticks=Mathf.CeilToInt(r.eventTime);
+            if(skillShown!=(r.charge,timer))
+            {
+                skillShown=(r.charge,timer);
+                skillText.text=(g.SelectedHero==0?"ЯРОСТЬ":"ФОКУС")+" "+(timer>0?timer+"с":r.charge+"%");
+                skillCharge.Set(r.charge*.01f);
+            }
+            bool timed=r.route is Route.Daily or Route.Rescue or Route.Hunt or Route.LastMag or Route.Survival;
+            int clock=timed?Mathf.CeilToInt(Mathf.Max(0,g.LevelLength-g.Elapsed)):-1;
+            if(pursuitShown!=(r.streak,gap,clock))
+            {
+                pursuitShown=(r.streak,gap,clock);
+                streakText.text="ОРДА  "+gap+" м    •    СЕРИЯ  "+r.streak+(timed?"    •    "+clock+" с":"");
+                streakText.color=gap<=8?Orange:Color.white;
+            }
             int message=r.radioTime>0 && live ? r.radio:-1;
             if(message!=previousRadio)
             {
@@ -199,24 +230,41 @@ namespace ZombieSurvivalRun
                 radioPanel.gameObject.SetActive(message>=0);
                 if(message>=0)radioText.text=(g.SelectedHero==0?"ЕВА  •  ":"МАКС  •  ")+Expedition.Radio[message];
             }
-            int extra=0;
-            for(int i=0;i<10;i++)if(r.powers[i]>0)extra=extra*397+(i+1)*32+Mathf.CeilToInt(r.powers[i]);
-            var state=(r.charge,timer,r.streak,gap,r.eventKind*4+ticks,info);
-            if(fieldShown==state && previousPower==extra)return;
-            fieldShown=state;
-            previousPower=extra;
-            skillText.text=(g.SelectedHero==0?"ЯРОСТЬ":"ФОКУС")+" "+(timer>0?timer+"с":r.charge+"%");
-            streakText.text="ОРДА  "+gap+" м    •    СЕРИЯ  "+r.streak;
-            streakText.color=gap<=8?Orange:Color.white;
-            string line="";
-            for(int i=0;i<10;i++)if(r.powers[i]>0)line+=Expedition.Gates[i]+" "+Mathf.CeilToInt(r.powers[i])+"с   ";
+            // Only refresh what fits. A live lane warning always wins over buffs.
+            int ticks=Mathf.CeilToInt(r.eventTime), first=0,second=0,count=0;
+            if(ticks==0)
+            {
+                for(int i=0;i<r.powers.Length;i++)
+                {
+                    if(r.powers[i]<=0)continue;
+                    count++;
+                    int key=Mathf.CeilToInt(r.powers[i])*16+i;
+                    if(first==0 || key<first){second=first;first=key;}
+                    else if(second==0 || key<second)second=key;
+                }
+            }
+            int info=ticks>0 || count>0 ? 0 : r.route switch
+            {
+                Route.Endless=>(int)r.distance, Route.Hunt=>r.bosses, Route.Rescue=>r.rescued,
+                Route.Daily=>(r.day%3) switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
+            };
+            var shown=(r.eventKind,r.eventX<0?-1:1,ticks,first,second,count,info);
+            if(objectiveShown==shown)return;
+            objectiveShown=shown;
             if(ticks>0)
             {
                 string side=r.eventX<0?"СЛЕВА":"СПРАВА";
                 string action=r.eventKind<=2?"ОПАСНО":r.eventKind==6?"РЫВОК":r.eventKind==9?"РИСК":"СПАСЕНИЕ";
                 powerText.text=action+" "+side+"   "+ticks+" с";
             }
-            else powerText.text=line.Length>0?line:g.Goal;
+            else if(first!=0)
+            {
+                static string Timer(int key)=>Expedition.Gates[key%16]+" "+(key/16)+"с";
+                powerText.text=Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):"");
+            }
+            else if(r.route==Route.Daily)
+                powerText.text=(r.day%3) switch {0=>"УНИЧТОЖЕНО  "+info+" / 12",1=>"ВЫЖИТЬ В ТЕМНОТЕ",_=>"ЛУЧШАЯ СЕРИЯ  "+info+" / 6"};
+            else powerText.text=g.Goal;
         }
         void ModeResults(ZSRGame g,bool victory)
         {

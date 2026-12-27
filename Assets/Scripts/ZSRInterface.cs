@@ -333,6 +333,9 @@ namespace ZombieSurvivalRun
             }
             else img.color = primary ? new Color(.77f, .28f, .066f) : PanelLight;
             var button = t.gameObject.AddComponent<UnityEngine.UI.Button>();
+            // Space and arrows belong to play controls after a pointer tap.
+            if (ZSRGame.Instance.State == ZSRState.Playing)
+                button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
             button.targetGraphic = img;
             button.interactable = enabled;
             var colors = button.colors;
@@ -484,6 +487,10 @@ namespace ZombieSurvivalRun
                 // A half-physical-pixel step on the slow mission bar. Larger displays
                 // and changes of safe area automatically get a new resolution.
                 progressSteps = Mathf.Max(1, Mathf.RoundToInt(2f * ProgressWidth * contentScale / unitsX));
+                // Keep new drags off the entire action bar, including on tall
+                // phones where the reference canvas is centred in the safe area.
+                g.HudTouchFloor = lastSafeArea.y + ((safeHeight - H * contentScale) * .5f +
+                    FieldControlsHeight * contentScale) / unitsY;
                 DrawHUD(g);
                 firstButton = null;
                 if (g.State == ZSRState.Paused) PauseScreen(g);
@@ -598,7 +605,7 @@ namespace ZombieSurvivalRun
             Label("ТЕМП СТРЕЛЬБЫ", 203, 525, 151, 21, 11, TextMuted, TextAnchor.MiddleLeft);
             // Use the same weapon profile the combat loop reads for the selected survivor.
             float rate = 1f / ZSRWeaponProfile.For(g.Weapon).ShotInterval(g.SelectedHero);
-            ButtonCaption((max ? 132 : 112) + " HP", 29, 547, 157, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
+            ButtonCaption(((max ? 132 : 112) + Math.Clamp(g.Read("room1"),0,3)*5) + " HP", 29, 547, 157, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
             ButtonCaption(rate.ToString("0.#", Russian) + " / с", 201, 547, 150, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
             Block("stat divider", 30, 596, 328, 1, new Color(.22f,.29f,.35f));
             Label(max ? "У Макса на 20 HP больше, чем у Евы." : "Ева делает больше выстрелов в секунду из того же оружия.",
@@ -1025,19 +1032,19 @@ namespace ZombieSurvivalRun
             UpdateHUD(g);
         }
 
-        Text Ability(int slot, ItemType item, string caption, float x, float y, Action action, bool enabled)
+        Text Ability(int slot, int tool, string caption, float x, float y, Action action, bool enabled)
         {
             const float width = 72f;
             // One tap target includes the illustration, its badge and its caption.
             var button = ButtonSurface(caption,x,y,width,80,Cyan,action,enabled,false,skinTint:HudGlass);
             itemButtons[slot] = button;
             HudFrame("kit", 1, 3, width-2, 59, HudRim, button.transform);
-            var texture = itemArts[(int)item];
+            var texture = ToolArt(tool);
             if (texture != null)
             {
                 // The kit textures use square transparent canvases. Keep the
                 // original silhouette and tint the art itself when unavailable.
-                float side = item == ItemType.Medkit ? 65f : 72f;
+                float side = tool == (int)ItemType.Medkit ? 65f : 72f;
                 var tile = Rect("kit art", button.transform, (width-side)*.5f, 34f-side*.5f, side, side);
                 var art = tile.gameObject.AddComponent<RawImage>();
                 art.texture = texture;
@@ -1045,9 +1052,9 @@ namespace ZombieSurvivalRun
                 art.raycastTarget = false;
                 button.targetGraphic = art;
             }
-            else Icon((Symbol)((int)Symbol.Medkit+(int)item),16,14,40,Color.white,button.transform);
+            else if (tool < 3) Icon((Symbol)((int)Symbol.Medkit+tool),16,14,40,Color.white,button.transform);
             var badge = HudFrame("stock", width-31, 0, 31, 22, HudRim, button.transform);
-            ButtonCaption(caption,1,61,width-2,18,12,Color.white,TextAnchor.MiddleCenter,button.transform);
+            ButtonCaption(caption,1,61,width-2,18,caption.Length>7?10:12,Color.white,TextAnchor.MiddleCenter,button.transform);
             return ButtonCaption("",1,0,29,21,14,Color.white,TextAnchor.MiddleCenter,badge);
         }
 

@@ -47,6 +47,11 @@ def main():
     quaternion = quaternion[:-1] + "public static Quaternion Euler(float x,float y,float z) => " + (
         "AngleAxis(y,Vector3.up)*AngleAxis(x,Vector3.right)*AngleAxis(z,Vector3.forward); }")
     fields = source[source.index("const int TraceCount"):source.index("void Awake()")]
+    if "DangerZone routeZone;" in source:
+        # Include the real cleanup path just as Clear calls it, even though
+        # rendering the route itself belongs to the field contact probe.
+        fields += "DangerZone routeZone;\n" + next(
+            line for line in source.splitlines() if "internal void HideRoute()" in line) + "\n"
     code = ("using UnityEngine; using System.Collections.Generic; using System; using N=System.Numerics; " +
             "namespace UnityEngine {" + quaternion + "} namespace ZombieSurvivalRun { partial class ProbeEffects {" +
             fields + "\n".join(block(source, member) for member in members) + "}}")

@@ -162,7 +162,6 @@ namespace ZombieSurvivalRun
 
         void UpdateField(float dt)
         {
-            Run.Tick(dt,PaceScale,Hero.PositionX-Hero.PreviousX,dt/Run.Slow(SelectedHero));
             Run.distance+=dt*PavementSpeed;
             var keys=Keyboard.current;
             if(keys!=null)

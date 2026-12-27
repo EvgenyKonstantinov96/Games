@@ -996,6 +996,21 @@ static class ToxicSpitProbe
 
     static void CheckField()
     {
+        foreach (int hz in new[] { 24, 30, 60, 120 })
+        foreach (ZombieType kind in Enum.GetValues(typeof(ZombieType)))
+        {
+            var frozen = new ZSRGame(1000);
+            frozen.Spawn(kind, kind == ZombieType.Boss ? 36 : 20);
+            frozen.First.Chill(3);
+            float start = frozen.First.transform.position.z;
+            frozen.Run.haste = 2;
+            frozen.BeginFrame(1f / hz);
+            frozen.First.Step();
+            float travel = kind == ZombieType.Boss ? 0 : frozen.PavementSpeed * frozen.FrameStep;
+            Require(Math.Abs(start - frozen.First.transform.position.z - travel) < .00002f,
+                "Frozen actor drifts against asphalt: " + kind + " at " + hz);
+        }
+        Console.WriteLine("FROST PASS: grounded actors and stationary boss at 24/30/60/120 Hz with haste.");
         foreach(int id in new[]{3,4,5,6,7,8,9,10,11,12})
         {
             var game=new ZSRGame(100);
@@ -1045,6 +1060,18 @@ static class ToxicSpitProbe
         Require(!g.ObjectiveMet(),"Hunt clock is not victory");
         for(int i=0;i<3;i++){g.Spawn(ZombieType.Boss,12);g.Last.TakeHit(100000,Vector3.zero);}
         Require(g.ObjectiveMet(),"Three real boss deaths");
+        g=new ZSRGame(100);
+        foreach(bool recovering in new[]{true,false})
+        {
+            var encounter=new ZSRGame(100);
+            if(recovering)encounter.HurtPlayer(8,ZSRDamageKind.Claw);
+            int before=encounter.Hero.Health;
+            encounter.SpawnVariant(Strain.Parasite,0,.1f);
+            encounter.BeginFrame(1f/60);
+            encounter.First.Step();
+            Require((encounter.Hero.Health<before)==!recovering && (encounter.Run.parasite>0)==!recovering,
+                "Parasite slow must match actual HP loss");
+        }
         g=new ZSRGame(100);
         g.SpawnVariant(Strain.Guard,0,7);
         g.SpawnVariant(Strain.Nest,1,7);

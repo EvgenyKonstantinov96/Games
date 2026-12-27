@@ -146,7 +146,7 @@ namespace ZombieSurvivalRun
             // push-off over the frame so short holds travel the same distance
             // at different refresh rates and the rise has no end-of-ramp snap.
             if (velocity * direction < 0f) velocity = 0f;
-            const float response = 42f;
+            const float response = 38f;
             float target = direction * limit;
             float blend = 1f - MathF.Exp(-response * dt);
             float travel = target * dt + (velocity - target) * blend / response;
@@ -269,7 +269,7 @@ namespace ZombieSurvivalRun
             // its weight over several frames. This never moves the gameplay root.
             // Preserve the first push-off. Give a reversing torso time to
             // pass through neutral without delaying the input or camera.
-            float response = speed * target < 0f ? 32f : 38f;
+            float response = speed * target < 0f ? 32f : 40f;
             float offset = speed - target;
             float decay = MathF.Exp(-response * step);
             float travel = (acceleration + response * offset) * step;

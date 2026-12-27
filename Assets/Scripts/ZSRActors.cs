@@ -490,8 +490,12 @@ namespace ZombieSurvivalRun
             float factor=Pursuit(game,dt,ref aimX);
             if(!Alive)return;
             float courseApproach = game.RunSpeed + walkSpeed*factor;
-            physicalPursuit = Kind == ZombieType.Boss ? 0f : depthMap.Travel(courseApproach) - game.PavementSpeed;
-            Vector2 travel = factor <= 0f ? new Vector2(0, -game.RunSpeed*dt) : motion.Pursue(aimX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering);
+            physicalPursuit = factor <= 0f || Kind == ZombieType.Boss ? 0f : depthMap.Travel(courseApproach) - game.PavementSpeed;
+            // A stunned enemy stands on the asphalt. Course units are different
+            // for every enemy type. An anchored boss holds the standoff instead.
+            Vector2 travel = factor <= 0f
+                ? new Vector2(0, Kind == ZombieType.Boss ? 0 : -game.PavementSpeed * dt / depthMap.Ratio)
+                : motion.Pursue(aimX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering);
             courseZ += travel.y;
             if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
             float requestedX = previous.x + travel.x;
@@ -540,6 +544,7 @@ namespace ZombieSurvivalRun
 
             if (factor <= 0f)
             {
+                if (p.z <= 0f) contacted = true;
                 if (Kind != ZombieType.Boss && p.z < -2.2f) game.RecycleZombie(this);
                 return;
             }
@@ -590,9 +595,10 @@ namespace ZombieSurvivalRun
                 contacted = true;
                 if (!attackTelegraphed && production != null) production.Attack();
                 var kind = Kind == ZombieType.Walker || Kind == ZombieType.Crawler ? ZSRDamageKind.Bite : ZSRDamageKind.Claw;
-                ZSRGame.Instance.HurtPlayer(Kind == ZombieType.Brute ? 25 : Kind == ZombieType.Armored ? 16 :
+                int before = player.Health;
+                game.HurtPlayer(Kind == ZombieType.Brute ? 25 : Kind == ZombieType.Armored ? 16 :
                     Kind == ZombieType.Runner ? 12 : 8, kind, p.x);
-                AfterContact(game);
+                if (player.Health < before) AfterContact(game);
                 // Let the authored strike finish before the actor leaves the road.
             }
             if(!contacted && previous.z>0 && p.z<=0 && Mathf.Abs(dx)<halfWidth+.38f && Mathf.Abs(dx)>halfWidth)

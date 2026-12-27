@@ -172,7 +172,12 @@ static class Program
    Assert(HasText(ZSRStory.Epilogue) && HasText("КАМПАНИЯ ПРОЙДЕНА") && Find("ПОВТОРИТЬ").interactable,
           "A cleared finale and its replay must show the epilogue");
   }
-  Dump(Path.Combine(Output,"finale.json"));
+  // Use the real replay payout for the demonstration instead of a placeholder.
+  int priorPayout=game.Payout;
+  game.Payout=game.Plan.Payout(game.Earned,true,false,1f)+game.Extra;
+  game.Run.gap=12;game.Run.charge=48;
+  Draw();Dump(Path.Combine(Output,"finale.json"));
+  game.Payout=priorPayout;game.Run=new ExpeditionRun();
   game.State=ZSRState.Defeat;Draw();
   Assert(!HasText(ZSRStory.Epilogue), "Do not give away the ending on defeat");
   game.ClearedLevel=999;game.StartLevel(1000);Draw();
@@ -398,7 +403,13 @@ static class Program
     var content=(RectTransform)Current().transform;
     var canvas=(RectTransform)host.transform.children.First();
     float units=canvas.rect.height/h;
-    if(state==ZSRState.Playing)CheckHudTraffic(content.localScale.x/units);
+    if(state==ZSRState.Playing)
+    {
+     float boundary=(844+content.anchoredPosition.y-679*content.localScale.y)/units;
+     Assert(Math.Abs(boundary-game.HudTouchFloor)<.002f,"Button and gesture boundary disagree");
+     Assert(Buttons().All(b=>b.navigation.mode==Navigation.Mode.None),"HUD intercepts keyboard navigation");
+     CheckHudTraffic(content.localScale.x/units);
+    }
     Assert(-content.anchoredPosition.y>=notch*units-.01f,"Safe Area top");
     Assert(-content.anchoredPosition.y+844*content.localScale.y<=844-notch*units+.01f,"Safe Area bottom");
     foreach(var button in Buttons()){
@@ -416,6 +427,8 @@ static class Program
    for(int speaker=0;speaker<2;speaker++){
     game.DialogueIndex=speaker;Draw();dialoguePages++;
     Assert(HasText(beat.Line(speaker)), "Complete dialogue line");
+    if(level==990 && speaker==1)
+     Assert(Find("ПИТАТЬ МАЯК").interactable && Find("ПИТАТЬ МЕДБЛОК").interactable,"Final branching choice");
     Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path==
        "UI/dialogue_face_"+(speaker==0?"max":"eva")), "Face matches speaker");
    }
@@ -428,9 +441,21 @@ static class Program
   Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.");
   Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");
   Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
-  game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
+  Screen.width=390;Screen.height=844;Screen.safeArea=new(0,0,390,844);
+  game.State=ZSRState.Briefing;
+  game.Level=1; game.DialogueIndex=0;Draw();Dump(Path.Combine(Output,"intro-max.json"));
+  game.DialogueIndex=1;Draw();Dump(Path.Combine(Output,"intro-eva.json"));
+  game.Level=990;Draw();Dump(Path.Combine(Output,"choice.json"));
+  game.UnlockedLevel=game.Level=151; game.ClearedLevel=150;
+  game.Coins=20758; game.SelectedHero=1; game.Weapon=WeaponType.Rifle;
+  game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));Tap("УБЕЖИЩЕ");
   Assert(game.State==ZSRState.Base,"Home opens the shelter");
-  foreach(string tab in new[]{"Набор","Оружие","Журнал","Задачи","Мутанты","БОНУСНЫЕ ВОРОТА","Опции","Режимы","Убежище"})Tap(tab);
+  int operationPage=0;
+  foreach(string tab in new[]{"Набор","Оружие","Журнал","Задачи","Мутанты","БОНУСНЫЕ ВОРОТА","Опции","Режимы","Убежище"})
+  {
+   Tap(tab);
+   Dump(Path.Combine(Output,"operations-"+(operationPage++)+".json"));
+  }
   Tap("Набор");
   for(int id=3;id<=12;id++)
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Tool art "+id);
@@ -443,6 +468,39 @@ static class Program
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Equipped HUD art "+id);
    Assert(HasText("СПАСЕНИЕ СПРАВА   2 с"),"Visible event direction");
   }
+  // Demonstration states for the offline UI renderer. No player saves are read or written.
+  game.Magazine=30;game.Ammo=24;game.Medkits=3;game.Grenades=2;game.Drones=1;
+  game.Hero.Health=98;game.Hero.MaxHealth=112;game.Hero.IsUsingItem=false;
+  game.CurrentNotice="";game.DamageFlash=0;game.AcidThreat=false;game.BossAlive=false;
+  game.DroneSeconds=0;game.DamageSeconds=game.RapidSeconds=0;
+  game.IsReloading=false;game.Pace=ZSRPace.Run;game.PaceRecharge=0;game.StrikeSeconds=0;
+  game.Earned=462;game.Elapsed=24;game.Progress=1f/3;
+  game.Run=new ExpeditionRun{charge=72,gap=19,streak=4,route=Route.Rescue,radioTime=2,radio=5,
+   eventKind=5,eventTime=.7f,eventX=2.45f,rescued=1};
+  game.Run.slots[2]=8;
+  Draw();Dump(Path.Combine(Output,"field-rescue.json"));
+  CheckHudChanges(0,"СПАСЕНИЕ СПРАВА   1 с");
+  game.Run.charge=100;CheckHudChanges(1,"ФОКУС 100%");
+  Assert(Find("НАВЫК").interactable,"Skill unlocked on charge");
+  game.Run.gap=7;CheckHudChanges(1,"ОРДА  7 м    •    СЕРИЯ  4    •    48 с");
+  game.Earned=840;game.SelectedHero=0;game.Hero.MaxHealth=132;game.Hero.Health=119;
+  game.Run=new ExpeditionRun{route=Route.Campaign,charge=100,gap=7,streak=9,
+   radio=0,radioTime=2,eventKind=0,eventX=2.45f,eventTime=.7f};
+  game.Run.slots[1]=7;
+  Draw();Dump(Path.Combine(Output,"field-breach.json"));
+  game.SelectedHero=1;game.Hero.MaxHealth=game.Hero.Health=112;
+  game.Level=150;game.Run=new ExpeditionRun{route=Route.Hunt,charge=0,gap=16,streak=11,special=3,bosses=1};
+  game.Run.powers[1]=7;game.Run.powers[4]=3;
+  game.Earned=1420;game.Elapsed=95;game.Progress=95f/150;game.BossAlive=true;game.DroneSeconds=8;
+  Draw();Dump(Path.Combine(Output,"field-boss.json"));
+  game.Run.powers[8]=15;CheckHudChanges(1,"ICE 3с    ∞ 7с   +1");
+  game.Run.powers[8]=12;CheckHudChanges(0,"ICE 3с    ∞ 7с   +1");
+  game.Run.route=Route.Daily;game.Run.day=2;game.Run.best=4;game.Elapsed=42;
+  Array.Clear(game.Run.powers,0,10);Draw();
+  Assert(HasText("ЛУЧШАЯ СЕРИЯ  4 / 6"),"Daily challenge counter");
+  game.State=ZSRState.Levels;game.Run=new ExpeditionRun();game.Level=151;
+  Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
+  Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: home to shelter, 8 tabs and gate reference.");
   Console.WriteLine("UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");

@@ -104,7 +104,7 @@ namespace ZombieSurvivalRun
                 }
             }
             if(strain==Strain.Hunter)heroX+=Mathf.Clamp((heroX-g.Hero.PreviousX)/dt,-7,7)*.18f;
-            if(strain==Strain.Exploder && courseZ<1.6f && !exploded)
+            if(strain==Strain.Exploder && courseZ<1.6f && !exploded && !contacted)
             {
                 contacted=true;
                 DetonateStrain();

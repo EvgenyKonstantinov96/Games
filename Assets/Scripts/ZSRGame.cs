@@ -98,6 +98,7 @@ namespace ZombieSurvivalRun
         internal ZSRStory.Beat Briefing { get; private set; }
         public int SelectedHero { get; private set; }
         public WeaponType Weapon { get; private set; } = WeaponType.Rifle;
+        internal float HudTouchFloor;
         public float RunSpeed => Plan.Speed * PaceScale;
         public float PavementSpeed => ZSRHeroGait.SurfaceSpeed(Plan.Speed) * PaceScale;
         internal float DepthRatio => ZSRDepthMap.Surface(Plan.Speed).Ratio;
@@ -716,6 +717,9 @@ namespace ZombieSurvivalRun
             HandleInput(dt);
             if (!IsRunning || dt <= 0f) return;
             pace.Advance(dt);
+            // Resolve haste and parasitic slow once before sampling the pavement.
+            // Road, projectiles, contacts and gait must travel the same frame.
+            Run.Tick(dt, PaceScale, Hero.PositionX - Hero.PreviousX, dt / dilation);
             Elapsed += dt;
             combatEffects.Tick(dt, PavementSpeed, Hero.ItemOrigin);
 
@@ -867,7 +871,7 @@ namespace ZombieSurvivalRun
             if (!waitForPointerRelease)
             {
                 float width = Mathf.Max(1f, Screen.width);
-                bool InField(float y) => y > Screen.height * .22f && y < Screen.height * .80f;
+                bool InField(float y) => y > (HudTouchFloor > 0 ? HudTouchFloor : Screen.height * .22f) && y < Screen.height * .80f;
                 Vector2 point = Vector2.zero;
                 bool held = false;
                 if (source == RunPointer.Touch)

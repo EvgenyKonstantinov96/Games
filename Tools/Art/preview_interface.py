@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 import argparse
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('layout',type=Path,help='Directory exported by check_interface.py --output')
+parser.add_argument('--field',type=Path,help='Directory with Blender rescue.png, breach.png and boss.png for the expedition gallery')
 args=parser.parse_args()
 ROOT=Path(__file__).resolve().parents[2]/'Assets/Resources'
 SCALE = 2
@@ -38,9 +39,14 @@ def sliced(src, width, height):
     return dest
 
 
-def render(name):
+def render(name, scene=None):
     page = json.loads((args.layout/(name+'.json')).read_text())
     result = Image.new('RGBA',(pixels(page['width']),pixels(page['height'])), '#0a111c')
+    if scene:
+        with Image.open(scene) as frame:
+            if frame.size != (390,844):
+                raise ValueError(f"{scene} should match the reference viewport")
+            result=frame.convert('RGBA').resize(result.size, Image.Resampling.LANCZOS)
     for item in page['items']:
         x,y,w,h = (pixels(item[k]) for k in ['x','y','w','h'])
         if min(w,h) <= 0:
@@ -92,6 +98,40 @@ def render(name):
         result.alpha_composite(layer,(x,y))
     return result.convert('RGB')
 
+
+def field_gallery():
+    groups = [
+        ('headquarters','Штаб и маршруты', ['field-home','operations-8','operations-7']),
+        ('equipment','Подготовка к забегу', ['operations-0','operations-1','operations-5']),
+        ('records','История и испытания', ['operations-2','operations-4','operations-3']),
+        ('radio','Диалоги и настройка рации', ['intro-max','intro-eva','operations-6']),
+        ('run','Эвакуация, провал и охота на боссов', ['field-rescue','field-breach','field-boss']),
+        ('campaign','Кампания и выбор героев', ['campaign-stars','choice','finale'])]
+    def font(n, bold=False):
+        return ImageFont.truetype(str(ROOT / ('UI/ZSRButtonFont.ttf' if bold else 'UI/ZSRMenuFont.ttf')),n)
+    for index,(file,title,states) in enumerate(groups,1):
+        scene = file=='run'
+        sheet=Image.new('RGB',(1266,996),'#0a111e')
+        draw=ImageDraw.Draw(sheet)
+        draw.rounded_rectangle((24,23,81,61),radius=8,fill='#ff9631')
+        draw.text((53,42),f'{index:02}',font=font(22,True),anchor='mm',fill='#0a111e')
+        draw.text((100,41),title,font=font(29,True),anchor='lm',fill='#f3f6fe')
+        draw.text((1242,42),'ZOMBIE SURVIVAL RUN',font=font(18,True),anchor='rm',fill='#93aaca')
+        for column,name in enumerate(states):
+            frame=args.field/(name[6:]+'.png') if scene else None
+            screen=render(name,frame).resize((390,844),Image.Resampling.LANCZOS)
+            x=24+414*column
+            draw.rectangle((x-1,81,x+390,926),outline='#435674')
+            sheet.paste(screen,(x,82))
+        label='Модели из проекта в Blender  •  HUD по коду игры' if scene else 'Макеты по коду интерфейса и ресурсам игры'
+        draw.text((24,960),label,font=font(19),anchor='lm',fill='#b5c6e1')
+        draw.text((1242,960),'Демонстрационные данные  •  Вне Unity',font=font(17),anchor='rm',fill='#efb568')
+        sheet.save(args.field/(file+'.jpg'),quality=94,optimize=True,subsampling=0)
+
+
+if args.field:
+    field_gallery()
+    raise SystemExit(0)
 
 pages = [render(k) for k in ('home','heroes','arsenal','items')]
 size = (415,898)

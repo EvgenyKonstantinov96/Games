@@ -421,12 +421,43 @@ def make_gate(x, y, slot, color):
     links.new(nodes.get("Principled BSDF").outputs[0],mixed.inputs[2])
     links.new(mixed.outputs[0],nodes.get("Material Output").inputs[0])
     col,row=slot%2,slot//2
-    uv=tuple(((col+u)*.5,1-(row+1-v)*.25) for u,v in full_uv)
+    uv=tuple(((col+u)*.5,1-(row+1-v)*.125) for u,v in full_uv)
     alpha_plane("Bonus plaque",(x,y-.26,2.65),(2.42,1.20),plaque,uv)
 
 
-make_gate(-2.5,22,0,(1,.35,.06))
-make_gate(2.5,22,3,(.08,.9,.43))
+# Field previews use the same event width, depth and chevron layout as
+# ZSRFieldEvents and ZSRDangerZone. Cycles approximates the URP shader.
+rescue, breach = "--rescue" in sys.argv, "--breach" in sys.argv
+if rescue or breach:
+    make_gate(-2.5,22,6,(1,.22,.13))
+    make_gate(2.5,22,10,(.19,.74,1))
+    x, y = 2.45, 5.6
+    ink = paint("Route ink",(.16,1,.48) if rescue else (1,.18,.05),emissive=True)
+    for side in (-1,1):
+        cube("Boundary",(x+1.23*side,y,.048),(.05,3.8,.008),ink)
+        cube("Boundary",(x,y+1.88*side,.048),(2.5,.05,.008),ink)
+        for row in (-1,0,1):
+            for tip in (-1,1):
+                line = cube("Direction",(x+side*(.5075 if rescue else .7425),
+                    y+row*3.8/3+tip*3.8/12,.05),(.085,.735,.008),ink)
+                line.rotation_euler.z = tip*side*(-1 if rescue else 1)*math.atan2(.375,3.8/6)
+    if rescue:
+        cube("Beacon housing",(x,y,1.3),(.9,.075,.9),metal)
+        cube("Aid",(x,y-.05,1.3),(.7,.042,.17),ink)
+        cube("Aid",(x,y-.05,1.3),(.17,.042,.7),ink)
+    else:
+        bpy.ops.mesh.primitive_cylinder_add(radius=1,depth=.028,location=(x,y,.016))
+        pit = bpy.context.object
+        pit.scale=(1.2,1.775,1)
+        pit.data.materials.append(paint("Breach",(.005,.004,.008)))
+        rubble = paint("Broken road",(.16,.15,.13))
+        for i in range(9):
+            a = i*math.tau/9
+            block = cube("Debris",(x+1.02*math.cos(a),y+1.68*math.sin(a),.05),(.42,.32,.17),rubble)
+            block.rotation_euler.z = math.radians(i*37)
+else:
+    make_gate(-2.5,22,0,(1,.35,.06))
+    make_gate(2.5,22,3,(.08,.9,.43))
 
 if walking and "--boss" not in sys.argv:
     for name, position in (("Walker", (-1.5, 10.3, 0)), ("Runner", (2.1, 13.1, 0)), ("Toxic", (.05, 14.5, 0))):

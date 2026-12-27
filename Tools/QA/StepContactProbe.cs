@@ -404,7 +404,7 @@ class StepContactProbe
             {
                 float yaw = MathF.Atan2(steer.transform.forward.x, steer.transform.forward.z) * Mathf.Rad2Deg;
                 if (yaw * direction < 2.5f || before < MathF.Sin(2.5f * Mathf.Deg2Rad))
-                    throw new Exception("Held sidestep did not produce visible yaw and bank");
+                    throw new Exception($"Held sidestep at {hz} Hz for {heldSeconds}s: yaw {yaw * direction:F3}°, bank {MathF.Asin(before) * Mathf.Rad2Deg:F3}°");
             }
             for (int i = 0; i < hz; i++)
             {

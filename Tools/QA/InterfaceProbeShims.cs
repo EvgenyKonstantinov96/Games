@@ -93,7 +93,8 @@ namespace UnityEngine.UI {
    public Font font;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;
  }
  public struct ColorBlock{public Color normalColor,highlightedColor,pressedColor,selectedColor,disabledColor;public float fadeDuration,colorMultiplier;}
- public class Button:Component{public Graphic targetGraphic;bool enabled=true; public bool interactable {get=>enabled;set{HudWrites.Interactable++;enabled=value;}}public ColorBlock colors;public readonly Listener onClick=new(); public class Listener {Action callback;public void AddListener(Action action)=>callback+=action;public void Invoke()=>callback?.Invoke();}}
+ public struct Navigation { public enum Mode {None, Automatic} public Mode mode; }
+ public class Button:Component{public Navigation navigation;public Graphic targetGraphic;bool enabled=true; public bool interactable {get=>enabled;set{HudWrites.Interactable++;enabled=value;}}public ColorBlock colors;public readonly Listener onClick=new(); public class Listener {Action callback;public void AddListener(Action action)=>callback+=action;public void Invoke()=>callback?.Invoke();}}
  public class GraphicRaycaster:Component{}
  public class CanvasScaler:Component{public enum ScaleMode{ScaleWithScreenSize} public enum ScreenMatchMode{MatchWidthOrHeight}; public ScaleMode uiScaleMode;public Vector2 referenceResolution;public ScreenMatchMode screenMatchMode;public float matchWidthOrHeight;}
 }
@@ -109,12 +110,14 @@ namespace ZombieSurvivalRun {
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor} public enum BonusKind{DoubleDamage,RapidFire,Shield,Heal,Magnet,Turret}
  public class HeroModel{public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
  public class ZSRGame:MonoBehaviour {
+   internal float HudTouchFloor,Elapsed;
+   internal float LevelLength=>Expedition.Duration(Run.route,Plan.Duration);
    internal ExpeditionRun Run=new();
    internal void EnterBase()=>State=ZSRState.Base;
    internal int muteVoice;
    internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:fallback;
    internal int Slot(int i)=>i;
-   internal int Price(int i,bool weapon)=>1500;
+   internal int Price(int i,bool weapon)=>weapon ? (UnlockedLevel<1+i*12 ? 0 : 1600+950*i) : 1400+200*i;
    internal int ModMask=>0;
    internal string Ending=>ZSRStory.Epilogue;
    internal void Buy(int i,bool weapon){}
@@ -122,8 +125,8 @@ namespace ZombieSurvivalRun {
    internal void Choose(int n)=>AdvanceDialogue();
    internal void Launch(Route route){Run.route=route;State=ZSRState.Playing;}
    internal void Setting(string key,int n){}
-   internal static string DailyGoal(int day)=>Expedition.Tasks[0];
-   internal string Goal=>Expedition.Tasks[0];
+   internal static string DailyGoal(int day)=>(day%3) switch {0=>"За минуту убить 12 врагов",1=>"Выжить минуту в темноте",_=>"Серия из 6 убийств за минуту"};
+   internal string Goal=>Run.route==Route.Hunt?"Боссы "+Run.bosses+" / 3":Expedition.Tasks[Expedition.Task(Level)];
    internal string RunResult=>"";
    internal int StarsThisRun=>3;
    internal int Extra=>0;

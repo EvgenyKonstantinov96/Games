@@ -35,6 +35,7 @@ namespace ZombieSurvivalRun
 {
     partial class InputGame
     {
+        internal float HudTouchFloor;
         bool Equipped(int tool)=>tool<3;
 
         sealed partial class Runner
@@ -367,6 +368,11 @@ static class GestureProbe
         {
             UnityEngine.Screen.width=size.Item1;UnityEngine.Screen.height=size.Item2;
             float w=size.Item1,h=size.Item2,x=w*.5f,y=h*.5f;
+            var tall=new InputGame{HudTouchFloor=h*.25f};
+            Point(touch,false,x,h*.23f);tall.Step();
+            Point(touch,true,x,h*.23f);tall.Step();Point(touch,true,x+w*.25f,y);tall.Step();
+            Need(tall.X==0 && tall.Pace==ZSRPace.Run,"Safe-area inset button stole steering");
+            Point(touch,false,x,y);tall.Step();
             foreach(float startY in new[]{h*.10f,h*.22f,h*.80f,h*.94f})
             {
                 var g=new InputGame();Point(touch,false,x,startY);g.Step();

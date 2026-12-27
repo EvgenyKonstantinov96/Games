@@ -26,8 +26,16 @@ namespace ZombieSurvivalRun
         {
             int extra=(int)kind-6;
             if((uint)extra<10)
-                return (extra+6,Expedition.Gates[extra],"rapid",extra==0?new Color(1,.22f,.13f):
-                    extra%2==0?new Color(1,.71f,.22f):new Color(.25f,.91f,.89f),Expedition.GateTips[extra]);
+                return (extra+6,Expedition.Gates[extra],"rapid",(Power)extra switch
+                {
+                    Power.Triple => new Color(1,.22f,.13f),
+                    Power.Fire => new Color(1,.36f,.09f),
+                    Power.Ice => new Color(.19f,.74f,1),
+                    Power.Drain => new Color(.85f,.18f,.46f),
+                    Power.Slow => new Color(.65f,.49f,1),
+                    Power.Infinite or Power.Bounce => new Color(.25f,.91f,.89f),
+                    _ => new Color(1,.71f,.22f)
+                },Expedition.GateTips[extra]);
             return kind switch
             {
                 BonusKind.DoubleDamage => (0, "×2", "damage", new Color(1f, .54f, .24f), "Двойной урон"),
