@@ -1,0 +1,415 @@
+Zombie Survival Run • галерея и полевые события
+Ревизия кода e2f06a2d3c2a6f4de01fdf4755877b3a062aee14
+Внешние проверки по мере внесения изменений. После правок повторены затронутые стенды. Финальная компиляция Roslyn выполнена на указанной ревизии.
+Три конфигурации C# с установленными библиотеками Unity 6000.3.28f1. Эти результаты не заменяют импорт Unity, PlayMode или Android Player.
+Unity Editor -batchmode, exit 198. No valid Unity Editor license found. Please activate your license.
+Tools/QA/check_<name>.py --unity-data <Editor/Data>. Вариант gestures_editor дополнительно получает --editor.
+Для interface задан --output <ui>. Для step_contact использованы --poses <steps.json> --irregular. Для upper_aim и carried_fx использован --fbx-samples <grip.json>. Те же FBX, что в предыдущем выпуске.
+Для design_shaders задан --dxc <dxc>. Предупреждения заголовков пакетов отражены в сводке. Ниже вывод с пропуском предупреждений о неиспользуемых полях макетов и повторяющихся строк.
+Ранние неудачные прогоны и исправления
+• step_contact. Замедление бокового толчка снизило наклон через 100 мс ниже порога. Отдельно поправлен отклик корпуса, критерий 2,5° сохранён.
+• interface. Имя локального счётчика совпало с переменной страницы. Исправлено в экспорте.
+• carried_fx. Изолированная сборка Clear не включала HideRoute. Добавлено извлечение кода очистки из ZSRCombatEffects.
+FFmpeg -v error -xerror -i <file> -f null - для каждого из 22 Radio*.ogg завершился с кодом 0. Проверка декодирования без оценки игры на слух.
+Матрица T001–T100 не изменена. T002 и T009 PASS, остальные 98 BLOCKED.
+
+--- managed • exit 0 ---
+Git HEAD e2f06a2d3c2a6f4de01fdf4755877b3a062aee14
+Source counts 39 runtime, 20 editor
+Source digest before a22b37d564c4285c1b3e39dc38f4ec19946ad9433077d93bc5a0556249f743de
+TARGET Android managed runtime
+Assembly-CSharp 39 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 369664 43e8c27a1801c8fe065a82621603cb0acb3495ad6c08994e17f29325b0b5e598 /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 39 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 371712 3af138daa26b71fb3ee2dba274740920a898b6bde3a953014534fa3884c50f05 /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 129024 1bf25773151e83b6696611e45b46e4db83354dc914f65e36193db23ab638d34d /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after a22b37d564c4285c1b3e39dc38f4ec19946ad9433077d93bc5a0556249f743de identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+--- arsenal • exit 0 ---
+EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.
+RANK PASS: 76 upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.
+PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+
+--- interface • exit 0 ---
+BOSS HUD PASS: edge exits, time bar, safe lane, concurrent damage and recovery.
+BONUS HUD PASS: three clocks, subsecond fill and independent expiry.
+HUD ALERT PASS: ↑ РЫВОК +26%, brisk walk, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.
+REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.
+HUD TRAFFIC 390x844: 3600 isolated progress frames, 329 changes, 329 size calls, 0 position, 0 visibility, 329 total monitored setters, worst error 0.250 px.
+HUD STATIC: 0 monitored setter calls over 120 identical frames
+HUD TRAFFIC 1080x2400: 3600 isolated progress frames, 925 changes, 925 size calls, 0 position, 0 visibility, 925 total monitored setters, worst error 0.250 px.
+HUD STATIC: 0 monitored setter calls over 120 identical frames
+HUD TRAFFIC 1080x2640: 3600 isolated progress frames, 969 changes, 969 size calls, 0 position, 0 visibility, 969 total monitored setters, worst error 0.250 px.
+HUD STATIC: 0 monitored setter calls over 120 identical frames
+ART PASS: uncropped title, section and equipped weapon, continuous health meter and six fixed damage-side cases.
+HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.
+CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.
+ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+REVIEW TAGS PASS: transition suppressed, menu, rescue and boss observed. No native image capture.
+FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: home to shelter, 8 tabs and gate reference.
+UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+--- toxic • exit 0 ---
+FIELD CONTACT PASS: 192 left/right crossings, entry/exit at 25/75% through the frame at 20–120 Hz. Pause, one resolution, pooled surface and width.
+FROST PASS: grounded actors and stationary boss at 24/30/60/120 Hz with haste.
+FIELD PASS: 10 tools, 10 gates, skill timers, last magazine, rescue/hunt, guard, nest, siren, freeze and recycling.
+WARMUP PASS: 180 waves, at most one new rig per preparation, no live targets before spawn, none constructed on prepared spawn frame.
+CROWD REJECTION PASS: 95000 comparisons, 85399 outside the contact rectangle, identical push throughout.
+WAVE CULLING PASS: 240 mixed frames, 44 actors, 142800/207557 pair checks, identical steering.
+DANGER PASS: clipped strip, concurrent sweeps, charge, reuse, fallback, cancelled wind-up.
+ACID CROSSING PASS: 16 entries and exits inside the impact frame at 20–120 Hz, fatal damage clamp and cause.
+DRONE COVER PASS: low muzzle picks exposed flank, high muzzle sees over cover, gun lock independent.
+TARGET PASS: tracking across a tie, grenade isolation, cover, lane change, retirement.
+COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, shotgun tracers match nearest flank hits and skip inactive actors, 24 movement updates separate a stacked pair symmetrically.
+WEAPON CLOCK PASS 20 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+HUD NOTICE PASS 20 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 20 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 20 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 20 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+…
+STRIDE PASS 60 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 60 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 60 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+WEAPON CLOCK PASS 120 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+HUD NOTICE PASS 120 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 120 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 120 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 120 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+--- gestures • exit 0 ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.646174–0.646174 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.323087–0.323087 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2403m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6462m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0768m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9461m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- campaign • exit 0 ---
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD wreck x1: 1.94 x 1.44 x 4.08 m
+HAZARD barrier x1: 2.16 x 0.94 x 0.70 m
+HAZARD spikes x2: 2.12 x 0.42 x 0.96 m
+HAZARD rubble x1: 1.98 x 0.78 x 1.68 m
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.177 scale/s.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.250s at run/surge and 0.400s at walk.
+HERO PASS: walk 5.425–6.2, run 35–40 and surge 44.1–50.4 km/h across 1000 levels. Walk weight 0.824–0.923. Both heroes: 216.1–252.1 run steps/min, up to 264.0 surge, bounded heading and bank.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+FILM PASS: 9850 six-wave blocks, 72000 bonus contexts and recorded level 24 choices.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.890s for gates, 2.024s for hazards.
+ECONOMY lv 40: 4 replay(s) with sample wallet 1500 and payout 1911.
+ECONOMY lv 300: 6 replay(s) with sample wallet 4000 and payout 3367.
+ECONOMY lv 950: 8 replay(s) with sample wallet 16000 and payout 7007.
+CAMPAIGN PASS: 1000 distinct openings, 246345 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 4.55 s at level 165. Math model at 57% firing uptime.
+PRESSURE: 16=1.15×, 65=1.10×, 250=1.30×, 500=1.37×, 750=1.48×, 999=1.59× enemy HP/s vs. best unlocked sustained single-target DPS.
+TRAFFIC PASS: 7240 obstacle windows, 1794 moves, 1.300 s minimum clearance at sprint speed.
+RAIL AND ARM PASS: both sides, seven classes, 8/32/64/140 ms shoulder sweep vs two half steps.
+7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation 0.0001 m.
+Lateral hit travel Walker 0.457 m, Brute 0.192 m. Boss held its anchor.
+Verified turn and lean within .001 degrees across rates, bounded impulses, flinch recovery, reset and ground lock.
+Verified opposing shoulder swing, crawler exclusion and directional falls settled before ground contact.
+
+--- frame_completion • exit 0 ---
+CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.
+VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz -3.78px; release-to-peak 3.87px; max peak-to-rest at 30–120 Hz 0.09px; reversal at 30 Hz 9.16px/frame; offset 0.259m.
+TAPS: 36 routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest 0.038px.
+SHIELD PASS: one visible-model anchor per frame through reversal and release.
+CAMERA PROJECTION: hero |NDC X| 0.738, far skyline step at 30 Hz 3.42px; skyline speed 102.6px/s; peak skyline/road acceleration 2408/8629px/s².
+PROJECTED BODY: peak acceleration 10663px/s² at 844px reference height.
+CAMERA IDLE: 120 straight frames after settling, pose / FOV writes 0 / 0.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FOLLOW PASS: 8060 monotone steps, both signs, camera and hero, 20–240 Hz.
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 11202px/s², offset 0.2583m.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+--- defeat_guard • exit 0 ---
+GATE PASS: both power orders, independent expiry, refresh bounds, five clocks, heal, full HP, pause and defeat.
+DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.
+DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+
+--- pickup_visibility • exit 0 ---
+PICKUP VISIBILITY PASS: veil and reflection geometry, four gate shader/selection variants, eight coin routes and 12 gate choices; label projection, passed-gate retirement, fallback, pooled reset and original rewards. Managed observers only.
+
+--- review • exit 0 ---
+BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+--- shot_timing • exit 0 ---
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+--- combat_space • exit 0 ---
+COMBAT SPACE PASS: 1,000 level ratios, target-oriented shotgun spread, crossed actor maps, muzzle half-space, 3,000 randomized combined traffic layouts in both orders against an independent interval oracle, and 26,016 ellipse-boundary samples with rank 0–20 endpoint checks. Unity managed Vector3/Mathf, no scene execution.
+
+--- street • exit 0 ---
+DECK: 24000 mixed steps, maximum seam 0.00763 mm, 0 reads and 96000 writes.
+PARALLAX: 24000 mixed steps, 7/3 wraps, 0 position reads, 48278 writes, 0 seam errors, max phase error 2.67E-05 m.
+ATMOSPHERE PASS: 40 reproducible backlight placements across three painted themes.
+STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, 762 compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.
+
+--- run_pool • exit 0 ---
+RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.
+
+--- tracers • exit 0 ---
+TRACER PASS 420 cases: 20/30/60/120 Hz, seven ranges, five widths, three directions; muzzle first sample, short segment, finite range, thin taper, fade, expiry; 1000 releases reuse 24 observers. Actual Streak/UpdateTrace, CPU scene observers, no native renderer/shader acceptance.
+PROJECTION OBSERVER: 144 camera/shot cases at390x844/1080x2400 and downscaled480hGameView; firstthree30Hzframes, minimum mid-width 2.580 reference-pixels / 1.467 preview-pixels, projected length 4.385 preview-pixels, mid-alpha 0.674; failures0. Pinhole ribbon projection only: not native rasterization, body occlusion, FXAA or Game View.
+
+--- weapon_audio • exit 0 ---
+REPORT SELECTOR PASS: 60 interleaved shots, independent four-weapon cursors;24 missing-variant fallbacks. Actual selector, clip observers; no native mixer assertion.
+AUDIO PASS Pistol: clip 0.340s (decoded packets 0.370s), peak 0.6074, DC 0.000826, onset 3.47ms, tail RMS 0.00000, strongest five bins 0.114.
+AUDIO PASS Pistol_B: clip 0.340s (decoded packets 0.336s), peak 0.6474, DC 0.000884, onset 3.50ms, tail RMS 0.00003, strongest five bins 0.106.
+AUDIO PASS Pistol_C: clip 0.340s (decoded packets 0.336s), peak 0.6110, DC 0.000812, onset 3.41ms, tail RMS 0.00005, strongest five bins 0.083.
+AUDIO PASS Rifle: clip 0.270s (decoded packets 0.266s), peak 0.6189, DC 0.000510, onset 3.72ms, tail RMS 0.00002, strongest five bins 0.305.
+AUDIO PASS Rifle_B: clip 0.270s (decoded packets 0.266s), peak 0.6070, DC 0.000501, onset 3.75ms, tail RMS 0.00002, strongest five bins 0.253.
+AUDIO PASS Rifle_C: clip 0.270s (decoded packets 0.266s), peak 0.6040, DC 0.000578, onset 3.66ms, tail RMS 0.00004, strongest five bins 0.297.
+AUDIO PASS Shotgun: clip 0.520s (decoded packets 0.516s), peak 0.6158, DC 0.000195, onset 3.78ms, tail RMS 0.00000, strongest five bins 0.187.
+AUDIO PASS Shotgun_B: clip 0.520s (decoded packets 0.550s), peak 0.5959, DC 0.000262, onset 3.84ms, tail RMS 0.00000, strongest five bins 0.199.
+AUDIO PASS Shotgun_C: clip 0.520s (decoded packets 0.516s), peak 0.5895, DC 0.000266, onset 3.72ms, tail RMS 0.00001, strongest five bins 0.216.
+AUDIO PASS Minigun: clip 0.160s (decoded packets 0.156s), peak 0.6212, DC 0.001080, onset 4.22ms, tail RMS 0.00003, strongest five bins 0.128.
+AUDIO PASS Minigun_B: clip 0.160s (decoded packets 0.156s), peak 0.6212, DC 0.001062, onset 4.28ms, tail RMS 0.00004, strongest five bins 0.137.
+
+--- secondary_motion • exit 0 ---
+ANCHOR CLOCK PASS: constant acceleration across alternating 8 and 35 ms frames.
+ANCHORS PASS 20 Hz: no startup or pause kick, hair 1.311 deg, tip/lag 0.825/0.991.
+ANCHORS PASS 30 Hz: no startup or pause kick, hair 1.380 deg, tip/lag 0.866/1.156.
+ANCHORS PASS 60 Hz: no startup or pause kick, hair 1.424 deg, tip/lag 0.924/1.323.
+ANCHORS PASS 120 Hz: no startup or pause kick, hair 1.453 deg, tip/lag 0.970/1.396.
+SECONDARY PASS: bounded ponytail springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.
+
+--- impacts • exit 0 ---
+IMPACT PASS 16 material/direction cases: outward cone, exact contact origin, brief bounded fragments/puff, reusable emitter and missing-renderer guard. Actual Hit/ImpactVelocity/Burst with particle observers; no native image acceptance.
+
+--- flight • exit 0 ---
+FLIGHT PASS: 144 throws across course/scene depth ratios at 20/30/60/120 Hz with Unity vector math. Release, fixed aim, moving road, pace change, pause, trail and impact within 1 mm of analytical endpoint.
+
+--- watchtower • exit 0 ---
+LOOKOUT PASS: 564 triangles, one shared mesh and atlas, two road placements.
+Bank 1, 390x844, run center at 36 m: tower 70.5 x 186.4 px, front lens 21.0 px.
+Bank 1, 1080x2400, run center at 36 m: tower 200.5 x 529.9 px, front lens 59.6 px.
+Bank 2, 390x844, run center at 36 m: tower 71.2 x 186.4 px, front lens 21.2 px.
+Bank 2, 1080x2400, run center at 36 m: tower 202.5 x 529.9 px, front lens 60.2 px.
+
+--- bridge_lights • exit 0 ---
+BRIDGE REPAIRS PASS: two cached layouts, aligned seams and inward lenses. Per 46 m module 2280 -> 712 triangles, 10 -> 1 shoulder renderer. Managed geometry only.
+RIPPLE PASS: 178.27 -> 144.93 m² summed planar coverage, 0.0016% lost source mask weight, 26 unscaled patterns. No GPU timing.
+OPTICS PASS: 2 service and 24 rail spill sources, equal attenuation at 9 wrap/camera settings.
+BRIDGE LIGHTS PASS: 280 triangles, one batch, 12 sill lights, 24 studs between dashes, continuous wet spill UVs. Managed geometry only.
+
+--- design_shaders • exit 0 ---
+ZSRCharacter VULKAN base vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRCharacter D3D11 base vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRBridgeLight VULKAN base vertex + fragment OK
+ZSRBridgeLight D3D11 base vertex + fragment OK
+ZSRBonusGate VULKAN base vertex + fragment OK
+ZSRBonusGate D3D11 base vertex + fragment OK
+ZSRPanorama VULKAN base vertex + fragment OK
+ZSRPanorama D3D11 base vertex + fragment OK
+ZSRCombatFX VULKAN base vertex + fragment OK
+ZSRCombatFX D3D11 base vertex + fragment OK
+ZSRDangerZone VULKAN base vertex + fragment OK
+ZSRDangerZone D3D11 base vertex + fragment OK
+DXC PASS: 32 stages, 1246 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+
+--- step_contact • exit 0 ---
+GROUND PASS: fixed ground plane, no steering writes over 120 settled frames per route.
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.657 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+RUN CLIP: 202 hero/speed pairs, largest derivative change at contact 0.0090.
+IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.
+FOOTWORK Max run: ankle width 0.185..0.218m, knee width ≥0.252m, sole/shin axes ≥0.371/0.221m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max walk: ankle width 0.243..0.246m, knee width ≥0.262m, sole/shin axes ≥0.257/0.248m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max surge: ankle width 0.186..0.218m, knee width ≥0.253m, sole/shin axes ≥0.369/0.220m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max changes: ankle width 0.160..0.395m, knee width ≥0.224m, sole/shin axes ≥0.174/0.172m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max surgeCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.353/0.205m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max steadyCut: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.353/0.209m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max rapidCut: ankle width 0.160..0.395m, knee width ≥0.226m, sole/shin axes ≥0.346/0.198m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max walkReverse: ankle width 0.160..0.395m, knee width ≥0.231m, sole/shin axes ≥0.175/0.171m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max surgeReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.346/0.193m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.227m, sole/shin axes ≥0.332/0.199m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva run: ankle width 0.156..0.182m, knee width ≥0.213m, sole/shin axes ≥0.359/0.189m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva walk: ankle width 0.202..0.205m, knee width ≥0.216m, sole/shin axes ≥0.217/0.208m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva surge: ankle width 0.156..0.182m, knee width ≥0.213m, sole/shin axes ≥0.358/0.189m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva changes: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.142/0.140m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva surgeCut: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.343/0.176m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva steadyCut: ankle width 0.129..0.317m, knee width ≥0.187m, sole/shin axes ≥0.344/0.175m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva rapidCut: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.335/0.164m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva walkReverse: ankle width 0.129..0.317m, knee width ≥0.191m, sole/shin axes ≥0.144/0.141m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva surgeReverse: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.334/0.165m, maximum crossing 0.000s, core overlap 0.000s.
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.186m, sole/shin axes ≥0.335/0.164m, maximum crossing 0.000s, core overlap 0.000s.
+
+--- upper_aim • exit 0 ---
+ARM REACH PASS: 4000 moving/reachable/unreachable targets, fixed segment lengths, sampled elbow side and degenerate arm guard. Actual production vector math.
+ARM SCALE PASS: 60 transformed solves at .01–10x, 2 mm equal/unequal segments, reachable/overreaching/near-shoulder targets, full fold, straight sample, finite lengths and invalid guards. Actual production vector math.
+AIM REVERSAL 20 Hz: first frame velocity change 280.0 deg/s.
+UPPER AIM PASS 20 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 30 Hz: first frame velocity change 224.7 deg/s.
+UPPER AIM PASS 30 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 60 Hz: first frame velocity change 138.7 deg/s.
+UPPER AIM PASS 60 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+AIM REVERSAL 120 Hz: first frame velocity change 77.9 deg/s.
+UPPER AIM PASS 120 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+ARM LAG PASS: 7 kinds x 20/30/60/120 Hz, reversal, settling, reach and crawler support.
+CROSSOVER PASS: 7 infected, both rig orientations, 21 foot gaps each. Extracted pose and restore, stand-in joints.
+TORSO AIM PASS: a routine fresh shot leaves the filtered steering pose intact.
+UPPER RIG PASS 20 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 20 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 20 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+…
+WEAPON SOCKET PASS 120 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 120 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.367/2.367 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.137/3.137 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.777/5.777 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.376/1.376 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+FBX AIM Max: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0004 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Max: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.013 mm, item/reload/death restore. SHA256 d69975b6ee1f199b5599fbaf2c9d5a4fa7c6684e0d16bf806e456c8e78803ed2. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+FBX AIM Eva: 45360 releases, positive muzzle-to-target projection for all, release ray <= 0.0003 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Eva: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 16fe61295b13c9ea9cea3ac5a2692454c494ee46743132c6a7c927df067faddf. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+
+--- carried_fx • exit 0 ---
+BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+
+--- gestures_editor • exit 0 ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.646174–0.646174 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.323087–0.323087 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2403m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6462m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0768m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9461m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+Blender • rescue
+FRAME CHECK Eva 390x844 x=-4.3: silhouette x=0.055..0.248 y=0.186..0.456, rails at 20m=0.194..0.943.
+FRAME CHECK Eva 390x844 x=+0.0: silhouette x=0.405..0.594 y=0.192..0.458, rails at 16m=0.051..0.949.
+FRAME CHECK Eva 390x844 x=+4.3: silhouette x=0.751..0.945 y=0.186..0.456, rails at 20m=0.057..0.806.
+FRAME CHECK Eva 1080x2400 x=-4.3: silhouette x=0.043..0.241 y=0.186..0.456, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2400 x=+0.0: silhouette x=0.402..0.597 y=0.192..0.458, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2400 x=+4.3: silhouette x=0.757..0.957 y=0.186..0.456, rails at 20m=0.045..0.814.
+FRAME CHECK Eva 1080x2640 x=-4.3: silhouette x=0.043..0.241 y=0.214..0.460, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2640 x=+0.0: silhouette x=0.402..0.597 y=0.220..0.462, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2640 x=+4.3: silhouette x=0.757..0.957 y=0.214..0.460, rails at 20m=0.045..0.814.
+FRAME CHECK Max 390x844 x=-4.3: silhouette x=0.043..0.255 y=0.184..0.476, rails at 20m=0.194..0.943.
+FRAME CHECK Max 390x844 x=+0.0: silhouette x=0.398..0.602 y=0.191..0.478, rails at 16m=0.051..0.949.
+FRAME CHECK Max 390x844 x=+4.3: silhouette x=0.744..0.954 y=0.184..0.476, rails at 20m=0.057..0.806.
+FRAME CHECK Max 1080x2400 x=-4.3: silhouette x=0.031..0.248 y=0.184..0.476, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2400 x=+0.0: silhouette x=0.395..0.605 y=0.191..0.478, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2400 x=+4.3: silhouette x=0.750..0.966 y=0.184..0.476, rails at 20m=0.045..0.814.
+FRAME CHECK Max 1080x2640 x=-4.3: silhouette x=0.031..0.248 y=0.213..0.478, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2640 x=+0.0: silhouette x=0.395..0.605 y=0.219..0.480, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2640 x=+4.3: silhouette x=0.750..0.966 y=0.213..0.479, rails at 20m=0.045..0.814.
+Saved: '/tmp/refine/rescue.png'
+Time: 01:37.54 (Saving: 00:00.88)
+
+Blender • breach
+FRAME CHECK Eva 390x844 x=-4.3: silhouette x=0.055..0.248 y=0.186..0.456, rails at 20m=0.194..0.943.
+FRAME CHECK Eva 390x844 x=+0.0: silhouette x=0.405..0.594 y=0.192..0.458, rails at 16m=0.051..0.949.
+FRAME CHECK Eva 390x844 x=+4.3: silhouette x=0.751..0.945 y=0.186..0.456, rails at 20m=0.057..0.806.
+FRAME CHECK Eva 1080x2400 x=-4.3: silhouette x=0.043..0.241 y=0.186..0.456, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2400 x=+0.0: silhouette x=0.402..0.597 y=0.192..0.458, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2400 x=+4.3: silhouette x=0.757..0.957 y=0.186..0.456, rails at 20m=0.045..0.814.
+FRAME CHECK Eva 1080x2640 x=-4.3: silhouette x=0.043..0.241 y=0.214..0.460, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2640 x=+0.0: silhouette x=0.402..0.597 y=0.220..0.462, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2640 x=+4.3: silhouette x=0.757..0.957 y=0.214..0.460, rails at 20m=0.045..0.814.
+FRAME CHECK Max 390x844 x=-4.3: silhouette x=0.043..0.255 y=0.184..0.476, rails at 20m=0.194..0.943.
+FRAME CHECK Max 390x844 x=+0.0: silhouette x=0.398..0.602 y=0.191..0.478, rails at 16m=0.051..0.949.
+FRAME CHECK Max 390x844 x=+4.3: silhouette x=0.744..0.954 y=0.184..0.476, rails at 20m=0.057..0.806.
+FRAME CHECK Max 1080x2400 x=-4.3: silhouette x=0.031..0.248 y=0.184..0.476, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2400 x=+0.0: silhouette x=0.395..0.605 y=0.191..0.478, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2400 x=+4.3: silhouette x=0.750..0.966 y=0.184..0.476, rails at 20m=0.045..0.814.
+FRAME CHECK Max 1080x2640 x=-4.3: silhouette x=0.031..0.248 y=0.213..0.478, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2640 x=+0.0: silhouette x=0.395..0.605 y=0.219..0.480, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2640 x=+4.3: silhouette x=0.750..0.966 y=0.213..0.479, rails at 20m=0.045..0.814.
+Saved: '/tmp/refine/breach.png'
+Time: 01:27.20 (Saving: 00:01.77)
+
+Blender • boss
+FRAME CHECK Eva 390x844 x=-4.3: silhouette x=0.055..0.248 y=0.186..0.456, rails at 20m=0.194..0.943.
+FRAME CHECK Eva 390x844 x=+0.0: silhouette x=0.405..0.594 y=0.192..0.458, rails at 16m=0.051..0.949.
+FRAME CHECK Eva 390x844 x=+4.3: silhouette x=0.751..0.945 y=0.186..0.456, rails at 20m=0.057..0.806.
+FRAME CHECK Eva 1080x2400 x=-4.3: silhouette x=0.043..0.241 y=0.186..0.456, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2400 x=+0.0: silhouette x=0.402..0.597 y=0.192..0.458, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2400 x=+4.3: silhouette x=0.757..0.957 y=0.186..0.456, rails at 20m=0.045..0.814.
+FRAME CHECK Eva 1080x2640 x=-4.3: silhouette x=0.043..0.241 y=0.214..0.460, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2640 x=+0.0: silhouette x=0.402..0.597 y=0.220..0.462, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2640 x=+4.3: silhouette x=0.757..0.957 y=0.214..0.460, rails at 20m=0.045..0.814.
+FRAME CHECK Max 390x844 x=-4.3: silhouette x=0.043..0.255 y=0.184..0.476, rails at 20m=0.194..0.943.
+FRAME CHECK Max 390x844 x=+0.0: silhouette x=0.398..0.602 y=0.191..0.478, rails at 16m=0.051..0.949.
+FRAME CHECK Max 390x844 x=+4.3: silhouette x=0.744..0.954 y=0.184..0.476, rails at 20m=0.057..0.806.
+FRAME CHECK Max 1080x2400 x=-4.3: silhouette x=0.031..0.248 y=0.184..0.476, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2400 x=+0.0: silhouette x=0.395..0.605 y=0.191..0.478, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2400 x=+4.3: silhouette x=0.750..0.966 y=0.184..0.476, rails at 20m=0.045..0.814.
+FRAME CHECK Max 1080x2640 x=-4.3: silhouette x=0.031..0.248 y=0.213..0.478, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2640 x=+0.0: silhouette x=0.395..0.605 y=0.219..0.480, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2640 x=+4.3: silhouette x=0.750..0.966 y=0.213..0.479, rails at 20m=0.045..0.814.
+Saved: '/tmp/refine/boss.png'
+Time: 02:31.43 (Saving: 00:02.08)
+campaign.jpg JPEG 1266 x 996
+equipment.jpg JPEG 1266 x 996
+headquarters.jpg JPEG 1266 x 996
+radio.jpg JPEG 1266 x 996
+records.jpg JPEG 1266 x 996
+run.jpg JPEG 1266 x 996
