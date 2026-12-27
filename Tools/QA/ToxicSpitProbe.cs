@@ -17,6 +17,9 @@ namespace UnityEngine
     public sealed class Transform
     {
         public Vector3 position, localEulerAngles, localPosition, localScale;
+        public void Rotate(float x,float y,float z) {}
+        public GameObject gameObject => owner ??= new();
+        GameObject owner;
         public Quaternion rotation, localRotation;
         public void SetParent(Transform parent, bool worldPositionStays) {}
     }
@@ -222,6 +225,10 @@ namespace ZombieSurvivalRun
         void ThrowGrenade(){}
         void UseDrone(){}
         void FieldEvents(float dt){}
+        readonly Transform marker=new(),vehicle=new(),rotorcraft=new(),rotor=new(),bot=new();
+        readonly MonoBehaviour lamp=new();
+        bool blackout;
+        void HealHero(int amount,bool kit)=>Hero.Health=Math.Min(Hero.MaxHealth,Hero.Health+amount);
         internal void StepField(float dt)=>UpdateField(dt);
         internal bool ObjectiveMet()=>ModeClear();
         internal bool Free=>FreeAmmo;
@@ -941,6 +948,52 @@ static class ToxicSpitProbe
             "Two telegraphed attacks launch and only a player in the strike strip takes damage");
     }
 
+    static void CheckRoute()
+    {
+        int cases=0;
+        foreach(int hz in new[]{20,30,60,120})
+        foreach(int kind in new[]{0,1,2,5,6,9})
+        foreach(float side in new[]{-1f,1f})
+        foreach(float fraction in new[]{.25f,.75f})
+        foreach(bool entering in new[]{false,true})
+        {
+            var g=new ZSRGame(25);
+            var r=g.Run;
+            r.gap=r.MaxGap;
+            r.eventTime=(1f+fraction)/hz;
+            r.eventX=side*2.45f;
+            r.eventKind=kind;
+            if(kind==6)g.pace.TryChange(ZSRPace.Surge);
+            g.BeginFrame(1f/hz);g.EndFrame();
+            var zones=g.combatEffects.Zones;
+            Require(zones.Count==1 && zones[0].enabled && Math.Abs(zones[0].Zone.z-2.5f)<.00001f &&
+                zones[0].Zone.y==(kind<=2?2:3),"Zone surface width and approach sign");
+            var before=(r.eventTime,zones[0].transform.position);
+            g.TogglePause();g.BeginFrame(1f/hz);g.EndFrame();
+            Require(before==(r.eventTime,zones[0].transform.position),"Zone moved during pause");
+            g.TogglePause();
+            g.BeginFrame(1f/hz);
+            float delta=(entering?1:-1)*3.5f/hz;
+            g.Hero.StartOfStepX=r.eventX+side*(1.25f+delta);
+            g.Hero.transform.position=Vector3.right*(r.eventX+side*(1.25f-delta));
+            g.EndFrame();
+            bool inside=entering==(fraction>.5f);
+            Require(!zones[0].enabled && r.eventKind<0 && r.eventTime==0,"Event did not close");
+            Require((g.Hero.Health<200)==(kind<=2 && inside),"Danger crossed at wrong sub-frame");
+            Require((r.rescued==1)==(kind==5 && inside),"Rescue crossed at wrong sub-frame");
+            Require((g.Medkits==1)==(kind==6 && inside),"Surge pickup on wrong side");
+            Require((g.Earned==300)==(kind==9 && inside),"Risk supply award");
+            var result=(g.Earned,r.rescued,g.Hero.Health,g.Medkits);
+            g.BeginFrame(1f/hz);g.EndFrame();
+            Require(result==(g.Earned,r.rescued,g.Hero.Health,g.Medkits),"Duplicate field event");
+            r.eventTime=3;r.eventKind=5;
+            g.BeginFrame(1f/hz);g.EndFrame();
+            Require(zones.Count==1 && zones[0].enabled && zones[0].Zone.y==3,"Surface not reused");
+            cases++;
+        }
+        Console.WriteLine($"FIELD CONTACT PASS: {cases} left/right crossings, entry/exit at 25/75% through the frame at 20–120 Hz. Pause, one resolution, pooled surface and width.");
+    }
+
     static void CheckField()
     {
         foreach(int id in new[]{3,4,5,6,7,8,9,10,11,12})
@@ -1010,6 +1063,7 @@ static class ToxicSpitProbe
     }
     static void Main()
     {
+        CheckRoute();
         CheckField();
         foreach (int level in new[] { 1, 5, 24, 25, 500, 1000 })
         {

@@ -2,7 +2,7 @@ Shader "ZSR/Danger Zone"
 {
     Properties
     {
-        _Zone ("Charge, acid, width, length", Vector) = (0,0,1,1)
+        _Zone ("Charge, pattern, width, length", Vector) = (0,0,1,1)
         _Ink ("Warning", Color) = (1,.45,.12,1)
     }
     SubShader
@@ -47,7 +47,21 @@ Shader "ZSR/Danger Zone"
                 float corner = 1.0 - smoothstep(.12, .17 + aa, max(edge.x, edge.y));
                 float motion;
                 float guide;
-                if (_Zone.y > .5)
+                if (_Zone.y > 1.5)
+                {
+                    // Paired arrows travel out of danger or into a reward.
+                    // Measured in metres, anti-aliased at distance and paused with the run.
+                    float2 metres = abs(p) * (.5 * _Zone.zw);
+                    float inward = step(2.5, _Zone.y);
+                    float across = lerp(metres.x, edge.x, inward);
+                    float arrow = across + abs(frac(input.uv.y * 3.0) - .5) * .75;
+                    float curve = abs(arrow - .93);
+                    guide = 1.0 - smoothstep(.042, .042 + max(fwidth(curve), .002), curve);
+                    float phase = across - charge * 2.5;
+                    float sweep = abs(frac(phase) - .5);
+                    motion = .55 * (1.0 - smoothstep(.025, .09 + fwidth(phase), sweep));
+                }
+                else if (_Zone.y > .5)
                 {
                     // Inward circular pulse. The outer rectangle always
                     // denotes the true damage bounds, including the corners.

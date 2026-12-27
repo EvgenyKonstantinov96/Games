@@ -40,9 +40,10 @@ def main():
     for cls in ("ZSRPickup", "ZSRBonusGate", "ZSRObstacle"):
         assert "void LateUpdate()" in method(world, f"public sealed class {cls} ")
     # The source contains one dispatch as well as the method declaration.
-    for call in ("UpdateGrenades", "TickSpits", "CompleteRunFrame"):
+    for call in ("CompleteFieldFrame", "UpdateGrenades", "TickSpits", "CompleteRunFrame"):
         assert not re.search(r"\b" + call + r"\s*\(", update), f"Early dispatch of {call}"
         assert len(re.findall(r"\b" + call + r"\s*\(", late)) == 1, call
+    assert late.index("CompleteFieldFrame(") < late.index("CompleteRunFrame(")
     game_methods = [method(game, sig) for sig in ("void CompleteRunFrame()", "internal void LateRunFrame()",
                     "void UpdateGrenades(", "void Detonate(", "internal static float ExplosionDistance(")]
     game_methods.append(method(camera, "void FrameRunCamera("))

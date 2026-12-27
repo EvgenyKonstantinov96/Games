@@ -136,6 +136,8 @@ namespace ZombieSurvivalRun
     partial class ZSRGame
     {
         float SteeringStep=>FrameStep;
+        // Field methods and the actual deadline are exercised by ToxicSpitProbe.
+        void CompleteFieldFrame(float dt) {}
         bool ModeClear()=>true;
         bool HuntComplete()=>false;
 

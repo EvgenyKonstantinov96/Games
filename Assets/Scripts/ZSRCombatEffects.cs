@@ -115,7 +115,7 @@ namespace ZombieSurvivalRun
 
         // A single quad, material and scratch property block per run world.
         // SetPropertyBlock copies the values, so overlapping shots retain
-        // their own charge. The seven possible slots are kept across retries.
+        // their own charge. The eight possible slots are kept across retries.
         Mesh zoneMesh;
         Material zoneMaterial;
         MaterialPropertyBlock zoneProperties;
@@ -173,7 +173,7 @@ namespace ZombieSurvivalRun
                 properties = block;
             }
 
-            internal void Show(Vector3 center, float halfWidth, float halfDepth, float charge, bool acid, Color ink)
+            internal void Show(Vector3 center, float halfWidth, float halfDepth, float charge, bool acid, Color ink, int guide=0)
             {
                 if (!surface.enabled) surface.enabled = true;
                 if (outline != null)
@@ -189,7 +189,7 @@ namespace ZombieSurvivalRun
                 }
                 node.position = center;
                 node.localScale = new Vector3(halfWidth, 1f, halfDepth);
-                properties.SetVector(Zone, new Vector4(charge, acid ? 1f : 0f, 2f * halfWidth, 2f * halfDepth));
+                properties.SetVector(Zone, new Vector4(charge, acid ? 1f : guide, 2f * halfWidth, 2f * halfDepth));
                 properties.SetColor(Ink, ink);
                 surface.SetPropertyBlock(properties);
             }
@@ -428,6 +428,20 @@ namespace ZombieSurvivalRun
         }
 
         public void ClearBossWarning() => bossWarning?.Hide();
+
+        // One pooled surface shares the material and mesh with boss/acid telegraphs.
+        // Signalling direction does not depend on distinguishing red from green.
+        DangerZone routeZone;
+        internal void ShowRoute(Vector3 at,float halfWidth,float charge,int kind)
+        {
+            if(lineMaterial==null)return;
+            if(routeZone==null)routeZone=MakeZone("Field objective");
+            bool avoid=kind<=2;
+            Color tint=avoid ? new Color(1f,.18f,.05f) : kind==5 ? new Color(.16f,1f,.48f) :
+                kind==6 ? new Color(.18f,.8f,1f) : new Color(1f,.65f,.14f);
+            routeZone.Show(at+Vector3.up*.048f,halfWidth,1.90f,charge,false,tint,avoid?2:3);
+        }
+        internal void HideRoute()=>routeZone?.Hide();
 
         public void BossStrike(Vector3 at)
         {
@@ -727,6 +741,7 @@ namespace ZombieSurvivalRun
             shieldFlash = 0f;
             UpdateShield(0f, 0f, Vector3.zero);
             ClearBossWarning();
+            HideRoute();
             for (int i = 0; i < traces.Length; i++)
             {
                 ref var slot = ref traces[i];

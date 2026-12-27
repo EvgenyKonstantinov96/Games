@@ -792,6 +792,7 @@ namespace ZombieSurvivalRun
             {
                 // World contacts and the final hand pose have now been sampled.
                 // Advance each grenade once against current scene positions.
+                CompleteFieldFrame(FrameStep);
                 UpdateGrenades(FrameStep);
                 combatEffects.TickSpits(FrameStep, PavementSpeed);
                 // Both runner presentation and any gates collected this frame are final.

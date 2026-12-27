@@ -12,7 +12,7 @@ namespace ZombieSurvivalRun
             int tool=Run.slots[i];
             if(tool!=2 && Hero.IsUsingItem)return;
             Vector3 at=Hero.VisualFeet;
-            var target=FindTarget();
+            var target=tool is 9 or 12 ? FindTarget() : null;
             switch(tool)
             {
                 case 0:UseMedkit();return;
@@ -196,10 +196,13 @@ namespace ZombieSurvivalRun
             {
                 Run.supportFire=.32f;
                 if(Run.turret>0) SupportShot(Run.turretX,false);
-                if(Run.robot>0) SupportShot(Hero.PositionX-1,true);
+                if(Run.robot>0) SupportShot(RobotPosition().x,true);
             }
             FieldEvents(dt);
         }
+        Vector3 RobotPosition()=>new Vector3(Mathf.Clamp(Hero.VisualFeet.x-1,-4.55f,4.55f),
+            1.5f+.09f*Mathf.Sin(Elapsed*4),.25f);
+
         void SupportShot(float x,bool robot)
         {
             var z=robot?FindTarget(x,1):null;
@@ -212,7 +215,7 @@ namespace ZombieSurvivalRun
                 }
             }
             if(z==null)return;
-            Vector3 from=new Vector3(x,robot?1.5f:.85f,.25f);
+            Vector3 from=robot?RobotPosition():new Vector3(x,.85f,.25f);
             bool blocked=TryShotBlock(from,z.AimPoint,out var end);
             combatEffects.Streak(from,end,robot?Color.cyan:Color.yellow,.018f);
             if(!blocked)z.TakeHit(robot?105:65,from);
