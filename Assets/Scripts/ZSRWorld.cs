@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ZombieSurvivalRun
 {
-    public enum BonusKind { DoubleDamage, RapidFire, Shield, Heal, Magnet, Turret }
+    public enum BonusKind { DoubleDamage, RapidFire, Shield, Heal, Magnet, Turret, Triple, Infinite, Critical, Fire, Ice, Blast, Drain, Bounce, Gold, Slow }
 
     // Keep an authored visual with its key: pooled gates retain the correct
     // label and material, and obstacles retain their measured solid bounds.
@@ -354,7 +354,8 @@ namespace ZombieSurvivalRun
                 if (crossed)
                 {
                     if (Sister != null) Sister.Resolve(false, 0f);
-                    game.ApplyBonus(Kind);
+                    if((int)Kind>=6)game.GainPower((int)Kind-6);
+                    else game.ApplyBonus(Kind);
                 }
             }
             view.Tick(game.Elapsed, distance, hero.x - gateX);
@@ -555,9 +556,17 @@ namespace ZombieSurvivalRun
             {
                 damaged = true;
                 if (approachMarker != null) approachMarker.enabled = false;
+                if(game.CanSmash(ArtKind))
+                {
+                    game.SpawnImpact(position+Vector3.up*.4f,true);
+                    game.RecycleObstacle(this);
+                    return;
+                }
                 game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
                 game.SpawnImpact(transform.position + Vector3.up * Mathf.Min(solidRoofY, 1f), true);
             }
+            if(!damaged && previousDepth>0 && position.z<=0 &&
+                Mathf.Abs(game.Hero.PositionX-position.x)<approachHalfWidth+.72f)game.NearMiss(position.x);
             if (position.z < -7f - backReach) game.RecycleObstacle(this);
         }
     }

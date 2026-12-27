@@ -34,6 +34,7 @@ namespace ZombieSurvivalRun
         public static ZSRGame Instance;
         public ZSRState State;
         public float PavementSpeed => 2f;
+        public float SteeringStep=>FrameStep;
         public float FrameStep => Mathf.Min(Time.deltaTime, .05f);
         public HeroObserver Hero = new();
         public bool IsRunning=>State==ZSRState.Playing;
@@ -65,7 +66,8 @@ namespace ZombieSurvivalRun
         void Sample(float runPosePhase=0f)=>samples++;
         void ApplyUpperBodyAim(float dt)=>observedRecoil=recoil;
         void ApplyAim() {}
-        object infected = null;
+        sealed class InfectedObserver { public bool Alive, Frozen; }
+        InfectedObserver infected = null;
         float swingWeight;
         bool armSampled;
         void ApplyInfectedPose(float dt) => throw new Exception("Hero entered infected pose");

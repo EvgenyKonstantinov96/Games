@@ -1,0 +1,133 @@
+using System;
+
+namespace ZombieSurvivalRun
+{
+    internal enum Route { Campaign, Endless, Survival, Hunt, Night, LastMag, Rescue, Daily }
+    internal enum Strain { Normal, Siren, Leaper, Exploder, Hunter, Parasite, Guard, Shade, Mender, Ram, Nest }
+    internal enum Power { Triple, Infinite, Critical, Fire, Ice, Blast, Drain, Bounce, Gold, Slow }
+    internal static class Expedition
+    {
+        internal static readonly string[] Tools = { "Аптечка","Граната","Дрон","Мина","Напалм","Разряд","Адреналин","Турель","Барьер","Ракета","Робот","Авиаудар","Цепь" };
+        internal static readonly int[] Unlock = { 1,1,1,10,20,35,50,75,100,150,250,400,600 };
+        internal static readonly string[] ToolTips = {
+            "Восстанавливает здоровье","Взрыв перед героем","Воздушная поддержка",
+            "Взрыв сзади и отрыв от орды","Поджигает полосу на 6 с","Оглушает ближайших врагов на 3 с",
+            "Быстрее бег и перезарядка на 6 с","Прикрывает выбранную полосу 10 с","Поглощает урон 9 с",
+            "Взрыв у ближайшей цели","Спутник с импульсной пушкой на 16 с","Три удара по ширине дороги","Молния по пяти целям" };
+        internal static readonly string[] Routes = { "Кампания","Бесконечный бег","Выживание","Охота на боссов","Ночной кошмар","Последний магазин","Эвакуация","Испытание дня" };
+        internal static readonly string[] Rules = {
+            "Открывайте уровни и собирайте звёзды","Дистанция до гибели. Волны всё чаще",
+            "90 секунд усиленных волн","Три босса за 150 секунд","Туман, фонарь и ночные особи",
+            "Один магазин. Выживайте 45 секунд","Войдите в 3 зоны спасения из 5","Задача меняется в полночь UTC" };
+        internal static readonly string[] Strains = { "Обычный","Крикун","Прыгун","Взрывной","Охотник","Паразит","Защитник","Ночной","Регенератор","Таран","Инкубатор" };
+        internal static readonly string[] Tactics = { "Следите за дистанцией","Призывает двух бегунов","Прыгает в отмеченную полосу",
+            "Взрывается рядом. Убивайте издали","Упреждает смещение героя","При касании замедляет бег",
+            "Снижает урон по соседям","В темноте бежит быстрее","Постепенно лечится","Фиксирует полосу и разгоняется","После гибели выпускает ползунов" };
+        internal static readonly string[] Rooms = { "Оружейная","Медпункт","Мастерская","Радиостанция","Склад","Тренировка","Гараж","Лаборатория" };
+        internal static readonly string[] Perks = { "+3% урона","+5 HP","+1 заряд специнструмента","+5% добычи","+1 аптечка","+8% заряда навыка","+4 м отрыва от орды","+2 с усиления ворот" };
+        internal static readonly string[] Mods = { "Прицел","Магазин","Глушитель","Компенсатор","Ствол","Боеприпасы","Рукоятка","Лазер" };
+        internal static readonly string[] Effects = { "+6% крит. попаданий","+25% патронов","Тише выстрелы, меньше погони","Меньше отдача","+8% урона","+12% по броне","Перезарядка быстрее на 12%","+4% крит. попаданий" };
+        internal static readonly string[] Rarity = { "Обычное","Улучшенное","Редкое","Эпическое","Легендарное","Экспериментальное" };
+        internal static readonly string[] Gates = { "×3","∞","CRIT","FIRE","ICE","EXP","VAMP","RICO","GOLD","SLOW" };
+        internal static readonly string[] GateTips = { "Тройной урон за 15 HP","Без расхода патронов","Критические попадания","Зажигательные пули","Заморозка","Разрывные пули","Лечение за убийства","Рикошет","Двойные монеты","Замедление врагов" };
+        internal static readonly string[] Radio={
+            "Под ногами трещины. Обойди провал!","Вертолёт падает! Уходи в сторону!",
+            "Слышишь шипение? От машины подальше!","Двое у обочины. Прикрою!",
+            "Впереди блокпост. Ищи проход.","Вижу человека! Беги к зелёному кресту.",
+            "Догони грузовик рывком в зоне!","Они уже за спиной. Ускорься!",
+            "Свет пропал. Держись в луче фонаря.","Справа припасы. Брать рискованно!"
+        };
+        internal static readonly string[] Tasks = { "Не получить урон","Уничтожить 10 врагов","Идеальное уклонение","Серия из 8 убийств","Не тратить аптечки" };
+        internal static float DamageScale(int arsenal,int mods) =>
+            (1+Math.Clamp(arsenal,0,3)*.03f)*((mods&16)!=0?1.08f:1f);
+        internal static float ReloadScale(int hero,int mods) =>
+            (hero==1?.90f:1f)*((mods&64)!=0?.88f:1f);
+        internal static int Magazine(int initial,int mods) => initial+((mods&2)!=0?(initial+3)/4:0);
+        internal static int Task(int level) => (level - 1) % Tasks.Length;
+        internal static int Stars(int level, int hp, int max, int hits, int kills, int dodges, int best, int kits)
+        {
+            if (hp <= 0) return 0;
+            bool extra = Task(level) switch { 0=>hits==0, 1=>kills>=10, 2=>dodges>0, 3=>best>=8, _=>kits==0 };
+            return 1 + (hp*2>=max ? 1:0) + (extra?1:0);
+        }
+        internal static float Duration(Route route, float normal) => route switch
+        {
+            Route.Endless=>float.PositiveInfinity, Route.Hunt=>150, Route.LastMag=>45,
+            Route.Survival=>90, Route.Rescue=>72, Route.Daily=>60, _=>normal
+        };
+        internal static int Day => (int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerDay);
+        internal static int Arc(int level) => level<=50 ? 0 : 1+(level-1)/100;
+        internal static int ArcEnd(int arc) => arc==0 ? 50 : arc*100;
+        internal static readonly string[] Chapters = { "Бегство из города","Последний радиосигнал","Военная база","Поиск родителей","Лаборатория","Предательство","Заражение","Вакцина","Мегаполис","Источник","Эвакуация" };
+        internal static readonly string[] Journal = {
+            "На выезде мы нашли папину карту. Синий круг на ней — частота спасателей.",
+            "На частоте трижды постучали. Так мама звала нас домой со двора.",
+            "Караульный записал имена родителей на обороте пропуска в сектор семь.",
+            "Под маминой койкой — два билета на баржу. На них наши имена.",
+            "В лаборатории отец прятал пробы воды. Он знал, что вирус идёт по шлюзам.",
+            "Проводник продал координаты базы. Уходим через старый коллектор.",
+            "Макс скрывал укус. Ева нашла на бинте чёрные жилки. Осталось двое суток.",
+            "Холодильник ещё гудел. После второй дозы у Макса спала температура.",
+            "Мы вернулись в город за записями. На экранах всё ещё крутят приказ об эвакуации.",
+            "Перекрыли заражённый водозабор. С моря ответила мама. Она ждёт у бакена.",
+            "Наши билеты размокли. Капитан всё равно пустил нас на борт." };
+        internal static int Reward(int streak,int value,bool gold) =>
+            value*(gold?2:1)*(streak>=10?12:streak>=5?11:10)/10;
+        internal static int BitCount(int bits)
+        {
+            int n=0;
+            for (int i=0;i<8;i++) n+=(bits>>i)&1;
+            return n;
+        }
+    }
+
+    // One instance per attempt. No wall-clock reads during simulation.
+    internal sealed class ExpeditionRun
+    {
+        internal Route route;
+        internal int streak, best, charge, hits, dodges, kits, rescued, bosses, mods, shot, day, events;
+        internal float gap, distance, special, dodgeLock, focus, haste, parasite, speed=1, turret, robot,
+            supportFire, fire, fireTick, turretX, fireX, alarm, radioTime, eventTime, eventX, lastCut, nextEvent=13, lastDir, night;
+        internal int eventKind=-1,radio=-1;
+        internal readonly float[] powers=new float[10];
+        internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];
+        internal readonly bool[] seen=new bool[11];
+        internal bool Has(int mod)=>(mods & (1<<mod))!=0;
+        internal bool Active(Power p)=>powers[(int)p]>0;
+        internal bool Campaign=>route==Route.Campaign;
+        internal bool Limited=>route==Route.LastMag;
+        internal bool Dark=>night>0 || route==Route.Night;
+        internal float Slow(int hero)=>focus>0?.48f:special>0 && hero==1?.56f:Active(Power.Slow)?.65f:1;
+        internal float MaxGap=>28+rooms[6]*4;
+        int chargeRemainder;
+        internal void Gain(int points)
+        {
+            chargeRemainder+=points*rooms[5]*8;
+            charge=Math.Min(100,charge+points+chargeRemainder/100);
+            chargeRemainder=charge==100?0:chargeRemainder%100;
+        }
+        internal void Hit()
+        {
+            hits++; streak/=2; gap=Math.Max(0,gap-5);
+        }
+        internal bool Dodge()
+        {
+            if (lastCut<=0 || dodgeLock>0) return false;
+            dodges++; Gain(18); focus=.32f; dodgeLock=.85f; gap=Math.Min(MaxGap,gap+2);
+            return true;
+        }
+        internal void Tick(float dt, float pace, float dx, float realSeconds)
+        {
+            for(int i=0;i<powers.Length;i++) powers[i]=Math.Max(0,powers[i]-(i==(int)Power.Slow?realSeconds:dt));
+            if(Math.Abs(dx)>.001f){lastCut=.15f; lastDir=Math.Sign(dx);}
+            else lastCut=Math.Max(0,lastCut-dt);
+            special=Math.Max(0,special-realSeconds); focus=Math.Max(0,focus-realSeconds); dodgeLock=Math.Max(0,dodgeLock-dt);
+            haste=Math.Max(0,haste-dt); parasite=Math.Max(0,parasite-dt); night=Math.Max(0,night-dt);
+            float target=parasite>0?.72f:haste>0?1.16f:1;
+            speed+=Math.Clamp(target-speed,-dt*2,dt*2);
+            gap=Math.Clamp(gap+dt*((pace-1)*11+(Has(2)?.45f:.2f)),0,MaxGap);
+            alarm=Math.Max(0,alarm-dt);
+            radioTime=Math.Max(0,radioTime-dt);
+        }
+    }
+}

@@ -41,6 +41,9 @@ namespace ZombieSurvivalRun
     }
     partial class MedicalGame
     {
+        bool Equipped(int id)=>true;
+        class History {public int kits; public void Gain(int points){}} readonly History Run=new();
+
         ZSRState State=ZSRState.Playing;
         ZSRFrameClock frameClock;
         bool IsRunning => State==ZSRState.Playing;

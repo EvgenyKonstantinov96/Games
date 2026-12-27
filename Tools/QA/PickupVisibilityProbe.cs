@@ -109,6 +109,8 @@ namespace ZombieSurvivalRun
 
     sealed class ZSRGame
     {
+        public void GainPower(int index)=>Bonuses++;
+
         public const float MagnetRadius = 4f;
         public static ZSRGame Instance;
         public Runner Hero = new();

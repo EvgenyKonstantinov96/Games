@@ -1,0 +1,177 @@
+using System;
+using UnityEngine;
+
+namespace ZombieSurvivalRun
+{
+    public sealed partial class ZSRGame
+    {
+        internal ExpeditionRun Run { get; private set; } = new();
+        Route pending;
+        internal int Read(string key,int fallback=0) => progressStore.GetInt("zsr41_"+key,fallback);
+        void Write(string key,int value) => progressStore.SetInt("zsr41_"+key,value);
+        void Record(string key,int value) => Write(key,Math.Max(value,Read(key)));
+        internal void EnterBase() { if(State is ZSRState.Menu or ZSRState.Bonuses) State=ZSRState.Base; }
+        internal void Launch(Route route)
+        {
+            if(State!=ZSRState.Base || (uint)route>7) return;
+            pending=route;
+            StartLevel(Level);
+        }
+        internal int Slot(int i)
+        {
+            // Recover from a broken loadout as a unit so the default tools stay unique.
+            int used=0, selected=i;
+            for(int j=0;j<3;j++)
+            {
+                int tool=Read("slot"+j,j);
+                if((uint)tool>=Expedition.Unlock.Length || Expedition.Unlock[tool]>UnlockedLevel ||
+                    (used & (1<<tool))!=0) return i;
+                used|=1<<tool;
+                if(j==i)selected=tool;
+            }
+            return selected;
+        }
+        internal void Equip(int i,int tool)
+        {
+            if(State!=ZSRState.Base || (uint)i>=3 || (uint)tool>=Expedition.Unlock.Length ||
+                UnlockedLevel<Expedition.Unlock[tool]) return;
+            int[] slots={Slot(0),Slot(1),Slot(2)};
+            int other=Array.IndexOf(slots,tool);
+            if(other>=0)slots[other]=slots[i];
+            slots[i]=tool;
+            for(int j=0;j<3;j++) Write("slot"+j,slots[j]);
+            progressStore.Save();
+        }
+        internal int ModMask=>Read("mods"+(int)Weapon)&255;
+        internal int Price(int i,bool weapon)
+        {
+            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<1+i*12 ? 0 : 1600+950*i;
+            int rank=Read("room"+i);
+            return rank>=3 || UnlockedLevel<1+rank*20 ? 0 : (rank+1)*(1400+200*i);
+        }
+        internal void Buy(int i,bool weapon)
+        {
+            if(State!=ZSRState.Base || (uint)i>=8) return;
+            int cost=Price(i,weapon);
+            if(cost<=0 || Coins<cost)return;
+            Coins-=cost;
+            if(weapon) Write("mods"+(int)Weapon,ModMask|(1<<i));
+            else Write("room"+i,Read("room"+i)+1);
+            WriteWallet();
+        }
+        void WriteWallet()
+        {
+            progressStore.SetInt("zsr40_coins",Coins);
+            progressStore.Save();
+        }
+        internal void Setting(string key,int value)
+        {
+            if(State!=ZSRState.Base) return;
+            Write(key,value);
+            if(key=="quality") ApplyQuality();
+            progressStore.Save();
+        }
+        void ApplyQuality()
+        {
+            int q=Read("quality");
+            bool light=q==1 || (q==0 && Application.isMobilePlatform &&
+                SystemInfo.graphicsMemorySize>0 && SystemInfo.graphicsMemorySize<2400);
+            Application.targetFrameRate=light?30:60;
+            QualitySettings.lodBias=light?.72f:q==2?1.35f:1;
+            QualitySettings.shadowDistance=light?16:q==2?48:32;
+        }
+
+        void PrepareExpedition()
+        {
+            Run=new ExpeditionRun {route=pending, day=Expedition.Day, mods=ModMask};
+            pending=Route.Campaign;
+            for(int i=0;i<8;i++)Run.rooms[i]=Math.Clamp(Read("room"+i),0,3);
+            Run.gap=Run.MaxGap;
+            for(int i=0;i<3;i++)
+            {
+                Run.slots[i]=Slot(i);
+                Run.charges[i]=1+Run.rooms[2];
+            }
+            if(Run.route==Route.Daily && Run.day%3==1) Run.night=61;
+            if(Run.route==Route.Rescue) Run.nextEvent=8;
+            if(Run.route==Route.Hunt)Run.nextEvent=999;
+        }
+
+        internal string Goal => Run.route switch
+        {
+            Route.Daily=>DailyGoal(Run.day), Route.Rescue=>"Спасено "+Run.rescued+" / 3",
+            Route.Hunt=>"Боссы "+Run.bosses+" / 3", Route.Endless=>(int)Run.distance+" м",
+            Route.Campaign=>Expedition.Tasks[Expedition.Task(Level)], _=>Expedition.Routes[(int)Run.route]
+        };
+        internal static string DailyGoal(int day)=>(day%3) switch
+        {
+            0=>"За минуту убить 12 врагов",1=>"Выжить минуту в темноте",_=>"Серия из 6 убийств за минуту"
+        };
+        internal string Ending=>Read("choice")==1
+            ? "Маяк остался включён. Утром к баржам подошли ещё три лодки. Мама услышала наш сигнал."
+            : Read("choice")==2 ? "Мы отдали батарею врачу. Макс снова смог встать. Мама встретила нас у бакена." : ZSRStory.Epilogue;
+        internal void Choose(int choice)
+        {
+            if(State!=ZSRState.Briefing || Level!=990 || DialogueIndex!=1 || choice<1 || choice>2) return;
+            Write("choice",choice);
+            progressStore.Save();
+            AdvanceDialogue();
+        }
+        internal int StarsThisRun { get; private set; }
+        internal int Extra {get;private set;}
+        internal string RunResult {get;private set;}
+        int Settle(bool victory)
+        {
+            int extra=0;
+            StarsThisRun=0;
+            int day=Run.day, week=day/7, season=day/90;
+            int distance=(int)Run.distance;
+            int score=Run.route==Route.Endless ? distance : Eliminated;
+            string record="record"+(int)Run.route;
+            if(score>Read(record)) Record(record,score);
+            RunResult=Run.route==Route.Endless ? distance+" м   •   Рекорд "+Read(record)+" м" : Goal;
+            Record("combo",Run.best);
+            Record("distance",distance);
+            Write("kills",Read("kills")+Eliminated);
+            Write("dodges",Read("dodges")+Run.dodges);
+            for(int i=1;i<=10;i++) if(Run.seen[i]) Write("strain"+i,1);
+            if(victory)
+            {
+                Write("wins",Read("wins")+1);
+                Write("hero"+SelectedHero,Read("hero"+SelectedHero)+1);
+                if(Run.hits==0) {extra+=100;Write("clean",1);}
+                if(Run.Campaign)
+                {
+                    StarsThisRun=Expedition.Stars(Level,Hero.Health,Hero.MaxHealth,Run.hits,Eliminated,Run.dodges,Run.best,Run.kits);
+                    int added=Math.Max(0,StarsThisRun-Read("stars"+Level));
+                    Record("stars"+Level,StarsThisRun);
+                    Write("stars",Read("stars")+added);
+                    extra+=added*90;
+                    if(Level==Expedition.ArcEnd(Expedition.Arc(Level))) Write("note"+Expedition.Arc(Level),1);
+                }
+                if(Run.route==Route.Daily && Read("daily")<day)
+                {
+                    int catchup=Read("daily")==0?0:Math.Clamp(day-Read("daily")-1,0,2);
+                    extra+=600+catchup*200;
+                    Write("daily",day);
+                }
+            }
+            extra+=Milestone("week",week,Eliminated,150,1200);
+            extra+=Milestone("season",season,Run.dodges,50,3500);
+            Extra=extra;
+            int loot=Earned+Earned*Run.rooms[3]/20;
+            int payout=Run.Campaign ? Plan.Payout(loot,victory,!Replaying,Progress)
+                : Run.route==Route.Endless ? loot/2 : victory ? 350+loot/2 : Progress>=.2f ? loot/5:0;
+            return extra+payout;
+        }
+        int Milestone(string key,int period,int delta,int goal,int prize)
+        {
+            int last=Read(key+"Period");
+            if(period<last)return 0;
+            int count=last==period?Read(key):0;
+            Write(key+"Period",period);
+            Write(key,Math.Min(goal,count+delta));
+            return count<goal && count+delta>=goal?prize:0;
+        }
+    }
+}

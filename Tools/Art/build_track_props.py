@@ -165,8 +165,11 @@ def build_gate_labels():
     cards = (
         ("×2", "#ff9a60"), ("ТЕМП", "#71e7ff"), ("ЩИТ", "#88a8ff"),
         ("HP", "#71faae"), ("МАГНИТ", "#ffd27a"), ("ДРОН", "#d9aaff"),
+        ("×3 −15HP","#ff6655"), ("∞","#55ffff"), ("CRIT","#ffb433"), ("FIRE","#ff7733"),
+        ("ICE","#44eeff"), ("EXP","#ffc244"), ("VAMP","#f86a88"), ("RICO","#d9aaff"),
+        ("GOLD","#ffee55"), ("SLOW","#65eedd"),
     )
-    atlas = Image.new("RGBA", (512, 512))
+    atlas = Image.new("RGBA", (512, 1024))
     for index, (word, accent) in enumerate(cards):
         card = Image.new("RGBA", (256, 128))
         d = ImageDraw.Draw(card)
@@ -181,7 +184,7 @@ def build_gate_labels():
         for x in (17,239):
             for y in (23,103):
                 d.ellipse((x-2,y-2,x+2,y+2), fill="#849599")
-        if index == 0:
+        if index == 0 or index >= 6:
             for x in (115,125):
                 d.line((x,17,x+9,25,x,33), fill=accent, width=3)
         elif index == 1:

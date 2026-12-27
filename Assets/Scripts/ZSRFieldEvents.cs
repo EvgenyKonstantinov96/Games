@@ -1,0 +1,233 @@
+using UnityEngine;
+using static ZombieSurvivalRun.ZSRVisuals;
+
+namespace ZombieSurvivalRun
+{
+    public sealed partial class ZSRGame
+    {
+        static readonly string[] Warnings = {
+            "ПРОВАЛ • УЙДИ С ПОЛОСЫ","ВЕРТОЛЁТ ПАДАЕТ","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
+            "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА РИСК • +300"
+        };
+        Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign,crater;
+        readonly ZSRProductionArt[] pursuing=new ZSRProductionArt[3];
+        readonly bool[] attempted=new bool[3];
+        Light lamp;
+        float fogBase,keyBase;
+        bool blackout;
+        bool HuntComplete()=>Run.route==Route.Hunt && Run.bosses>=3;
+        bool Equipped(int tool)=>System.Array.IndexOf(Run.slots,tool)>=0;
+        Strain VariantFor(int wave,int slot)
+        {
+            if(slot!=0 || (Level<4 && Run.Campaign) || wave%3!=1)return Strain.Normal;
+            int available=Mathf.Clamp(1+Level/5,1,10);
+            return Run.Dark ? Strain.Shade : (Strain)(1+(wave/3+Level)%available);
+        }
+        ZombieType WaveKind(int wave,int slot)
+        {
+            var strain=VariantFor(wave,slot);
+            return strain==Strain.Normal ? Plan.WaveUnit(wave,slot).kind : VariantBody(strain);
+        }
+
+        void BeginField()
+        {
+            fogBase=RenderSettings.fogDensity;
+            keyBase=chapterKey.intensity;
+            blackout=false;
+            if(fieldRoot==null)
+            {
+                fieldRoot=Pivot("Expedition",worldRoot.transform,Vector3.zero);
+                marker=Pivot("Route target",fieldRoot,Vector3.zero);
+                for(int i=-1;i<=1;i+=2)
+                    Box("Lane edge",marker,new Vector3(i*1.25f,.025f,0),new Vector3(.07f,.04f,3.8f),GoldGlow);
+                Box("Crossing",marker,new Vector3(0,.026f,1.9f),new Vector3(2.56f,.04f,.07f),GoldGlow);
+                rescueSign=Pivot("Rescue beacon",marker,new Vector3(0,1.3f,0));
+                var green=Mat(new Color(.1f,1,.46f),.2f,2);
+                Box("Beacon housing",rescueSign,Vector3.zero,new Vector3(.9f,.9f,.075f),Gunmetal);
+                for(int i=0;i<2;i++)
+                    Box("Aid cross",rescueSign,Vector3.back*.05f,new Vector3(.7f,.17f,.042f),green,new Vector3(0,0,i*90));
+                crater=Pivot("Breach",marker,Vector3.zero);
+                Cylinder("Chasm",crater,Vector3.up*.016f,new Vector3(2.4f,.014f,3.55f),Black);
+                for(int i=0;i<9;i++)
+                {
+                    float angle=i*2*Mathf.PI/9;
+                    Box("Broken road",crater,new Vector3(1.02f*Mathf.Cos(angle),.05f,1.68f*Mathf.Sin(angle)),
+                        new Vector3(.42f,.17f,.32f),ConcreteDark,new Vector3(i*19,i*37,9));
+                }
+                vehicle=Pivot("Evacuation car",fieldRoot,Vector3.zero);
+                MeshPart("track_wreck","Vehicle",vehicle,Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
+                rotorcraft=Pivot("Falling aircraft",fieldRoot,Vector3.zero);
+                Sphere("Cabin",rotorcraft,Vector3.zero,new Vector3(1.7f,1.4f,3.3f),Olive);
+                Sphere("Windscreen",rotorcraft,new Vector3(0,.13f,-.95f),new Vector3(1.52f,1.16f,1.65f),Glass);
+                Beam("Boom",rotorcraft,Vector3.forward,Vector3.forward*4+Vector3.up*.6f,.37f,Steel);
+                rotor=Pivot("Rotor",rotorcraft,Vector3.up*.94f);
+                Box("Blades",rotor,Vector3.zero,new Vector3(7,.05f,.24f),Gunmetal);
+                for(int i=-1;i<=1;i+=2)
+                    Box("Skid",rotorcraft,new Vector3(.68f*i,-.78f,0),new Vector3(.1f,.14f,3),Steel);
+                lamp=Pivot("Headlight",fieldRoot,Vector3.zero).gameObject.AddComponent<Light>();
+                lamp.type=LightType.Spot;lamp.spotAngle=58;lamp.intensity=8;lamp.range=26;
+                lamp.transform.localRotation=Quaternion.Euler(6,0,0);
+                sentry=SupportModel(false);
+                bot=SupportModel(true);
+            }
+            fieldRoot.gameObject.SetActive(true);
+            foreach(var t in new[]{marker,vehicle,rotorcraft,sentry,bot,lamp.transform})t.gameObject.SetActive(false);
+            foreach(var z in pursuing)if(z!=null)z.gameObject.SetActive(false);
+            SetNight(Run.Dark);
+        }
+        Transform SupportModel(bool flying)
+        {
+            var t=Pivot(flying?"Escort":"Sentry",fieldRoot,Vector3.zero);
+            Box("Housing",t,Vector3.zero,new Vector3(.42f,.27f,.43f),Gunmetal);
+            Sphere("Sensor",t,new Vector3(0,.10f,-.2f),Vector3.one*.13f,BlueGlow);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Box("Barrel",t,new Vector3(i*.11f,0,.29f),new Vector3(.07f,.08f,.48f),Steel);
+                if(flying) Cylinder("Thruster",t,new Vector3(i*.28f,0,0),new Vector3(.17f,.12f,.17f),BlueGlow);
+                else Beam("Strut",t,Vector3.zero,new Vector3(i*.3f,-.84f,0),.09f,Steel);
+            }
+            return t;
+        }
+        void SetNight(bool dark)
+        {
+            if(blackout==dark)return;
+            blackout=dark;
+            RenderSettings.fogDensity=dark?Mathf.Max(.048f,fogBase*2):fogBase;
+            chapterKey.intensity=dark?keyBase*.38f:keyBase;
+            lamp.gameObject.SetActive(dark);
+        }
+        void EndField()
+        {
+            packs.Clear();
+            if(fieldRoot==null)return;
+            SetNight(false);
+            fieldRoot.gameObject.SetActive(false);
+        }
+
+        void FieldEvents(float dt)
+        {
+            SetNight(Run.Dark);
+            if(blackout)lamp.transform.position=new Vector3(Hero.PositionX,1.48f,.5f);
+            if(sentry.gameObject.activeSelf!=(Run.turret>0))sentry.gameObject.SetActive(Run.turret>0);
+            if(bot.gameObject.activeSelf!=(Run.robot>0))bot.gameObject.SetActive(Run.robot>0);
+            if(Run.turret>0)sentry.position=new Vector3(Run.turretX,.85f,.25f);
+            if(Run.robot>0)bot.position=new Vector3(Hero.PositionX-1,1.5f+.09f*Mathf.Sin(Elapsed*4),.25f);
+            for(int i=0;i<pursuing.Length;i++)
+            {
+                bool close=Run.gap<14-i*2;
+                if(close && !attempted[i])
+                {
+                    attempted[i]=true;
+                    pursuing[i]=ZSRProductionArt.CreateZombie(fieldRoot,ZombieType.Runner);
+                    if(pursuing[i]!=null)
+                    {
+                        pursuing[i].PlayRun(.24f*i);
+                        pursuing[i].gameObject.SetActive(false);
+                    }
+                    break;
+                }
+                var z=pursuing[i];
+                if(z==null)continue;
+                if(z.gameObject.activeSelf!=close)z.gameObject.SetActive(close);
+                if(!close)continue;
+                z.transform.position=new Vector3(Mathf.Clamp(Hero.PositionX+(i==0?-1.35f:i==1?1.35f:-.64f),-4.6f,4.6f),0,-1.58f-Run.gap*.23f-i*.24f);
+                z.Tick(true,1.25f);
+            }
+            if(packs.Count>0)
+            {
+                var call=packs.Dequeue();
+                for(int i=-1;i<=1;i+=2)SpawnEnemy(call.kind,Mathf.Clamp(call.x+i*1.4f,-4,4),28*RunPaceMultiplier);
+            }
+            if(Run.route==Route.Hunt)
+            {
+                if(!BossAlive && Run.bosses<3 && Elapsed>2+Run.bosses*6) SpawnEnemy(ZombieType.Boss,0,30);
+                return;
+            }
+            if(Run.eventTime>0)
+            {
+                Run.eventTime=Mathf.Max(0,Run.eventTime-dt);
+                float t=Run.eventTime/3;
+                marker.position=new Vector3(Run.eventX,0,t*24);
+                if(Run.eventKind is 2 or 6)vehicle.position=marker.position+Vector3.forward*3;
+                if(Run.eventKind==1)
+                {
+                    rotorcraft.position=marker.position+new Vector3(6*t,8*t+.75f,1.5f);
+                    rotorcraft.localRotation=Quaternion.Euler(14,32,55*(1-t));
+                    rotor.Rotate(0,840*dt,0);
+                }
+                if(t<=0 && Hero.Health>0)ResolveEvent();
+            }
+            if(Elapsed<Run.nextEvent || Elapsed>LevelLength-6)return;
+            // Do not compete for a lane with the final boss's telegraph.
+            if(IsBossLevel && Elapsed>LevelLength-22)return;
+            bool rescue=Run.route==Route.Rescue;
+            Run.nextEvent+=rescue?13:18;
+            int k=rescue?5:(Level+Run.events+8)%10;
+            Run.events++;
+            Run.radio=k;
+            Run.radioTime=3;
+            Run.eventKind=-1;
+            Run.eventX=Plan.Roll(21,Run.events)>.5f?2.45f:-2.45f;
+            NotifyThreat(Warnings[k],2.2f);
+            if(k==3)CallPack(Run.eventX,ZombieType.Runner);
+            else if(k==4)SpawnObstacle();
+            else if(k==7)Run.gap=Mathf.Min(Run.gap,8);
+            else if(k==8)Run.night=8;
+            else
+            {
+                if(k==9)Run.eventX=2.45f;
+                Run.eventKind=k;
+                Run.eventTime=3;
+                rescueSign.gameObject.SetActive(k==5);
+                crater.gameObject.SetActive(k==0);
+                marker.position=new Vector3(Run.eventX,0,24);
+                vehicle.position=marker.position+Vector3.forward*3;
+                rotorcraft.position=marker.position+Vector3.up*9;
+                marker.gameObject.SetActive(true);
+                vehicle.gameObject.SetActive(k==2 || k==6);
+                rotorcraft.gameObject.SetActive(k==1);
+            }
+        }
+        void ResolveEvent()
+        {
+            marker.gameObject.SetActive(false);
+            vehicle.gameObject.SetActive(false);
+            rotorcraft.gameObject.SetActive(false);
+            bool inside=Mathf.Abs(Hero.PositionX-Run.eventX)<=1.25f;
+            int kind=Run.eventKind;
+            if(kind<=2)
+            {
+                if(kind!=0)Blast(marker.position,2.4f,110);
+                if(inside)HurtPlayer(16,ZSRDamageKind.Collision,Run.eventX);
+                else if(Mathf.Abs(Hero.PositionX-Run.eventX)<1.9f)NearMiss(Run.eventX);
+            }
+            else if(kind==9 && inside)
+            {
+                Run.gap=Mathf.Min(5,Run.gap);
+                CallPack(2,ZombieType.Runner);
+                Earned+=300;Notify("РИСК  +300",1);
+            }
+            else if(kind==5 && inside)
+            {
+                Run.rescued++;Earned+=100;Notify("СПАСЕНО  "+Run.rescued,1);
+            }
+            else if(kind==6 && inside && Pace==ZSRPace.Surge)
+            {
+                if(Equipped(0))Medkits++;
+                else HealHero(35,false);
+                Earned+=150;Notify("МАШИНА  +150  •  ПОМОЩЬ",1);
+            }
+            Run.eventKind=-1;
+        }
+        bool ModeClear()=>Run.route switch
+        {
+            Route.Rescue=>Run.rescued>=3, Route.Hunt=>Run.bosses>=3,
+            Route.Daily=>(Run.day%3) switch {0=>Eliminated>=12,1=>true,_=>Run.best>=6}, _=>true
+        };
+        float WaveScale()=>Run.route switch
+        {
+            Route.Survival=>.63f, Route.Endless=>Mathf.Max(.38f,1-Elapsed*.002f),
+            Route.Hunt=>3, Route.LastMag=>1.5f,_=>1
+        };
+    }
+}

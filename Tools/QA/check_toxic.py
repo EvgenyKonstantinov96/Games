@@ -29,10 +29,12 @@ def expression(source, signature):
 
 def extract():
     actor = (SCRIPTS / "ZSRActors.cs").read_text(encoding="utf-8")
-    zombie = actor[actor.index("public sealed class ZSRZombie"):]
+    zombie = actor[actor.index("public sealed partial class ZSRZombie"):]
     fx = (SCRIPTS / "ZSRCombatEffects.cs").read_text(encoding="utf-8")
     game = (SCRIPTS / "ZSRGame.cs").read_text(encoding="utf-8")
     world = (SCRIPTS / "ZSRWorld.cs").read_text(encoding="utf-8")
+    mutations = (SCRIPTS / "ZSRMutations.cs").read_text(encoding="utf-8")
+    fields = (SCRIPTS / "ZSRFieldEvents.cs").read_text(encoding="utf-8")
     clock = block((SCRIPTS / "ZSRRunFrame.cs").read_text(encoding="utf-8"), "internal struct ZSRFrameClock")
     late = block(game, "internal void LateRunFrame()")
     late = "\n".join(line for line in late.splitlines()
@@ -56,6 +58,9 @@ def extract():
         block(world, "public enum BonusKind"),
         "partial class ZSRObstacle : MonoBehaviour {", block(world, "internal bool TraceShot("), "}",
         "public sealed partial class ZSRZombie : MonoBehaviour {",
+        mutations[mutations.index("internal Strain strain;"):mutations.index("Transform insignia;")],
+        mutations[mutations.index("internal void Chill("):mutations.index("public sealed partial class ZSRGame")].rstrip()[:-1],
+        expression(zombie,"public void TakeHit("),
         zombie[zombie.index("public ZombieType Kind"):zombie.index("public void Construct")],
         *[block(zombie, member) for member in (
             "internal void Activate", "void Fall()", "void FaceTravel()", "void Update()", "void TickBossStrike(",
@@ -73,6 +78,13 @@ def extract():
         *[block(fx, member) for member in ("public void LaunchSpit(", "static void SetSpitMark(", "public void TickSpits(", "public void SetPaused(")],
         fx_tick, "}",
         "sealed partial class ZSRGame {",
+        mutations[mutations.index("readonly System.Collections.Generic.Queue"):].rstrip()[:-1].rstrip()[:-1],
+        expression(game, "internal ZSRPace Pace =>"),
+        expression(game, "ZSRZombie FindTarget() =>"),
+        block(game,"internal static float ExplosionDistance("),
+        block(fields,"Strain VariantFor("), block(fields,"ZombieType WaveKind("),
+        expression(fields,"bool HuntComplete()"),
+        block(fields,"bool ModeClear()")+";",
         expression(game, "const int EnemyLimit"),
         expression(game, "const int CrowdGroup"),
         expression(game, "readonly Vector2[] crowdDepth"),
@@ -118,7 +130,7 @@ def main():
         subprocess.run([dotnet, editor / "DotNetSdkRoslyn/csc.dll", "-nologo", "-noconfig", "-nostdlib",
                         "-langversion:10", f"-out:{exe}", f"-r:engine={engine}",
                         *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))],
-                        *(SCRIPTS / (name + ".cs") for name in ("ZSRInfectedMotion", "ZSRRunPace", "ZSRDepthMap", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRPickupContact")),
+                        *(SCRIPTS / (name + ".cs") for name in ("ZSRFieldCombat", "ZSRExpedition", "ZSRInfectedMotion", "ZSRRunPace", "ZSRDepthMap", "ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRPickupContact")),
                         extracted, ROOT / "Tools/QA/ToxicSpitProbe.cs"], check=True)
         subprocess.run([dotnet, exe], check=True)
 

@@ -47,9 +47,27 @@ namespace UnityEngine
  public class Sprite:Object {public Texture2D Texture;public static Sprite Create(Texture2D t,Rect r, Vector2 pivot,float ppu,uint ext,SpriteMeshType mesh,Vector4 border)=>new(){Texture=t};}
  public class Canvas:Component {public RenderMode renderMode;public int sortingOrder;}
  public class CanvasGroup:Component {public float alpha=1;public bool blocksRaycasts=true,interactable=true;}
+ public static class Debug { public static void LogWarning(string message)=>throw new Exception(message); }
+ public sealed class AudioClip:Object {public string path;}
+ public sealed class AudioSource:Component
+ {
+    public AudioClip clip;
+    public bool playOnAwake,paused,playing;
+    public float spatialBlend,volume;
+    public int priority,starts;
+    public void Play(){playing=true;starts++;}
+    public void Stop(){playing=paused=false;}
+    public void Pause(){paused=true;}
+    public void UnPause(){paused=false;}
+ }
  public static class Resources {
    public static int FallbackCoversLoaded;
    public static T Load<T>(string p) where T:Object,new() {
+     if(typeof(T)==typeof(AudioClip)){
+       var sound=System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("ZSR_QA_RESOURCES"),p+".ogg");
+       if(!System.IO.File.Exists(sound))return null;
+       return new AudioClip{path=p} as T;
+     }
      if(p.StartsWith("UI/campaign_cover_")) FallbackCoversLoaded++;
      if(typeof(T)==typeof(Font))return new Font{path=p} as T;
      int w=256,h=96; if(p.Contains("campaign_cover_")){w=720;h=738;} else if(p.Contains("Horizon")){w=1024;h=512;} else if(p.Contains("wallpaper")){w=780;h=1688;} else if(p.EndsWith("eva")){w=444;h=668;} else if(p.EndsWith("max")){w=432;h=645;}
@@ -84,13 +102,34 @@ namespace UnityEngine.InputSystem { public class Keyboard{public static Keyboard
 namespace UnityEngine.InputSystem.UI {public class InputSystemUIInputModule:UnityEngine.Component{} }
 namespace ZombieSurvivalRun {
  using UnityEngine;
- public enum ZSRState{Menu,Heroes,Arsenal,Bonuses,Items,Levels,Playing,Paused,Victory,Defeat,Briefing}
+ public enum ZSRState{Menu,Heroes,Arsenal,Bonuses,Items,Levels,Playing,Paused,Victory,Defeat,Briefing,Base}
  internal enum ZSRNoticePriority{Status,Damage,Threat}
  public enum ZSRDamageKind{Bite,Claw,Acid,Collision,Slam}
  public enum ZombieType{Walker,Runner,Armored,Brute,Toxic,Crawler,Boss}
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor} public enum BonusKind{DoubleDamage,RapidFire,Shield,Heal,Magnet,Turret}
  public class HeroModel{public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
- public class ZSRGame {
+ public class ZSRGame:MonoBehaviour {
+   internal ExpeditionRun Run=new();
+   internal void EnterBase()=>State=ZSRState.Base;
+   internal int muteVoice;
+   internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:fallback;
+   internal int Slot(int i)=>i;
+   internal int Price(int i,bool weapon)=>1500;
+   internal int ModMask=>0;
+   internal string Ending=>ZSRStory.Epilogue;
+   internal void Buy(int i,bool weapon){}
+   internal void Equip(int i,int n){}
+   internal void Choose(int n)=>AdvanceDialogue();
+   internal void Launch(Route route){Run.route=route;State=ZSRState.Playing;}
+   internal void Setting(string key,int n){}
+   internal static string DailyGoal(int day)=>Expedition.Tasks[0];
+   internal string Goal=>Expedition.Tasks[0];
+   internal string RunResult=>"";
+   internal int StarsThisRun=>3;
+   internal int Extra=>0;
+   internal void Skill(){}
+   internal int Stock(int i)=>i==0?Medkits:i==1?Grenades:Drones;
+   internal void UseSlot(int i){if(i==0)UseMedkit();else if(i==1)ThrowGrenade();else UseDrone();}
    internal const float RunLaneLimit=4.3f;
    internal ZSRBossStrike Strike;
    internal bool AcidThreat;

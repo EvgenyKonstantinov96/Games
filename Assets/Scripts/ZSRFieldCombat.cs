@@ -1,0 +1,238 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ZombieSurvivalRun
+{
+    public sealed partial class ZSRGame
+    {
+        internal int Stock(int i)=>Run.slots[i] switch {0=>Medkits,1=>Grenades,2=>Drones,_=>Run.charges[i]};
+        internal void UseSlot(int i)
+        {
+            if(!IsRunning || Hero.Health<=0 || (uint)i>=3 || Stock(i)<=0)return;
+            int tool=Run.slots[i];
+            if(tool!=2 && Hero.IsUsingItem)return;
+            Vector3 at=Hero.VisualFeet;
+            var target=FindTarget();
+            switch(tool)
+            {
+                case 0:UseMedkit();return;
+                case 1:ThrowGrenade();return;
+                case 2:UseDrone();return;
+                case 3:
+                    Blast(at+Vector3.back,4,180);
+                    Run.gap=Run.MaxGap;
+                    break;
+                case 4:Run.fire=6;Run.fireX=Hero.PositionX;Run.fireTick=0;break;
+                case 5:
+                    foreach(var z in enemies) if(z.Alive && z.DistanceZ<17) z.Chill(3);
+                    combatEffects.BonusPickup(at,Color.cyan);
+                    break;
+                case 6:Run.haste=6;break;
+                case 7:Run.turret=10;Run.turretX=Hero.PositionX;break;
+                case 8:shieldTimer=Mathf.Max(shieldTimer,9);break;
+                case 9:
+                    if(target==null)return;
+                    combatEffects.Streak(Hero.Muzzle,target.AimPoint,Color.yellow,.06f);
+                    Blast(target.transform.position,4,420);
+                    break;
+                case 10:Run.robot=16;break;
+                case 11:
+                    for(int j=-1;j<=1;j++)
+                    {
+                        Vector3 point=new Vector3(3*j,0,9+j*4);
+                        combatEffects.Streak(point+Vector3.up*9,point,Color.yellow,.055f);
+                        Blast(point,4,380);
+                    }
+                    break;
+                case 12:
+                    if(target==null)return;
+                    Chain(Hero.Muzzle,target,5,320);
+                    break;
+                default:return;
+            }
+            Run.charges[i]--;
+            if(Hero.Health<=0)return;
+            Hero.UseItem(false);
+            Notify(Expedition.Tools[tool].ToUpperInvariant(),1.1f);
+        }
+
+        void Chain(Vector3 origin,ZSRZombie first,int count,int damage)
+        {
+            int stamp=++chainIndex;
+            for(var z=first;z!=null && count>0;count--)
+            {
+                z.chain=stamp;
+                Vector3 point=z.AimPoint;
+                combatEffects.Streak(origin,point,Color.cyan,.02f);
+                z.TakeHit(damage,origin);
+                origin=point;
+                z=null;
+                float best=36;
+                foreach(var next in enemies)
+                {
+                    if(!next.Alive || next.chain==stamp || next.DistanceZ<0)continue;
+                    float d=(next.AimPoint-origin).sqrMagnitude;
+                    if(d>=best || TryShotBlock(origin,next.AimPoint,out _))continue;
+                    best=d;z=next;
+                }
+            }
+        }
+        int chainIndex;
+        void Blast(Vector3 at,float radius,int damage)
+        {
+            combatEffects.Explode(at,radius,DepthRatio);
+            audioSource.PlayOneShot(boomAudio,.51f);
+            foreach(var z in enemies)
+                if(z.Alive && ExplosionDistance(z.transform.position,at,DepthRatio)<=radius) z.TakeHit(damage,at);
+        }
+
+        internal void Skill()
+        {
+            if(!IsRunning || Hero.Health<=0 || Run.charge<100 || Run.special>0)return;
+            Run.charge=0;
+            Run.special=SelectedHero==0?6:5;
+            if(SelectedHero==0 && !Run.Limited) { reloading=false;Ammo=Magazine;shootTimer=0; }
+            combatEffects.BonusPickup(Hero.VisualFeet,SelectedHero==0?Color.red:Color.cyan);
+            Notify(SelectedHero==0?"ЯРОСТЬ":"КОНЦЕНТРАЦИЯ",1.3f);
+        }
+        internal void NearMiss(float obstacleX)
+        {
+            float dx=Hero.PositionX-Hero.PreviousX;
+            if(Mathf.Abs(dx)>.001f){Run.lastDir=Mathf.Sign(dx);Run.lastCut=.15f;}
+            if(!IsRunning || Hero.Health<=0 || (Hero.PositionX-obstacleX)*Run.lastDir<=0 || !Run.Dodge())return;
+            Earned+=35;
+            Notify("УКЛОНЕНИЕ  +35",1);
+            combatEffects.BonusPickup(Hero.VisualFeet,Color.cyan);
+        }
+        internal bool CanSmash(int kind)=>SelectedHero==0 && kind==3 &&
+            (Pace==ZSRPace.Surge || Run.special>0);
+
+        internal void GainPower(int index)
+        {
+            if(!IsRunning || Hero.Health<=0 || (uint)index>=10)return;
+            if(index==(int)Power.Infinite && Run.Limited)index=(int)Power.Ice;
+            if(index==0)
+            {
+                if(Hero.Health<=15) {Notify("ДЛЯ ×3 НУЖНО БОЛЬШЕ 15 HP",1.5f);return;}
+                Hero.Health-=15;
+                DamageFlash=.35f;
+            }
+            Run.powers[index]=(index==0?6:11)+Run.rooms[7]*2;
+            if(index==1 && !Run.Limited && reloading){Ammo=Magazine;reloading=false;shootTimer=0;}
+            Notify(Expedition.GateTips[index].ToUpperInvariant(),1.7f);
+            combatEffects.BonusPickup(Hero.VisualFeet,Color.yellow);
+            audioSource.PlayOneShot(winAudio,.35f);
+        }
+        internal bool Rage=>SelectedHero==0 && Run.special>0;
+        internal bool FreeAmmo=>!Run.Limited && (Rage || Run.Active(Power.Infinite));
+        internal float ReloadScale=>Expedition.ReloadScale(SelectedHero,Run.mods)*(Run.streak>=20?.84f:1)*(Run.haste>0?.68f:1);
+        internal int ModifiedDamage(ZSRZombie z,int raw)
+        {
+            float crit=(SelectedHero==1?.075f:0)+(Run.Has(0)?.06f:0)+(Run.Has(7)?.04f:0);
+            bool critical=Run.Active(Power.Critical) || Plan.Roll(19,++Run.shot)<crit;
+            float scale=Expedition.DamageScale(Run.rooms[0],Run.mods)*(Run.Has(5) && z.Kind==ZombieType.Armored?1.12f:1);
+            if(Rage) scale*=1.35f;
+            if(critical)scale*=1.7f;
+            if(Run.streak>=35)scale*=1.15f;
+            if(Run.Active(Power.Triple))scale*=doubleTimer>0?1.5f:3;
+            return Mathf.RoundToInt(raw*scale);
+        }
+        internal void HitEffects(ZSRZombie target,Vector3 hit,int damage)
+        {
+            if(Run.Active(Power.Ice))target.Chill(.7f);
+            if(Run.Active(Power.Fire))target.Ignite(damage);
+            if(Run.Active(Power.Blast))
+            {
+                combatEffects.Hit(hit,false);
+                foreach(var z in enemies)
+                    if(z!=target && z.Alive && (z.AimPoint-hit).sqrMagnitude<5)z.TakeHit(damage/2,hit);
+            }
+            if(Run.Active(Power.Bounce))
+            {
+                foreach(var z in enemies)
+                    if(z!=target && z.Alive && z.DistanceZ>0 && (z.AimPoint-hit).sqrMagnitude<25 &&
+                        !TryShotBlock(hit,z.AimPoint,out _))
+                    {
+                        combatEffects.Streak(hit,z.AimPoint,Color.yellow,.012f);
+                        z.TakeHit(damage/2,hit);
+                        break;
+                    }
+            }
+        }
+
+        void UpdateField(float dt)
+        {
+            Run.Tick(dt,PaceScale,Hero.PositionX-Hero.PreviousX,dt/Run.Slow(SelectedHero));
+            Run.distance+=dt*PavementSpeed;
+            var keys=Keyboard.current;
+            if(keys!=null)
+            {
+                if(keys.qKey.wasPressedThisFrame) Skill();
+                if(keys.digit1Key.wasPressedThisFrame)UseSlot(0);
+                if(keys.digit2Key.wasPressedThisFrame)UseSlot(1);
+                if(keys.digit3Key.wasPressedThisFrame)UseSlot(2);
+            }
+            if(Run.gap<=0 && Run.alarm<=0)
+            {
+                HurtPlayer(12,ZSRDamageKind.Bite,Hero.PositionX);
+                Run.gap=6;Run.alarm=1.5f;
+            }
+            if(Hero.Health<=0)return;
+            if(Run.fire>0)
+            {
+                Run.fire-=dt;
+                Run.fireTick-=dt;
+                if(Run.fireTick<=0)
+                {
+                    Run.fireTick=.32f;
+                    for(int i=1;i<=4;i++)combatEffects.Hit(new Vector3(Run.fireX,.15f,i*2.7f),true);
+                    foreach(var z in enemies) if(z.Alive && Mathf.Abs(z.X-Run.fireX)<1.6f && z.DistanceZ<13 && z.DistanceZ>0)
+                        z.Ignite(110);
+                }
+            }
+            Run.turret=Mathf.Max(0,Run.turret-dt);
+            Run.robot=Mathf.Max(0,Run.robot-dt);
+            if((Run.turret>0 || Run.robot>0) && (Run.supportFire-=dt)<=0)
+            {
+                Run.supportFire=.32f;
+                if(Run.turret>0) SupportShot(Run.turretX,false);
+                if(Run.robot>0) SupportShot(Hero.PositionX-1,true);
+            }
+            FieldEvents(dt);
+        }
+        void SupportShot(float x,bool robot)
+        {
+            var z=robot?FindTarget(x,1):null;
+            if(!robot)
+            {
+                foreach(var candidate in enemies)
+                {
+                    if(!candidate.Alive || candidate.DistanceZ<1 || Mathf.Abs(candidate.X-x)>2) continue;
+                    if(z==null || candidate.DistanceZ<z.DistanceZ)z=candidate;
+                }
+            }
+            if(z==null)return;
+            Vector3 from=new Vector3(x,robot?1.5f:.85f,.25f);
+            bool blocked=TryShotBlock(from,z.AimPoint,out var end);
+            combatEffects.Streak(from,end,robot?Color.cyan:Color.yellow,.018f);
+            if(!blocked)z.TakeHit(robot?105:65,from);
+        }
+        internal void RewardKill(ZSRZombie z)
+        {
+            if(Hero.Health<=0)return;
+            Run.streak++;
+            Run.best=Mathf.Max(Run.streak,Run.best);
+            Run.Gain(6);
+            if(Run.Active(Power.Drain))Hero.Health=Mathf.Min(Hero.MaxHealth,Hero.Health+3);
+            int n=Run.streak;
+            if(n==50){doubleTimer=Mathf.Max(7,doubleTimer);rapidTimer=Mathf.Max(7,rapidTimer);}
+            if(n==100)Earned+=1000;
+            if(n is 5 or 10 or 20 or 35 or 50 or 100)Notify("СЕРИЯ  "+n,1);
+            if(z.Kind==ZombieType.Boss)Run.bosses++;
+            int value=z.Kind switch {ZombieType.Boss=>1200,ZombieType.Brute=>115,ZombieType.Armored=>44,_=>20};
+            Earned+=Expedition.Reward(n,value,Run.Active(Power.Gold));
+            if(z.strain==Strain.Exploder)z.DetonateStrain();
+            if(z.strain==Strain.Nest)CallPack(z.X,ZombieType.Crawler);
+        }
+    }
+}

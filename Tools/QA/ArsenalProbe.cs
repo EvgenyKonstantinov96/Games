@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UnityEngine
 {
+    static class Application {public static bool isMobilePlatform=>false; public static int targetFrameRate;}
+    static class SystemInfo {public static int graphicsMemorySize=>4096;}
+    static class QualitySettings {public static float lodBias,shadowDistance;}
     public readonly struct Color { public Color(float r,float g,float b){} }
     public static class Mathf
     {
@@ -26,17 +29,21 @@ namespace UnityEngine
 }
 namespace ZombieSurvivalRun
 {
-    partial class ZSRGame
+    public sealed partial class ZSRGame
     {
+        public int Eliminated,DialogueIndex;
+        void AdvanceDialogue(){}
+        void StartLevel(int level)=>PrepareExpedition();
+
         public const int MaxUpgradeLevel = ZSRLevelPlan.MaximumRank, MaxLevels = ZSRLevelPlan.Count;
         public ZSRState State = ZSRState.Levels;
-        public ZSRLevelPlan Plan = new(1);
+        internal ZSRLevelPlan Plan = new(1);
         int Level => Plan.Level;
         public int ClearedLevel, SelectedHero, Payout;
         int Earned => 300;
         float Progress => 1f;
         bool Replaying => Level <= ClearedLevel;
-        class NoScene { public void Die() {} public void PlayOneShot(object sound, float volume) {} }
+        class NoScene { public int Health=100,MaxHealth=100; public void Die() {} public void PlayOneShot(object sound, float volume) {} }
         readonly NoScene Hero = new(), audioSource = new();
         readonly object winAudio = new();
         void ClearCombat() {}
@@ -134,8 +141,71 @@ static class ArsenalProbe
         Console.WriteLine($"RANK PASS: {checks} upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.");
     }
 
+    static void CheckExpedition()
+    {
+        PlayerPrefs.Reset();
+        var g=new ZSRGame{State=ZSRState.Base};
+        g.Equip(0,3);
+        Require(g.Slot(0)==0,"Level lock");
+        g.Equip(0,2);
+        Require(g.Slot(0)==2 && g.Slot(2)==0,"Exchange equipped tools");
+        PlayerPrefs.SetInt("zsr41_slot1",99);
+        Require(g.Slot(0)==0 && g.Slot(1)==1,"Recover invalid save");
+        g.UnlockedLevel=600;
+        g.Equip(0,12);
+        Require(Expedition.Magazine(30,2)==38 && Expedition.Magazine(30,0)==30,"Magazine rounding");
+        Require(Expedition.DamageScale(3,16)>1.17f && Expedition.ReloadScale(1,64)<.8f,"Persistent buffs");
+        int before=g.Coins;
+        g.Buy(0,true);
+        g.Buy(0,true);
+        Require(g.Coins==before-1600 && g.ModMask==1,"No duplicate mod charge");
+        for(int i=0;i<4;i++)g.Buy(2,false);
+        Require(g.Read("room2")==3 && g.Coins==before-1600-1800*6,"Workshop cap and prices");
+        g.Launch(Route.Campaign);
+        Require(g.Run.slots[0]==12 && g.Run.charges[0]==4 && g.Run.Has(0),"Loadout into run");
+        g.Run.rooms[5]=1;
+        for(int i=0;i<10;i++)g.Run.Gain(6);
+        Require(g.Run.charge==64,"Training accumulates fractional charge");
+        g.Run.Tick(.01f,1,.1f,.01f);
+        Require(g.Run.Dodge() && !g.Run.Dodge(),"Dodge lockout");
+        g.Run.special=5;
+        for(int i=0;i<51;i++)g.Run.Tick(.056f,1,0,.1f);
+        Require(g.Run.focus==0 && g.Run.special==0,"Real duration while slowed");
+        g.Win();
+        Require(g.StarsThisRun==3 && g.Read("stars")==3 && g.Extra==370,"Clean run and new stars");
+        g.State=ZSRState.Base;
+        g.Launch(Route.Campaign);g.Win();
+        Require(g.Read("stars")==3 && g.Extra==100,"Replay pays only new stars");
+        PlayerPrefs.Reset();
+        g=new ZSRGame();
+        for(int n=1;n<8;n++)
+        {
+            g.State=ZSRState.Base;g.Launch((Route)n);
+            Require((int)g.Run.route==n && g.Run.streak==0,"Fresh mode");
+            g.Run.best=12;g.Eliminated=20;g.Win();
+            Require(g.Read("stars")==0 && g.ClearedLevel==0 && g.UnlockedLevel==1,"Modes isolated from campaign");
+        }
+        Require(g.Extra==700,"First daily");
+        g.State=ZSRState.Base;g.Launch(Route.Daily);g.Eliminated=0;g.Win();
+        Require(g.Extra==100,"Daily prize cannot be claimed twice");
+        Require(Expedition.Arc(50)==0 && Expedition.Arc(51)==1 && Expedition.Arc(1000)==10,"Story bounds");
+        var firstEnding=g.Ending;
+        g.State=ZSRState.Briefing;g.Plan=new ZSRLevelPlan(990);g.DialogueIndex=1;g.Choose(1);
+        string beacon=g.Ending;
+        g.Choose(2);
+        Require(firstEnding!=beacon && beacon!=g.Ending,"Two choices plus legacy epilogue");
+        g.State=ZSRState.Base;
+        g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
+        Require(g.Extra==4800,"Weekly and season thresholds");
+        g.State=ZSRState.Base;
+        g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
+        Require(g.Extra==100,"No repeat period awards");
+        PlayerPrefs.Reset();
+        Console.WriteLine("EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.");
+    }
     static void Main()
     {
+        CheckExpedition();
         CheckRankBoundaries();
         CheckTestSession();
         int checks=0;

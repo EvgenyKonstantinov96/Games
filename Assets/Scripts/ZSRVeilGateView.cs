@@ -24,6 +24,10 @@ namespace ZombieSurvivalRun
 
         internal static (int slot, string label, string texture, Color tint, string title) Appearance(BonusKind kind)
         {
+            int extra=(int)kind-6;
+            if((uint)extra<10)
+                return (extra+6,Expedition.Gates[extra],"rapid",extra==0?new Color(1,.22f,.13f):
+                    extra%2==0?new Color(1,.71f,.22f):new Color(.25f,.91f,.89f),Expedition.GateTips[extra]);
             return kind switch
             {
                 BonusKind.DoubleDamage => (0, "×2", "damage", new Color(1f, .54f, .24f), "Двойной урон"),
@@ -82,7 +86,7 @@ namespace ZombieSurvivalRun
             signMaterial.SetColor("_Tint", appearance.tint);
             signMaterial.SetFloat("_LabelCenter", .25f + .5f * (appearance.slot % 2));
             signMaterial.renderQueue = (int)RenderQueue.Transparent + 1;
-            var uv = new Rect(appearance.slot % 2 * .5f, .75f - appearance.slot / 2 * .25f, .5f, .25f);
+            var uv = new Rect(appearance.slot % 2 * .5f, .875f - appearance.slot / 2 * .125f, .5f, .125f);
             signMesh = PlacePanel("Bonus sign / " + appearance.label, sign, Vector3.zero,
                 new Vector2(2.42f, 1.20f), signMaterial, uv);
         }

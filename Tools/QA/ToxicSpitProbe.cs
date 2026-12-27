@@ -90,6 +90,10 @@ namespace UnityEngine.InputSystem
     {
         public static Keyboard current => null;
         public Keyboard escapeKey => this;
+        public Keyboard qKey=>this;
+        public Keyboard digit1Key=>this;
+        public Keyboard digit2Key=>this;
+        public Keyboard digit3Key=>this;
         public bool wasPressedThisFrame => false;
     }
 }
@@ -99,7 +103,8 @@ namespace ZombieSurvivalRun
     sealed class ZSRSupportDrone { public Vector3 Muzzle; public bool CanReach(Vector3 at) => true; }
     sealed class ZSRHero : MonoBehaviour
     {
-        public int Health = 200;
+        public int Health = 200, MaxHealth = 200;
+        public void UseItem(bool medkit){}
         public bool IsUsingItem;
         public float? StartOfStepX;
         public float PreviousX => StartOfStepX ?? PositionX;
@@ -134,6 +139,8 @@ namespace ZombieSurvivalRun
     }
     public sealed partial class ZSRZombie
     {
+        internal bool Frozen=>frozen>0;
+        internal void Mutate(Strain next){ strain=next; frozen=burn=burnTick=rush=0; exploded=alerted=false; }
         public static int Built;
         public void Construct(ZombieType type)
         {
@@ -188,7 +195,12 @@ namespace ZombieSurvivalRun
         public bool MarkVisible => Zones[0].enabled;
         public bool Paused => particles.isPaused;
         public readonly List<Vector3> ShotEnds = new();
-        public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle) => ShotEnds.Add(end);
+        public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle=null) => ShotEnds.Add(end);
+        public void Hit(Vector3 at,bool armor){}
+        public int Blasts;
+        public void Discharge(Vector3 at,Vector3 target,bool shotgun,bool suppressed){}
+        public void Explode(Vector3 at,float radius,float ratio)=>Blasts++;
+        public void BonusPickup(Vector3 at,Color tint){}
         public void HideSource() => lineMaterial = null;
         LineRenderer MakeLine(string name, int count)
         {
@@ -202,18 +214,32 @@ namespace ZombieSurvivalRun
     }
     sealed partial class ZSRGame
     {
+        internal readonly ExpeditionRun Run=new();
+        internal float SteeringStep;
+        float PaceScale=>pace.Scale*Run.speed;
+        public int Earned,Eliminated,Medkits,Grenades,Drones;
+        void UseMedkit(){}
+        void ThrowGrenade(){}
+        void UseDrone(){}
+        void FieldEvents(float dt){}
+        internal void StepField(float dt)=>UpdateField(dt);
+        internal bool ObjectiveMet()=>ModeClear();
+        internal bool Free=>FreeAmmo;
+        readonly AudioClip boomAudio=new(),winAudio=new();
+        internal ZombieType PreparedKind(int wave,int i)=>WaveKind(wave,i);
+        internal int Packs=>packs.Count;
         public static ZSRGame Instance { get; private set; }
         public ZSRState State { get; private set; } = ZSRState.Playing;
-        public readonly ZSRHero Hero = new ZSRHero();
-        public readonly ZSRCombatEffects combatEffects = new ZSRCombatEffects();
-        public readonly ZSRRunPace pace = new ZSRRunPace();
+        internal readonly ZSRHero Hero = new ZSRHero();
+        internal readonly ZSRCombatEffects combatEffects = new ZSRCombatEffects();
+        internal readonly ZSRRunPace pace = new ZSRRunPace();
         ZSRFrameClock frameClock;
         readonly List<ZSRZombie> enemies = new List<ZSRZombie>();
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
         readonly List<ZSRObstacle> obstacles = new();
         readonly GameObject worldRoot = new GameObject();
         readonly ParticleSystem chapterAir = new ParticleSystem();
-        public readonly ZSRLevelPlan Plan;
+        internal readonly ZSRLevelPlan Plan;
         ZSRZombie boss;
         bool bossSpawned;
         public float DamageFlash, DamageOffsetX;
@@ -221,7 +247,7 @@ namespace ZombieSurvivalRun
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
         float hitRecovery, shieldTimer = 0f;
-        float shootTimer, rapidTimer = 0f, reloadTimer;
+        float reloadDuration, shootTimer, rapidTimer = 0f, reloadTimer;
         string notice = "";
         float noticeTimer;
         ZSRNoticePriority noticePriority;
@@ -237,7 +263,7 @@ namespace ZombieSurvivalRun
             SelectedHero = hero;
             rapidTimer = rapid ? 12f : 0f;
         }
-        public ZSRZombie DroneAcquire(float x, ZSRSupportDrone turret) => FindTarget(x, .65f, turret);
+        internal ZSRZombie DroneAcquire(float x, ZSRSupportDrone turret) => FindTarget(x, .65f, turret);
         public ZSRZombie Acquire(float x, bool gun = true) => FindTarget(x, .6f, gun: gun);
         readonly AudioClip[] weaponAudio = { new(), new(), new(), new() };
         readonly AudioClip[,] weaponVariations = new AudioClip[4, 2];
@@ -270,7 +296,7 @@ namespace ZombieSurvivalRun
         public void WarnBossStrike(float x, float z, float width, float phase, bool aimed) => Warnings.Add((x, width, aimed));
         public void BossStrike(float x, float z) => Strikes.Add(x);
         public void SpawnImpact(Vector3 at, bool armor, Vector3 incoming = default) => Impacts.Add(at);
-        public void OnZombieKilled(ZSRZombie zombie) {}
+        public void OnZombieKilled(ZSRZombie zombie) {Eliminated++;RewardKill(zombie);}
         public void Spawn(ZombieType kind, float z, float x = 0f)
         {
             SpawnEnemy(kind, x, z);
@@ -333,15 +359,15 @@ static class ToxicSpitProbe
             Require(game.Ammo == 1 && game.RemainingInterval == 0f, "Item use cannot accumulate shots");
             game.Hero.IsUsingItem = false;
             Step();
-            Require(game.Ammo == 0 && game.Reloading && game.RemainingReload == profile.Reload,
+            Require(game.Ammo == 0 && game.Reloading && game.RemainingReload == (profile.Reload * (hero==1 ? .9f : 1f)),
                 "Last round starts a full reload without double spending the frame");
             int frames = 0;
             while (game.Reloading && ++frames <= hz * 4) Step();
-            Require(frames * dt >= profile.Reload - .0001f && frames * dt <= profile.Reload + dt + .0001f &&
+            Require(frames * dt >= (profile.Reload * (hero==1 ? .9f : 1f)) - .0001f && frames * dt <= (profile.Reload * (hero==1 ? .9f : 1f)) + dt + .0001f &&
                 game.Ammo == profile.Magazine - 1, "Reload ends on the first eligible shot frame");
             int next = 0;
             while (game.Ammo == profile.Magazine - 1 && ++next <= hz) Step();
-            float expected = profile.Reload + interval;
+            float expected = (profile.Reload * (hero==1 ? .9f : 1f)) + interval;
             Require((frames + next) * dt >= expected - .0001f && (frames + next) * dt <= expected + dt + .0001f &&
                 game.Ammo == profile.Magazine - 2, $"Second round uses the weapon cadence after reload {weapon} {hero} {rapid} {hz} Hz, t={(frames + next)*dt}, expected {expected}, ammo {game.Ammo}");
         }
@@ -915,8 +941,76 @@ static class ToxicSpitProbe
             "Two telegraphed attacks launch and only a player in the strike strip takes damage");
     }
 
+    static void CheckField()
+    {
+        foreach(int id in new[]{3,4,5,6,7,8,9,10,11,12})
+        {
+            var game=new ZSRGame(100);
+            game.Run.slots[0]=id; game.Run.charges[0]=1;
+            if(id==9 || id==12)
+            {
+                game.UseSlot(0);
+                Require(game.Stock(0)==1,"No target should preserve charge");
+            }
+            game.Spawn(ZombieType.Walker,5);
+            game.UseSlot(0);
+            Require(game.Stock(0)==0,"One charge per field tool");
+            bool acted=id switch
+            {
+                3=>game.Run.gap==game.Run.MaxGap,4=>game.Run.fire==6,5=>game.First.Frozen,
+                6=>game.Run.haste>0,7=>game.Run.turret==10,8=>game.IsShielded,10=>game.Run.robot>0,
+                11=>game.combatEffects.Blasts==3,_=>game.Impacts.Count>0
+            };
+            Require(acted,"Tool effect "+id);
+        }
+        var g=new ZSRGame(50);
+        g.Run.gap=g.Run.MaxGap;
+        g.Hero.Health=15;g.GainPower(0);
+        Require(!g.Run.Active(Power.Triple) && g.Hero.Health==15,"Refuse fatal trade");
+        g.Hero.Health=100;
+        for(int i=0;i<10;i++){g.GainPower(i);Require(g.Run.Active((Power)i),"Gate "+i);}
+        Require(g.Hero.Health==85 && g.Free,"One HP trade, free shots");
+        g.Spawn(ZombieType.Brute,10);g.Spawn(ZombieType.Brute,11);
+        int ammo=g.Ammo;
+        g.Fire(g.First);
+        Require(g.Ammo==ammo && g.First.Frozen && g.Impacts.Count>=2,"Combined gate shot");
+        g.Run.charge=100;g.Skill();
+        Require(g.Run.special==6 && g.Run.charge==0 && g.Ammo==g.Magazine,"Rage");
+        g=new ZSRGame(15);
+        g.SetLoadout(1,false);g.Run.charge=100;g.Skill();
+        Require(g.Run.special==5 && g.Run.Slow(1)<1,"Focus");
+        g.BeginFrame(.025f);
+        Require(g.SteeringStep>=.02499f && g.FrameStep<.015f,"Focus preserves steering response");
+        g.Run.route=Route.LastMag;
+        g.GainPower(1);
+        Require(!g.Free,"Last magazine cannot be bypassed");
+        g.Run.route=Route.Rescue;
+        Require(!g.ObjectiveMet(),"Insufficient rescues");
+        g.Run.rescued=3;
+        Require(g.ObjectiveMet(),"Rescue objective");
+        g.Run.route=Route.Hunt;
+        Require(!g.ObjectiveMet(),"Hunt clock is not victory");
+        for(int i=0;i<3;i++){g.Spawn(ZombieType.Boss,12);g.Last.TakeHit(100000,Vector3.zero);}
+        Require(g.ObjectiveMet(),"Three real boss deaths");
+        g=new ZSRGame(100);
+        g.SpawnVariant(Strain.Guard,0,7);
+        g.SpawnVariant(Strain.Nest,1,7);
+        Require(g.Protect(g.Last,30)==20,"Guard covers nest");
+        g.Last.TakeHit(100000,Vector3.zero);
+        Require(g.Packs==1,"Nest schedules one pack");
+        g.SpawnVariant(Strain.Siren,0,6);
+        g.BeginFrame(.03f);g.Last.Step();
+        Require(g.Packs==2,"Siren calls pack");
+        g=new ZSRGame(5);
+        g.Spawn(ZombieType.Runner,5);
+        g.First.Chill(3);
+        for(int i=0;i<40 && g.Live>0;i++){g.BeginFrame(.025f);g.First.Step();}
+        Require(g.Hero.Health==200 && g.Live==0,"Stunned attacker must pass and recycle");
+        Console.WriteLine("FIELD PASS: 10 tools, 10 gates, skill timers, last magazine, rescue/hunt, guard, nest, siren, freeze and recycling.");
+    }
     static void Main()
     {
+        CheckField();
         foreach (int level in new[] { 1, 5, 24, 25, 500, 1000 })
         {
             var game = new ZSRGame(level);
@@ -936,7 +1030,7 @@ static class ToxicSpitProbe
                 for (int j=0; j<count; j++)
                 {
                     var unit = game.Plan.WaveUnit(wave, j);
-                    Require(game.First.Kind == unit.kind && game.First.Alive && game.First.gameObject.active &&
+                    Require(game.First.Kind == game.PreparedKind(wave,j) && game.First.Alive && game.First.gameObject.active &&
                         Math.Abs(game.First.X - unit.x) < .0001f, "Prefetch reordered the wave");
                     game.RecycleZombie(game.First);
                 }

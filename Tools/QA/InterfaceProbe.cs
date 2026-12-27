@@ -393,7 +393,7 @@ static class Program
   Console.WriteLine("REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.");
   foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
    Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
-   foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing}){
+   foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing,ZSRState.Base}){
     game.State=state;Draw();
     var content=(RectTransform)Current().transform;
     var canvas=(RectTransform)host.transform.children.First();
@@ -428,6 +428,57 @@ static class Program
   Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.");
   Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");
   Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
-  Console.WriteLine("UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+  game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
+  Assert(game.State==ZSRState.Base,"Home opens the shelter");
+  foreach(string tab in new[]{"Набор","Оружие","Журнал","Задачи","Мутанты","БОНУСНЫЕ ВОРОТА","Опции","Режимы","Убежище"})Tap(tab);
+  Tap("Набор");
+  for(int id=3;id<=12;id++)
+   Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Tool art "+id);
+  for(int id=3;id<=12;id++)
+  {
+   int slot=id%3;
+   game.Run.slots[slot]=id;
+   game.Run.radio=5;game.Run.radioTime=2;game.Run.eventKind=5;game.Run.eventTime=2;
+   game.State=ZSRState.Playing;Draw();
+   Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Equipped HUD art "+id);
+   Assert(HasText("СПАСЕНИЕ СПРАВА   2 с"),"Visible event direction");
+  }
+  CheckRadio();
+  Console.WriteLine("OPERATIONS PASS: home to shelter, 8 tabs and gate reference.");
+  Console.WriteLine("UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+ }
+
+ static void CheckRadio()
+ {
+  var root=new GameObject("radio");
+  var g=root.AddComponent<ZSRGame>();
+  var radio=root.AddComponent<ZSRRadio>();
+  void Call(string method)=>typeof(ZSRRadio).GetMethod(method,BindingFlags.NonPublic|BindingFlags.Instance).Invoke(radio,null);
+  void Frame()=>Call("LateUpdate");
+  Call("Awake");
+  var channel=root.GetComponent<AudioSource>();
+  g.Level=1;g.State=ZSRState.Briefing;
+  Frame();Frame();
+  Assert(channel.starts==1 && channel.clip.path=="Audio/RadioMax10","Intro once");
+  g.DialogueIndex=1;Frame();
+  Assert(channel.starts==2 && channel.clip.path=="Audio/RadioEva10","Eva replaces Max");
+  g.State=ZSRState.Playing;Frame();
+  Assert(!channel.playing && channel.clip==null,"Stop intro");
+  foreach(int hero in new[]{0,1})
+  {
+   g.SelectedHero=hero;g.Run=new ExpeditionRun();Frame();
+   for(int n=0;n<10;n++)
+   {
+    g.Run.events++;g.Run.radio=n;g.Run.radioTime=3;
+    int before=channel.starts;Frame();Frame();
+    Assert(channel.starts==before+1 && channel.clip.path=="Audio/Radio"+(hero==0?"Eva":"Max")+n,"Correct sibling");
+    g.State=ZSRState.Paused;Frame();Assert(channel.paused,"Pause");
+    g.State=ZSRState.Playing;Frame();Assert(!channel.paused && channel.starts==before+1,"Resume once");
+   }
+  }
+  g.State=ZSRState.Menu;Frame();Assert(!channel.playing && channel.clip==null,"Menu cancels");
+  g.muteVoice=1;g.Run=new ExpeditionRun();g.State=ZSRState.Briefing;Frame();
+  Assert(!channel.playing,"Voice setting");
+  Console.WriteLine("RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.");
  }
 }

@@ -12,7 +12,7 @@ shared=max((runtime/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple
 game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
 assert game.count('ZSRWeaponProfile.RestoreSelection(Weapon, UnlockedLevel, WeaponOwned(Weapon))')==2
 assert 'progressStore.GetInt("zsr40_weapon", 0)' in game
-assert "PlayerPrefs." not in game[game.index("public sealed class ZSRGame"):]
+assert "PlayerPrefs." not in game[game.index("public sealed partial class ZSRGame"):]
 methods='\n'.join([expression(game,s) for s in (
  'public int WeaponUnlockLevel(', 'public int WeaponPrice(', 'public bool WeaponLevelUnlocked(',
  'public bool WeaponOwned(', 'internal int WeaponLevelFor(', 'internal int WeaponUpgradeCost(')])
@@ -34,5 +34,5 @@ with tempfile.TemporaryDirectory() as folder:
  exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
  subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib','-langversion:10','-define:UNITY_EDITOR',f'-out:{exe}',
   *[f'-r:{p}' for p in shared.glob('*.dll')],source,ROOT/'Tools/QA/ArsenalProbe.cs',
-  *[ROOT/'Assets/Scripts'/(name+'.cs') for name in ('ZSRWeaponProfile','ZSRLevelPlan','ZSRStory')]],check=True)
+  *[ROOT/'Assets/Scripts'/(name+'.cs') for name in ('ZSRExpedition','ZSRBase','ZSRWeaponProfile','ZSRLevelPlan','ZSRStory')]],check=True)
  subprocess.run([runtime/'dotnet',exe],check=True)

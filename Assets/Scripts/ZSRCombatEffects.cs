@@ -305,6 +305,21 @@ namespace ZombieSurvivalRun
             return (normal * .82f + (right * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * spread) * speed;
         }
 
+        public void Discharge(Vector3 muzzle, Vector3 aim, bool shotgun, bool suppressed)
+        {
+            if(particles==null)return;
+            Vector3 axis=(aim-muzzle).normalized;
+            Vector3 side=Vector3.Cross(Vector3.up,axis).normalized;
+            if(!particles.isPlaying)particles.Play();
+            particles.Emit(new ParticleSystem.EmitParams
+            {
+                position=muzzle-axis*.23f+side*.045f, velocity=side*1.6f+Vector3.up*.68f,
+                startColor=new Color(.97f,.66f,.28f,.93f), startSize=.029f, startLifetime=.17f
+            },1);
+            if(!suppressed) Burst(muzzle+axis*.08f,new Color(.68f,.73f,.78f,.21f),
+                shotgun?4:2,shotgun?.094f:.059f,.58f,.13f);
+        }
+
         public void Hit(Vector3 point, bool armored, Vector3 incoming = default)
         {
             if (particles == null) return;

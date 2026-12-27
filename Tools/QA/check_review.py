@@ -48,7 +48,7 @@ def main():
         subprocess.run([runtime / "dotnet", editor / "DotNetSdkRoslyn/csc.dll",
                         "-nologo", "-noconfig", "-nostdlib", "-langversion:10", f"-out:{exe}",
                         *[f"-r:{dll}" for dll in sorted(shared.glob("*.dll"))], code,
-                        ROOT / "Tools/QA/ReviewProbe.cs", ROOT / "Assets/Scripts/ZSRStory.cs"], check=True)
+                        ROOT / "Tools/QA/ReviewProbe.cs", ROOT / "Assets/Scripts/ZSRExpedition.cs", ROOT / "Assets/Scripts/ZSRStory.cs"], check=True)
         subprocess.run([runtime / "dotnet", exe], check=True)
 
 

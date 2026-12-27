@@ -35,8 +35,12 @@ namespace ZombieSurvivalRun
 {
     partial class InputGame
     {
+        bool Equipped(int tool)=>tool<3;
+
         sealed partial class Runner
         {
+            internal int Selection;
+
             sealed class TransformObserver
             {
                 Vector3 world, local;
@@ -80,12 +84,16 @@ namespace ZombieSurvivalRun
         internal float WalkBlend => Hero.WalkingBlend(this);
         internal float Recharge => pace.Recharge;
         internal float WorldStep => frameClock.Step;
+        internal float SteeringStep;
+        internal float Dilation=1;
+        internal void SelectEva()=>Hero.Selection=1;
         internal bool Running => IsRunning;
         internal void Step(float dt=1f/60f)
         {
             UnityEngine.Time.deltaTime = dt;
             if (!IsRunning) { frameClock = default; return; }
-            float step = frameClock.Advance(dt);
+            float step = frameClock.Advance(dt*Dilation);
+            SteeringStep=Mathf.Min(.05f,Mathf.Min(step/Dilation,dt));
             HandleInput(step);
             if (step <= 0f) return;
             pace.Advance(step);
@@ -318,6 +326,26 @@ static class GestureProbe
     {
         UnityEngine.InputSystem.Touchscreen.current=new();UnityEngine.InputSystem.Mouse.current=new();
         CheckTwoFingers();
+        foreach(bool eva in new[]{false,true})
+        foreach(float scale in new[]{.48f,.56f,.65f})
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            var keys=UnityEngine.InputSystem.Keyboard.current=new();
+            var normal=new InputGame();
+            var slow=new InputGame{Dilation=scale};
+            if(eva){normal.SelectEva();slow.SelectEva();}
+            for(int i=0;i<3*hz;i++)
+            {
+                keys.dKey.isPressed=i<hz/3;
+                keys.aKey.isPressed=i>=hz/3 && i<hz;
+                float prior=slow.X;
+                normal.Step(1f/hz);slow.Step(1f/hz);
+                Need(Math.Abs(normal.X-slow.X)<.0001f,"Focus changed steering");
+                if(i>=hz)Need(slow.X==prior,"Focus release drift");
+            }
+        }
+        UnityEngine.InputSystem.Keyboard.current=null;
+        Console.WriteLine("FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.");
         var straight = new InputGame();
         Point(false,true,195,422);straight.Step();
         Point(false,true,290,422);

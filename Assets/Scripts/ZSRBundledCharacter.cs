@@ -48,6 +48,7 @@ namespace ZombieSurvivalRun
         Quaternion sampledSpine, sampledHead, sampledChest, sampledClavicleLeft, sampledClavicleRight, sampledUpperRight, sampledForearmRight, sampledRightHand;
         bool sampledUpperBody;
         ZSRZombie infected;
+        internal Transform ReliefAnchor {get; private set;}
         float swingWeight, leftSide;
         float trailingArm, lastArmTarget;
         bool armSampled;
@@ -152,6 +153,16 @@ namespace ZombieSurvivalRun
                 }
             }
             foreach (var renderer in skins) renderer.sharedMaterial = atlasMaterial;
+            if (hero && ZSRGame.Instance != null)
+            {
+                int id = name == "Max" ? 0 : 1;
+                if (ZSRGame.Instance.Read("skin"+id)==1 && ZSRGame.Instance.Read("hero"+id)>=10)
+                {
+                    var palette = new MaterialPropertyBlock();
+                    palette.SetColor("_BaseColor",id==0 ? new Color(.73f,1.08f,1.23f) : new Color(1.25f,.93f,.69f));
+                    foreach (var renderer in skins) renderer.SetPropertyBlock(palette);
+                }
+            }
             // Both packs, their fittings and Eva's yoke are part of the FBX skin.
             var gear = hero ? null : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
             ConfigureDistanceModels(instance, skins, gear, name == "Boss" || name == "Toxic" ? 1 : 0);
@@ -163,6 +174,7 @@ namespace ZombieSurvivalRun
 
             var actor = root.AddComponent<ZSRBundledCharacter>();
             actor.hero = hero;
+            actor.ReliefAnchor = gear != null ? gear.transform : null;
             actor.PrimarySkin = skin;
             var mouth = new GameObject("Mouth / attack origin").transform;
             mouth.SetParent(head,false);
@@ -352,10 +364,53 @@ namespace ZombieSurvivalRun
                 maxZ = tip.z;
                 muzzle = tip + Vector3.forward * .025f;
             }
+            if (ZSRGame.Instance != null)
+                MountMods(socket, weapon, ZSRGame.Instance.Run, ref muzzle);
             Muzzle = ZSRVisuals.Pivot("Muzzle", socket, muzzle);
             muzzleFlash = ZSRVisuals.Pivot("Muzzle flash", Muzzle, Vector3.zero);
             ZSRCombatArt.MuzzlePlume(muzzleFlash, weapon);
             muzzleFlash.gameObject.SetActive(false);
+        }
+
+        // Socket space is shared by the authored weapon, recoil, tracer and muzzle flash.
+        void MountMods(Transform socket, WeaponType weapon, ExpeditionRun run, ref Vector3 tip)
+        {
+            if (run.mods==0) return;
+            float size = weapon==WeaponType.Pistol ? .59f : weapon==WeaponType.Minigun ? 1.22f : 1f;
+            float axis = tip.y, rail = tip.z*.34f;
+            var steel = ZSRVisuals.Steel;
+            var black = ZSRVisuals.Gunmetal;
+            var along = new Vector3(90,0,0);
+            if (run.Has(0))
+            {
+                var center = new Vector3(0,axis+.08f*size,rail);
+                ZSRVisuals.Box("Optic base",socket,center-Vector3.up*.034f*size,new Vector3(.045f,.055f,.095f)*size,steel);
+                ZSRVisuals.Cylinder("Scope",socket,center,new Vector3(.058f,.091f,.058f)*size,black,along);
+                ZSRVisuals.Cylinder("Lens",socket,center-Vector3.forward*.092f*size,new Vector3(.045f,.002f,.045f)*size,ZSRVisuals.Glass,along);
+            }
+            if (run.Has(1)) ZSRVisuals.Box("Extended magazine",socket,new Vector3(0,axis-.127f*size,rail*.76f),
+                new Vector3(.053f,.203f,.077f)*size,black,new Vector3(-9,0,0));
+            if (run.Has(5)) ZSRVisuals.Box("AP marking",socket,new Vector3(0,axis-.04f*size,rail*.85f),
+                new Vector3(.068f,.022f,.033f)*size,ZSRVisuals.Gold);
+            if (run.Has(6)) ZSRVisuals.Box("Grip heel",socket,new Vector3(0,-.064f*size,0),
+                new Vector3(.048f,.052f,.067f)*size,steel);
+            if (run.Has(7))
+            {
+                var side = new Vector3(.039f*size,axis,tip.z*.65f);
+                ZSRVisuals.Cylinder("Laser unit",socket,side,new Vector3(.034f,.052f,.034f)*size,black,along);
+                ZSRVisuals.Sphere("Emitter",socket,side+Vector3.forward*.052f*size,Vector3.one*.019f*size,ZSRVisuals.RedGlow);
+            }
+            if (run.Has(3)) kick*=.78f;
+            // Stack barrel, brake and suppressor without leaving the FX inside a module.
+            for(int i=4;i>=2;i--)
+            {
+                if(!run.Has(i))continue;
+                float length = (i==4?.084f:i==3?.044f:.145f)*size;
+                float diameter = (i==4?.036f:i==3?.05f:.061f)*size;
+                ZSRVisuals.Cylinder(Expedition.Mods[i],socket,tip+Vector3.forward*(length*.5f-.025f),
+                    new Vector3(diameter,length*.5f,diameter),i==2?black:steel,along);
+                tip.z+=length;
+            }
         }
 
         void CreateGraph(Animator animator, AnimationClip take, Transform[] hierarchy, Transform spineBone,
@@ -539,6 +594,7 @@ namespace ZombieSurvivalRun
                 aimTime = Mathf.Max(0f, aimTime - dt);
             }
             if (!hero && motion != Motion.Death && game != null && !game.IsRunning) return;
+            if (infected != null && infected.Alive && infected.Frozen) return;
             if (barrelRotor != null)
             {
                 barrelSpeed = Mathf.MoveTowards(barrelSpeed,0f,dt*2600f);
@@ -583,7 +639,7 @@ namespace ZombieSurvivalRun
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
                 float lateralTravel = game.Hero.VisibleTravelX;
-                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt, Mathf.Min(dt, Time.deltaTime));
+                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt, game.SteeringStep);
             }
             else strideContacts?.Reset();
             ApplySteering();

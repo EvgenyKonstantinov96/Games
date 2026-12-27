@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace ZombieSurvivalRun
 {
-    public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing }
+    public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing, Base }
     public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam }
     public enum ItemType { Medkit, Grenade, Drone, Armor }
     internal enum ZSRNoticePriority { Status, Damage, Threat }
@@ -56,7 +56,7 @@ namespace ZombieSurvivalRun
     /// weapon progression and upgradable tactical items.
     /// </summary>
     [DefaultExecutionOrder(-90)]
-    public sealed class ZSRGame : MonoBehaviour
+    public sealed partial class ZSRGame : MonoBehaviour
     {
         public const int MaxLevels = ZSRLevelPlan.Count;
         public const int MaxUpgradeLevel = ZSRLevelPlan.MaximumRank;
@@ -98,17 +98,20 @@ namespace ZombieSurvivalRun
         internal ZSRStory.Beat Briefing { get; private set; }
         public int SelectedHero { get; private set; }
         public WeaponType Weapon { get; private set; } = WeaponType.Rifle;
-        public float RunSpeed => Plan.Speed * pace.Scale;
-        public float PavementSpeed => ZSRHeroGait.SurfaceSpeed(Plan.Speed) * pace.Scale;
+        public float RunSpeed => Plan.Speed * PaceScale;
+        public float PavementSpeed => ZSRHeroGait.SurfaceSpeed(Plan.Speed) * PaceScale;
         internal float DepthRatio => ZSRDepthMap.Surface(Plan.Speed).Ratio;
-        internal float PaceScale => pace.Scale;
+        internal float PaceScale => pace.Scale * Run.speed;
         internal ZSRPace Pace => pace.Mode;
         internal float PaceRecharge => pace.Recharge;
         internal float RunPaceMultiplier => Plan.SpawnDepthScale;
         // The road, enemies, pickups and obstacles must advance by the same capped step.
         ZSRFrameClock frameClock;
         public float FrameStep => IsRunning ? frameClock.Step : 0f;
-        public float LevelLength => Plan.Duration;
+        // A slow world gives the player time to dodge. Keep camera, hips and feet on
+        // the same real-time lateral step, without spending debt on a fresh input.
+        internal float SteeringStep {get; private set;}
+        public float LevelLength => Expedition.Duration(Run.route,Plan.Duration);
         public float Elapsed { get; private set; }
         public float Progress => Mathf.Clamp01(Elapsed / LevelLength);
         public int Coins { get; private set; }
@@ -151,7 +154,8 @@ namespace ZombieSurvivalRun
         internal const float MagnetRadius = 3.6f;
         public bool MagnetActive => magnetTimer > 0;
         public bool IsReloading => reloading;
-        internal float ReloadProgress => reloading ? Mathf.Clamp01(1f - reloadTimer / ZSRWeaponProfile.For(Weapon).Reload) : 0f;
+        float reloadDuration;
+        internal float ReloadProgress => reloading && reloadDuration>0 ? Mathf.Clamp01(1f - reloadTimer / reloadDuration) : 0f;
         // Read after actor updates and projectile resolution. A killed
         // spitter cancels a wind-up, but cannot recall a released shot.
         internal bool AcidThreat
@@ -185,7 +189,7 @@ namespace ZombieSurvivalRun
             Plan.District.ToUpperInvariant();
         public int Chapter => Plan.Environment;
         public int StageInChapter => Plan.Position;
-        public bool IsBossLevel => Plan.IsBoss;
+        public bool IsBossLevel => Run.Campaign && Plan.IsBoss;
         public int WeaponLevel => WeaponLevelFor(Weapon);
         public int UpgradeCost => WeaponUpgradeCost(Weapon);
         internal int WeaponLevelFor(WeaponType weapon) =>
@@ -229,7 +233,7 @@ namespace ZombieSurvivalRun
         readonly Vector2[] crowdDepth = new Vector2[(EnemyLimit + CrowdGroup - 1) / CrowdGroup];
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
         readonly ZSRRunPool<ZSRPickup> pickupPool = new(1, 18);
-        readonly ZSRRunPool<ZSRBonusGate> gatePool = new(6, 2);
+        readonly ZSRRunPool<ZSRBonusGate> gatePool = new(16, 2);
         readonly ZSRRunPool<ZSRObstacle> obstaclePool = new(4, 2);
         List<ZSRObstacle> obstacles => obstaclePool.Active;
         readonly List<float> trafficDepths = new List<float>(8);
@@ -282,22 +286,19 @@ namespace ZombieSurvivalRun
             DebugManager.instance.displayRuntimeUI = false;
             DebugManager.instance.displayPersistentRuntimeUI = false;
             DebugManager.instance.enableRuntimeUI = false;
-            // Conservative mobile fallback: high-end phones keep 60 FPS, low-memory devices use 30.
             QualitySettings.vSyncCount = 0;
-            bool lowMemoryPhone = Application.isMobilePlatform &&
-                SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize < 2400;
-            Application.targetFrameRate = lowMemoryPhone ? 30 : 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 #if UNITY_ANDROID
             Screen.orientation = ScreenOrientation.Portrait;
 #endif
             LoadProgress();
-
+            ApplyQuality();
             ZSRVisuals.Init();
             BuildScene();
             gameObject.AddComponent<ZSRInterface>();
 
             music = gameObject.AddComponent<ZSRRunMusic>();
+            gameObject.AddComponent<ZSRRadio>();
             for (int i = 0; i < weaponAudio.Length; i++)
             {
                 weaponAudio[i] = Resources.Load<AudioClip>("Audio/" + ((WeaponType)i)) ?? Synth("gun", .12f, 130, 63, .32f);
@@ -539,7 +540,25 @@ namespace ZombieSurvivalRun
             ember.a = Chapter == 1 ? .82f : .49f;
             main.startColor = new ParticleSystem.MinMaxGradient(mist, ember);
             var emission = chapterAir.emission;
-            emission.rateOverTime = (Chapter == 1 ? 17f : 11f) * (Application.isMobilePlatform ? .74f : 1f);
+            bool rain = Chapter == 0 && Plan.Sector % 2 == 0;
+            var wind = chapterAir.velocityOverLifetime;
+            wind.enabled = true;
+            wind.space = ParticleSystemSimulationSpace.Local;
+            wind.x = rain ? -.82f : Chapter==1 ? .57f : -.22f;
+            wind.y = rain ? -6.4f : 0f;
+            wind.z = rain ? -2.6f : -.46f;
+            var particles = chapterAir.GetComponent<ParticleSystemRenderer>();
+            particles.renderMode = rain ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+            particles.velocityScale = rain ? .037f : 0f;
+            particles.lengthScale = 1f;
+            if (rain)
+            {
+                main.startLifetime = 1.12f;
+                main.startSize = .032f;
+                main.startColor = new Color(.62f,.78f,.98f,.54f);
+            }
+            emission.rateOverTime = (rain ? 96f : Chapter == 1 ? 17f : 11f) *
+                (Application.targetFrameRate==30 ? .46f : Application.isMobilePlatform ? .74f : 1f);
             chapterAir.Play();
         }
 
@@ -593,10 +612,13 @@ namespace ZombieSurvivalRun
             if (requested < 0 || requested > UnlockedLevel) return;
             Weapon = ZSRWeaponProfile.RestoreSelection(Weapon, UnlockedLevel, WeaponOwned(Weapon));
             if (requested != 0) SelectLevel(requested);
+            PrepareExpedition();
             Replaying = Level <= ClearedLevel;
             HasStoryBeat = ZSRStory.TryGet(Level, out var beat);
+            HasStoryBeat &= Run.Campaign;
             StoryBeat = beat;
             bool hasBriefing = ZSRStory.TryBriefing(Level, out var briefing);
+            hasBriefing &= Run.Campaign;
             Briefing = briefing;
             DialogueIndex = 0;
             ClearRun();
@@ -604,6 +626,8 @@ namespace ZombieSurvivalRun
             RebuildRoad();
             Hero.gameObject.SetActive(true);
             Hero.ResetHero(SelectedHero, Weapon);
+            Hero.Fortify(Run.rooms[1]);
+            BeginField();
 
             pace.Reset();
             CancelGesture();
@@ -615,12 +639,13 @@ namespace ZombieSurvivalRun
             preparedSlots = 0;
             Eliminated = 0;
             Grenades = ItemStartCount(ItemType.Grenade);
-            Medkits = ItemStartCount(ItemType.Medkit);
+            Medkits = ItemStartCount(ItemType.Medkit)+Run.rooms[4];
             Drones = ItemStartCount(ItemType.Drone);
             // Arsenal changes are applied when entering a run. No formatted
             // PlayerPrefs key or storage lookup in the per-shot path.
             runWeaponRank = WeaponLevel;
             Magazine = ZSRWeaponProfile.For(Weapon).Magazine;
+            Magazine=Expedition.Magazine(Magazine,Run.mods);
             Ammo = Magazine;
             shootTimer = .3f;
             reloadTimer = 0;
@@ -636,7 +661,7 @@ namespace ZombieSurvivalRun
             reloading = false;
             bossSpawned = false;
             boss = null;
-            Notify(LevelTitle, 2.5f);
+            Notify(Goal, 2.5f);
             FrameRunCamera(0f);
         }
 
@@ -652,6 +677,7 @@ namespace ZombieSurvivalRun
 
         void ClearRun()
         {
+            EndField();
             frameClock = default;
             while (enemies.Count > 0) RecycleZombie(enemies[enemies.Count - 1]);
             boss = null;
@@ -684,7 +710,9 @@ namespace ZombieSurvivalRun
             // Finish before an input callback or an automatic shot can revive
             // or act with an already defeated survivor.
             if (Hero.Health <= 0) { Finish(false); return; }
-            float dt = frameClock.Advance(Time.deltaTime);
+            float dilation = Run.Slow(SelectedHero);
+            float dt = frameClock.Advance(Time.deltaTime * dilation);
+            SteeringStep = Mathf.Min(.05f, Mathf.Min(dt/dilation,Time.deltaTime));
             HandleInput(dt);
             if (!IsRunning || dt <= 0f) return;
             pace.Advance(dt);
@@ -692,6 +720,8 @@ namespace ZombieSurvivalRun
             combatEffects.Tick(dt, PavementSpeed, Hero.ItemOrigin);
 
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
+            UpdateField(dt);
+            if(Hero.Health<=0)return;
 
             waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
             TickBonuses(dt);
@@ -711,7 +741,7 @@ namespace ZombieSurvivalRun
                 if (waveTimer <= 0)
                 {
                     SpawnWave();
-                    waveTimer = Plan.WaveDelay(Elapsed);
+                    waveTimer = Plan.WaveDelay(Elapsed)*WaveScale();
                 }
                 else if (waveTimer <= .55f && dt <= 1f / 24f)
                     PrepareWaveSlot();
@@ -743,6 +773,7 @@ namespace ZombieSurvivalRun
             // Actors and projectiles must finish this frame before its result is
             // saved. A final contact takes priority over reaching the finish.
             if (Hero.Health <= 0) { Finish(false); return; }
+            if (HuntComplete()) { Finish(true); return; }
             if (Elapsed >= LevelLength)
             {
                 if (IsBossLevel && (!bossSpawned || BossAlive))
@@ -750,7 +781,7 @@ namespace ZombieSurvivalRun
                     Notify("УНИЧТОЖЬ БОССА!", 1f);
                     if (Elapsed >= LevelLength + Plan.BossOvertime) Finish(false);
                 }
-                else Finish(true);
+                else Finish(ModeClear());
             }
         }
 
@@ -767,7 +798,7 @@ namespace ZombieSurvivalRun
                 combatEffects.UpdateShield(FrameStep, shieldTimer, Hero.VisualFeet);
                 CompleteRunFrame();
                 if (!IsRunning) return;
-                FrameRunCamera(Hero.PositionX, Mathf.Min(FrameStep, Time.deltaTime));
+                FrameRunCamera(Hero.PositionX, SteeringStep);
             }
         }
 
@@ -820,8 +851,8 @@ namespace ZombieSurvivalRun
                 bool surge = keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame;
                 bool walk = keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame;
                 if (surge != walk) RequestPace(surge ? ZSRPace.Surge : ZSRPace.Walk);
-                if (keyboard.spaceKey.wasPressedThisFrame) ThrowGrenade();
-                if (keyboard.hKey.wasPressedThisFrame) UseMedkit();
+                if (keyboard.spaceKey.wasPressedThisFrame && Equipped(1)) ThrowGrenade();
+                if (keyboard.hKey.wasPressedThisFrame && Equipped(0)) UseMedkit();
             }
 
             RunPointer source = ActivePointer;
@@ -1001,7 +1032,7 @@ namespace ZombieSurvivalRun
             // Tracking already runs each frame. Keep an idle weapon ready
             // without polling delays or a backlog of shots during item use.
             if (shootTimer > clockTolerance) return;
-            if (target == null || Hero.IsUsingItem) { shootTimer = 0f; return; }
+            if (Ammo<=0 || target == null || Hero.IsUsingItem) { shootTimer = 0f; return; }
             Shoot(target);
         }
 
@@ -1017,18 +1048,20 @@ namespace ZombieSurvivalRun
             Hero.Fire(aim);
             Vector3 muzzle = Hero.Muzzle;
             // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
-            audioSource.PlayOneShot(NextWeaponReport(Weapon), Weapon switch
+            audioSource.PlayOneShot(NextWeaponReport(Weapon), Run.Has(2) ? .18f : Weapon switch
             {
                 WeaponType.Pistol => .58f, WeaponType.Rifle => .50f,
                 WeaponType.Shotgun => .70f, _ => .26f
             });
-            Ammo--;
+            combatEffects.Discharge(muzzle,aim,Weapon==WeaponType.Shotgun,Run.Has(2));
+            if(!FreeAmmo)Ammo--;
             int damage = profile.Damage(runWeaponRank) * (doubleTimer > 0f ? 2 : 1);
+            damage=ModifiedDamage(target,damage);
             var hit = target.ShotSurface(muzzle);
             bool blocked = TryShotBlock(muzzle, hit, out var end);
             if (blocked) SpawnImpact(end, true, end - muzzle);
-            else target.TakeHit(damage, muzzle, end);
-            var tracerColor = profile.Tracer;
+            else { target.TakeHit(damage, muzzle, end); HitEffects(target,end,damage); }
+            var tracerColor = Run.Active(Power.Fire)?Color.red:Run.Active(Power.Ice)?Color.cyan:profile.Tracer;
             combatEffects.Streak(muzzle, end, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
             if (Weapon == WeaponType.Shotgun)
             {
@@ -1062,10 +1095,10 @@ namespace ZombieSurvivalRun
                 combatEffects.Streak(muzzle, rightEnd, tracerColor, .006f, Hero.MuzzleAnchor);
                 combatEffects.Streak(muzzle, leftEnd, tracerColor, .006f, Hero.MuzzleAnchor);
             }
-            if (Ammo <= 0)
+            if (Ammo <= 0 && !Run.Limited)
             {
                 reloading = true;
-                reloadTimer = profile.Reload;
+                reloadDuration = reloadTimer = profile.Reload * ReloadScale;
                 Hero.Reload(reloadTimer);
             }
         }
@@ -1121,11 +1154,11 @@ namespace ZombieSurvivalRun
             if (preparedSlots >= Plan.WaveSize(waveIndex) ||
                 enemies.Count + preparedSlots >= EnemyLimit - (IsBossLevel && !bossSpawned ? 1 : 0)) return;
             int slot = preparedSlots++;
-            var kind = Plan.WaveUnit(waveIndex, slot).kind;
+            var kind = WaveKind(waveIndex, slot);
             var queue = InactiveInfected(kind);
             int needed = 1;
             for (int i = 0; i < slot; ++i)
-                if (Plan.WaveUnit(waveIndex, i).kind == kind) needed++;
+                if (WaveKind(waveIndex, i) == kind) needed++;
             if (queue.Count >= needed) return;
             var actor = CreateInfected(kind);
             actor.gameObject.SetActive(false);
@@ -1140,7 +1173,9 @@ namespace ZombieSurvivalRun
             for (int i = 0; i < count; i++)
             {
                 var unit = Plan.WaveUnit(wave, i);
-                SpawnEnemy(unit.kind, unit.x, unit.z);
+                var strain=VariantFor(wave,i);
+                if(strain==Strain.Normal)SpawnEnemy(unit.kind, unit.x, unit.z);
+                else SpawnVariant(strain,unit.x,unit.z);
             }
         }
 
@@ -1151,6 +1186,7 @@ namespace ZombieSurvivalRun
             var queue = InactiveInfected(type);
             var enemy = queue.Count > 0 ? queue.Dequeue() : CreateInfected(type);
             enemy.Activate(x, z, Plan);
+            enemy.Mutate(Strain.Normal);
             enemies.Add(enemy);
             if (type == ZombieType.Boss) boss = enemy;
         }
@@ -1172,6 +1208,13 @@ namespace ZombieSurvivalRun
             int sequence = gateIndex++;
             var (first, second) = GateChoices(Level, sequence, Hero.Health, Hero.MaxHealth,
                 shieldTimer > 0f, droneTimer > 0f);
+            if(Level>=3 && sequence%2==1 && (sequence%4==1 || !Run.Campaign))
+            {
+                int index=(Level-3+sequence/2)%10;
+                if(index==1 && Run.Limited)index=4;
+                if(index==0 && Hero.Health<=15)index=6;
+                second=(BonusKind)(6+index);
+            }
             float depth = AvailableTrafficDepth(39f * RunPaceMultiplier);
             var a = gatePool.Rent((int)first, worldRoot.transform, "Bonus gate");
             var b = gatePool.Rent((int)second, worldRoot.transform, "Bonus gate");
@@ -1347,8 +1390,16 @@ namespace ZombieSurvivalRun
                     // A kit may have finished healing after the pair spawned.
                     if (Hero.Health >= Hero.MaxHealth)
                     {
-                        Medkits++;
-                        Notify("АПТЕЧКА В ЗАПАС  +1", 1.65f);
+                        if(Equipped(0))
+                        {
+                            Medkits++;
+                            Notify("АПТЕЧКА В ЗАПАС  +1", 1.65f);
+                        }
+                        else
+                        {
+                            Run.Gain(18);
+                            Notify("ЗАРЯД НАВЫКА  +18",1.3f);
+                        }
                     }
                     else HealHero(GateHealAmount, false);
                     return;
@@ -1446,6 +1497,7 @@ namespace ZombieSurvivalRun
         {
             if (!IsRunning || Hero.Health <= 0 || Medkits <= 0 || Hero.Health >= Hero.MaxHealth || Hero.IsUsingItem) return;
             Medkits--;
+            Run.kits++;
             Hero.UseItem(true);
             HealHero(MedkitHealth(ItemLevel(ItemType.Medkit)), true);
             audioSource.PlayOneShot(winAudio, .35f);
@@ -1519,6 +1571,7 @@ namespace ZombieSurvivalRun
             hitRecovery = Level > 15 ? .26f : 0f;
             finalDamage = Mathf.Min(Hero.Health, finalDamage);
             Hero.Health -= finalDamage;
+            Run.Hit();
             Hero.Hit();
             DamageFlash = .65f;
             // Hold the direction at impact, even if a dodge then crosses the attacker.
@@ -1542,8 +1595,7 @@ namespace ZombieSurvivalRun
         {
             if (z.Kind == ZombieType.Boss) combatEffects.ClearBossWarning();
             Eliminated++;
-            Earned += z.Kind == ZombieType.Boss ? 1200 : z.Kind == ZombieType.Brute ? 115 : z.Kind == ZombieType.Armored ? 44 : 20;
-            if (Eliminated % 10 == 0) Notify("КОМБО " + Eliminated, 1.0f);
+            RewardKill(z);
         }
 
         public void RecycleZombie(ZSRZombie zombie)
@@ -1559,7 +1611,7 @@ namespace ZombieSurvivalRun
 
         public void CollectCoin(int value, Vector3 at)
         {
-            Earned += value;
+            Earned += Expedition.Reward(Run.streak,value,Run.Active(Power.Gold));
             audioSource.PlayOneShot(coinAudio, .22f);
             combatEffects.CoinPickup(at);
         }
@@ -1569,9 +1621,9 @@ namespace ZombieSurvivalRun
             if (!victory) Hero.Die();
             State = victory ? ZSRState.Victory : ZSRState.Defeat;
             ClearCombat();
-            Payout = Plan.Payout(Earned, victory, !Replaying, Progress);
+            Payout = Settle(victory);
             Coins = Mathf.Min(999999999, Coins + Payout);
-            if (victory)
+            if (victory && Run.Campaign)
             {
                 UnlockedLevel = Mathf.Max(UnlockedLevel, Mathf.Min(MaxLevels, Level + 1));
                 ClearedLevel = Mathf.Max(ClearedLevel, Level);
@@ -1623,9 +1675,10 @@ namespace ZombieSurvivalRun
         public void GoMenu()
         {
             // Keep the result screen tied to the completed run until the player leaves it.
-            if (State == ZSRState.Victory && !Replaying && Level < UnlockedLevel)
+            if (State == ZSRState.Victory && Run.Campaign && !Replaying && Level < UnlockedLevel)
                 SelectLevel(Level + 1);
             ClearRun();
+            Run.route = Route.Campaign;
             State = ZSRState.Menu;
             Hero.gameObject.SetActive(false);
             worldRoot.SetActive(false);
@@ -1713,7 +1766,7 @@ namespace ZombieSurvivalRun
         }
 
         public void NextLevel() { StartLevel(Mathf.Min(MaxLevels, Level + 1)); }
-        public void Retry() { StartLevel(Level); }
+        public void Retry() { pending=Run.route; StartLevel(Level); }
 #if UNITY_EDITOR
         internal bool IsTesting => progressStore.IsTesting;
 

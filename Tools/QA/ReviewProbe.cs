@@ -36,6 +36,8 @@ namespace UnityEngine
     }
     public static class Mathf
     {
+        public static int CeilToInt(float x)=>(int)Math.Ceiling(x);
+
         public static float Clamp01(float value) => Math.Clamp(value, 0, 1);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Abs(float a) => Math.Abs(a);
@@ -197,6 +199,8 @@ namespace ZombieSurvivalRun
     class Node { public void SetActive(bool active) {} }
     class HeroModel
     {
+        public void Fortify(int rank){}
+
         public readonly Node gameObject = new();
         public void ResetHero(int selected, WeaponType weapon) {}
     }
@@ -204,6 +208,11 @@ namespace ZombieSurvivalRun
     class Air { public void Pause() {} public void Play() {} }
     partial class ZSRGame
     {
+        ExpeditionRun Run=new();
+        void PrepareExpedition()=>Run=new();
+        string Goal=>LevelTitle;
+        void BeginField(){}
+
         public int Level = 1, UnlockedLevel = 1000, ClearedLevel;
         public int SelectedHero, Earned, Payout, Eliminated, Grenades, Medkits, Drones, Magazine, Ammo;
         int waveIndex, coinIndex, gateIndex, obstacleIndex, preparedSlots;

@@ -135,6 +135,10 @@ namespace ZombieSurvivalRun
 
     partial class ZSRGame
     {
+        float SteeringStep=>FrameStep;
+        bool ModeClear()=>true;
+        bool HuntComplete()=>false;
+
         internal static ZSRGame Instance;
         internal readonly List<string> Events = new();
         internal readonly HeroState Hero = new();
