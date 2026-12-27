@@ -166,7 +166,29 @@ namespace ZombieSurvivalRun
                 Draw(); // DrawHUD already paints the first state of a rebuilt view.
             else if (g.State == ZSRState.Playing || g.State == ZSRState.Paused) UpdateHUD(g);
             AnimatePage(Time.unscaledDeltaTime);
+#if UNITY_EDITOR
+            if (ReviewFrame != null && pageTime >= PageDuration && lastState == g.State && !refresh)
+            {
+                var page = ReviewPage(g);
+                ReviewFrame(g, page.section, page.detail);
+            }
+#endif
         }
+#if UNITY_EDITOR
+        // Kept out of player builds. The editor recorder only observes screens
+        // already visited by the player and never changes the run or the save.
+        public static event Action<ZSRGame,int,int> ReviewFrame;
+        (int section, int detail) ReviewPage(ZSRGame g) => g.State switch
+        {
+            ZSRState.Base => (baseTab, baseTab is 4 or 6 ? bookPage : 0),
+            ZSRState.Briefing => (g.DialogueIndex, 0),
+            ZSRState.Arsenal => ((int)inspectedWeapon, 0),
+            ZSRState.Levels => (levelPage, 0),
+            ZSRState.Playing => ((int)g.Run.route, g.BossAlive ? 11 :
+                g.Run.eventKind >= 0 && g.Run.eventTime <= 1.65f ? g.Run.eventKind + 1 : 0),
+            _ => (0, 0)
+        };
+#endif
         void Invalidate() { refresh = true; }
 
         RectTransform Rect(string n, Transform p, float x, float y, float w, float h)

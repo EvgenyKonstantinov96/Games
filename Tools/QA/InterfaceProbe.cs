@@ -173,11 +173,11 @@ static class Program
           "A cleared finale and its replay must show the epilogue");
   }
   // Use the real replay payout for the demonstration instead of a placeholder.
-  int priorPayout=game.Payout;
+  int priorPayout=game.Payout, priorCoins=game.Coins;
   game.Payout=game.Plan.Payout(game.Earned,true,false,1f)+game.Extra;
-  game.Run.gap=12;game.Run.charge=48;
+  game.Coins+=game.Payout;game.Run.gap=12;game.Run.charge=48;
   Draw();Dump(Path.Combine(Output,"finale.json"));
-  game.Payout=priorPayout;game.Run=new ExpeditionRun();
+  game.Payout=priorPayout;game.Coins=priorCoins;game.Run=new ExpeditionRun();
   game.State=ZSRState.Defeat;Draw();
   Assert(!HasText(ZSRStory.Epilogue), "Do not give away the ending on defeat");
   game.ClearedLevel=999;game.StartLevel(1000);Draw();
@@ -498,6 +498,19 @@ static class Program
   game.Run.route=Route.Daily;game.Run.day=2;game.Run.best=4;game.Elapsed=42;
   Array.Clear(game.Run.powers,0,10);Draw();
   Assert(HasText("ЛУЧШАЯ СЕРИЯ  4 / 6"),"Daily challenge counter");
+  var pages=new List<(ZSRState state,int section,int detail)>();
+  void Observe(ZSRGame g,int section,int detail)=>pages.Add((g.State,section,detail));
+  ZSRInterface.ReviewFrame+=Observe;
+  game.GoMenu();Invoke("LateUpdate");
+  Assert(pages.Count==0,"Capture must wait for opening transition");
+  Invoke("AnimatePage",.3f);Invoke("LateUpdate");
+  game.Run.route=Route.Rescue;game.Run.eventKind=5;game.Run.eventTime=1.2f;
+  game.BossAlive=false;game.State=ZSRState.Playing;Invoke("LateUpdate");
+  game.BossAlive=true;Invoke("LateUpdate");
+  ZSRInterface.ReviewFrame-=Observe;
+  Assert(pages.Count==3 && pages[0].state==ZSRState.Menu && pages[1]==(ZSRState.Playing,6,6) &&
+      pages[2]==(ZSRState.Playing,6,11),"Capture tags for settled menu, moving zone and boss");
+  Console.WriteLine("REVIEW TAGS PASS: transition suppressed, menu, rescue and boss observed. No native image capture.");
   game.State=ZSRState.Levels;game.Run=new ExpeditionRun();game.Level=151;
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
