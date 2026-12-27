@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Убежище, режимы, рация и бой](EXPEDITION_RU.md) · [журнал проверок](EXPEDITION_CHECKS.txt). Код и ресурсы `4688c5f`, база `8ae78ef`. Проверки вне PlayMode. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Бег, модели, мост и бонусы](CROSSING_RU.md) · [журнал проверок](CROSSING_CHECKS.txt). Код и модели `a34319d`, база `d9678a1`. Приёмка в Unity и на Android остаётся открытой. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Девять моделей и материалы](FIELD_RU.md) · [журнал проверок](FIELD_CHECKS.txt) · [сравнение в Blender](FIELD_RU.md#сравнение). Код и модели `55ed61e`, база `a2d2ea3`. Новых испытаний в Unity и на Android нет. **2 PASS, 98 BLOCKED, 0 FAIL**.
