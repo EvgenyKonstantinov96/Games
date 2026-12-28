@@ -13,6 +13,11 @@ namespace ZombieSurvivalRun
     internal sealed class ZSRApartment : MonoBehaviour
     {
         const int Layer = 31;
+        static readonly string[] RequiredBones =
+        {
+            "Pelvis", "ForwardMarker", "Spine", "Head", "FootL", "FootR",
+            "UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "HandL", "HandR"
+        };
         static readonly Vector3 Origin = new Vector3(0, -600, 0);
         GameObject flat;
         Camera overhead;
@@ -102,6 +107,13 @@ namespace ZombieSurvivalRun
                 bones.TryAdd(t.name,t);
                 t.gameObject.layer=Layer;
             }
+            foreach (var name in RequiredBones)
+            {
+                if (bones.ContainsKey(name)) continue;
+                Debug.LogError("[ZSR] Apartment rig " + key + " needs bone " + name);
+                Destroy(actor.gameObject);
+                return null;
+            }
             if (!ZSRBundledCharacter.AlignRig(align,key,bones["Pelvis"],bones["ForwardMarker"],
                     bones["Head"],bones["FootL"],bones["FootR"]))
             {
@@ -112,9 +124,22 @@ namespace ZombieSurvivalRun
             foreach (var lod in model.GetComponentsInChildren<LODGroup>(true)) lod.enabled=false;
             var palette = new MaterialPropertyBlock();
             palette.SetFloat("_Role",room);
-            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var visible = System.Array.Find(skins, skin => skin.name.EndsWith("_LOD1"));
+            if (visible == null)
             {
-                skin.enabled=skin.name.EndsWith("_LOD1");
+                if (skins.Length == 0)
+                {
+                    Debug.LogError("[ZSR] No apartment mesh for " + key);
+                    Destroy(actor.gameObject);
+                    return null;
+                }
+                Debug.LogWarning("[ZSR] Missing LOD1 for " + key + ", using " + skins[0].name);
+                visible = skins[0];
+            }
+            foreach (var skin in skins)
+            {
+                skin.enabled = skin == visible;
                 if (!skin.enabled) continue;
                 skin.gameObject.SetActive(true);
                 skin.sharedMaterial=clothing;
@@ -139,6 +164,9 @@ namespace ZombieSurvivalRun
             readonly AnimationClipPlayable idle,walk;
             readonly Transform root,head,spine;
             readonly Transform[] upper,lower,hands;
+            readonly Transform[] adjusted;
+            readonly Quaternion[] sampled;
+            bool hasSample;
             ZSRApartmentPlan.Pose pose;
             internal Resident(Transform root, Dictionary<string,Transform> bones,PlayableGraph graph,AnimationClip clip)
             {
@@ -147,6 +175,8 @@ namespace ZombieSurvivalRun
                 upper=new[]{bones["UpperArmL"],bones["UpperArmR"]};
                 lower=new[]{bones["ForearmL"],bones["ForearmR"]};
                 hands=new[]{bones["HandL"],bones["HandR"]};
+                adjusted = new[] { spine, head, upper[0], lower[0], upper[1], lower[1] };
+                sampled = new Quaternion[adjusted.Length];
                 Mix=AnimationMixerPlayable.Create(graph,2);
                 idle=AnimationClipPlayable.Create(graph,clip);
                 walk=AnimationClipPlayable.Create(graph,clip);
@@ -155,6 +185,10 @@ namespace ZombieSurvivalRun
             }
             internal Vector4 Step(int room,float t)
             {
+                // A constant track can be stripped by the importer. Never feed last
+                // frame's procedural reach back into an unkeyed joint.
+                if (hasSample)
+                    for (int i=0; i<adjusted.Length; i++) adjusted[i].localRotation = sampled[i];
                 pose=ZSRApartmentPlan.Activity(room,t);
                 root.localPosition=new Vector3(pose.X,0,pose.Z);
                 root.localRotation=Quaternion.Euler(0,pose.Yaw,0);
@@ -165,6 +199,8 @@ namespace ZombieSurvivalRun
             }
             internal void Work(int room,float t)
             {
+                for (int i=0; i<adjusted.Length; i++) sampled[i] = adjusted[i].localRotation;
+                hasSample = true;
                 // Reach over the bench, scan the radio, mix medicine or turn a tool.
                 // Reapply only after sampling the graph. Arm segments retain their lengths.
                 float beat=Mathf.Sin(t*(2.5f+.63f*room)+room);

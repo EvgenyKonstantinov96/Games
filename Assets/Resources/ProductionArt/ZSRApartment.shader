@@ -5,6 +5,10 @@ Shader "ZSR/Apartment"
         _MainTex("Atlas",2D)="white" {}
         _Actor("Resident",Float)=0
         _Role("Role",Float)=0
+        [HideInInspector] _P0("Contact 0",Vector)=(50,50,0,0)
+        [HideInInspector] _P1("Contact 1",Vector)=(50,50,0,0)
+        [HideInInspector] _P2("Contact 2",Vector)=(50,50,0,0)
+        [HideInInspector] _P3("Contact 3",Vector)=(50,50,0,0)
     }
     SubShader
     {
