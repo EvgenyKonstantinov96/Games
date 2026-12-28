@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Квартира, анимация и сюжет 1000 уровней](APARTMENT_RU.md) · [проверки](APARTMENT_CHECKS.txt). Код `bf742bd`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Боковые манёвры и опасные зоны](FLOW_RU.md) · [измерения](FLOW_CHECKS.txt). Код `3aeb8c2`, база `037d9bc`. **2 PASS, 98 BLOCKED, 0 FAIL**. Unity остановилась до Play Mode с кодом 198. Нужна проверка на устройстве.
 
 [Боковой шаг, стрельба и предупреждения об ударах](MOMENTUM_RU.md) · [журнал](MOMENTUM_CHECKS.txt). Код `3e7d028`, база `3163c0b`. **2 PASS, 98 BLOCKED, 0 FAIL**. Лицензия Unity недоступна, код 198. Нативное движение, HUD и производительность на устройстве требуют проверки.
