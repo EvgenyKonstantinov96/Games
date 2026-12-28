@@ -1511,7 +1511,7 @@ namespace ZombieSurvivalRun
             Medkits--;
             Run.kits++;
             Hero.UseItem(true);
-            HealHero(MedkitHealth(ItemLevel(ItemType.Medkit)), true);
+            HealHero(MedkitHealth(ItemLevel(ItemType.Medkit)) + Expedition.KitBonus(ClearedLevel), true);
             audioSource.PlayOneShot(winAudio, .35f);
         }
 
@@ -1770,7 +1770,7 @@ namespace ZombieSurvivalRun
             int lvl = ItemLevel(item);
             switch (item)
             {
-                case ItemType.Medkit: return "Лечит на " + (MedkitHealth(lvl)) + " HP";
+                case ItemType.Medkit: return "Лечит на " + (MedkitHealth(lvl) + Expedition.KitBonus(ClearedLevel)) + " HP";
                 case ItemType.Grenade: return "Урон гранаты: " + (GrenadeDamage(lvl));
                 case ItemType.Drone: return "Длительность: " + (DroneDuration(lvl)) + " сек";
                 default: return "Снижает входящий урон на " + Mathf.RoundToInt(ArmorReduction(lvl) * 100f) + "%";

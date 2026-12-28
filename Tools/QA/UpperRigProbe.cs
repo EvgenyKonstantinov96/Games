@@ -94,7 +94,7 @@ namespace ZombieSurvivalRun
         Motion sampledMotion, outgoingMotion;
         Motion motion=Motion.Fire;
         float aimTime=.55f,recoil=.057f,breathPhase, retractedDistance;
-        float steeringRoll,steeringHeading;
+        float steeringRoll,steeringHeading,legWeight,walkBlend;
         Vector3 aimPoint;
         Vector3 socketPosition;
         Quaternion socketRest=Quaternion.identity,sampledSpine=Quaternion.identity,sampledHead=Quaternion.identity;
@@ -352,12 +352,19 @@ namespace ZombieSurvivalRun
                 node.localScale=ReadVector(bone.GetProperty("scale"));
             }
         }
-        void CheckShotRays(JsonElement[] poses, Dictionary<string,Transform> bones, WeaponType weapon,
+        void CheckShotRays(JsonElement[] poses, Dictionary<string,Transform> bones, WeaponType weapon, int mods,
             ref int shots, ref float maxError, ref float maxGrip, ref float maxRenderedError)
         {
             spine=bones["Spine"];chest=bones["Chest"];head=bones["Head"];
             clavicleLeft=bones["ClavicleL"];clavicleRight=bones["ClavicleR"];upperRight=bones["UpperArmR"];forearmRight=bones["ForearmR"];
-            Muzzle=new Transform{parent=weaponSocket,localPosition=MuzzleOffset(weapon)};
+            footLeft=bones["FootL"];footRight=bones["FootR"];legWeight=1f;
+            leftSide=Mathf.Sign(transform.InverseTransformVector(footLeft.position-footRight.position).x);
+            var tip=MuzzleOffset(weapon);
+            var mount=new ZSRWorkshop(weapon,tip);
+            tip.z+=mount.Extension(mods);
+            ConfigureWeapon(weapon);
+            if((mods&8)!=0)kick*=ZSRWorkshop.Brake;
+            Muzzle=new Transform{parent=weaponSocket,localPosition=tip};
             foreach(var pose in poses)
             {
                 int frame=pose.GetProperty("frame").GetInt32();
@@ -378,7 +385,7 @@ namespace ZombieSurvivalRun
                     sampledSupportUpper=supportUpper.localRotation;sampledSupportLower=supportLower.localRotation;
                     sampledSupportHand=supportHand.localRotation;sampledSupport=true;
                     steeringHeading=heading;steeringRoll=wholeBodyBank;motion=Motion.Fire;
-                    moving=true;breathPhase=retractedDistance=0;upperAim.Reset();walking=frame>=219;supportWeight=1f;
+                    moving=true;breathPhase=retractedDistance=0;upperAim.Reset();walking=frame>=219;walkBlend=walking?1f:0f;supportWeight=1f;
                     Vector3 target=new(side,elevation,depth);
                     TrackAim(target);Fire(target);
                     Vector3 offset=target-Muzzle.position;
@@ -426,6 +433,63 @@ namespace ZombieSurvivalRun
             Fire(new Vector3(-7.3f,.85f,.61f));Die();RestoreSupportPose();RestoreSampledPose();ApplyUpperBodyAim(1/30f);ApplySupportGrip(1/30f);
             Need(Quaternion.Angle(chest.localRotation,sampledChest)<.1f && Quaternion.Angle(clavicleLeft.localRotation,sampledClavicleLeft)<.1f &&
                 Quaternion.Angle(weaponSocket.parent.localRotation,sampledRightHand)<.1f && supportWeight==0f,"Death uses authored chest, collars and hand");
+        }
+        public static void CheckWorkshop()
+        {
+            string manifest=Environment.GetEnvironmentVariable("ZSR_WORKSHOP_JSON");
+            if(!string.IsNullOrEmpty(manifest))
+            {
+                var layout=new List<object>();
+                foreach(var weapon in Enum.GetValues<WeaponType>())
+                {
+                    var tip=MuzzleOffset(weapon);
+                    var mount=new ZSRWorkshop(weapon,tip);
+                    var pieces=new List<object>();
+                    for(int i=0;i<8;i++)
+                    {
+                        var (p,s)=mount.Part(i,0);
+                        pieces.Add(new {anchor=new[]{p.x,p.y,p.z},scale=new[]{s.x,s.y,s.z}});
+                    }
+                    layout.Add(new {weapon=weapon.ToString().ToLowerInvariant(),pieces,span=mount.DisplayWidth,
+                        maxLength=tip.z+mount.Extension(255)});
+                }
+                File.WriteAllText(manifest,JsonSerializer.Serialize(layout));
+            }
+            foreach(var weapon in Enum.GetValues<WeaponType>())
+            for(int mods=0;mods<256;mods++)
+            {
+                var tip=MuzzleOffset(weapon);
+                var mounts=new ZSRWorkshop(weapon,tip);
+                float end=tip.z-.025f;
+                for(int id=4;id>=2;--id)
+                {
+                    if((mods&(1<<id))==0)continue;
+                    var (p,scale)=mounts.Part(id,mods);
+                    Need(Math.Abs(p.z-end)<.00001f && Math.Abs(p.y-tip.y)<.00001f,"Barrel seating");
+                    end+=scale.z*(id==2?.145f:id==3?.044f:.084f);
+                }
+                Need(Math.Abs(tip.z+mounts.Extension(mods)-end-.025f)<.00001f,"Flash clearance");
+            }
+            foreach(int hz in new[]{20,30,60,120})
+            {
+                float remaining=.105f;
+                for(int frame=0;frame<hz;frame++)
+                {
+                    float before=remaining;
+                    remaining=Mathf.MoveTowards(remaining,0f,ZSRUpperBodyAim.ReturnStep(remaining,1f/hz));
+                    float expected=Math.Max(0,.107f*MathF.Exp(-22f*(frame+1)/hz)-.002f);
+                    Need(remaining<=before && Math.Abs(remaining-expected)<.000001f,"Monotone stock recovery");
+                }
+            }
+            for(int i=-100;i<=100;i++)
+            {
+                Vector3 stride=new(0,i*.007f,i*.011f);
+                var left=ZSRUpperBodyAim.StepLoad(stride,1,0);
+                var right=ZSRUpperBodyAim.StepLoad(-stride,1,0);
+                Need(left.y*i>=0 && Math.Abs(left.x-right.x)<.001f&&Math.Abs(left.y+right.y)<.001f&&left.magnitude<1.6f,
+                    "Bounded and mirrored gait");
+            }
+            Console.WriteLine("WORKSHOP PASS: 4 weapons x 256 masks, stack alignment, 25 mm flash clearance, stock return, mirrored stride.");
         }
         public static void CheckFbx(string path)
         {
@@ -497,7 +561,8 @@ namespace ZombieSurvivalRun
                         samples++;
                     }
                     if(actorScale==1f && unitScale==1f)
-                        rig.CheckShotRays(poses,bones,weapon,ref shots,ref maxError,ref maxGrip,ref maxRenderedError);
+                        foreach(int mods in new[]{0,255})
+                            rig.CheckShotRays(poses,bones,weapon,mods,ref shots,ref maxError,ref maxGrip,ref maxRenderedError);
                 }
                 Console.WriteLine($"FBX AIM {model.GetProperty("name").GetString()}: {shots} releases, positive muzzle-to-target projection for all, release ray <= {maxError:F4} deg, support palm <= {maxGrip*1000:F3} mm, first recoil pose muzzle-to-center angle <= {maxRenderedError:F2} deg.");
                 Console.WriteLine($"FBX GRIP PASS {model.GetProperty("name").GetString()}: {samples} pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= {worst*1000:F3} mm, item/reload/death restore. SHA256 {model.GetProperty("sha256").GetString()}. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.");
@@ -507,5 +572,5 @@ namespace ZombieSurvivalRun
 }
 static class UpperRigProbe
 {
-    static void Main(string[] args){new ZombieSurvivalRun.AimRig().CheckCrossing();ZombieSurvivalRun.AimRig.CheckTorsoAcquisition();foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
+    static void Main(string[] args){ZombieSurvivalRun.AimRig.CheckWorkshop();new ZombieSurvivalRun.AimRig().CheckCrossing();ZombieSurvivalRun.AimRig.CheckTorsoAcquisition();foreach(int hz in new[]{20,30,60,120}){new ZombieSurvivalRun.AimRig().Check(hz);new ZombieSurvivalRun.AimRig().CheckSocket(hz);new ZombieSurvivalRun.AimRig().CheckSupport(hz);foreach(var weapon in Enum.GetValues<ZombieSurvivalRun.WeaponType>())ZombieSurvivalRun.AimRig.CheckLastRoundRecoil(hz,weapon);}if(args.Length>0)ZombieSurvivalRun.AimRig.CheckFbx(args[0]);}
 }

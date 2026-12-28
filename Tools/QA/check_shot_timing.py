@@ -25,7 +25,7 @@ members = [block(source, signature) for signature in (
     "enum Motion", "public void Fire(", "public void ResetMotion(", "public void Die()",
     "void Change(", "void HideFlash()", "void LateUpdate()")]
 members += [line.strip() for line in source.splitlines() if line.strip().startswith((
-    "const float Fps", "static readonly int[]", "Motion Locomotion =>", "Motion Shooting =>",
+    "const float Fps", "const float FlashDuration", "static readonly int[]", "Motion Locomotion =>", "Motion Shooting =>",
     "static bool IsShooting(", "static bool IsGait("))]
 with tempfile.TemporaryDirectory() as temp:
     folder = Path(temp)

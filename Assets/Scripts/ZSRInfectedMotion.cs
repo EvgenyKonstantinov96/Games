@@ -40,6 +40,22 @@ namespace ZombieSurvivalRun
             return degreesPerMetre * Mathf.Clamp(ankleGap, -.8f, .8f);
         }
 
+        internal Vector2 Transfer(float height, float gap)
+        {
+            float intensity = kind switch
+            {
+                ZombieType.Crawler => 0f,
+                ZombieType.Walker => 1.18f,
+                ZombieType.Toxic => 1.10f,
+                ZombieType.Runner => .82f,
+                ZombieType.Armored => .57f,
+                _ => .75f
+            };
+            float compression = gap * gap;
+            float load = height / Mathf.Sqrt(height * height + .0144f);
+            return new Vector2(2.4f * compression / (.18f + compression), 3.2f * load) * intensity;
+        }
+
         // Exact solution of lag * d(arm)/dt = shoulder - arm for
         // a linear shoulder sweep. No snapping when dt crosses two lags.
         internal float FollowArm(float arm, float previous, float next, float dt)

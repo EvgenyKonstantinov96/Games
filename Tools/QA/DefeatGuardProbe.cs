@@ -47,7 +47,7 @@ namespace ZombieSurvivalRun
         ZSRState State=ZSRState.Playing;
         ZSRFrameClock frameClock;
         bool IsRunning => State==ZSRState.Playing;
-        int Medkits=2, Grenades=2, Drones=2, canceledGestures;
+        int ClearedLevel, Medkits=2, Grenades=2, Drones=2, canceledGestures;
         readonly HeroState worldRoot=new();
         readonly Air chapterAir=new();
         readonly List<ZSRGrenadeFlight> grenadesInFlight=new();
@@ -108,6 +108,12 @@ namespace ZombieSurvivalRun
             g=new MedicalGame();g.UseMedkit();
             Need(g.Hero.Health==60&&g.Medkits==1&&g.Hero.Uses==1&&g.combatEffects.Calls==1,
                 "Living survivor medical behavior changed");
+            foreach (int cleared in new[]{24,25,1000})
+            {
+                g=new MedicalGame{ClearedLevel=cleared};
+                g.UseMedkit();
+                Need(g.Hero.Health==(cleared<25?60:70)&&g.Medkits==1,"Medic unlock and saved progress");
+            }
             g=new MedicalGame();g.Hero.Health=g.Hero.MaxHealth;g.UseMedkit();
             Need(g.Medkits==2&&g.combatEffects.Calls==0,"Full-health medical input consumed an item");
             g=new MedicalGame();g.State=ZSRState.Paused;g.UseMedkit();g.HealHero(40,true);

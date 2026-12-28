@@ -674,13 +674,18 @@ namespace ZombieSurvivalRun
             HudCaption("РАНГ " + level + " / " + ZSRGame.MaxUpgradeLevel, 216, 85, 148, 35, 16, TextAnchor.MiddleRight, content);
             string badge = !unlocked ? "ЗАКРЫТО ДО УР. " + data.UnlockLevel : equipped ? "В ЗАБЕГЕ" :
                 owned ? "В ИНВЕНТАРЕ" : g.Coins < price ? "НЕ ХВАТАЕТ МОНЕТ" : "ДОСТУПНО К ПОКУПКЕ";
-            Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
+            int mods=g.Read("mods"+(int)weapon)&255;
+            if (mods!=0) FittedWeapon(weapon,mods,-1,131);
+            else Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
                 16, 123, 358, 155, false);
             Block("weapon state panel", 15, 277, 360, 51, HudGlass);
             ButtonCaption(badge, 25, 279, 203, 23, 13, Gold, TextAnchor.MiddleLeft, content);
             if (owned && !unlocked)
                 Label("РАНГ СОХРАНЁН", 227, 279, 138, 23, 12, TextMuted, TextAnchor.MiddleRight);
-            Label(data.Role, 25, 301, 340, 24, 13, Color.white, TextAnchor.MiddleLeft, false);
+            Label(data.Role, 25, 301, equipped ? 212 : 340, 24, equipped ? 11 : 13, Color.white, TextAnchor.MiddleLeft, false);
+            if (equipped)
+                Button("МОДУЛИ  " + Expedition.BitCount(g.ModMask) + "/8", 241, 280, 129, 45, Cyan,
+                    () => { OpenWorkshop(true); g.EnterBase(); }, 13);
             for (int i = 0; i < WeaponNames.Length; i++)
             {
                 float x = 13 + i * 93;
@@ -696,7 +701,6 @@ namespace ZombieSurvivalRun
                     g.WeaponOwned(chosen) ? WeaponNames[i] : "● " + Money(g.WeaponPrice(chosen));
                 ButtonCaption(availability, 3, 56, 79, 22, 12, selected ? Gold : Color.white, TextAnchor.MiddleCenter, slot.transform);
             }
-            int mods=g.Read("mods"+(int)weapon);
             float scale=Expedition.DamageScale(g.Read("room0"),mods);
             int StatAt(int rank)=>Mathf.RoundToInt(data.Damage(rank)*scale);
             string damage = StatAt(level).ToString();
@@ -805,7 +809,7 @@ namespace ZombieSurvivalRun
                 else Icon((Symbol)((int)Symbol.Medkit + i), x + 68, y + 15, 37, tint);
                 Label(names[i], x + 6, y + 63, 161, 24, 15, Color.white);
                 Label("РАНГ " + level + " / " + max, x + 7, y + 88, 159, 22, 12, tint);
-                Label(ItemStats(item, level, next), x + 8, y + 115, 157, 61, 13, Color.white,
+                Label(ItemStats(item, level, next, Expedition.KitBonus(g.ClearedLevel)), x + 8, y + 115, 157, 61, 13, Color.white,
                     TextAnchor.UpperCenter, false);
                 if (item != ItemType.Armor)
                     Label("На старте: " + StatChange(ZSRGame.ItemStartCount(item, level), ZSRGame.ItemStartCount(item, next)),
@@ -820,9 +824,9 @@ namespace ZombieSurvivalRun
         static string StatChange(float current, float next) =>
             current.ToString("0.#", Russian) + (current == next ? "" : " → " + next.ToString("0.#", Russian));
 
-        static string ItemStats(ItemType item, int level, int next) => item switch
+        static string ItemStats(ItemType item, int level, int next, int kit) => item switch
         {
-            ItemType.Medkit => "+" + StatChange(ZSRGame.MedkitHealth(level), ZSRGame.MedkitHealth(next)) + " HP",
+            ItemType.Medkit => "+" + StatChange(ZSRGame.MedkitHealth(level)+kit, ZSRGame.MedkitHealth(next)+kit) + " HP" + (kit>0 ? "\nЛида  +10 учтено" : ""),
             ItemType.Grenade => "Урон " + StatChange(ZSRGame.GrenadeDamage(level), ZSRGame.GrenadeDamage(next)) +
                 "\nРадиус " + StatChange(ZSRGame.GrenadeRadius(level), ZSRGame.GrenadeRadius(next)) + " м",
             ItemType.Drone => StatChange(ZSRGame.DroneDuration(level), ZSRGame.DroneDuration(next)) +
@@ -1349,7 +1353,13 @@ namespace ZombieSurvivalRun
                 Label("Баланс  " + Money(g.Coins), 185, top + 121, 159, 34, 13, Color.white, TextAnchor.MiddleRight, false);
             top += victory ? 94f : 78f;
 
-            if (victory && (lastLevel || g.HasStoryBeat))
+            if (victory && g.HasStoryBeat && (g.Level == Expedition.MedicAt || g.Level == Expedition.MechanicAt))
+            {
+                bool medic = g.Level == Expedition.MedicAt;
+                CrewPortrait(Resources.Load<Texture2D>("UI/crew"),medic,true,36,top+99,60);
+                Label(g.StoryBeat.After,106,top+93,250,72,14,Color.white,TextAnchor.MiddleLeft,false);
+            }
+            else if (victory && (lastLevel || g.HasStoryBeat))
                 Label(lastLevel ? g.Ending : g.StoryBeat.After, 37, top + 97, 316, 65, 14,
                     Color.white, TextAnchor.MiddleCenter, false);
             else if (!victory && previous > 0 && g.WeaponLevel < ZSRGame.MaxUpgradeLevel &&

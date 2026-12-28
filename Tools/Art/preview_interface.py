@@ -106,6 +106,8 @@ def field_gallery():
         ('records','История и испытания', ['operations-2','operations-4','operations-3']),
         ('radio','Диалоги и настройка рации', ['intro-max','intro-eva','operations-6']),
         ('run','Эвакуация, провал и охота на боссов', ['field-rescue','field-breach','field-boss']),
+        ('loft','Убежище на 17-м этаже и мастерская', ['loft-locked','operations-8','operations-1']),
+        ('recruits','Встречи в кампании и полный комплект', ['recruit-25','recruit-115','bench-Rifle']),
         ('campaign','Кампания и выбор героев', ['campaign-stars','choice','finale'])]
     def font(n, bold=False):
         return ImageFont.truetype(str(ROOT / ('UI/ZSRButtonFont.ttf' if bold else 'UI/ZSRMenuFont.ttf')),n)

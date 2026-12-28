@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as folder:
             if line.strip().startswith('recoil = Mathf.MoveTowards(recoil'))+'}'+
         'void ConfigureWeapon(WeaponType weapon) {'+weapon_kick+'}'+
         mount+block(source,'static Dictionary<string, Transform> IndexBones(')+
+        next(line.strip() for line in source.splitlines() if line.strip().startswith('const float FlashDuration'))+
         next(line.strip() for line in source.splitlines() if line.strip().startswith('Motion Shooting =>'))+
         next(line.strip() for line in source.splitlines() if line.strip().startswith('static bool IsGait(Motion value)'))+
         '}}')
@@ -61,5 +62,5 @@ with tempfile.TemporaryDirectory() as folder:
     rig=folder/'UpperRigProbe.dll';shutil.copy(exe.with_suffix('.runtimeconfig.json'),rig.with_suffix('.runtimeconfig.json'))
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib','-langversion:10',
         f'-out:{rig}',f'-r:engine={core}',*[f'-r:{p}' for p in shared.glob('*.dll')],code,
-        ROOT/'Assets/Scripts/ZSRUpperBodyAim.cs',ROOT/'Assets/Scripts/ZSRInfectedMotion.cs',ROOT/'Tools/QA/UpperRigProbe.cs'],check=True)
+        ROOT/'Assets/Scripts/ZSRUpperBodyAim.cs',ROOT/'Assets/Scripts/ZSRInfectedMotion.cs',ROOT/'Assets/Scripts/ZSRWorkshop.cs',ROOT/'Tools/QA/UpperRigProbe.cs'],check=True)
     subprocess.run([runtime/'dotnet',rig,*([args.fbx_samples.resolve()] if args.fbx_samples else [])],check=True)

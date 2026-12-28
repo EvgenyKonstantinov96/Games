@@ -88,6 +88,14 @@ static class InfectedMotionProbe
     {
         var state = new ZSRInfectedMotion();
         state.Reset(type);
+        for(int i=0;i<101;i++)
+        {
+            var load=state.Transfer(i*.005f,i*.011f);
+            var opposite=state.Transfer(-i*.005f,-i*.011f);
+            Check(Mathf.Abs(load.x-opposite.x)<.001f && Mathf.Abs(load.y+opposite.y)<.001f,"Mirrored load");
+            Check(load.magnitude<4.8f && load.y>=0,"Stance tilt bound and side");
+            if(type==ZombieType.Crawler) Check(load==Vector2.zero,"Palm contact compensation");
+        }
         var lead = state.CounterSwing(.5f);
         Check((lead + state.CounterSwing(-.5f)).magnitude < .001f, "opposing stride");
         Check(type == ZombieType.Crawler ? lead == Vector2.zero : lead.x > 0f && lead.y > 0f,

@@ -141,6 +141,52 @@ static class ArsenalProbe
         Console.WriteLine($"RANK PASS: {checks} upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.");
     }
 
+    static void CheckWorkshop()
+    {
+        foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
+        foreach(int cleared in new[]{114,115})
+        {
+            PlayerPrefs.Reset();
+            var game=new ZSRGame{State=ZSRState.Arsenal,Weapon=gun,UnlockedLevel=1000,ClearedLevel=cleared};
+            int budget=game.Coins;
+            game.Buy(0,true);
+            Require(game.Coins==budget && PlayerPrefs.Saves==0,"No installation outside the workshop");
+            game.EnterBase();
+            Require(game.State==ZSRState.Base,"Arsenal workshop entry");
+            for(int i=0;i<8;i++)
+            {
+                int cost=(1600+950*i)*(cleared==115?9:10)/10;
+                Require(game.Price(i,true)==cost,"Price includes exactly one mechanic discount");
+                game.Coins=cost-1;
+                game.Buy(i,true);
+                Require(game.Coins==cost-1 && PlayerPrefs.Saves==i,"No charge on shortfall");
+                game.Coins=budget;
+                game.Buy(i,true);
+                game.Buy(i,true);
+                budget-=cost;
+                Require(game.Coins==budget && PlayerPrefs.Saves==i+1,"One exact charge for double input");
+                Require(PlayerPrefs.GetInt("zsr40_coins",-1)==budget,"Wallet persisted");
+                var loaded=new ZSRGame{Weapon=gun};
+                Require(loaded.ModMask==(2<<i)-1 && loaded.Price(i,true)==0,"All previous modules restored");
+                loaded.Weapon=(WeaponType)(((int)gun+1)%4);
+                Require(loaded.ModMask==0,"Module mask leaked to a different weapon");
+            }
+            game.Launch(Route.Campaign);
+            Require(game.Run.mods==255,"Installed kit reached live run");
+        }
+        PlayerPrefs.Reset();
+        var locked=new ZSRGame{State=ZSRState.Base};
+        for(int i=1;i<8;i++)
+        {
+            locked.UnlockedLevel=i*12;
+            locked.Buy(i,true);
+            Require(locked.Price(i,true)==0 && locked.ModMask==0 && PlayerPrefs.Saves==0,"Early module");
+            locked.UnlockedLevel++;
+            Require(locked.Price(i,true)>0,"Module level gate");
+        }
+        Console.WriteLine("WORKSHOP ECONOMY PASS: 64 purchases across 4 weapons before/after level 115, duplicates, insufficient funds, new instance, other weapons, 7 level locks, run masks.");
+    }
+
     static void CheckExpedition()
     {
         PlayerPrefs.Reset();
@@ -159,6 +205,8 @@ static class ArsenalProbe
         g.Buy(0,true);
         g.Buy(0,true);
         Require(g.Coins==before-1600 && g.ModMask==1,"No duplicate mod charge");
+        Require(Expedition.ModulePrice(0,114)==1600 && Expedition.ModulePrice(0,115)==1440 &&
+            Expedition.ModulePrice(7,1000)==7425 && g.Price(-1,true)==0, "Workshop prices and unlock");
         for(int i=0;i<4;i++)g.Buy(2,false);
         Require(g.Read("room2")==3 && g.Coins==before-1600-1800*6,"Workshop cap and prices");
         g.Launch(Route.Campaign);
@@ -205,6 +253,7 @@ static class ArsenalProbe
     }
     static void Main()
     {
+        CheckWorkshop();
         CheckExpedition();
         CheckRankBoundaries();
         CheckTestSession();

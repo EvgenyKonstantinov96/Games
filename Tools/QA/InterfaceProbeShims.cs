@@ -33,7 +33,7 @@ namespace UnityEngine
   public Rect rect=>Stretch?(parent is RectTransform rt?rt.rect:new Rect(0,0,390f*Screen.width/Screen.height*844f/390f,844f)):new Rect(0,0,sizeDelta.x,sizeDelta.y);
  }
  public struct Vector2 {public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} public static Vector2 zero=>new(0,0);public static Vector2 one=>new(1,1);public static Vector2 down=>new(0,-1);public static Vector2 operator *(Vector2 a,float b)=>new(a.x*b,a.y*b);public static Vector2 operator -(Vector2 a,Vector2 b)=>new(a.x-b.x,a.y-b.y);public static Vector2 operator +(Vector2 a,Vector2 b)=>new(a.x+b.x,a.y+b.y);}
- public struct Vector3 {public float x,y,z; public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;} public static Vector3 one=>new(1,1,1);public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);}
+ public struct Vector3 {public float x,y,z; public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;} public static Vector3 one=>new(1,1,1);public static Vector3 forward=>new(0,0,1); public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);}
  public struct Vector4 {public Vector4(float a,float b,float c,float d) {}}
  public record struct Rect(float x,float y,float width,float height) { public float xMin=>x; public float yMax=>y+height; }
  public struct Color {public float r,g,b,a; public Color(float r,float g,float b,float a=1){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color clear=>new(0,0,0,0); public static Color white=>new(1,1,1); public static Color Lerp(Color a,Color b,float t)=>new(a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t,a.a+(b.a-a.a)*t);}
@@ -70,7 +70,7 @@ namespace UnityEngine
      }
      if(p.StartsWith("UI/campaign_cover_")) FallbackCoversLoaded++;
      if(typeof(T)==typeof(Font))return new Font{path=p} as T;
-     int w=256,h=96; if(p.Contains("campaign_cover_")){w=720;h=738;} else if(p.Contains("Horizon")){w=1024;h=512;} else if(p.Contains("wallpaper")){w=780;h=1688;} else if(p.EndsWith("eva")){w=444;h=668;} else if(p.EndsWith("max")){w=432;h=645;}
+     int w=256,h=96; if(p=="UI/loft"){w=1536;h=1024;} else if(p=="UI/crew"){w=1774;h=887;} else if(p.Contains("campaign_cover_")){w=720;h=738;} else if(p.Contains("Horizon")){w=1024;h=512;} else if(p.Contains("wallpaper")){w=780;h=1688;} else if(p.EndsWith("eva")){w=444;h=668;} else if(p.EndsWith("max")){w=432;h=645;}
      string file=System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("ZSR_QA_RESOURCES"),p+".png");
      if(System.IO.File.Exists(file)){
        byte[] bytes=System.IO.File.ReadAllBytes(file);
@@ -115,10 +115,10 @@ namespace ZombieSurvivalRun {
    internal ExpeditionRun Run=new();
    internal void EnterBase()=>State=ZSRState.Base;
    internal int muteVoice;
-   internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:fallback;
+   internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:key=="mods"+(int)Weapon?ModMask:fallback;
    internal int Slot(int i)=>i;
-   internal int Price(int i,bool weapon)=>weapon ? (UnlockedLevel<1+i*12 ? 0 : 1600+950*i) : 1400+200*i;
-   internal int ModMask=>0;
+   internal int Price(int i,bool weapon)=>weapon ? ((ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i) ? 0 : Expedition.ModulePrice(i,ClearedLevel)) : 1400+200*i;
+   internal int ModMask;
    internal string Ending=>ZSRStory.Epilogue;
    internal void Buy(int i,bool weapon){}
    internal void Equip(int i,int n){}

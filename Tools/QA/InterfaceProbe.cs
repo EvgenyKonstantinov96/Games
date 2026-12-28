@@ -446,15 +446,58 @@ static class Program
   game.Level=1; game.DialogueIndex=0;Draw();Dump(Path.Combine(Output,"intro-max.json"));
   game.DialogueIndex=1;Draw();Dump(Path.Combine(Output,"intro-eva.json"));
   game.Level=990;Draw();Dump(Path.Combine(Output,"choice.json"));
+  foreach(int level in new[]{25,115})
+  {
+   game.Level=level;game.ClearedLevel=level-1;game.UnlockedLevel=level+1;
+   game.Earned=726;
+   game.Payout=game.Earned+game.Plan.VictoryGrant(true)+game.Extra;
+   game.Coins=20758+game.Payout;
+   game.State=ZSRState.Victory;Draw();
+   var portrait=Active(host.transform).Single(o=>o.name=="Portrait").GetComponent<RawImage>();
+   Assert(portrait.texture.path=="UI/crew" && portrait.uvRect.x==(level==25?0f:.5f) &&
+       !portrait.raycastTarget && HasText(game.StoryBeat.After),"Story ally introduction");
+   Dump(Path.Combine(Output,"recruit-"+level+".json"));
+  }
   game.UnlockedLevel=game.Level=151; game.ClearedLevel=150;
   game.Coins=20758; game.SelectedHero=1; game.Weapon=WeaponType.Rifle;
   game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));Tap("УБЕЖИЩЕ");
   Assert(game.State==ZSRState.Base,"Home opens the shelter");
+  game.ClearedLevel=24;Draw();
+  Assert(HasText("После победы на ур. 25") && HasText("После победы на ур. 115"),"Locked crew");
+  Dump(Path.Combine(Output,"loft-locked.json"));
+  game.ClearedLevel=25;Draw();
+  Assert(HasText("Аптечка лечит на 10 HP больше") && HasText("После победы на ур. 115"),"Medic unlock");
+  game.ClearedLevel=150;Draw();
+  Assert(HasText("Скидка 10% на модули оружия"),"Mechanic unlock");
+  Tap("Ещё");Tap("Убежище");
+  Tap("В ЗАБЕГ");
+  Assert(game.State==ZSRState.Playing && game.Run.route==Route.Campaign,"Direct launch without construction");
+  game.GoArsenal();Draw();
+  Tap("МОДУЛИ  0/8");Tap("Магазин");
+  Assert(HasText("Магазин   30  →  38 патр.") && game.ModMask==0 && game.Coins==20758,"No charge for preview");
+  Tap("←");
+  Assert(game.State==ZSRState.Arsenal,"Back to arsenal");
+  game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
   int operationPage=0;
   foreach(string tab in new[]{"Набор","Оружие","Журнал","Задачи","Мутанты","БОНУСНЫЕ ВОРОТА","Опции","Режимы","Убежище"})
   {
+   if(tab=="Оружие") game.ModMask=3;
    Tap(tab);
+   if(tab=="Оружие") Tap("Глушитель");
    Dump(Path.Combine(Output,"operations-"+(operationPage++)+".json"));
+   if(tab=="Оружие")
+   {
+    Assert(HasText("ПРИМЕРКА") && HasText("Семён уже вычел 10% из цены"),"Workshop preview");
+    foreach(WeaponType gun in Enum.GetValues<WeaponType>())
+    {
+     game.Weapon=gun;game.ModMask=255;Draw();
+     var layers=Active(host.transform).Where(o=>o.name=="Workbench layer").ToList();
+     Assert(layers.Count==9 && layers.All(o=>!o.GetComponent<RawImage>().raycastTarget),"All layers visible and pass input");
+     Dump(Path.Combine(Output,"bench-"+gun+".json"));
+    }
+    game.Weapon=WeaponType.Rifle;
+    Tap("←");Tap("Ещё");game.ModMask=0;
+   }
   }
   Tap("Набор");
   for(int id=3;id<=12;id++)
@@ -518,7 +561,7 @@ static class Program
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
   CheckRadio();
-  Console.WriteLine("OPERATIONS PASS: home to shelter, 8 tabs and gate reference.");
+  Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, 8 tabs, gate reference.");
   Console.WriteLine("UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
  }
 

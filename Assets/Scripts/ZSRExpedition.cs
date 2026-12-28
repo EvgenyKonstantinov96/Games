@@ -7,6 +7,13 @@ namespace ZombieSurvivalRun
     internal enum Power { Triple, Infinite, Critical, Fire, Ice, Blast, Drain, Bounce, Gold, Slow }
     internal static class Expedition
     {
+        // Shared by campaign, workshop, inventory and live runs. Replays never stack.
+        internal const int MedicAt = 25, MechanicAt = 115;
+        internal static int KitBonus(int cleared) => cleared >= MedicAt ? 10 : 0;
+        internal static int ModuleLevel(int index) => 1 + index * 12;
+        internal static int ModulePrice(int index, int cleared) =>
+            (1600 + 950 * index) * (cleared >= MechanicAt ? 9 : 10) / 10;
+
         internal static readonly string[] Tools = { "Аптечка","Граната","Дрон","Мина","Напалм","Разряд","Адреналин","Турель","Барьер","Ракета","Робот","Авиаудар","Цепь" };
         internal static readonly int[] Unlock = { 1,1,1,10,20,35,50,75,100,150,250,400,600 };
         internal static readonly string[] ToolTips = {
@@ -26,7 +33,7 @@ namespace ZombieSurvivalRun
         internal static readonly string[] Rooms = { "Оружейная","Медпункт","Мастерская","Радиостанция","Склад","Тренировка","Гараж","Лаборатория" };
         internal static readonly string[] Perks = { "+3% урона","+5 HP","+1 заряд специнструмента","+5% добычи","+1 аптечка","+8% заряда навыка","+4 м отрыва от орды","+2 с усиления ворот" };
         internal static readonly string[] Mods = { "Прицел","Магазин","Глушитель","Компенсатор","Ствол","Боеприпасы","Рукоятка","Лазер" };
-        internal static readonly string[] Effects = { "+6% крит. попаданий","+25% патронов","Тише выстрелы, меньше погони","Меньше отдача","+8% урона","+12% по броне","Перезарядка быстрее на 12%","+4% крит. попаданий" };
+        internal static readonly string[] Effects = { "+6% крит. попаданий","+25% патронов с округлением вверх","Тише выстрелы, отрыв от орды растёт быстрее","Отдача слабее на 46%","+8% урона","+12% по броне","Перезарядка быстрее на 12%","+4% крит. попаданий" };
         internal static readonly string[] Rarity = { "Обычное","Улучшенное","Редкое","Эпическое","Легендарное","Экспериментальное" };
         internal static readonly string[] Gates = { "×3","∞","CRIT","FIRE","ICE","EXP","VAMP","RICO","GOLD","SLOW" };
         internal static readonly string[] GateTips = { "Тройной урон за 15 HP","Без расхода патронов","Критические попадания","Зажигательные пули","Заморозка","Разрывные пули","Лечение за убийства","Рикошет","Двойные монеты","Замедление врагов" };

@@ -27,22 +27,161 @@ namespace ZombieSurvivalRun
             if(toolArts[id]==null)toolArts[id]=Resources.Load<Texture2D>("UI/tool_"+id);
             return toolArts[id];
         }
+        bool workshopFromArsenal;
+        int selectedMod;
+
+        void BaseHeader(ZSRGame g, string title, string subtitle, Action back)
+        {
+            Block("section header",0,0,W,82,HudGlass);
+            Button("←",13,13,48,49,Cyan,back,25);
+            HudCaption(title,74,6,181,40,22,TextAnchor.MiddleLeft,content);
+            Wallet(g.Coins,260,16);
+#if UNITY_EDITOR
+            if(g.IsTesting) subtitle=TestNotice;
+#endif
+            Label(subtitle,75,44,181,22,12,Cyan,TextAnchor.MiddleLeft);
+            Block("section divider",14,79,362,1,HudRim);
+        }
+
+        void OpenWorkshop(bool arsenal)
+        {
+            workshopFromArsenal=arsenal;
+            baseTab=3;
+        }
+
+        void CrewPortrait(Texture2D atlas,bool medic,bool present,float x,float y,float size)
+        {
+            if(atlas==null)return;
+            var face=Rect("Portrait",content,x,y,size,size).gameObject.AddComponent<RawImage>();
+            face.texture=atlas;
+            face.uvRect=new UnityEngine.Rect(medic?0f:.5f,0f,.5f,1f);
+            face.color=present?Color.white:new Color(.46f,.54f,.66f,.78f);
+            face.raycastTarget=false;
+        }
+
+        void Shelter(ZSRGame g)
+        {
+            BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",g.GoMenu);
+            HudFrame("Lookout",11,90,368,246,HudRim);
+            Image(Resources.Load<Texture2D>("UI/loft"),12,91,366,244,true);
+            bool medic=g.ClearedLevel>=Expedition.MedicAt;
+            bool mechanic=g.ClearedLevel>=Expedition.MechanicAt;
+            HudCaption("СВОИ",17,343,94,34,19,TextAnchor.MiddleLeft,content);
+            Label(mechanic?"Оба на месте":medic?"У рации дежурит Лида":"В эфире слышен стук",111,343,259,34,13,
+                Gold,TextAnchor.MiddleRight);
+            var portraits=Resources.Load<Texture2D>("UI/crew");
+            void Resident(int y, bool here, bool doctor, int at, string name, string skill)
+            {
+                HudFrame("Survivor",12,y,366,86,here?HudRim:PanelLight);
+                CrewPortrait(portraits,doctor,here,19,y+7,72);
+                Label(name,104,y+8,236,30,17,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
+                Label(here?skill:"После победы на ур. "+at,104,y+39,261,37,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
+                Block("radio lamp",351,y+19,9,9,here?Cyan:HudRim);
+            }
+            Resident(384,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
+            Resident(479,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
+            Label(medic?"Помощь действует автоматически":"Проходите уровни, чтобы найти выживших",15,570,360,29,13,TextMuted);
+            Button("В ЗАБЕГ",13,609,364,63,Orange,()=>g.Launch(Route.Campaign),23);
+            Button("Набор",13,685,115,52,Cyan,()=>baseTab=2,15);
+            Button("Оружие",137,685,116,52,Cyan,()=>OpenWorkshop(false),15);
+            Button("Ещё",262,685,115,52,Cyan,()=>baseTab=9,15);
+        }
+
+        // Nine transparent cells per weapon. Preview the actual combination
+        // without an extra camera or a RenderTexture in the mobile menu.
+        static readonly string[] BenchArt={"UI/bench_pistol","UI/bench_rifle","UI/bench_shotgun","UI/bench_minigun"};
+        void FittedWeapon(WeaponType weapon,int mask,int inspect,float top)
+        {
+            var atlas=Resources.Load<Texture2D>(BenchArt[(int)weapon]);
+            if(atlas==null)
+            {
+                Image(arsenalPortraits[(int)weapon],22,top,346,140,false);
+                return;
+            }
+            const float width=346f;
+            var mounts=new ZSRWorkshop(weapon,Vector3.one);
+            int visible=inspect<0 ? mask : mask|(1<<inspect);
+            for(int cell=0;cell<=8;cell++)
+            {
+                int id=cell-1;
+                if(id>=0 && (visible&(1<<id))==0)continue;
+                float shift=id<0?0f:mounts.PreviewOffset(id,visible)*width/mounts.DisplayWidth;
+                var pane=Rect("Workbench layer",content,22+shift,top,width,width*.4f).gameObject.AddComponent<RawImage>();
+                pane.texture=atlas;
+                pane.uvRect=new UnityEngine.Rect((cell%3)/3f,(2-cell/3)/3f,1f/3f,1f/3f);
+                pane.raycastTarget=false;
+                pane.color=Color.white;
+            }
+        }
+
+        string ModuleBenefit(ZSRGame g,int id,bool fitted)
+        {
+            var data=ZSRWeaponProfile.For(g.Weapon);
+            if(id==1)
+            {
+                int capacity=Expedition.Magazine(data.Magazine,2);
+                return fitted?"В магазине "+capacity+" патр.":"Магазин   "+data.Magazine+"  →  "+capacity+" патр.";
+            }
+            if(id==3)return "Отдача слабее на "+Mathf.RoundToInt((1-ZSRWorkshop.Brake)*100)+"%";
+            if(id==4)
+            {
+                int rank=g.WeaponLevelFor(g.Weapon);
+                int damage=data.Damage(rank);
+                int value=Mathf.RoundToInt(damage*Expedition.DamageScale(g.Read("room0"),0));
+                int boosted=Mathf.RoundToInt(damage*Expedition.DamageScale(g.Read("room0"),16));
+                return fitted?"Урон   "+boosted+"  (+8%)":"Урон   "+value+"  →  "+boosted+"  (+8%)";
+            }
+            return Expedition.Effects[id];
+        }
+
+        void Workshop(ZSRGame g)
+        {
+            BaseHeader(g,"МАСТЕРСКАЯ",WeaponNames[(int)g.Weapon],()=>{
+                if(workshopFromArsenal) g.GoArsenal();
+                else baseTab=0;
+            });
+            int mask=g.ModMask;
+            HudFrame("Workbench",12,91,366,184,HudRim);
+            Image(ChapterSky(g.Chapter),14,93,362,180,true,alpha:.67f);
+            FittedWeapon(g.Weapon,mask,selectedMod,97);
+            bool preview=(mask&(1<<selectedMod))==0;
+            Block("workbench rail",14,238,362,35,HudGlass);
+            Label(preview?"ПРИМЕРКА":Expedition.Rarity[Math.Min(5,Expedition.BitCount(mask))],24,238,211,35,14,Gold,TextAnchor.MiddleLeft);
+            Label("Установлено  "+Expedition.BitCount(mask)+" / 8",225,238,139,35,12,Color.white,TextAnchor.MiddleRight);
+            for(int i=0;i<8;i++)
+            {
+                int n=i;
+                bool selected=i==selectedMod, mounted=(mask&(1<<i))!=0;
+                var cell=ButtonSurface(Expedition.Mods[i],12+(i%4)*93,286+105*(i/4),87,99,Cyan,
+                    ()=>selectedMod=n,skinTint:selected?Orange:mounted?Cyan:HudRim);
+                Block("tray inset panel",selected?3:2,selected?3:2,selected?81:83,selected?93:95,selected?PanelLight:HudGlass,cell.transform);
+                Image(Resources.Load<Texture2D>("UI/mod_"+i),6,4,75,67,false,cell.transform);
+                ButtonCaption(Expedition.Mods[i],1,67,85,27,11,selected?Gold:Color.white,TextAnchor.MiddleCenter,cell.transform);
+                if(mounted) Block("fitted",19,91,49,3,Cyan,cell.transform);
+            }
+            int id=selectedMod, cost=g.Price(id,true);
+            bool fitted=(mask&(1<<id))!=0;
+            HudFrame("Specification",12,501,366,154,HudRim);
+            HudCaption(Expedition.Mods[id].ToUpperInvariant(),26,511,260,34,20,TextAnchor.MiddleLeft,content);
+            Label(ModuleBenefit(g,id,fitted),26,549,337,40,16,Color.white,TextAnchor.MiddleLeft,false);
+            string hint=fitted?"Уже на оружии":cost==0?"Станет доступно на ур. "+Expedition.ModuleLevel(id):
+                g.Coins<cost?"Не хватает "+Money(cost-g.Coins)+" мон.":
+                g.ClearedLevel>=Expedition.MechanicAt?"Семён уже вычел 10% из цены":"Установка только на выбранное оружие";
+            Label(hint,26,596,337,40,14,TextMuted,TextAnchor.MiddleLeft,false);
+            Button(fitted?"УСТАНОВЛЕНО":cost==0?"ЗАКРЫТО":"УСТАНОВИТЬ   •   "+Money(cost)+" мон.",
+                13,670,364,66,Orange,()=>g.Buy(id,true),19,cost>0 && cost<=g.Coins);
+        }
+
         void Operations(ZSRGame g)
         {
-            Block("section header",0,0,W,90,HudGlass);
-            Button("←",13,13,48,49,Cyan,g.GoMenu,25);
-            HudCaption("ШТАБ",75,6,175,40,25,TextAnchor.MiddleLeft,content);
-            Wallet(g.Coins,260,16);
-            string section=baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
-#if UNITY_EDITOR
-            if(g.IsTesting)section=TestNotice;
-#endif
-            Label(section,76,45,177,22,12,Cyan,TextAnchor.MiddleLeft);
-            Block("section divider",14,86,362,1,HudRim);
+            if(baseTab==0){Shelter(g);return;}
+            if(baseTab==3){Workshop(g);return;}
+            string section=baseTab==9?"ПОСТРОЙКИ":baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
+            BaseHeader(g,"ШТАБ",section,()=>{if(baseTab==8 || baseTab==1)g.GoMenu();else baseTab=0;});
             for(int i=0;i<Tabs.Length;i++)
             {
                 int n=i;
-                Button(Tabs[i],12+92*(i%4),101+52*(i/4),89,47,i==baseTab?Orange:Cyan,()=>{baseTab=n;bookPage=0;},12);
+                Button(Tabs[i],12+92*(i%4),101+52*(i/4),89,47,i==baseTab?Orange:Cyan,()=>{if(n==3)OpenWorkshop(false);else baseTab=n;bookPage=0;},12);
             }
             HudFrame("Operations",10,214,370,527,HudRim);
             if(baseTab==1)
@@ -58,21 +197,18 @@ namespace ZombieSurvivalRun
                     Label(n==7?ZSRGame.DailyGoal(Expedition.Day):Expedition.Rules[n],12,25,332,27,12,TextMuted,TextAnchor.MiddleLeft,false,row.transform);
                 }
             }
-            else if(baseTab==0 || baseTab==3)
+            else if(baseTab==9)
             {
-                bool weapon=baseTab==3;
-                string heading=weapon ? WeaponNames[(int)g.Weapon]+"   •   "+Expedition.Rarity[Math.Min(5,Expedition.BitCount(g.ModMask))] : "Убежище   •   Постройки";
-                Label(heading,22,222,347,34,16,Gold);
+                Label("Убежище   •   Постройки",22,222,347,34,16,Gold);
                 for(int i=0;i<8;i++)
                 {
-                    int n=i,y=263+i*58,price=g.Price(i,weapon),rank=weapon?((g.ModMask>>i)&1):g.Read("room"+i);
-                    bool max=rank==(weapon?1:3);
+                    int n=i,y=263+i*58,price=g.Price(i,false),rank=g.Read("room"+i);
                     Block("facility card",19,y,352,54,rank>0?PanelLight:Panel);
-                    Label((weapon?Expedition.Mods:Expedition.Rooms)[i],30,y+1,206,25,14,Color.white,TextAnchor.MiddleLeft);
-                    Label((weapon?Expedition.Effects:Expedition.Perks)[i],30,y+24,222,25,11,TextMuted,TextAnchor.MiddleLeft,false);
-                    for(int j=0;j<(weapon?1:3);j++)Block("rank",205+j*11,y+9,8,11,j<rank?Gold:Dark);
-                    string caption=max?"ГОТОВО":price==0?"УР. "+(weapon?1+12*i:1+20*rank):Money(price)+" мон.";
-                    Button(caption,253,y+4,112,46,Cyan,()=>g.Buy(n,weapon),12,price>0 && price<=g.Coins);
+                    Label(Expedition.Rooms[i],30,y+1,206,25,14,Color.white,TextAnchor.MiddleLeft);
+                    Label(Expedition.Perks[i],30,y+24,222,25,11,TextMuted,TextAnchor.MiddleLeft,false);
+                    for(int j=0;j<3;j++)Block("rank",205+j*11,y+9,8,11,j<rank?Gold:Dark);
+                    string caption=rank>=3?"ГОТОВО":price==0?"УР. "+(1+20*rank):Money(price)+" мон.";
+                    Button(caption,253,y+4,112,46,Cyan,()=>g.Buy(n,false),12,price>0 && price<=g.Coins);
                 }
             }
             else if(baseTab==2)

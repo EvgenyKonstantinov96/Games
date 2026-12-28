@@ -10,7 +10,7 @@ namespace ZombieSurvivalRun
         internal int Read(string key,int fallback=0) => progressStore.GetInt("zsr41_"+key,fallback);
         void Write(string key,int value) => progressStore.SetInt("zsr41_"+key,value);
         void Record(string key,int value) => Write(key,Math.Max(value,Read(key)));
-        internal void EnterBase() { if(State is ZSRState.Menu or ZSRState.Bonuses) State=ZSRState.Base; }
+        internal void EnterBase() { if(State is ZSRState.Menu or ZSRState.Bonuses or ZSRState.Arsenal) State=ZSRState.Base; }
         internal void Launch(Route route)
         {
             if(State!=ZSRState.Base || (uint)route>7) return;
@@ -45,7 +45,9 @@ namespace ZombieSurvivalRun
         internal int ModMask=>Read("mods"+(int)Weapon)&255;
         internal int Price(int i,bool weapon)
         {
-            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<1+i*12 ? 0 : 1600+950*i;
+            if((uint)i>=8) return 0;
+            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i)
+                ? 0 : Expedition.ModulePrice(i,ClearedLevel);
             int rank=Read("room"+i);
             return rank>=3 || UnlockedLevel<1+rank*20 ? 0 : (rank+1)*(1400+200*i);
         }

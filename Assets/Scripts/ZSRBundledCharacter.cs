@@ -168,7 +168,7 @@ namespace ZombieSurvivalRun
                 }
             }
             // Both packs, their fittings and Eva's yoke are part of the FBX skin.
-            var gear = hero ? null : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
+            var gear = hero ? MountRescueKit(name,bones) : ZSRInfectedRelief.Attach(name, root.transform, bones, atlasMaterial);
             ConfigureDistanceModels(instance, skins, gear, name == "Boss" || name == "Toxic" ? 1 : 0);
 
             var animator = instance.GetComponent<Animator>();
@@ -190,6 +190,9 @@ namespace ZombieSurvivalRun
             actor.upperRight = bones.GetValueOrDefault("UpperArmR");
             actor.footLeft = leftAnkle;
             actor.footRight = rightAnkle;
+            // The stance side is fixed at bind time even as ankles cross.
+            actor.leftSide = Mathf.Sign(root.transform.InverseTransformVector(
+                leftAnkle.position - rightAnkle.position).x);
             if (hero)
             {
                 actor.clavicleLeft = bones.GetValueOrDefault("ClavicleL");
@@ -202,10 +205,6 @@ namespace ZombieSurvivalRun
             else
             {
                 actor.infected = parent.GetComponent<ZSRZombie>();
-                // Establish handedness before playing the clip. A crossover
-                // step must not invert the chest turn when the feet pass.
-                actor.leftSide = Mathf.Sign(root.transform.InverseTransformVector(
-                    leftAnkle.position - rightAnkle.position).x);
                 actor.supportUpper = bones.GetValueOrDefault("UpperArmL");
             }
             actor.hasItemClips = hero && take.length >= 7.16f;
@@ -372,49 +371,47 @@ namespace ZombieSurvivalRun
                 MountMods(socket, weapon, ZSRGame.Instance.Run, ref muzzle);
             Muzzle = ZSRVisuals.Pivot("Muzzle", socket, muzzle);
             muzzleFlash = ZSRVisuals.Pivot("Muzzle flash", Muzzle, Vector3.zero);
-            ZSRCombatArt.MuzzlePlume(muzzleFlash, weapon);
+            if (ZSRGame.Instance == null || !ZSRGame.Instance.Run.Has(2))
+                ZSRCombatArt.MuzzlePlume(muzzleFlash, weapon);
             muzzleFlash.gameObject.SetActive(false);
         }
 
-        // Socket space is shared by the authored weapon, recoil, tracer and muzzle flash.
+        // Fit to the authored Pack bone in bind space. A 40 cm forward marker
+        // supplies both unit conversion and handedness through FBX import.
+        static MeshRenderer MountRescueKit(string actor, Dictionary<string, Transform> bones)
+        {
+            if (!bones.TryGetValue("Pack",out var pack)) return null;
+            Vector3 forward=pack.InverseTransformPoint(bones["ForwardMarker"].position)
+                          -pack.InverseTransformPoint(bones["Pelvis"].position);
+            Vector3 up=pack.InverseTransformPoint(bones["Head"].position)
+                      -pack.InverseTransformPoint(bones["Chest"].position);
+            up=Vector3.ProjectOnPlane(up,forward);
+            if (forward.sqrMagnitude<1e-8f || up.sqrMagnitude<1e-8f) return null;
+            var kit=ZSRVisuals.MeshPart("relic_"+actor,"Rescue lantern and folded map",pack,
+                Vector3.zero,Vector3.one*(forward.magnitude/.40f),atlasMaterial);
+            kit.transform.localRotation=Quaternion.LookRotation(forward,up);
+            var renderer=kit.GetComponent<MeshRenderer>();
+            if (renderer!=null) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            return renderer;
+        }
+
+        // All anchors use grip space, including the tracer and the flash. Only
+        // build a module once, when this weapon is mounted for a new run.
         void MountMods(Transform socket, WeaponType weapon, ExpeditionRun run, ref Vector3 tip)
         {
             if (run.mods==0) return;
-            float size = weapon==WeaponType.Pistol ? .59f : weapon==WeaponType.Minigun ? 1.22f : 1f;
-            float axis = tip.y, rail = tip.z*.34f;
-            var steel = ZSRVisuals.Steel;
-            var black = ZSRVisuals.Gunmetal;
-            var along = new Vector3(90,0,0);
-            if (run.Has(0))
+            var mounts=new ZSRWorkshop(weapon,tip);
+            for (int id=0;id<8;id++)
             {
-                var center = new Vector3(0,axis+.08f*size,rail);
-                ZSRVisuals.Box("Optic base",socket,center-Vector3.up*.034f*size,new Vector3(.045f,.055f,.095f)*size,steel);
-                ZSRVisuals.Cylinder("Scope",socket,center,new Vector3(.058f,.091f,.058f)*size,black,along);
-                ZSRVisuals.Cylinder("Lens",socket,center-Vector3.forward*.092f*size,new Vector3(.045f,.002f,.045f)*size,ZSRVisuals.Glass,along);
+                if (!run.Has(id)) continue;
+                var pose=mounts.Part(id,run.mods);
+                var part=ZSRVisuals.MeshPart("mod_"+id,Expedition.Mods[id],socket,pose.position,
+                    pose.scale,atlasMaterial);
+                var renderer=part.GetComponent<MeshRenderer>();
+                if (renderer!=null) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            if (run.Has(1)) ZSRVisuals.Box("Extended magazine",socket,new Vector3(0,axis-.127f*size,rail*.76f),
-                new Vector3(.053f,.203f,.077f)*size,black,new Vector3(-9,0,0));
-            if (run.Has(5)) ZSRVisuals.Box("AP marking",socket,new Vector3(0,axis-.04f*size,rail*.85f),
-                new Vector3(.068f,.022f,.033f)*size,ZSRVisuals.Gold);
-            if (run.Has(6)) ZSRVisuals.Box("Grip heel",socket,new Vector3(0,-.064f*size,0),
-                new Vector3(.048f,.052f,.067f)*size,steel);
-            if (run.Has(7))
-            {
-                var side = new Vector3(.039f*size,axis,tip.z*.65f);
-                ZSRVisuals.Cylinder("Laser unit",socket,side,new Vector3(.034f,.052f,.034f)*size,black,along);
-                ZSRVisuals.Sphere("Emitter",socket,side+Vector3.forward*.052f*size,Vector3.one*.019f*size,ZSRVisuals.RedGlow);
-            }
-            if (run.Has(3)) kick*=.78f;
-            // Stack barrel, brake and suppressor without leaving the FX inside a module.
-            for(int i=4;i>=2;i--)
-            {
-                if(!run.Has(i))continue;
-                float length = (i==4?.084f:i==3?.044f:.145f)*size;
-                float diameter = (i==4?.036f:i==3?.05f:.061f)*size;
-                ZSRVisuals.Cylinder(Expedition.Mods[i],socket,tip+Vector3.forward*(length*.5f-.025f),
-                    new Vector3(diameter,length*.5f,diameter),i==2?black:steel,along);
-                tip.z+=length;
-            }
+            if (run.Has(3)) kick*=ZSRWorkshop.Brake;
+            tip.z+=mounts.Extension(run.mods);
         }
 
         void CreateGraph(Animator animator, AnimationClip take, Transform[] hierarchy, Transform spineBone,
@@ -657,7 +654,7 @@ namespace ZombieSurvivalRun
             ApplySupportGrip(dt);
             // Sample a new impulse before aging it; otherwise a 30 Hz step
             // consumes the minigun's entire kick before any pose sees it.
-            recoil = Mathf.MoveTowards(recoil, 0f, dt * .80f);
+            recoil = Mathf.MoveTowards(recoil, 0f, ZSRUpperBodyAim.ReturnStep(recoil,dt));
             shotPending = false;
         }
 
@@ -691,12 +688,18 @@ namespace ZombieSurvivalRun
             armSampled = true;
             float fade = swingWeight * swingWeight * (3f - 2f * swingWeight);
             float turn = swing.x * leftSide * fade;
+            // Shift weight toward the planted foot. Foot height includes the
+            // asymmetric limp, so it remains in phase when the clip reverses.
+            Vector2 load = movement.Transfer(gap.y,gap.z) * fade;
+            pitch += load.x;
+            roll += load.y * leftSide;
             var lean = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward);
             spine.rotation = lean * spine.rotation;
             chest.rotation = Quaternion.AngleAxis(turn, Vector3.up) * chest.rotation;
             // The neck steadies the gaze as the shoulders alternate.
             head.rotation = Quaternion.AngleAxis(-turn * .78f, Vector3.up) *
-                Quaternion.AngleAxis(-roll * .38f, forward) * head.rotation;
+                Quaternion.AngleAxis(-roll * .38f, forward) *
+                Quaternion.AngleAxis(-load.x * .64f, right) * head.rotation;
             if (supportUpper == null || upperRight == null || swingWeight <= 0f) return;
             var swingRotation = Quaternion.AngleAxis(trailingArm * fade, right);
             supportUpper.rotation = swingRotation * supportUpper.rotation;
@@ -814,6 +817,17 @@ namespace ZombieSurvivalRun
             if (!hero || spine == null || weaponSocket == null || motion == Motion.Death) return;
             weaponSocket.localPosition = socketPosition;
             weaponSocket.localRotation = socketRest;
+            // Use the two sampled ankles, not a second animation clock. Apply
+            // to both release and display poses before solving the firing arm.
+            if (moving && footLeft != null && footRight != null && head != null)
+            {
+                Vector3 stride = transform.InverseTransformVector(footLeft.position - footRight.position);
+                var load = ZSRUpperBodyAim.StepLoad(stride, legWeight, walkBlend);
+                var response = Quaternion.AngleAxis(load.x,transform.rotation * Vector3.right) *
+                    Quaternion.AngleAxis(load.y * leftSide,transform.forward);
+                spine.rotation = response * spine.rotation;
+                head.rotation = Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(response),.82f) * head.rotation;
+            }
             Quaternion reference = weaponSocket.rotation;
             Vector3 muzzle = Muzzle != null ? Muzzle.position : weaponSocket.position;
             Vector3 targetOffset = aimPoint - spine.position;

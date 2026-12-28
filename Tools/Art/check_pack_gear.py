@@ -174,13 +174,40 @@ def validate_ponytail(rig, skin):
     print(f'PONYTAIL Eva: {tests} spring limit poses clear of fabric and rigid pack parts.')
 
 
+def rescue_kit(name, rig, atlas):
+    # OBJ is in Unity socket coordinates (x,y,z). In armature space
+    # Blender's +Y is the forward marker and +Z is the vertical.
+    src=ROOT/'Meshes'/('relic_'+name+'.obj')
+    vertices,coords,indices=[],[],[]
+    bone=rig.data.bones['Pack']
+    for line in src.read_text().splitlines():
+        if line.startswith('v '):
+            x,y,z=map(float,line.split()[1:])
+            vertices.append(bone.head_local+Vector((x,z,y)))
+        elif line.startswith('vt '):
+            coords.append(tuple(map(float,line.split()[1:])))
+        elif line.startswith('f '):
+            indices.append([int(k.split('/')[0])-1 for k in reversed(line.split()[1:])])
+    geo=bpy.data.meshes.new('Rescue kit')
+    geo.from_pydata(vertices,[],indices)
+    layer=geo.uv_layers.new()
+    for loop in geo.loops:
+        layer.data[loop.index].uv=coords[loop.vertex_index]
+    geo.materials.append(atlas)
+    obj=bpy.data.objects.new('Clipped signal light and paper fish',geo)
+    bpy.context.collection.objects.link(obj)
+    obj.parent=rig
+    obj.vertex_groups.new(name='Pack').add(list(range(len(vertices))),1.,'REPLACE')
+    obj.modifiers.new('Pack bind','ARMATURE').object=rig
+
+
 def review(out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
     scene.cycles.samples=args.samples
     scene.cycles.use_denoising=False
-    scene.render.resolution_x,scene.render.resolution_y=1280,660
+    scene.render.resolution_x,scene.render.resolution_y=1280,816
     scene.render.resolution_percentage=100
     scene.view_settings.view_transform='AgX'
     scene.view_settings.look='AgX - Medium High Contrast'
@@ -210,13 +237,14 @@ def review(out):
         else:
             links.new(tex.outputs['Color'],shader.inputs['Emission Color' if suffix else 'Base Color'])
     shader.inputs['Emission Strength'].default_value=.8
-    for i,name in enumerate(('Max','Eva','Max','Eva')):
+    for i,name in enumerate(('Max','Eva')):
         rig,skin=load(name, FBX)
         skin.data.materials.clear()
         skin.data.materials.append(atlas)
+        rescue_kit(name,rig,atlas)
         scene.frame_set(41)
-        rig.location.x=(i-1.5)*.74
-        rig.rotation_euler.z=.35 if i<2 else 1.48
+        rig.location.x=(i-.5)*.64
+        rig.rotation_euler.z=.16 if i==0 else -.14
     scene.world=bpy.data.worlds.new("Studio")
     scene.world.use_nodes=True
     bg=scene.world.node_tree.nodes.get("Background")
@@ -232,9 +260,9 @@ def review(out):
         lamp.rotation_euler=(Vector((0,0,1.3))-lamp.location).to_track_quat('-Z','Y').to_euler()
     bpy.ops.object.camera_add(location=(0,-6,1.90))
     cam=bpy.context.object
-    cam.rotation_euler=(Vector((0,0,1.36))-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.rotation_euler=(Vector((0,0,1.40))-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.type='ORTHO'
-    cam.data.ortho_scale=3.02
+    cam.data.ortho_scale=1.53
     scene.camera=cam
     scene.render.image_settings.file_format='JPEG'
     scene.render.image_settings.quality=94

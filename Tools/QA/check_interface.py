@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRRadio','ZSROperations','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory','ZSRLevelPlan','ZSRWeaponProfile']
+    sources=['ZSRRadio','ZSROperations','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
     pace_compile.write_text('using UnityEngine; namespace ZombieSurvivalRun { ' +

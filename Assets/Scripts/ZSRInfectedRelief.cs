@@ -288,6 +288,28 @@ namespace ZombieSurvivalRun
                     };
                     Strip(s, 17, inner, edge);
                     Strip(s, 23, edge, seam);
+                    // A municipal worker's torn reflective pocket. The opposite
+                    // half of the shirt still shows the snapped fasteners.
+                    if (s < 0)
+                    {
+                        var lip = new Vector3[] {edge[3],new(.052f,.119f,.239f),
+                            new(.100f,.125f,.212f),seam[3]};
+                        Strip(s, 2, new Vector3[] {edge[2],new(.058f,.014f,.244f),
+                            new(.111f,.042f,.206f),seam[2]},lip);
+                        Strip(s, 19, lip,new Vector3[]{edge[3]+Vector3.up*.016f,
+                            new(.052f,.136f,.240f),new(.102f,.142f,.211f),seam[4]});
+                        Strip(s, 5, new Vector3[]{lip[1],new(.050f,.092f,.241f),new(.051f,.069f,.237f)},
+                            new Vector3[]{new(.067f,.120f,.235f),new(.066f,.094f,.236f),new(.064f,.078f,.233f)});
+                    }
+                    else
+                    {
+                        for(int i=1;i<=3;i++)
+                        {
+                            var p=edge[i];
+                            Strip(s,19,new Vector3[]{p,p+new Vector3(0,.014f,.003f)},
+                                new Vector3[]{p+new Vector3(.012f,0,.002f),p+new Vector3(.012f,.014f,.004f)});
+                        }
+                    }
                     var lapel = new Vector3[] {new(.076f,.124f+tear,.221f),new(.091f,.210f,.198f),
                         new(.123f,.255f,.160f),seam[7]};
                     Strip(s, 2, new Vector3[] {edge[4],edge[5],edge[6],edge[7]},lapel);
@@ -325,6 +347,14 @@ namespace ZombieSurvivalRun
                     var bib = new Vector3[]{new(.159f,-.072f,.212f),new(.161f,-.012f,.305f),
                         band[1],new(.139f,.126f,.302f),band[2]};
                     Strip(s, 2,centre,bib);
+                    // Riveted belt loops and a diagonal, rust-stained pocket
+                    // flap follow the bend of the bib without extra renderers.
+                    var crease = new Vector3[]{centre[1],new(.050f,-.044f,.359f),
+                        new(.097f,-.022f,.349f),bib[1]};
+                    Strip(s, 3, crease,new Vector3[]{centre[2],new(.050f,.025f,.359f),
+                        new(.097f,.039f,.349f),bib[2]});
+                    Strip(s, 19, new Vector3[]{band[2],new(.133f,.189f,.324f),new(.134f,.211f,.313f)},
+                        new Vector3[]{new(.141f,.162f,.325f),new(.144f,.189f,.324f),new(.146f,.211f,.312f)});
                     Strip(s, 8,new Vector3[]{centre[2],new(0,.089f,.354f),new(0,.099f,.312f)},
                         new Vector3[]{bib[2],new(.113f,.097f,.329f),new(.110f,.107f,.291f)});
                 }
@@ -349,6 +379,16 @@ namespace ZombieSurvivalRun
                             new(w-.025f,h-.063f,-.028f),new(w,h-.088f,.025f)};
                         Strip(s, 15, ridge,root);
                         Strip(s, 19, baseLine,ridge);
+                        // Splintered edge on the exposed shoulder. The lowest rib
+                        // stays flat so it clears the road during the fall.
+                        if (i<2)
+                        {
+                            var shard = new Vector3[]{ridge[1],ridge[2],
+                                ridge[2]+new Vector3(.016f,-.026f,-.018f)};
+                            Strip(s, 16,shard,new Vector3[]{root[1],root[2],
+                                ridge[2]+new Vector3(.023f,.019f,-.058f)});
+                            Strip(s, 13,new Vector3[]{baseLine[1],baseLine[2],ridge[3]},shard);
+                        }
                     }
                 }
             }
@@ -460,6 +500,15 @@ namespace ZombieSurvivalRun
                         new Vector3[]{new(.062f,.004f,.229f),new(.096f,.030f+sag,.223f),
                         new(.085f+sag,.081f,.223f),new(.121f,.122f,.223f),
                         new(.110f,.173f,.222f),new(.092f+sag,.248f,.196f)});
+                    // One end of the broken zip is still attached to the hood.
+                    // Stagger the drawcord ends instead of mirroring them.
+                    var cord=new Vector3[]{fold[3],new(.074f+sag,.110f+sag,.229f),
+                        new(.069f+sag,.168f,.229f),new(.080f+sag,.213f,.221f),fold[6]};
+                    var trim=new Vector3[]{fold[3]+new Vector3(.007f,.002f,-.003f),
+                        new(.081f+sag,.110f+sag,.228f),new(.076f+sag,.168f,.229f),
+                        new(.087f+sag,.213f,.221f),fold[6]+new Vector3(.007f,0,-.004f)};
+                    Strip(s, 19,cord,trim);
+                    Strip(s, 23,new Vector3[]{cord[0],cord[1]},new Vector3[]{trim[0],trim[1]+Vector3.forward*.004f});
                     Strip(s, 17, torn, fold);
                     Strip(s, 1, fold, flap);
                     Strip(s, 15, flap, lining);

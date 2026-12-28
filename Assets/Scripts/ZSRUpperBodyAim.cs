@@ -108,6 +108,20 @@ namespace ZombieSurvivalRun
             return new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), -Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
         }
 
+        // Exact solution of dr/dt = -22(r + epsilon) until the spring seats.
+        // The shoulder recovers quickly then settles, without a frame-rate tail.
+        internal static float ReturnStep(float recoil, float dt) =>
+            recoil <= 0f || dt <= 0f ? 0f : (recoil + .002f) * (1f - Mathf.Exp(-22f * dt));
+
+        internal static Vector2 StepLoad(Vector3 feet, float legWeight, float walkBlend)
+        {
+            float weight = Mathf.Clamp01(legWeight) * Mathf.Lerp(1f,.62f,walkBlend);
+            // Saturate smoothly so toe-off and long sprint strides stay bounded.
+            float rise = feet.y / Mathf.Sqrt(.034f + feet.y * feet.y);
+            float reach = feet.z * feet.z;
+            return new Vector2(1.05f * (reach / (.21f + reach) - .43f), 1.32f * rise) * weight;
+        }
+
         internal static float RecoilPitch(float recoil) => -Mathf.Clamp(recoil*55f,0f,6f);
     }
 }
