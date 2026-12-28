@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Убежище, союзники и мастерская](LOFT_RU.md) · [проверки](LOFT_CHECKS.txt). Код `0264b41`. Превью интерфейса и рендеры Blender. Статусы приёмки не изменены.
+
 [Свет, мокрая трасса, бой и рация](ROAD_LIGHT_RU.md) · [проверки](ROAD_LIGHT_CHECKS.txt). Код `6d56ac6`. Превью Blender с интерфейсом по C#. Unity PlayMode и Android остаются открытыми. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Галерея 18 экранов и изменения после убежища](GALLERY_RU.md) · [протокол проверок](GALLERY_CHECKS.txt). Код `e2f06a2`. Интерфейс по коду и рендеры Blender. Проверка PlayMode и Android остаётся открытой.
