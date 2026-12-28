@@ -464,7 +464,7 @@ static class Program
   Assert(game.State==ZSRState.Base,"Home opens the shelter");
   game.ClearedLevel=24;Draw();
   var apartment=Active(host.transform).Single(o=>o.name=="Apartment");
-  Assert(!apartment.GetComponent<RawImage>().raycastTarget && apartment.GetComponent<ZSRApartment>().Selected==1 &&
+  Assert(apartment.GetComponent<RawImage>().color.a==1f && !apartment.GetComponent<RawImage>().raycastTarget && apartment.GetComponent<ZSRApartment>().Selected==1 &&
          apartment.GetComponent<ZSRApartment>().Cleared==24 && HasText("КОМНАТА ЕВЫ"),"Apartment camera request");
   Assert(!ZSRApartmentPlan.Present(2,24) && ZSRApartmentPlan.Present(2,25) &&
          !ZSRApartmentPlan.Present(3,114) && ZSRApartmentPlan.Present(3,115),"Arrival boundaries");

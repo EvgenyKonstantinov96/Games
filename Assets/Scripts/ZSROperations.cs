@@ -67,6 +67,7 @@ namespace ZombieSurvivalRun
             HudFrame("Lookout",11,89,368,342,HudRim);
             var view=Rect("Apartment",content,12,90,ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight);
             var display=view.gameObject.AddComponent<RawImage>();
+            display.color=Color.white;
             display.raycastTarget=false;
             view.gameObject.AddComponent<ZSRApartment>().Open(g.SelectedHero,g.ClearedLevel,g.Read("quality")==1);
 
