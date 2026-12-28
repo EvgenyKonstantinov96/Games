@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Свет, мокрая трасса, бой и рация](ROAD_LIGHT_RU.md) · [проверки](ROAD_LIGHT_CHECKS.txt). Код `6d56ac6`. Превью Blender с интерфейсом по C#. Unity PlayMode и Android остаются открытыми. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Галерея 18 экранов и изменения после убежища](GALLERY_RU.md) · [протокол проверок](GALLERY_CHECKS.txt). Код `e2f06a2`. Интерфейс по коду и рендеры Blender. Проверка PlayMode и Android остаётся открытой.
 
 [Убежище, режимы, рация и бой](EXPEDITION_RU.md) · [журнал проверок](EXPEDITION_CHECKS.txt). Код и ресурсы `4688c5f`, база `8ae78ef`. Проверки вне PlayMode. **2 PASS, 98 BLOCKED, 0 FAIL**.
