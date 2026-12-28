@@ -593,6 +593,30 @@ static class CampaignProbe
             }
         }
         Require(ZSRChronicle.After(0,0)=="" && ZSRChronicle.After(1001,1)=="","Log bounds");
+        var exchanges=new HashSet<string>();
+        foreach(bool doctor in new[]{true,false})
+        {
+            int previous=0;
+            for(int cleared=0;cleared<=1000;cleared++)
+            {
+                int count=ZSRChronicle.MemoryCount(doctor,cleared);
+                Require(count>=previous && count-previous<=1,"Conversation order");
+                Require((count>0)==(cleared>=(doctor?25:115)),"Companion not yet rescued");
+                Require(ZSRChronicle.Conversation(doctor,count,cleared,0).Level==0,"No future conversation");
+                if(count>previous)
+                {
+                    for(int choice=0;choice<=(cleared==1000?2:0);choice++)
+                    {
+                        var pair=ZSRChronicle.Conversation(doctor,count-1,cleared,choice);
+                        Require(pair.Level==cleared && exchanges.Add(pair.Title) && pair.Voice.Length<=148 &&
+                            pair.Reply.Length<=148 && pair.Voice!=pair.Reply,"Companion dialogue at "+cleared);
+                    }
+                }
+                previous=count;
+            }
+        }
+        Require(exchanges.Count==23,"17 conversations plus both companions' three endings");
+        Console.WriteLine("COMPANIONS PASS: 2002 progression states, 17 conversations and 6 ending variants");
         Console.WriteLine("Chronicle: 40 sequences, 1000 distinct entries per path, choice and legacy endings");
         Require(sectorNames.Count == 40 && formations.Count == 6 && bossCount == 46, "Sector and encounter coverage");
         Require(trafficMargin >= 1.299f && slowedTraffic > 1000, $"Traffic clearance {trafficMargin:F3} s");

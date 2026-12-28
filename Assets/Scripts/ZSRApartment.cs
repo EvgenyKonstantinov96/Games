@@ -24,6 +24,7 @@ namespace ZombieSurvivalRun
         RenderTexture target;
         Material roomMaterial, clothing;
         Mesh structure;
+        readonly Mesh[] marks = new Mesh[2];
         PlayableGraph graph;
         readonly Resident[] people = new Resident[4];
         float clock;
@@ -43,7 +44,7 @@ namespace ZombieSurvivalRun
             clothing = new Material(shader);
             clothing.SetTexture("_MainTex", Resources.Load<Texture2D>("ProductionArt/CharacterAtlas"));
             clothing.SetFloat("_Actor", 1f);
-            structure = Architecture(ZSRApartmentPlan.Present(2, cleared), ZSRApartmentPlan.Present(3, cleared));
+            structure = Batch("Apartment / static batch", box => ZSRApartmentPlan.Build(box, cleared), 600);
             flat.AddComponent<MeshFilter>().sharedMesh = structure;
             var shell = flat.AddComponent<MeshRenderer>();
             shell.sharedMaterial = roomMaterial;
@@ -148,6 +149,22 @@ namespace ZombieSurvivalRun
                 skin.receiveShadows=false;
                 skin.updateWhenOffscreen=true;
             }
+            if (room >= 2 && bones.TryGetValue("Pack",out var pack) && bones.TryGetValue("Chest",out var chest))
+            {
+                var forward = pack.InverseTransformVector(bones["ForwardMarker"].position-bones["Pelvis"].position);
+                var up = pack.InverseTransformVector(bones["Head"].position-chest.position);
+                var badge = new GameObject(room == 2 ? "Field kit" : "Tool roll");
+                badge.layer = Layer;
+                badge.transform.SetParent(pack,false);
+                badge.transform.localRotation = Quaternion.LookRotation(forward,up);
+                badge.transform.localScale = Vector3.one * (forward.magnitude / .40f);
+                marks[room-2] = Batch(badge.name, box => ZSRApartmentPlan.Insignia(box,room));
+                badge.AddComponent<MeshFilter>().sharedMesh = marks[room-2];
+                var gear = badge.AddComponent<MeshRenderer>();
+                gear.sharedMaterial = roomMaterial;
+                gear.shadowCastingMode = ShadowCastingMode.Off;
+                gear.receiveShadows = false;
+            }
             var animator=model.GetComponent<Animator>();
             if (animator==null) animator=model.AddComponent<Animator>();
             animator.applyRootMotion=false;
@@ -205,8 +222,12 @@ namespace ZombieSurvivalRun
                 // Reapply only after sampling the graph. Arm segments retain their lengths.
                 float beat=Mathf.Sin(t*(2.5f+.63f*room)+room);
                 float work=pose.Work;
+                bool firstStation = pose.X < (room%2==0 ? -2.69f : 2.69f);
+                // The worker is turned away in transit. Only reach for objects at
+                // the occupied desk, fading the gesture to zero before turning.
+                float glance = room == 1 && firstStation ? 14f : -7f;
                 spine.rotation=Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
-                head.rotation=Quaternion.AngleAxis(12f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
+                head.rotation=Quaternion.AngleAxis(glance*work+9f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
                 for(int i=0;i<2;i++)
                 {
                     float sign=i==0?-1f:1f;
@@ -214,9 +235,11 @@ namespace ZombieSurvivalRun
                     Vector3 task=new Vector3(sign*.19f+(i==1?.11f*beat:0),.91f,.52f);
                     if (i==1)
                     {
-                        if(room==1)task=new Vector3(.19f,1.52f,.13f);
-                        if(room==2)task.y+=.13f*(1+beat);
-                        if(room==3)task.z+=.13f*beat;
+                        if(room==0 && firstStation) task=new Vector3(.16f+.15f*beat,.90f,.55f+.06f*beat);
+                        if(room==1 && firstStation) task=new Vector3(.19f,1.52f,.13f);
+                        if(room==2) task.y+=(firstStation?.14f:.05f)*(1+beat);
+                        if(room==3 && firstStation) task.z+=.13f*beat;
+                        if(room==3 && !firstStation) task.y+=.19f*(1+beat);
                     }
                     var target=root.TransformPoint(Vector3.Lerp(rest,task,work));
                     var a=upper[i];var b=lower[i];var c=hands[i];
@@ -268,15 +291,16 @@ namespace ZombieSurvivalRun
             if(target!=null){target.Release();Destroy(target);}
             if(flat!=null)Destroy(flat);
             if(structure!=null)Destroy(structure);
+            foreach(var mark in marks) if(mark!=null)Destroy(mark);
             if(roomMaterial!=null)Destroy(roomMaterial);
             if(clothing!=null)Destroy(clothing);
         }
 
-        static Mesh Architecture(bool medic,bool mechanic)
+        static Mesh Batch(string label, System.Action<ZSRApartmentPlan.Part> build, int budget=16)
         {
-            var vertices=new List<Vector3>(12288);
-            var colors=new List<Color32>(12288);
-            var triangles=new List<int>(18432);
+            var vertices=new List<Vector3>(budget*24);
+            var colors=new List<Color32>(budget*24);
+            var triangles=new List<int>(budget*36);
             var corners=new Vector3[8];
             void Face(int a,int b,int c,int d,Color32 paint)
             {
@@ -295,8 +319,8 @@ namespace ZombieSurvivalRun
                 Face(0,2,3,1,shade);Face(4,5,7,6,shade);Face(0,4,6,2,shade);
                 Face(1,3,7,5,shade);Face(2,6,7,3,shade);Face(0,1,5,4,shade);
             }
-            ZSRApartmentPlan.Build(Box,medic,mechanic);
-            var mesh=new Mesh{name="Apartment / static batch"};
+            build(Box);
+            var mesh=new Mesh{name=label};
             mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);

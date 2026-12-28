@@ -82,7 +82,7 @@ def render(name, scene=None):
             if item['path']=='ApartmentView':
                 # Optional offline Blender still for an otherwise live Unity camera.
                 # Never substitute the former static loft artwork.
-                frame=args.layout/('vacant.png' if name=='loft-locked' else 'full.png')
+                frame=args.layout/({'loft-locked':'vacant.png','loft-final':'end.png'}.get(name,'full.png'))
                 if not frame.is_file():
                     layer=Image.new('RGBA',(w,h),'#111b27')
                     ImageDraw.Draw(layer).text((w//2,h//2),'3D  •  Unity',anchor='mm',
@@ -121,7 +121,9 @@ def field_gallery():
         ('loft','Убежище на 17-м этаже и мастерская', ['loft-locked','operations-8','operations-1']),
         ('recruits','Встречи в кампании и полный комплект', ['recruit-25','recruit-115','bench-Rifle']),
         ('campaign','Кампания и выбор героев', ['campaign-stars','choice','finale']),
-        ('chronicle','После победы, в журнале и у последнего шлюза', ['replay-24','notes','choice'])]
+        ('chronicle','После победы, в журнале и у последнего шлюза', ['replay-24','notes','choice']),
+        ('flat','Квартира после уровней 24, 150 и 1000', ['loft-locked','loft-full','loft-final']),
+        ('friends','Лида и Семён в убежище', ['medic-story','loft-full','mechanic-story'])]
     def font(n, bold=False):
         return ImageFont.truetype(str(ROOT / ('UI/ZSRButtonFont.ttf' if bold else 'UI/ZSRMenuFont.ttf')),n)
     for index,(file,title,states) in enumerate(groups,1):
@@ -139,7 +141,7 @@ def field_gallery():
             draw.rectangle((x-1,81,x+390,926),outline='#435674')
             sheet.paste(screen,(x,82))
         label='Модели из проекта в Blender  •  HUD по коду игры' if scene else 'Макеты по коду интерфейса и ресурсам игры'
-        if file in ('loft','headquarters') and (args.layout/'full.png').is_file():
+        if file in ('loft','headquarters','flat','friends') and (args.layout/'full.png').is_file():
             label='Квартира в Blender  •  Интерфейс по коду игры'
         draw.text((24,960),label,font=font(19),anchor='lm',fill='#b5c6e1')
         draw.text((1242,960),'Демонстрационные данные  •  Вне Unity',font=font(17),anchor='rm',fill='#efb568')

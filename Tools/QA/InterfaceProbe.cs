@@ -470,8 +470,19 @@ static class Program
   Assert(!ZSRApartmentPlan.Present(2,24) && ZSRApartmentPlan.Present(2,25) &&
          !ZSRApartmentPlan.Present(3,114) && ZSRApartmentPlan.Present(3,115),"Arrival boundaries");
   var parts=new List<float[]>();
-  ZSRApartmentPlan.Build((x,y,z,w,h,d,rgb,yaw)=>parts.Add(new[]{x,y,z,w,h,d,rgb,yaw}),true,true);
-  Assert(parts.Count>300 && parts.Count*24<65535,"Apartment mesh budget");
+  void Part(float x,float y,float z,float w,float h,float d,int rgb,float yaw)
+     => parts.Add(new[]{x,y,z,w,h,d,rgb,yaw});
+  int previousCount=0;
+  foreach(int level in new[]{24,25,45,115,150,300,625,800,900,1000})
+  {
+   parts.Clear();
+   ZSRApartmentPlan.Build(Part,level);
+   Assert(parts.Count>450 && parts.Count*24<65535 && parts.Count>=previousCount,"Apartment mesh budget");
+   if(level!=150 && level!=1000)Assert(parts.Count>previousCount,"Story milestone furniture");
+   previousCount=parts.Count;
+   if(level==24 || level==150 || level==1000)
+      File.WriteAllText(Path.Combine(Output,"apartment-"+level+".json"),JsonSerializer.Serialize(parts));
+  }
   File.WriteAllText(Path.Combine(Output,"apartment-plan.json"),JsonSerializer.Serialize(parts));
   for(int room=0;room<4;room++){
    var prev=ZSRApartmentPlan.Activity(room,0);
@@ -479,18 +490,46 @@ static class Program
     var pos=ZSRApartmentPlan.Activity(room,i/60f);
     Assert(Math.Abs(pos.X-prev.X)<.022f && Math.Abs(pos.Yaw-prev.Yaw)<3 &&
       pos.Walk>=0 && pos.Walk<=1 && pos.Work>=0 && pos.Work<=1, "Apartment movement discontinuity");
+    if(pos.Walk>.02f || prev.Walk>.02f)
+    {
+     float metres=Math.Abs(pos.X-prev.X);
+     float stride=Math.Abs(pos.Stride-prev.Stride)*(.80831f*34f/30f);
+     Assert(Math.Abs(stride-metres)<.00001f && pos.Work==0,"Resident cycle does not match travel");
+    }
     foreach(var part in parts)if(part[1]+part[4]>.03f && part[1]<1.9f)
       Assert(Math.Abs(pos.X-part[0])>part[3]*.5f+.31f || Math.Abs(pos.Z-part[2])>part[5]*.5f+.31f, "Resident inside furniture");
     prev=pos;
    }
   }
   Console.WriteLine($"APARTMENT: {parts.Count} solid parts; 14,400 floor-clearance and motion samples across four rooms.");
+  for(int room=2;room<=3;room++)
+  {
+   parts.Clear();
+   ZSRApartmentPlan.Insignia(Part,room);
+   Assert(parts.Count>=5 && parts.Count<=16 && parts.All(p=>p[2]<0 && p[4]>0),"Service gear");
+   File.WriteAllText(Path.Combine(Output,"insignia-"+room+".json"),JsonSerializer.Serialize(parts));
+  }
   Assert(HasText("После победы на ур. 25") && HasText("После победы на ур. 115"),"Locked crew");
+  Assert(!Buttons().Any(b=>b.gameObject.name.Contains("БЕСЕДЫ С")),"No locked conversations");
   Dump(Path.Combine(Output,"loft-locked.json"));
   game.ClearedLevel=25;Draw();
   Assert(HasText("Аптечка лечит на 10 HP больше") && HasText("После победы на ур. 115"),"Medic unlock");
+  Tap("БЕСЕДЫ С ЛИДОЙ");
+  Assert(HasText("НА ДРУГОМ КОНЦЕ") && !Find("‹").interactable && !Find("›").interactable,"Only the first conversation");
+  Dump(Path.Combine(Output,"medic-story.json"));Tap("В КВАРТИРУ");
   game.ClearedLevel=150;Draw();
   Assert(HasText("Скидка 10% на модули оружия"),"Mechanic unlock");
+  Dump(Path.Combine(Output,"loft-full.json"));
+  game.ClearedLevel=1000; Draw();Dump(Path.Combine(Output,"loft-final.json"));
+  Tap("БЕСЕДЫ С СЕМЁНОМ");
+  Assert(HasText("В ОТКРЫТОЙ ВОДЕ") && !Find("›").interactable,"Legacy last memory");
+  Tap("‹");Assert(HasText("ДВА КОРОТКИХ"),"Conversation paging");
+  Tap("›"); Tap("←");
+  game.ClearedLevel=150; Draw();
+  Tap("БЕСЕДЫ С СЕМЁНОМ");
+  Assert(HasText("ЛИШНИЙ ХОД") && !Find("›").interactable,"Only earned conversations after profile switch");
+  Dump(Path.Combine(Output,"mechanic-story.json"));Tap("В КВАРТИРУ");
+  Console.WriteLine("EXCHANGES PASS: 24/25/150/1000, portraits, locked access, previous/next, old saves and return to apartment.");
   Tap("МАСТЕРСКАЯ");Assert(HasText("ПРИМЕРКА"),"Workshop from apartment");Tap("←");
   Tap("РАЦИЯ  •  ЖУРНАЛ");
   Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ") && HasText(ZSRChronicle.After(150,0)) && !Find("›").interactable,"Latest cleared page");

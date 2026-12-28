@@ -180,7 +180,8 @@ namespace ZombieSurvivalRun
         public static event Action<ZSRGame,int,int> ReviewFrame;
         (int section, int detail) ReviewPage(ZSRGame g) => g.State switch
         {
-            ZSRState.Base => (baseTab, baseTab is 4 or 6 ? bookPage : 0),
+            ZSRState.Base => (baseTab, baseTab == ConversationTab
+                ? (talkingToMedic ? 1 : -1) * (memoryIndex + 1) : baseTab is 4 or 6 ? bookPage : 0),
             ZSRState.Briefing => (g.DialogueIndex, 0),
             ZSRState.Arsenal => ((int)inspectedWeapon, 0),
             ZSRState.Levels => (levelPage, 0),

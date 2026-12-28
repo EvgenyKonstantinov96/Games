@@ -6,7 +6,10 @@ namespace ZombieSurvivalRun
 {
     public sealed partial class ZSRInterface
     {
+        const int ConversationTab = 10;
         int baseTab,slotIndex,bookPage;
+        bool talkingToMedic;
+        int memoryIndex;
         static readonly string[] Tabs={"Убежище","Режимы","Набор","Оружие","Журнал","Задачи","Мутанты","Опции"};
         static readonly string[] Quality={"Авто","Экономия","Высокое"};
         readonly Text[] stocks=new Text[3];
@@ -90,7 +93,18 @@ namespace ZombieSurvivalRun
                 CrewPortrait(portraits,doctor,here,19,y+6,61);
                 Label(name,91,y+6,241,26,16,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
                 Label(here?skill:"После победы на ур. "+at,91,y+33,274,32,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
-                Block("radio lamp",351,y+16,9,9,here?Cyan:HudRim);
+                if (!here) return;
+                int count = ZSRChronicle.MemoryCount(doctor,g.ClearedLevel);
+                if (count == 0) return;
+                string action = doctor ? "БЕСЕДЫ С ЛИДОЙ" : "БЕСЕДЫ С СЕМЁНОМ";
+                var talk = ButtonSurface(action,12,y,366,73,Cyan,() =>
+                {
+                    talkingToMedic=doctor;
+                    memoryIndex=count-1;
+                    baseTab=ConversationTab;
+                });
+                talk.targetGraphic.color=Color.clear;
+                ButtonCaption("БЕСЕДЫ  "+count+"  ›",234,7,119,23,12,Cyan,TextAnchor.MiddleRight,talk.transform);
             }
             Resident(440,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
             Resident(522,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
@@ -213,8 +227,37 @@ namespace ZombieSurvivalRun
             Button("К ПОСЛЕДНЕЙ", 177, 671, 190, 48, Cyan, () => bookPage = LogPage(cleared), 14, last < cleared);
         }
 
+        void Memories(ZSRGame g, int count)
+        {
+            bool doctor=talkingToMedic;
+            int index=Math.Clamp(memoryIndex,0,count-1);
+            var pair=ZSRChronicle.Conversation(doctor,index,g.ClearedLevel,g.Read("choice"));
+            BaseHeader(g,"УБЕЖИЩЕ","РАЗГОВОРЫ",()=>baseTab=0);
+            HudFrame("Exchange",12,94,366,465,HudRim);
+            Label("ПОСЛЕ УРОВНЯ  "+pair.Level,22,107,346,26,12,Gold);
+            HudCaption(pair.Title.ToUpperInvariant(),22,133,346,42,21,TextAnchor.MiddleCenter,content);
+            Block("divider",32,182,326,1,HudRim);
+            CrewPortrait(Resources.Load<Texture2D>("UI/crew"),doctor,true,28,201,65);
+            ButtonCaption(doctor?"ЛИДА":"СЕМЁН",106,197,245,30,17,Cyan,TextAnchor.MiddleLeft,content);
+            Label(pair.Voice,106,231,247,127,16,Color.white,TextAnchor.UpperLeft,false);
+            Block("divider",32,364,326,1,HudRim);
+            Image(Resources.Load<Texture2D>("UI/dialogue_face_"+(doctor?"eva":"max")),28,385,65,65,false);
+            ButtonCaption(doctor?"ЕВА":"МАКС",106,381,245,30,17,Gold,TextAnchor.MiddleLeft,content);
+            Label(pair.Reply,106,416,247,133,16,Color.white,TextAnchor.UpperLeft,false);
+            Button("‹",16,577,91,53,Cyan,()=>memoryIndex=index-1,24,index>0);
+            Label((index+1)+" / "+count,111,577,168,53,16,TextMuted);
+            Button("›",283,577,91,53,Cyan,()=>memoryIndex=index+1,24,index+1<count);
+            Button("В КВАРТИРУ",16,647,358,59,Orange,()=>baseTab=0,18);
+        }
+
         void Operations(ZSRGame g)
         {
+            if (baseTab == ConversationTab)
+            {
+                int count = ZSRChronicle.MemoryCount(talkingToMedic,g.ClearedLevel);
+                if (count>0) { Memories(g,count); return; }
+                baseTab=0;
+            }
             if(baseTab==0){Shelter(g);return;}
             if(baseTab==3){Workshop(g);return;}
             string section=baseTab==9?"ПОСТРОЙКИ":baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
