@@ -109,6 +109,14 @@ namespace ZombieSurvivalRun {
  public enum ZombieType{Walker,Runner,Armored,Brute,Toxic,Crawler,Boss}
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor} public enum BonusKind{DoubleDamage,RapidFire,Shield,Heal,Magnet,Turret}
  public class HeroModel{public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
+ // The managed UI test observes the request. No native renderer runs here.
+ public class ZSRApartment:MonoBehaviour {
+   public int Selected,Cleared;
+   public void Open(int hero,int cleared,bool economy) {
+     Selected=hero;Cleared=cleared;
+     GetComponent<UnityEngine.UI.RawImage>().texture=new Texture2D{path="ApartmentView",width=732,height=680};
+   }
+ }
  public class ZSRGame:MonoBehaviour {
    internal float HudTouchFloor,Elapsed;
    internal float LevelLength=>Expedition.Duration(Run.route,Plan.Duration);

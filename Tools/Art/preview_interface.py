@@ -79,7 +79,19 @@ def render(name, scene=None):
                 draw.text((w/2 if centered else w if right else 0,start+j*line_height),line,
                           fill=rgba,font=font,anchor='mm' if centered else 'rm' if right else 'lm')
         elif item.get('path'):
-            src_path=ROOT/(item['path']+'.png')
+            if item['path']=='ApartmentView':
+                # Optional offline Blender still for an otherwise live Unity camera.
+                # Never substitute the former static loft artwork.
+                frame=args.layout/('vacant.png' if name=='loft-locked' else 'full.png')
+                if not frame.is_file():
+                    layer=Image.new('RGBA',(w,h),'#111b27')
+                    ImageDraw.Draw(layer).text((w//2,h//2),'3D  •  Unity',anchor='mm',
+                        font=ImageFont.truetype(str(ROOT/'UI/ZSRMenuFont.ttf'),pixels(18)),fill='#8395ab')
+                    result.alpha_composite(layer,(x,y))
+                    continue
+                src_path=frame
+            else:
+                src_path=ROOT/(item['path']+'.png')
             if not src_path.exists():
                 src_path=src_path.with_suffix('.jpg')
             src = Image.open(src_path).convert('RGBA')
@@ -126,6 +138,8 @@ def field_gallery():
             draw.rectangle((x-1,81,x+390,926),outline='#435674')
             sheet.paste(screen,(x,82))
         label='Модели из проекта в Blender  •  HUD по коду игры' if scene else 'Макеты по коду интерфейса и ресурсам игры'
+        if file in ('loft','headquarters') and (args.layout/'full.png').is_file():
+            label='Квартира в Blender  •  Интерфейс по коду игры'
         draw.text((24,960),label,font=font(19),anchor='lm',fill='#b5c6e1')
         draw.text((1242,960),'Демонстрационные данные  •  Вне Unity',font=font(17),anchor='rm',fill='#efb568')
         sheet.save(args.field/(file+'.jpg'),quality=94,optimize=True,subsampling=0)

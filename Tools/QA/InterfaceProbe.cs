@@ -463,13 +463,39 @@ static class Program
   game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));Tap("УБЕЖИЩЕ");
   Assert(game.State==ZSRState.Base,"Home opens the shelter");
   game.ClearedLevel=24;Draw();
+  var apartment=Active(host.transform).Single(o=>o.name=="Apartment");
+  Assert(!apartment.GetComponent<RawImage>().raycastTarget && apartment.GetComponent<ZSRApartment>().Selected==1 &&
+         apartment.GetComponent<ZSRApartment>().Cleared==24 && HasText("КОМНАТА ЕВЫ"),"Apartment camera request");
+  Assert(!ZSRApartmentPlan.Present(2,24) && ZSRApartmentPlan.Present(2,25) &&
+         !ZSRApartmentPlan.Present(3,114) && ZSRApartmentPlan.Present(3,115),"Arrival boundaries");
+  var parts=new List<float[]>();
+  ZSRApartmentPlan.Build((x,y,z,w,h,d,rgb,yaw)=>parts.Add(new[]{x,y,z,w,h,d,rgb,yaw}),true,true);
+  Assert(parts.Count>300 && parts.Count*24<65535,"Apartment mesh budget");
+  File.WriteAllText(Path.Combine(Output,"apartment-plan.json"),JsonSerializer.Serialize(parts));
+  for(int room=0;room<4;room++){
+   var prev=ZSRApartmentPlan.Activity(room,0);
+   for(int i=1;i<=3600;i++){
+    var pos=ZSRApartmentPlan.Activity(room,i/60f);
+    Assert(Math.Abs(pos.X-prev.X)<.022f && Math.Abs(pos.Yaw-prev.Yaw)<3 &&
+      pos.Walk>=0 && pos.Walk<=1 && pos.Work>=0 && pos.Work<=1, "Apartment movement discontinuity");
+    foreach(var part in parts)if(part[1]+part[4]>.03f && part[1]<1.9f)
+      Assert(Math.Abs(pos.X-part[0])>part[3]*.5f+.31f || Math.Abs(pos.Z-part[2])>part[5]*.5f+.31f, "Resident inside furniture");
+    prev=pos;
+   }
+  }
+  Console.WriteLine($"APARTMENT: {parts.Count} solid parts; 14,400 floor-clearance and motion samples across four rooms.");
   Assert(HasText("После победы на ур. 25") && HasText("После победы на ур. 115"),"Locked crew");
   Dump(Path.Combine(Output,"loft-locked.json"));
   game.ClearedLevel=25;Draw();
   Assert(HasText("Аптечка лечит на 10 HP больше") && HasText("После победы на ур. 115"),"Medic unlock");
   game.ClearedLevel=150;Draw();
   Assert(HasText("Скидка 10% на модули оружия"),"Mechanic unlock");
-  Tap("Ещё");Tap("Убежище");
+  Tap("МАСТЕРСКАЯ");Assert(HasText("ПРИМЕРКА"),"Workshop from apartment");Tap("←");
+  Tap("РАЦИЯ  •  ЖУРНАЛ");Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ"),"Radio opens journal");Tap("Убежище");
+  Tap("МЕДПУНКТ");Assert(game.State==ZSRState.Items,"Medical supplies");
+  game.SelectedHero=0;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("КОМНАТА МАКСА");
+  Assert(game.State==ZSRState.Heroes,"Resident selection");
+  game.SelectedHero=1;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("Ещё");Tap("Убежище");
   Tap("В ЗАБЕГ");
   Assert(game.State==ZSRState.Playing && game.Run.route==Route.Campaign,"Direct launch without construction");
   game.GoArsenal();Draw();

@@ -250,7 +250,7 @@ namespace ZombieSurvivalRun
             group.RecalculateBounds();
         }
 
-        static bool AlignRig(Transform placement, string name, Transform pelvis, Transform marker,
+        internal static bool AlignRig(Transform placement, string name, Transform pelvis, Transform marker,
             Transform head, Transform leftAnkle, Transform rightAnkle)
         {
             // Work in the actor's local units. The enemy class scale and the

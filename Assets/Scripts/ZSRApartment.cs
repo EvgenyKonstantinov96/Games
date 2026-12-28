@@ -1,0 +1,270 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace ZombieSurvivalRun
+{
+    // Owned by the current UI page. No gameplay character, weapon, world light
+    // or player save is touched. Retiring the page disables the camera immediately.
+    internal sealed class ZSRApartment : MonoBehaviour
+    {
+        const int Layer = 31;
+        static readonly Vector3 Origin = new Vector3(0, -600, 0);
+        GameObject flat;
+        Camera overhead;
+        RenderTexture target;
+        Material roomMaterial, clothing;
+        Mesh structure;
+        PlayableGraph graph;
+        readonly Resident[] people = new Resident[4];
+        float clock;
+
+        internal void Open(int hero, int cleared, bool economy)
+        {
+            var shader = Resources.Load<Shader>("ProductionArt/ZSRApartment");
+            if (shader == null || !shader.isSupported)
+            {
+                Debug.LogError("[ZSR] Apartment shader unavailable");
+                return;
+            }
+            flat = new GameObject("17 / cutaway");
+            flat.transform.position = Origin;
+            flat.layer = Layer;
+            roomMaterial = new Material(shader);
+            clothing = new Material(shader);
+            clothing.SetTexture("_MainTex", Resources.Load<Texture2D>("ProductionArt/CharacterAtlas"));
+            clothing.SetFloat("_Actor", 1f);
+            structure = Architecture(ZSRApartmentPlan.Present(2, cleared), ZSRApartmentPlan.Present(3, cleared));
+            flat.AddComponent<MeshFilter>().sharedMesh = structure;
+            var shell = flat.AddComponent<MeshRenderer>();
+            shell.sharedMaterial = roomMaterial;
+            shell.shadowCastingMode = ShadowCastingMode.Off;
+            shell.receiveShadows = false;
+
+            var mount = new GameObject("Apartment / orthographic");
+            mount.transform.SetParent(flat.transform, false);
+            overhead = mount.AddComponent<Camera>();
+            overhead.orthographic = true;
+            overhead.orthographicSize = ZSRApartmentPlan.Height * .5f;
+            overhead.nearClipPlane = .3f;
+            overhead.farClipPlane = 32;
+            overhead.cullingMask = 1 << Layer;
+            overhead.clearFlags = CameraClearFlags.SolidColor;
+            overhead.backgroundColor = new Color(.034f,.060f,.094f);
+            overhead.allowHDR = overhead.allowMSAA = false;
+            overhead.useOcclusionCulling = false;
+            var data = overhead.GetUniversalAdditionalCameraData();
+            data.renderType = CameraRenderType.Base;
+            data.renderShadows = data.renderPostProcessing = false;
+            data.requiresColorTexture = data.requiresDepthTexture = false;
+            int k = economy ? 1 : 2;
+            target = new RenderTexture(ZSRApartmentPlan.ViewWidth*k, ZSRApartmentPlan.ViewHeight*k,
+                16,RenderTextureFormat.ARGB32) { name="Floor 17",filterMode=FilterMode.Bilinear };
+            overhead.targetTexture = target;
+            overhead.aspect = (float)target.width/target.height;
+            GetComponent<RawImage>().texture = target;
+
+            graph = PlayableGraph.Create("Apartment occupants");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            for (int i=0;i<people.Length;i++)
+                if (ZSRApartmentPlan.Present(i,cleared))
+                    people[i] = CreateResident(i, i<2 ? (hero^i)==1 : i==2);
+            graph.Play();
+            Pose();
+        }
+
+        Resident CreateResident(int room, bool female)
+        {
+            string key = female ? "Eva" : "Max";
+            string path = "ProductionArt/"+key;
+            var prefab = Resources.Load<GameObject>(path);
+            AnimationClip take = null;
+            foreach (var clip in Resources.LoadAll<AnimationClip>(path))
+                if (!clip.legacy && !clip.name.StartsWith("__preview__") && clip.length>=9.59f)
+                { take=clip; break; }
+            if (prefab==null || take==null)
+            {
+                Debug.LogError("[ZSR] Missing apartment model or walk take: "+key);
+                return null;
+            }
+            var actor = new GameObject(room==2?"Лида":room==3?"Семён":key).transform;
+            actor.SetParent(flat.transform,false);
+            var align = new GameObject("Rig alignment").transform;
+            align.SetParent(actor,false);
+            var model = Instantiate(prefab,align,false);
+            var bones = new Dictionary<string,Transform>();
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                bones.TryAdd(t.name,t);
+                t.gameObject.layer=Layer;
+            }
+            if (!ZSRBundledCharacter.AlignRig(align,key,bones["Pelvis"],bones["ForwardMarker"],
+                    bones["Head"],bones["FootL"],bones["FootR"]))
+            {
+                Debug.LogError("[ZSR] Apartment alignment failed: "+key);
+                Destroy(actor.gameObject);
+                return null;
+            }
+            foreach (var lod in model.GetComponentsInChildren<LODGroup>(true)) lod.enabled=false;
+            var palette = new MaterialPropertyBlock();
+            palette.SetFloat("_Role",room);
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.enabled=skin.name.EndsWith("_LOD1");
+                if (!skin.enabled) continue;
+                skin.gameObject.SetActive(true);
+                skin.sharedMaterial=clothing;
+                skin.SetPropertyBlock(palette);
+                skin.shadowCastingMode=ShadowCastingMode.Off;
+                skin.receiveShadows=false;
+                skin.updateWhenOffscreen=true;
+            }
+            var animator=model.GetComponent<Animator>();
+            if (animator==null) animator=model.AddComponent<Animator>();
+            animator.applyRootMotion=false;
+            animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            var person=new Resident(actor,bones,graph,take);
+            var output=AnimationPlayableOutput.Create(graph,actor.name,animator);
+            output.SetSourcePlayable(person.Mix);
+            return person;
+        }
+
+        sealed class Resident
+        {
+            internal readonly AnimationMixerPlayable Mix;
+            readonly AnimationClipPlayable idle,walk;
+            readonly Transform root,head,spine;
+            readonly Transform[] upper,lower,hands;
+            ZSRApartmentPlan.Pose pose;
+            internal Resident(Transform root, Dictionary<string,Transform> bones,PlayableGraph graph,AnimationClip clip)
+            {
+                this.root=root;
+                head=bones["Head"]; spine=bones["Spine"];
+                upper=new[]{bones["UpperArmL"],bones["UpperArmR"]};
+                lower=new[]{bones["ForearmL"],bones["ForearmR"]};
+                hands=new[]{bones["HandL"],bones["HandR"]};
+                Mix=AnimationMixerPlayable.Create(graph,2);
+                idle=AnimationClipPlayable.Create(graph,clip);
+                walk=AnimationClipPlayable.Create(graph,clip);
+                idle.SetApplyFootIK(false);walk.SetApplyFootIK(false);
+                graph.Connect(idle,0,Mix,0);graph.Connect(walk,0,Mix,1);
+            }
+            internal Vector4 Step(int room,float t)
+            {
+                pose=ZSRApartmentPlan.Activity(room,t);
+                root.localPosition=new Vector3(pose.X,0,pose.Z);
+                root.localRotation=Quaternion.Euler(0,pose.Yaw,0);
+                idle.SetTime(.5f-.47f*Mathf.Cos(2.4f*t+room));
+                walk.SetTime((218f+Mathf.Repeat(pose.Stride,1f)*34f)/30f);
+                Mix.SetInputWeight(0,1-pose.Walk);Mix.SetInputWeight(1,pose.Walk);
+                return new Vector4(pose.X,pose.Z,0,0);
+            }
+            internal void Work(int room,float t)
+            {
+                // Reach over the bench, scan the radio, mix medicine or turn a tool.
+                // Reapply only after sampling the graph. Arm segments retain their lengths.
+                float beat=Mathf.Sin(t*(2.5f+.63f*room)+room);
+                float work=pose.Work;
+                spine.rotation=Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
+                head.rotation=Quaternion.AngleAxis(12f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
+                for(int i=0;i<2;i++)
+                {
+                    float sign=i==0?-1f:1f;
+                    Vector3 rest=new Vector3(.26f*sign,.88f,.11f+sign*.16f*Mathf.Sin(pose.Stride*Mathf.PI*2)*pose.Walk);
+                    Vector3 task=new Vector3(sign*.19f+(i==1?.11f*beat:0),.91f,.52f);
+                    if (i==1)
+                    {
+                        if(room==1)task=new Vector3(.19f,1.52f,.13f);
+                        if(room==2)task.y+=.13f*(1+beat);
+                        if(room==3)task.z+=.13f*beat;
+                    }
+                    var target=root.TransformPoint(Vector3.Lerp(rest,task,work));
+                    var a=upper[i];var b=lower[i];var c=hands[i];
+                    Vector3 pole=a.position+root.TransformVector(new Vector3(.34f*sign,-.33f,-.23f));
+                    // Use the real chain lengths. Guide the elbow outward around the reach axis.
+                    if(!ZSRArmReach.Solve(a.position,b.position,c.position,target,out var joint,out var end))continue;
+                    var axis=(end-a.position).normalized;
+                    float turn=Vector3.SignedAngle(Vector3.ProjectOnPlane(joint-a.position,axis),
+                        Vector3.ProjectOnPlane(pole-a.position,axis),axis);
+                    joint=a.position+Quaternion.AngleAxis(turn,axis)*(joint-a.position);
+                    a.rotation=Quaternion.FromToRotation(b.position-a.position,joint-a.position)*a.rotation;
+                    b.rotation=Quaternion.FromToRotation(c.position-b.position,end-b.position)*b.rotation;
+                }
+            }
+        }
+
+        static readonly int[] Footprints={Shader.PropertyToID("_P0"),Shader.PropertyToID("_P1"),
+            Shader.PropertyToID("_P2"),Shader.PropertyToID("_P3")};
+        void Update()
+        {
+            if (flat==null || !graph.IsValid()) return;
+            clock+=Mathf.Min(.05f,Time.unscaledDeltaTime);
+            Pose();
+        }
+        void Pose()
+        {
+            float sway=Mathf.Sin(.37f*clock);
+            var view=overhead.transform;
+            view.localRotation=Quaternion.Euler(ZSRApartmentPlan.Pitch,0,0);
+            view.localPosition=new Vector3(.058f*sway,ZSRApartmentPlan.Centre,0)-
+                view.localRotation*Vector3.forward*17f;
+            for(int i=0;i<people.Length;i++)
+                roomMaterial.SetVector(Footprints[i],people[i]?.Step(i,clock)??new Vector4(50,50,0,0));
+            graph.Evaluate(0);
+            for(int i=0;i<people.Length;i++)people[i]?.Work(i,clock);
+        }
+        void OnDisable()
+        {
+            if(flat!=null)flat.SetActive(false);
+        }
+        void OnEnable()
+        {
+            if(flat!=null)flat.SetActive(true);
+        }
+        void OnDestroy()
+        {
+            if(graph.IsValid())graph.Destroy();
+            if(overhead!=null)overhead.targetTexture=null;
+            if(target!=null){target.Release();Destroy(target);}
+            if(flat!=null)Destroy(flat);
+            if(structure!=null)Destroy(structure);
+            if(roomMaterial!=null)Destroy(roomMaterial);
+            if(clothing!=null)Destroy(clothing);
+        }
+
+        static Mesh Architecture(bool medic,bool mechanic)
+        {
+            var vertices=new List<Vector3>(12288);
+            var colors=new List<Color32>(12288);
+            var triangles=new List<int>(18432);
+            var corners=new Vector3[8];
+            void Face(int a,int b,int c,int d,Color32 paint)
+            {
+                int i=vertices.Count;
+                vertices.Add(corners[a]);vertices.Add(corners[b]);vertices.Add(corners[c]);vertices.Add(corners[d]);
+                for(int n=0;n<4;n++)colors.Add(paint);
+                triangles.Add(i);triangles.Add(i+1);triangles.Add(i+2);
+                triangles.Add(i);triangles.Add(i+2);triangles.Add(i+3);
+            }
+            void Box(float x,float y,float z,float w,float h,float depth,int rgb,float yaw)
+            {
+                var shade=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+                var rotation=Quaternion.Euler(0,yaw,0);
+                for(int i=0;i<8;i++)
+                    corners[i]=new Vector3(x,y,z)+rotation*new Vector3((i%2-.5f)*w,((i>>1)&1)*h,((i>>2)-.5f)*depth);
+                Face(0,2,3,1,shade);Face(4,5,7,6,shade);Face(0,4,6,2,shade);
+                Face(1,3,7,5,shade);Face(2,6,7,3,shade);Face(0,1,5,4,shade);
+            }
+            ZSRApartmentPlan.Build(Box,medic,mechanic);
+            var mesh=new Mesh{name="Apartment / static batch"};
+            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+    }
+}

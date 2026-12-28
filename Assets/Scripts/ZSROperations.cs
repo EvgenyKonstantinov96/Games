@@ -62,25 +62,37 @@ namespace ZombieSurvivalRun
         void Shelter(ZSRGame g)
         {
             BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",g.GoMenu);
-            HudFrame("Lookout",11,90,368,246,HudRim);
-            Image(Resources.Load<Texture2D>("UI/loft"),12,91,366,244,true);
-            bool medic=g.ClearedLevel>=Expedition.MedicAt;
-            bool mechanic=g.ClearedLevel>=Expedition.MechanicAt;
-            HudCaption("СВОИ",17,343,94,34,19,TextAnchor.MiddleLeft,content);
-            Label(mechanic?"Оба на месте":medic?"У рации дежурит Лида":"В эфире слышен стук",111,343,259,34,13,
-                Gold,TextAnchor.MiddleRight);
+            bool medic=ZSRApartmentPlan.Present(2,g.ClearedLevel);
+            bool mechanic=ZSRApartmentPlan.Present(3,g.ClearedLevel);
+            HudFrame("Lookout",11,89,368,342,HudRim);
+            var view=Rect("Apartment",content,12,90,ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight);
+            var display=view.gameObject.AddComponent<RawImage>();
+            display.raycastTarget=false;
+            view.gameObject.AddComponent<ZSRApartment>().Open(g.SelectedHero,g.ClearedLevel,g.Read("quality")==1);
+
+            void Room(string title,int x,int y,Action visit)
+            {
+                var hit=ButtonSurface(title,x,y,172,147,Cyan,visit);
+                // Only the small plaque covers the 3D view. The whole room is tappable.
+                hit.targetGraphic.color=Color.clear;
+                Block("room plaque",9,119,154,25,HudGlass,hit.transform);
+                ButtonCaption(title,10,118,152,26,12,Color.white,TextAnchor.MiddleCenter,hit.transform);
+            }
+            Room("МЕДПУНКТ",19,107,g.GoItems);
+            Room("МАСТЕРСКАЯ",199,107,()=>OpenWorkshop(false));
+            Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",19,274,g.GoHeroes);
+            Room("РАЦИЯ  •  ЖУРНАЛ",199,274,()=>{baseTab=4;bookPage=Expedition.Arc(g.Level);});
             var portraits=Resources.Load<Texture2D>("UI/crew");
             void Resident(int y, bool here, bool doctor, int at, string name, string skill)
             {
-                HudFrame("Survivor",12,y,366,86,here?HudRim:PanelLight);
-                CrewPortrait(portraits,doctor,here,19,y+7,72);
-                Label(name,104,y+8,236,30,17,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
-                Label(here?skill:"После победы на ур. "+at,104,y+39,261,37,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
-                Block("radio lamp",351,y+19,9,9,here?Cyan:HudRim);
+                HudFrame("Survivor",12,y,366,73,here?HudRim:PanelLight);
+                CrewPortrait(portraits,doctor,here,19,y+6,61);
+                Label(name,91,y+6,241,26,16,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
+                Label(here?skill:"После победы на ур. "+at,91,y+33,274,32,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
+                Block("radio lamp",351,y+16,9,9,here?Cyan:HudRim);
             }
-            Resident(384,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
-            Resident(479,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
-            Label(medic?"Помощь действует автоматически":"Проходите уровни, чтобы найти выживших",15,570,360,29,13,TextMuted);
+            Resident(440,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
+            Resident(522,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
             Button("В ЗАБЕГ",13,609,364,63,Orange,()=>g.Launch(Route.Campaign),23);
             Button("Набор",13,685,115,52,Cyan,()=>baseTab=2,15);
             Button("Оружие",137,685,116,52,Cyan,()=>OpenWorkshop(false),15);
