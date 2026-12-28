@@ -120,7 +120,8 @@ def field_gallery():
         ('run','Эвакуация, провал и охота на боссов', ['field-rescue','field-breach','field-boss']),
         ('loft','Убежище на 17-м этаже и мастерская', ['loft-locked','operations-8','operations-1']),
         ('recruits','Встречи в кампании и полный комплект', ['recruit-25','recruit-115','bench-Rifle']),
-        ('campaign','Кампания и выбор героев', ['campaign-stars','choice','finale'])]
+        ('campaign','Кампания и выбор героев', ['campaign-stars','choice','finale']),
+        ('chronicle','После победы, в журнале и у последнего шлюза', ['replay-24','notes','choice'])]
     def font(n, bold=False):
         return ImageFont.truetype(str(ROOT / ('UI/ZSRButtonFont.ttf' if bold else 'UI/ZSRMenuFont.ttf')),n)
     for index,(file,title,states) in enumerate(groups,1):

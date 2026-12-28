@@ -20,7 +20,7 @@ def main():
     dotnet = runtime / "dotnet"
     if not dotnet.exists():
         dotnet = runtime / "dotnet.exe"
-    sources = [SCRIPTS / (name + ".cs") for name in ("ZSRLevelPlan", "ZSRStory", "ZSRWeaponProfile", "ZSRRunPace", "ZSRDepthMap", "ZSRPickupContact")]
+    sources = [SCRIPTS / (name + ".cs") for name in ("ZSRLevelPlan", "ZSRStory", "ZSRChronicle", "ZSRWeaponProfile", "ZSRRunPace", "ZSRDepthMap", "ZSRPickupContact")]
     enums = []
     for symbol in ("ZombieType", "WeaponType", "BonusKind"):
         for path in SCRIPTS.glob("*.cs"):

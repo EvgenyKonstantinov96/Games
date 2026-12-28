@@ -34,5 +34,5 @@ with tempfile.TemporaryDirectory() as folder:
  exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
  subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib','-langversion:10','-define:UNITY_EDITOR',f'-out:{exe}',
   *[f'-r:{p}' for p in shared.glob('*.dll')],source,ROOT/'Tools/QA/ArsenalProbe.cs',
-  *[ROOT/'Assets/Scripts'/(name+'.cs') for name in ('ZSRExpedition','ZSRBase','ZSRWeaponProfile','ZSRLevelPlan','ZSRStory')]],check=True)
+  *[ROOT/'Assets/Scripts'/(name+'.cs') for name in ('ZSRExpedition','ZSRBase','ZSRWeaponProfile','ZSRLevelPlan','ZSRStory', 'ZSRChronicle')]],check=True)
  subprocess.run([runtime/'dotnet',exe],check=True)

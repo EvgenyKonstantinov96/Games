@@ -385,6 +385,7 @@ static class Program
   string Digits(int amount)=>amount.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("ru-RU"));
   Assert(game.Payout==4183&&HasText("+"+Digits(4183))&&HasText("Баланс  "+Digits(22939))&&
          HasText("Добыча "+Digits(5926)+" × 65%  +  332 за уровень"),"Show actual replay proceeds and settled balance");
+  Assert(HasText(ZSRChronicle.After(24,0)) && HasText(ZSRChronicle.Title(24).ToUpperInvariant()),"Victory reveals chapter and level note");
   Dump(Path.Combine(Output,"replay-24.json"));
   game.State=ZSRState.Menu;Draw();
   var district=Active(host.transform).Select(o=>o.GetComponent<Text>()).Single(t=>t?.text=="ПРИГОРОДНЫЙ РУБЕЖ");
@@ -491,7 +492,19 @@ static class Program
   game.ClearedLevel=150;Draw();
   Assert(HasText("Скидка 10% на модули оружия"),"Mechanic unlock");
   Tap("МАСТЕРСКАЯ");Assert(HasText("ПРИМЕРКА"),"Workshop from apartment");Tap("←");
-  Tap("РАЦИЯ  •  ЖУРНАЛ");Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ"),"Radio opens journal");Tap("Убежище");
+  Tap("РАЦИЯ  •  ЖУРНАЛ");
+  Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ") && HasText(ZSRChronicle.After(150,0)) && !Find("›").interactable,"Latest cleared page");
+  Dump(Path.Combine(Output,"notes.json"));
+  Tap("‹"); Assert(HasText(ZSRChronicle.After(141,0)),"Previous five entries");
+  Tap("К ПОСЛЕДНЕЙ"); Tap("ГЛАВЫ"); Tap("ЧИТАТЬ");
+  Assert(HasText(ZSRChronicle.After(101,0)),"Read chapter from start");
+  Tap("К ПОСЛЕДНЕЙ"); game.ClearedLevel=149; Draw();
+  Assert(HasText(ZSRChronicle.After(149,0)) && !HasText(ZSRChronicle.After(150,0)),"Uncleared entries hidden");
+  game.ClearedLevel=1000; Draw(); Tap("К ПОСЛЕДНЕЙ");
+  Assert(HasText(ZSRChronicle.After(1000,0)) && !Find("›").interactable,"Last entry from migrated save");
+  game.ClearedLevel=0; Draw(); Assert(!Find("ЧИТАТЬ").interactable,"No records before first victory");
+  game.ClearedLevel=150;Tap("Убежище");
+  Console.WriteLine("NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch");
   Tap("МЕДПУНКТ");Assert(game.State==ZSRState.Items,"Medical supplies");
   game.SelectedHero=0;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("КОМНАТА МАКСА");
   Assert(game.State==ZSRState.Heroes,"Resident selection");

@@ -109,14 +109,12 @@ namespace ZombieSurvivalRun
         {
             0=>"За минуту убить 12 врагов",1=>"Выжить минуту в темноте",_=>"Серия из 6 убийств за минуту"
         };
-        internal string Ending=>Read("choice")==1
-            ? "Маяк остался включён. Утром к баржам подошли ещё три лодки. Мама услышала наш сигнал."
-            : Read("choice")==2 ? "Мы отдали батарею врачу. Макс снова смог встать. Мама встретила нас у бакена." : ZSRStory.Epilogue;
+        internal string Ending => ZSRChronicle.Ending(Read("choice"));
         internal void Choose(int choice)
         {
             if(State!=ZSRState.Briefing || Level!=990 || DialogueIndex!=1 || choice<1 || choice>2) return;
-            Write("choice",choice);
-            progressStore.Save();
+            // The journal only follows a completed attempt, even on a replay.
+            Run.storyChoice = choice;
             AdvanceDialogue();
         }
         internal int StarsThisRun { get; private set; }
@@ -144,6 +142,7 @@ namespace ZombieSurvivalRun
                 if(Run.hits==0) {extra+=100;Write("clean",1);}
                 if(Run.Campaign)
                 {
+                    if (Level == 990 && Run.storyChoice != 0) Write("choice", Run.storyChoice);
                     StarsThisRun=Expedition.Stars(Level,Hero.Health,Hero.MaxHealth,Run.hits,Eliminated,Run.dodges,Run.best,Run.kits);
                     int added=Math.Max(0,StarsThisRun-Read("stars"+Level));
                     Record("stars"+Level,StarsThisRun);

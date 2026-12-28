@@ -67,17 +67,17 @@ namespace ZombieSurvivalRun
         internal static int ArcEnd(int arc) => arc==0 ? 50 : arc*100;
         internal static readonly string[] Chapters = { "Бегство из города","Последний радиосигнал","Военная база","Поиск родителей","Лаборатория","Предательство","Заражение","Вакцина","Мегаполис","Источник","Эвакуация" };
         internal static readonly string[] Journal = {
-            "На выезде мы нашли папину карту. Синий круг на ней — частота спасателей.",
+            "На обороте бумажной рыбы проступила карта. Папа обвёл частоту спасателей синим.",
             "На частоте трижды постучали. Так мама звала нас домой со двора.",
-            "Караульный записал имена родителей на обороте пропуска в сектор семь.",
+            "В караульной нашёлся пропуск в седьмой сектор. На нём имена обоих родителей.",
             "Под маминой койкой — два билета на баржу. На них наши имена.",
             "В лаборатории отец прятал пробы воды. Он знал, что вирус идёт по шлюзам.",
-            "Проводник продал координаты базы. Уходим через старый коллектор.",
+            "За наш адрес Глебу обещали вывезти детей. Он отвёл погоню к пустому складу и вывел нас через коллектор.",
             "Макс скрывал укус. Ева нашла на бинте чёрные жилки. Осталось двое суток.",
             "Холодильник ещё гудел. После второй дозы у Макса спала температура.",
             "Мы вернулись в город за записями. На экранах всё ещё крутят приказ об эвакуации.",
             "Перекрыли заражённый водозабор. С моря ответила мама. Она ждёт у бакена.",
-            "Наши билеты размокли. Капитан всё равно пустил нас на борт." };
+            "Два места на барже пустовали до последней минуты. Мы отдали их Зое и её сыну." };
         internal static int Reward(int streak,int value,bool gold) =>
             value*(gold?2:1)*(streak>=10?12:streak>=5?11:10)/10;
         internal static int BitCount(int bits)
@@ -95,6 +95,7 @@ namespace ZombieSurvivalRun
         internal int streak, best, charge, hits, dodges, kits, rescued, bosses, mods, shot, day, events;
         internal float gap, distance, special, dodgeLock, focus, haste, parasite, speed=1, turret, robot,
             supportFire, fire, fireTick, turretX, fireX, alarm, radioTime, eventTime, eventX, lastCut, nextEvent=13, lastDir, night;
+        internal int storyChoice;
         internal int eventKind=-1,radio=-1;
         internal readonly float[] powers=new float[10];
         internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];

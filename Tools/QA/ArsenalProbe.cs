@@ -48,6 +48,7 @@ namespace ZombieSurvivalRun
         readonly object winAudio = new();
         void ClearCombat() {}
         public void Win() => Finish(true);
+        public void Lose() => Finish(false);
         public void Load() => LoadProgress();
         public int UnlockedLevel=1,Coins=999999;
         public WeaponType Weapon=WeaponType.Pistol;
@@ -237,11 +238,27 @@ static class ArsenalProbe
         g.State=ZSRState.Base;g.Launch(Route.Daily);g.Eliminated=0;g.Win();
         Require(g.Extra==100,"Daily prize cannot be claimed twice");
         Require(Expedition.Arc(50)==0 && Expedition.Arc(51)==1 && Expedition.Arc(1000)==10,"Story bounds");
-        var firstEnding=g.Ending;
-        g.State=ZSRState.Briefing;g.Plan=new ZSRLevelPlan(990);g.DialogueIndex=1;g.Choose(1);
-        string beacon=g.Ending;
-        g.Choose(2);
-        Require(firstEnding!=beacon && beacon!=g.Ending,"Two choices plus legacy epilogue");
+        var choiceGame=new ZSRGame {Plan=new ZSRLevelPlan(990), DialogueIndex=1};
+        void Pick(int option)
+        {
+            choiceGame.State=ZSRState.Base;
+            choiceGame.Launch(Route.Campaign);
+            choiceGame.State=ZSRState.Briefing;
+            choiceGame.Choose(option);
+        }
+        var firstEnding=choiceGame.Ending;
+        Pick(1);
+        Require(firstEnding==choiceGame.Ending,"No spoilers before victory");
+        choiceGame.Win();
+        string beacon=choiceGame.Ending;
+        Pick(2); choiceGame.Lose();
+        Require(beacon==choiceGame.Ending && choiceGame.Read("choice")==1,"Defeat protects previous ending");
+        Pick(2); choiceGame.State=ZSRState.Base; choiceGame.Launch(Route.Campaign);
+        Require(choiceGame.Run.storyChoice==0 && choiceGame.Ending==beacon,"Abandoned choice discarded");
+        Pick(2); choiceGame.Win();
+        Require(firstEnding!=beacon && beacon!=choiceGame.Ending && choiceGame.Read("choice")==2,
+            "Two choices plus legacy epilogue");
+        Console.WriteLine("CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt");
         g.State=ZSRState.Base;
         g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
         Require(g.Extra==4800,"Weekly and season thresholds");

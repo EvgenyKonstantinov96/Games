@@ -1369,7 +1369,11 @@ namespace ZombieSurvivalRun
                     " монет. Их можно заработать на пройденном уровне.", 37, top + 97, 316, 65, 14,
                     TextMuted, TextAnchor.MiddleCenter, false);
             else if (victory)
-                Label(g.Replaying ? "Монеты за повтор зачислены." : "Следующий рубеж открыт.", 37, top + 103, 316, 43, 14, TextMuted);
+            {
+                Label(ZSRChronicle.Title(g.Level).ToUpperInvariant(), 37, top + 93, 316, 19, 12, Gold);
+                Label(ZSRChronicle.After(g.Level, g.Read("choice")), 37, top + 114, 316, 52, 15,
+                    Color.white, TextAnchor.MiddleCenter, false);
+            }
             else
                 Label("В Арсенале можно сменить оружие или улучшить его.", 37, top + 103, 316, 57, 14, TextMuted);
 

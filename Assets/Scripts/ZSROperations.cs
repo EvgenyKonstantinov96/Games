@@ -82,7 +82,7 @@ namespace ZombieSurvivalRun
             Room("МЕДПУНКТ",19,107,g.GoItems);
             Room("МАСТЕРСКАЯ",199,107,()=>OpenWorkshop(false));
             Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",19,274,g.GoHeroes);
-            Room("РАЦИЯ  •  ЖУРНАЛ",199,274,()=>{baseTab=4;bookPage=Expedition.Arc(g.Level);});
+            Room("РАЦИЯ  •  ЖУРНАЛ",199,274,()=>{baseTab=4;bookPage=g.ClearedLevel>0?LogPage(g.ClearedLevel):0;});
             var portraits=Resources.Load<Texture2D>("UI/crew");
             void Resident(int y, bool here, bool doctor, int at, string name, string skill)
             {
@@ -185,6 +185,34 @@ namespace ZombieSurvivalRun
                 13,670,364,66,Orange,()=>g.Buy(id,true),19,cost>0 && cost<=g.Coins);
         }
 
+        const int NotesPerPage = 5;
+        static int LogPage(int level) => Expedition.Chapters.Length + (level - 1) / NotesPerPage;
+
+        void FieldLog(ZSRGame g)
+        {
+            int cleared = Math.Min(g.ClearedLevel, ZSRLevelPlan.Count);
+            int page = Math.Min(bookPage, LogPage(cleared));
+            int first = (page - Expedition.Chapters.Length) * NotesPerPage + 1;
+            int last = Math.Min(first + NotesPerPage - 1, cleared);
+            int choice = g.Read("choice");
+
+            Label("ПУТЕВЫЕ ЗАПИСКИ", 28, 223, 334, 23, 12, TextMuted);
+            Label(ZSRChronicle.Title(first).ToUpperInvariant(), 24, 246, 342, 32, 19, Color.white);
+            for (int level = first; level <= last; level++)
+            {
+                int y = 282 + (level - first) * 64;
+                if ((level - first) % 2 == 0) Block("Entry", 20, y, 350, 64, PanelLight);
+                Label(level.ToString(), 22, y, 45, 64, 13, Gold);
+                Label(ZSRChronicle.After(level, choice), 71, y, 292, 64, 14, Color.white,
+                    TextAnchor.MiddleLeft, false);
+            }
+            Button("‹", 23, 611, 88, 48, Cyan, () => bookPage = page - 1, 24, first > 1);
+            Label(first + "–" + last + " / " + cleared, 111, 611, 168, 48, 14, TextMuted);
+            Button("›", 279, 611, 88, 48, Cyan, () => bookPage = page + 1, 24, last < cleared);
+            Button("ГЛАВЫ", 23, 671, 146, 48, Cyan, () => bookPage = Expedition.Arc(first), 14);
+            Button("К ПОСЛЕДНЕЙ", 177, 671, 190, 48, Cyan, () => bookPage = LogPage(cleared), 14, last < cleared);
+        }
+
         void Operations(ZSRGame g)
         {
             if(baseTab==0){Shelter(g);return;}
@@ -246,10 +274,12 @@ namespace ZombieSurvivalRun
                 Label(Expedition.ToolTips[chosen],23,654,344,34,13,Gold);
                 Button("НАЧАТЬ ЗАБЕГ",20,689,350,45,Orange,()=>g.Launch(Route.Campaign),14);
             }
+            else if (baseTab == 4 && bookPage >= Expedition.Chapters.Length && g.ClearedLevel > 0)
+                FieldLog(g);
             else if(baseTab==4 || baseTab==6)
             {
                 bool book=baseTab==4;
-                int count=book?11:10;
+                int count=book?Expedition.Chapters.Length:10;
                 int n=Math.Clamp(bookPage,0,count-1);
                 int arc=Expedition.Arc(g.Level);
                 Image(ChapterSky(g.Chapter),21,229,348,162,true,alpha:.67f);
@@ -261,7 +291,14 @@ namespace ZombieSurvivalRun
                 Button("‹",23,586,90,54,Cyan,()=>bookPage=n-1,24,n>0);
                 Label((n+1)+" / "+count,120,586,150,54,16,TextMuted);
                 Button("›",277,586,90,54,Cyan,()=>bookPage=n+1,24,n+1<count);
-                Button(book?"ТЕКУЩАЯ ГЛАВА":"БОНУСНЫЕ ВОРОТА",23,670,344,48,Cyan,()=>{if(book) bookPage=arc;else baseTab=8;},14);
+                if (book)
+                {
+                    int start = n == 0 ? 1 : Expedition.ArcEnd(n - 1) + 1;
+                    Button("ТЕКУЩАЯ ГЛАВА", 23, 670, 177, 48, Cyan, () => bookPage = arc, 13);
+                    Button("ЧИТАТЬ", 208, 670, 159, 48, Orange, () => bookPage = LogPage(start), 14,
+                        g.ClearedLevel >= start);
+                }
+                else Button("БОНУСНЫЕ ВОРОТА",23,670,344,48,Cyan,()=>baseTab=8,14);
             }
             else if(baseTab==5)
             {

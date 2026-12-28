@@ -578,6 +578,22 @@ static class CampaignProbe
             Require(ZSRStory.TryBriefing(level, out _) == (ZSRStory.IndexForLevel(level) >= 0),
                 "Briefing cadence at " + level);
         Require(story.SequenceEqual(ExpectedStory()) && story.Count == 45 && !ZSRStory.TryGet(1001, out _), "Precisely 45 story levels");
+        Require(Enumerable.Range(1,1000).Select(ZSRChronicle.Title).Distinct().Count()==40, "40 named sequences");
+        for (int path=0; path<=2; path++)
+        {
+            var notes=new HashSet<string>();
+            for(int level=1;level<=1000;level++)
+            {
+                string note=ZSRChronicle.After(level,path);
+                Require(!string.IsNullOrWhiteSpace(note) && notes.Add(note), $"Unique entry {level} for path {path}");
+                if(ZSRStory.TryGet(level,out var scene))
+                    Require(note==scene.After,"Consistent radio entries");
+                if(level>990 && path>0)
+                    Require(note!=ZSRChronicle.After(level,0) && note!=ZSRChronicle.After(level,3-path),"Final branch");
+            }
+        }
+        Require(ZSRChronicle.After(0,0)=="" && ZSRChronicle.After(1001,1)=="","Log bounds");
+        Console.WriteLine("Chronicle: 40 sequences, 1000 distinct entries per path, choice and legacy endings");
         Require(sectorNames.Count == 40 && formations.Count == 6 && bossCount == 46, "Sector and encounter coverage");
         Require(trafficMargin >= 1.299f && slowedTraffic > 1000, $"Traffic clearance {trafficMargin:F3} s");
         Require(gateLead >= 1.88f && hazardLead >= 2f, "Insufficient reaction time at the new maximum speed");
