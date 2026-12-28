@@ -1,6 +1,6 @@
 # Zombie Survival Run — T001–T100
 
-[Квартира, анимация и сюжет 1000 уровней](APARTMENT_RU.md) · [проверки](APARTMENT_CHECKS.txt). Код `bf742bd`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
+[Квартира, анимация и сюжет 1000 уровней](APARTMENT_RU.md) · [проверки](APARTMENT_CHECKS.txt). Код `dc00eea`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Убежище, союзники и мастерская](LOFT_RU.md) · [проверки](LOFT_CHECKS.txt). Код `0264b41`. Превью интерфейса и рендеры Blender. Статусы приёмки не изменены.
 
