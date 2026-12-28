@@ -81,7 +81,8 @@ namespace ZombieSurvivalRun
                 Sidewalk.mainTextureScale = new Vector2(2f, 6f);
             }
             AsphaltDeluxe = MatWithTexture(Color.white, "ProductionArt/Highway", .28f, Vector2.one,
-                new Color(.12f, .145f, .17f), "Textures/asphalt_v102");
+                new Color(.12f, .145f, .17f), "Textures/asphalt_v102",
+                Resources.Load<Shader>("ProductionArt/ZSRWetRoad"));
             var roadSurface = Resources.Load<Texture2D>("ProductionArt/Highway_surface");
             if (roadSurface != null && AsphaltDeluxe.HasProperty("_MetallicGlossMap"))
             {
@@ -119,7 +120,7 @@ namespace ZombieSurvivalRun
                     // centre of the road. Keep the smoke and aircraft in shot.
                     if (SkylineMaterials[i].HasProperty("_SkyFraming"))
                         SkylineMaterials[i].SetVector("_SkyFraming", i == 0
-                            ? new Vector4(186f, 1.5f, .678f, .067f)
+                            ? new Vector4(180f, 1.5f, .628f, .067f)
                             : new Vector4(280f, 2f, .694f, .30f));
                     SkylineMaterials[i].mainTexture=sky;
                     if(SkylineMaterials[i].HasProperty("_BaseMap"))SkylineMaterials[i].SetTexture("_BaseMap",sky);

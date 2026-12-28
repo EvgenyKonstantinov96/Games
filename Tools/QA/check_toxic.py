@@ -56,6 +56,8 @@ def extract():
         block(game, "public enum ZSRDamageKind"),
         block(game, "internal enum ZSRNoticePriority"),
         block(world, "public enum BonusKind"),
+        "static class ZSRVeilGateView {", block((SCRIPTS/"ZSRVeilGateView.cs").read_text(),
+            "internal static (int slot, string label, string texture, Color tint, string title) Appearance("), "}",
         "partial class ZSRObstacle : MonoBehaviour {", block(world, "internal bool TraceShot("), "}",
         "public sealed partial class ZSRZombie : MonoBehaviour {",
         mutations[mutations.index("internal Strain strain;"):mutations.index("Transform insignia;")],

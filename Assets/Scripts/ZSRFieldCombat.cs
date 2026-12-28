@@ -120,7 +120,7 @@ namespace ZombieSurvivalRun
             Run.powers[index]=(index==0?6:11)+Run.rooms[7]*2;
             if(index==1 && !Run.Limited && reloading){Ammo=Magazine;reloading=false;shootTimer=0;}
             Notify(Expedition.GateTips[index].ToUpperInvariant(),1.7f);
-            combatEffects.BonusPickup(Hero.VisualFeet,Color.yellow);
+            combatEffects.BonusPickup(Hero.VisualFeet, ZSRVeilGateView.Appearance((BonusKind)(6 + index)).tint);
             audioSource.PlayOneShot(winAudio,.35f);
         }
         internal bool Rage=>SelectedHero==0 && Run.special>0;

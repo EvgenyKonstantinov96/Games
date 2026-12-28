@@ -446,6 +446,7 @@ namespace ZombieSurvivalRun
             FrameRunCamera(0f);
             if (camera3D.GetComponent<AudioListener>() == null) camera3D.gameObject.AddComponent<AudioListener>();
             combatEffects.BindCamera(camera3D);
+            roadLight = ZSRRoadLight.Create(this, worldRoot.transform);
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -479,7 +480,7 @@ namespace ZombieSurvivalRun
             bloom.scatter.Override(.62f);
             var grade=profile.Add<ColorAdjustments>(true);
             grade.contrast.Override(7f);
-            grade.saturation.Override(-5f);
+            grade.saturation.Override(-1f);
             grade.postExposure.Override(.18f);
             var vignette=profile.Add<Vignette>(true);
             vignette.intensity.Override(.12f);
@@ -519,6 +520,7 @@ namespace ZombieSurvivalRun
 
         void ApplyChapterAtmosphere(ZSRCampaignStyle style)
         {
+            SetRoadReflection(style, false);
             chapterKey.color = style.Key;
             chapterKey.intensity = style.KeyIntensity;
             chapterFill.color = style.Fill;
@@ -679,6 +681,7 @@ namespace ZombieSurvivalRun
         void ClearRun()
         {
             EndField();
+            roadLight?.ResetRun();
             frameClock = default;
             while (enemies.Count > 0) RecycleZombie(enemies[enemies.Count - 1]);
             boss = null;
@@ -724,6 +727,7 @@ namespace ZombieSurvivalRun
             combatEffects.Tick(dt, PavementSpeed, Hero.ItemOrigin);
 
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
+            roadLight?.Steps.Advance(dt, dt * PavementSpeed);
             UpdateField(dt);
             if(Hero.Health<=0)return;
 
@@ -1430,7 +1434,10 @@ namespace ZombieSurvivalRun
             => combatEffects.WarnBossStrike(x, z, halfWidth, charge, aimed);
 
         internal void Footstep(Vector3 ankle)
-            => combatEffects.Footstep(new Vector3(ankle.x, .035f, ankle.z));
+        {
+            combatEffects.Footstep(new Vector3(ankle.x, .035f, ankle.z));
+            roadLight?.Steps.Strike(ankle);
+        }
 
         internal void BossStrike(float x, float z)
         {

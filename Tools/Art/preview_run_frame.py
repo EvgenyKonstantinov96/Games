@@ -180,6 +180,22 @@ if (ART/"CharacterAtlas_emission.png").exists():
     links.new(light.inputs["Base Color"].links[0].from_socket,tint.inputs[1])
     links.new(shadow.outputs[0],tint.inputs[2])
     links.new(tint.outputs[0],light.inputs["Base Color"])
+    # Approximate the grazing light of ZSRCharacter with a facing ramp.
+    facing = nodes.new("ShaderNodeLayerWeight")
+    facing.inputs['Blend'].default_value = .42
+    sky_rim = nodes.new("ShaderNodeMixRGB")
+    sky_rim.inputs[2].default_value = (.115,.054,.024,1)
+    sky_rim.inputs[1].default_value = (.003,.005,.009,1)
+    falloff = nodes.new("ShaderNodeMath")
+    falloff.operation = "POWER"
+    falloff.inputs[1].default_value = 2.8
+    links.new(facing.outputs["Facing"],falloff.inputs[0])
+    links.new(falloff.outputs[0],sky_rim.inputs[0])
+    combine = nodes.new("ShaderNodeVectorMath")
+    combine.operation = 'ADD'
+    links.new(light.inputs["Emission Color"].links[0].from_socket, combine.inputs[0])
+    links.new(sky_rim.outputs[0],combine.inputs[1])
+    links.new(combine.outputs[0],light.inputs["Emission Color"])
 metal=paint("Weathered blue steel",(.079,.115,.161),rough=.54)
 asphalt=paint("Highway",(.04,.045,.053),ART/"Highway.png",.49)
 track_source = (ROOT/"Assets/Scripts/ZSRTrackArt.cs").read_text()
@@ -215,6 +231,46 @@ if (ART/"Highway_surface.png").exists():
     roughness.inputs[2].default_value = 1.
     links.new(wetness.outputs["Alpha"], roughness.inputs[0])
     links.new(roughness.outputs[0],nodes.get("Principled BSDF").inputs["Roughness"])
+
+    # Approximate ZSRWetRoad with a broken specular streak along view X.
+    incoming = nodes.new("ShaderNodeNewGeometry")
+    axis = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(incoming.outputs["Incoming"],axis.inputs[0])
+    angle = nodes.new("ShaderNodeMath")
+    angle.operation="ABSOLUTE"
+    links.new(axis.outputs[0],angle.inputs[0])
+    stripe = nodes.new("ShaderNodeMapRange")
+    stripe.inputs["From Max"].default_value=.125
+    stripe.inputs["To Min"].default_value=1
+    stripe.inputs["To Max"].default_value=0
+    links.new(angle.outputs[0],stripe.inputs[0])
+    hue = nodes.new("ShaderNodeMixRGB")
+    hue.inputs[1].default_value=(.032,.059,.11,1)
+    hue.inputs[2].default_value=(*[c*.36 for c in guide_color],1)
+    links.new(stripe.outputs[0],hue.inputs[0])
+    glass = nodes.get("Principled BSDF")
+    paint_key = nodes.new("ShaderNodeMapRange")
+    paint_key.inputs["From Min"].default_value=.11
+    paint_key.inputs["From Max"].default_value=.37
+    red = nodes.new("ShaderNodeSeparateColor")
+    base = glass.inputs["Base Color"].links[0].from_socket
+    links.new(base,red.inputs[0])
+    links.new(red.outputs[0],paint_key.inputs[0])
+    paint_mix = nodes.new("ShaderNodeMixRGB")
+    links.new(paint_key.outputs[0],paint_mix.inputs[0])
+    links.new(hue.outputs[0],paint_mix.inputs[1])
+    links.new(base,paint_mix.inputs[2])
+    links.new(paint_mix.outputs[0],glass.inputs["Emission Color"])
+    wet = nodes.new("ShaderNodeMapRange")
+    wet.inputs["From Min"].default_value=.18
+    wet.inputs["From Max"].default_value=.70
+    links.new(wetness.outputs["Alpha"],wet.inputs[0])
+    response = nodes.new("ShaderNodeMath")
+    response.operation="MULTIPLY_ADD"
+    response.inputs[1].default_value=.23
+    links.new(paint_key.outputs[0],response.inputs[0])
+    links.new(wet.outputs[0],response.inputs[2])
+    links.new(response.outputs[0],glass.inputs["Emission Strength"])
 
 amber=paint("Chapter marker lights",guide_color,emissive=True)
 props=paint("Track prop atlas",(1,1,1),ART/"TrackPropAtlas.png",.64)
@@ -278,6 +334,8 @@ for direction in (-1,1):
     for center in (19, 65, 111):
         mesh_asset("track_guardrail",(x,center,0),fixtures)
         for i in range(0,11,2):
+            lens_z = center + module_length*((i+.5)/11-.5)-.69
+            cube("Sill lens",(x-direction*.119,lens_z,.217),(.025,.85,.132),amber)
             marker_z = module_length*((i+.5)/11-.5)-number_setting(track_source,"RailReflectionOffset")
             marker_z = center + max(rail_length-module_length*.5, marker_z)
             reflected_light("Rail", direction, marker_z, rail_reflection, direction < 0)
@@ -300,10 +358,21 @@ for direction in (-1,1):
 
 sky=paint("Distant panorama",(1,1,1),ART/horizon,emissive=True)
 mesh=bpy.data.meshes.new("Atmosphere UV")
-mesh.from_pydata([(-125,175,-54),(125,175,-54),(125,175,112),(-125,175,112)],[],[(0,1,2,3)])
+# Use the shipped world-space panorama mapping rather than mapping the
+# entire texture across a fixed rectangle. Cycles does not run URP fog.
+framing = (ROOT/"Assets/Scripts/ZSRVisuals.cs").read_text().split('SetVector("_SkyFraming"',1)[1]
+values = re.findall(r'new Vector4\(([^)]+)\)',framing)
+span, ratio, u, v = (float(n.strip().rstrip('f')) for n in values[int(chapter!=0)].split(','))
+span = max(span, (112 * max(390/844, .45) + 16) / min(u, 1-u))
+corners=[(-150,175,-155),(150,175,-155),(150,175,155),(-150,175,155)]
+mesh.from_pydata(corners,[],[(0,1,2,3)])
 layer=mesh.uv_layers.new(name="Panorama")
-for i, uv in enumerate(((0,0),(1,0),(1,1),(0,1))):
-    layer.data[i].uv=uv
+for i,(x,_,z) in enumerate(corners):
+    layer.data[i].uv=(x/span+u,z*ratio/span+v)
+for node in sky.node_tree.nodes:
+    if node.type=="TEX_IMAGE":
+        node.extension="EXTEND"
+sky.node_tree.nodes.get("Principled BSDF").inputs["Emission Strength"].default_value=1.18
 obj=bpy.data.objects.new("Horizon texture",mesh)
 bpy.context.collection.objects.link(obj)
 mesh.materials.append(sky)
@@ -398,7 +467,18 @@ def alpha_plane(name, center, size, material, uv):
 def make_gate(x, y, slot, color):
     for side in (-1,1):
         mesh_asset("track_gate_pylon",(x+side*1.33,y,0),props)
+        cube("Head light",(x+side*1.33,y-.201,2.43),(.218,.025,.074),paint("Halo",color,emissive=True))
         cube("Pylon signal",(x+side*1.27,y-.19,1.42),(.06,.04,1.89),paint("Gate signal",color,emissive=True))
+    # Follow the luminous chamfer and the two chevrons in ZSRBonusGate.
+    edge = paint("Gate chamfer",color,emissive=True)
+    for side in (-1,1):
+        cube("Inner rail",(x+side*.981,y-.036,.855),(.05,.024,1.47),edge)
+        cut = cube("Bevel",(x+side*.798,y-.036,1.77),(.052,.026,.51),edge)
+        cut.rotation_euler.y = -side*.806
+        for z in (.70,1.13):
+            tick = cube("Veil chevron",(x+side*.207,y-.041,z-.158),(.089,.035,.54),edge)
+            tick.rotation_euler.y = -side*.93
+    cube("Inner cap",(x,y-.036,1.945),(1.24,.024,.052),edge)
     veil=paint("Gate veil",color,emissive=True)
     nodes,links=veil.node_tree.nodes,veil.node_tree.links
     output=nodes.get("Material Output")
@@ -595,6 +675,12 @@ def unity_sun(pitch,yaw,energy,color):
     lamp=bpy.context.object;lamp.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     lamp.data.energy=energy;lamp.data.color=color;lamp.data.angle=.07
 
+# WreckFire is a particle system in Unity. Only preview its local spill.
+bpy.ops.object.light_add(type="POINT", location=(3.02,11.43,1.55))
+bonnet=bpy.context.object.data
+bonnet.energy=155
+bonnet.color=(1,.31,.06)
+bonnet.shadow_soft_size=.7
 unity_sun(29,-136,1.45 if chapter==1 else 1.36,sun_key)
 unity_sun(31,27,1.10,(.72,.76,.91) if chapter==1 else (.53,.70,1.))
 scene.world=bpy.data.worlds.new("Blue hour")
@@ -603,6 +689,12 @@ background=scene.world.node_tree.nodes.get("Background")
 background.inputs[0].default_value=(*sky_color,1)
 background.inputs[1].default_value=.60
 scene.render.engine="CYCLES"
+# Avoid coloured speckle from small emissive signs on wet pavement.
+scene.cycles.sample_clamp_indirect=1.5
+scene.cycles.max_bounces=4
+scene.cycles.diffuse_bounces=2
+scene.cycles.glossy_bounces=2
+scene.cycles.use_adaptive_sampling=True
 scene.cycles.samples = int(sys.argv[sys.argv.index('--samples')+1]) if '--samples' in sys.argv else 64
 scene.cycles.use_denoising = False
 scene.render.filepath=str(OUT)

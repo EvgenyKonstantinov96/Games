@@ -24,7 +24,7 @@ local_warnings = set()
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     (folder / "Packages").symlink_to(packages, target_is_directory=True)
-    for name in ("ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate", "ZSRPanorama", "ZSRCombatFX", "ZSRDangerZone"):
+    for name in ("ZSRCharacter", "ZSRWetRoad", "ZSRCityGlass", "ZSRRoadLight", "ZSRBridgeLight", "ZSRBonusGate", "ZSRPanorama", "ZSRCombatFX", "ZSRDangerZone"):
         shader = (root / "Assets/Resources/ProductionArt" / (name + ".shader")).read_text()
         for dependency in re.findall(r'UsePass "Universal Render Pipeline/Lit/(\w+)"', shader):
             assert f'Name "{dependency}"' in lit, dependency
@@ -32,9 +32,11 @@ with tempfile.TemporaryDirectory() as tmp:
         src = folder / (name + ".hlsl")
         src.write_text(body.replace("#include_with_pragmas", "#include"))
         variants = [()]
-        if name == "ZSRCharacter":
+        if name in ("ZSRCharacter", "ZSRWetRoad", "ZSRCityGlass"):
             variants += [("_ADDITIONAL_LIGHTS_VERTEX", "_MAIN_LIGHT_SHADOWS", "_SHADOWS_SOFT"),
                          ("_ADDITIONAL_LIGHTS", "_MAIN_LIGHT_SHADOWS_CASCADE", "_SHADOWS_SOFT_LOW")]
+        if name == "ZSRCityGlass":
+            variants += [("LOD_FADE_CROSSFADE",)]
         for backend in ("VULKAN", "D3D11"):
             for variant in variants:
                 defines = ["SHADER_TARGET=30", "UNITY_COMPILER_DXC", "SHADER_API_" + backend, *variant]

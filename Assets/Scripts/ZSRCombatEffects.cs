@@ -51,6 +51,9 @@ namespace ZombieSurvivalRun
         bool shieldVisible;
         Vector3 shieldFeet;
         float shieldFlash, displayedFlash, displayedFade;
+        internal const float PulseDuration = .42f;
+        internal Color PulseTint { get; private set; }
+        internal float PulseRemaining { get; private set; }
 
         struct TraceSlot
         {
@@ -351,13 +354,15 @@ namespace ZombieSurvivalRun
 
         public void BonusPickup(Vector3 feet, Color tint)
         {
+            PulseTint = tint;
+            PulseRemaining = PulseDuration;
             tint.a = .72f;
             for (int side = -1; side <= 1; side += 2)
                 Burst(feet + new Vector3(side * .52f, .12f, .32f), tint, 5, .048f, 1.25f, .44f);
         }
 
         public void Footstep(Vector3 ground)
-            => Burst(ground, new Color(.43f, .37f, .32f, .26f), 2, .074f, .54f, .26f);
+            => Burst(ground, new Color(.69f, .81f, .95f, .42f), 2, .047f, .71f, .20f);
 
         public void ShieldImpact(Vector3 feet)
         {
@@ -701,6 +706,7 @@ namespace ZombieSurvivalRun
                 UpdateTrace(ref slot);
             }
 
+            if (PulseRemaining > 0f) PulseRemaining -= dt;
             for (int i = blasts.Count - 1; i >= 0; i--)
             {
                 var blast = blasts[i];
@@ -738,7 +744,7 @@ namespace ZombieSurvivalRun
 
         public void Clear()
         {
-            shieldFlash = 0f;
+            shieldFlash = PulseRemaining = 0f;
             UpdateShield(0f, 0f, Vector3.zero);
             ClearBossWarning();
             HideRoute();

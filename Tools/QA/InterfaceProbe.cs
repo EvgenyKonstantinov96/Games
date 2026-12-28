@@ -467,6 +467,9 @@ static class Program
    game.State=ZSRState.Playing;Draw();
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Equipped HUD art "+id);
    Assert(HasText("СПАСЕНИЕ СПРАВА   2 с"),"Visible event direction");
+   var speaker=game.SelectedHero==0 ? "eva" : "max";
+   Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/dialogue_face_"+speaker)
+       && HasText(Expedition.Radio[5]),"Partner portrait and full subtitle");
   }
   // Demonstration states for the offline UI renderer. No player saves are read or written.
   game.Magazine=30;game.Ammo=24;game.Medkits=3;game.Grenades=2;game.Drones=1;

@@ -121,6 +121,7 @@ namespace ZombieSurvivalRun
         }
 
         ZSRBundledCharacter bundled;
+        internal ZSRBundledCharacter Bundled => bundled;
         internal Transform ReliefAnchor => bundled != null ? bundled.ReliefAnchor : null;
         public Transform MuzzlePoint => bundled != null ? bundled.Muzzle : null;
         public Transform ItemHand => bundled != null ? bundled.ItemHand : null;

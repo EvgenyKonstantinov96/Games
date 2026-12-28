@@ -164,8 +164,17 @@ namespace ZombieSurvivalRun
                 2 => new Color(.77f, .88f, 1f),
                 _ => new Color(.91f, .95f, 1f)
             };
+            var glazing = Resources.Load<Shader>("ProductionArt/ZSRCityGlass");
             material = ZSRVisuals.MatWithTexture(tint, "Textures/city_facades", .21f,
-                missingTextureColor: new Color(.18f, .21f, .26f));
+                missingTextureColor: new Color(.18f, .21f, .26f), customShader: glazing);
+            // Metallic workflow leaves Lit's specular tint available for sky colour.
+            if (glazing != null && material.shader == glazing)
+                material.SetColor("_SpecColor", chapter switch
+                {
+                    1 => new Color(.70f, .25f, .13f),
+                    2 => new Color(.27f, .51f, .60f),
+                    _ => new Color(.62f, .38f, .21f)
+                });
             var finish = Resources.Load<Texture2D>("Textures/city_facades_surface");
             if (finish != null && material.HasProperty("_MetallicGlossMap"))
             {

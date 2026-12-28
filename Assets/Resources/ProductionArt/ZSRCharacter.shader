@@ -90,6 +90,12 @@ Shader "ZSR/Character"
                 half fibre = (half)(graze * textile * (.18h + .46h * nap));
                 half3 accent = (half3)(bounce + spill * edge * (.65h + .35h * surface.smoothness)
                     + fibre * (surface.albedo * .74h + half3(.043h,.054h,.076h)));
+                // Wide sky bounce for dark jackets and infected faces. A
+                // secondary warm shoulder picks up the low light over the road.
+                half shadow = (half)saturate(1.0h - 2.2h * max(lit.r, max(lit.g, lit.b)));
+                half shoulder = (half)saturate(.91h * n.y + .44h * n.x);
+                accent += (half3)(half3(.085h, .122h, .17h) * (shadow * sky)
+                    + half3(.31h, .132h, .045h) * (shoulder * shoulder * (.21h + .79h * graze)));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     accent *= .36h;
                 #endif

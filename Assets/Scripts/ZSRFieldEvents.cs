@@ -103,6 +103,7 @@ namespace ZombieSurvivalRun
         {
             if(blackout==dark)return;
             blackout=dark;
+            SetRoadReflection(ZSRCampaignStyle.For(Chapter), dark);
             RenderSettings.fogDensity=dark?Mathf.Max(.048f,fogBase*2):fogBase;
             chapterKey.intensity=dark?keyBase*.38f:keyBase;
             lamp.gameObject.SetActive(dark);

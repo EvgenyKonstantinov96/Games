@@ -286,6 +286,11 @@ namespace ZombieSurvivalRun
             renderer.receiveShadows = false;
         }
 
+        internal static float SillOffset(float length, int marker)
+        {
+            return length * ((marker + .5f) / 11f - .5f) - .69f;
+        }
+
         // One cached mesh for all four sections. The second UV pair follows
         // the deck exactly so a glint is strongest over standing water.
         static Mesh BuildBridgeLights(float length, float outerX, float deckWidth)
@@ -301,7 +306,7 @@ namespace ZombieSurvivalRun
                 {
                     float post = length * ((marker + .5f) / 11f - .5f);
                     // Each upper, inset lens on track_guardrail is 69 cm before its post.
-                    float lensZ = post - .69f;
+                    float lensZ = SillOffset(length, marker);
                     // Break the mirrored rhythm of the longer wet streaks.
                     // Their source lenses and short spill stay on the rail.
                     float shift = side * ((marker % 4 == 0) ? .40f : -.40f);

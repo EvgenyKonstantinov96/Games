@@ -59,7 +59,7 @@ namespace ZombieSurvivalRun
 
     public sealed class ZSRRoadChunk : MonoBehaviour
     {
-        const float Length = 46f;
+        internal const float Length = 46f;
         const float DeckWidth = 9.7f;
         internal const float RailX = 4.98f;
         int chapter;
@@ -374,6 +374,7 @@ namespace ZombieSurvivalRun
     public sealed class ZSRObstacle : MonoBehaviour
     {
         bool damaged;
+        internal Transform ArtRoot { get; private set; }
         internal int ArtKind { get; private set; }
         bool built;
         ParticleSystem[] wreckEmitters;
@@ -416,6 +417,7 @@ namespace ZombieSurvivalRun
             transform.position = new Vector3(x, 0f, 0f);
             float yaw=Random.Range(-12f,12f);
             var root=ZSRVisuals.Pivot("obstacle detailed 3D prop",transform,Vector3.zero);
+            ArtRoot = root;
             root.localEulerAngles=new Vector3(0,yaw,0);
             int kind = forcedKind >= 0 ? Mathf.Clamp(forcedKind, 0, 3) : Random.Range(0, 4);
             ArtKind = kind;

@@ -14,6 +14,7 @@ namespace ZombieSurvivalRun
         Text skillText,streakText,powerText,radioText;
         RectTransform radioPanel;
         int previousRadio;
+        bool radioHasBossRow;
         Button skillButton;
         Meter skillCharge;
         (int charge,int seconds) skillShown;
@@ -172,9 +173,23 @@ namespace ZombieSurvivalRun
             }
             float y=H-FieldControlsHeight;
             // Keep the feet, ground warnings and the optional boss row clear.
-            radioPanel=Block("Radio panel",20,bonusTop+96,350,42,HudGlass);
-            Block("Radio signal",7,8,3,26,Cyan,radioPanel);
-            radioText=Label("",14,0,330,42,13,Color.white,TextAnchor.MiddleCenter,false,radioPanel);
+            // The partner speaks. Keep the portrait separate from the
+            // subtitle so the longest line fits without shrinking the type.
+            bool eva = g.SelectedHero == 0;
+            radioHasBossRow = g.BossAlive;
+            radioPanel = HudFrame("Radio", 24, RadioTop(radioHasBossRow), 342, 38, HudRim);
+            Image(Resources.Load<Texture2D>("UI/dialogue_face_" + (eva ? "eva" : "max")),
+                4, 3, 32, 32, true, radioPanel);
+            var channel = eva ? Gold : Cyan;
+            Label(eva ? "ЕВА" : "МАКС", 43, 2, 46, 14, 11, channel, TextAnchor.MiddleLeft, true, radioPanel);
+            float start = eva ? 73 : 84;
+            for (int i = 0; i < 5; i++)
+            {
+                float height = i == 2 ? 10 : i % 2 == 0 ? 4 : 7;
+                Block("Radio signal", start + i * 4, 9 - height * .5f, 2, height, channel, radioPanel);
+            }
+            Block("Radio rule", start + 24, 9, 306 - start, 1, HudRim, radioPanel);
+            radioText=Label("",43,15,293,20,13,Color.white,TextAnchor.MiddleLeft,false,radioPanel);
             radioPanel.gameObject.SetActive(false);
             previousRadio=-1;
             // Disabled artwork is permanent on a static button. Here readiness
@@ -190,6 +205,9 @@ namespace ZombieSurvivalRun
             pursuitShown=(-1,-1,-1);
             objectiveShown=(-2,0,0,0,0,0,0);
         }
+        // Below the notice and optional strike countdown, never over them.
+        float RadioTop(bool boss) => bonusTop + (boss ? 92f : 52f);
+
         void UpdateFieldKit(ZSRGame g)
         {
             bool live=g.IsRunning && g.Hero.Health>0;
@@ -223,12 +241,17 @@ namespace ZombieSurvivalRun
                 streakText.text="ОРДА  "+gap+" м    •    СЕРИЯ  "+r.streak+(timed?"    •    "+clock+" с":"");
                 streakText.color=gap<=8?Orange:Color.white;
             }
-            int message=r.radioTime>0 && live ? r.radio:-1;
+            int message=r.radioTime>0 && live && (uint)r.radio < Expedition.Radio.Length ? r.radio:-1;
+            if (message >= 0 && radioHasBossRow != g.BossAlive)
+            {
+                radioHasBossRow = g.BossAlive;
+                radioPanel.anchoredPosition = new Vector2(24, -RadioTop(radioHasBossRow));
+            }
             if(message!=previousRadio)
             {
                 previousRadio=message;
                 radioPanel.gameObject.SetActive(message>=0);
-                if(message>=0)radioText.text=(g.SelectedHero==0?"ЕВА  •  ":"МАКС  •  ")+Expedition.Radio[message];
+                if(message>=0)radioText.text=Expedition.Radio[message];
             }
             // Only refresh what fits. A live lane warning always wins over buffs.
             int ticks=Mathf.CeilToInt(r.eventTime), first=0,second=0,count=0;

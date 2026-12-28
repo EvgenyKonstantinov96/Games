@@ -66,6 +66,7 @@ class Mesh {
     for key, name in (("LENGTH", "Length"), ("RAIL", "RailX"), ("WIDTH", "DeckWidth")):
         source = source.replace(key, setting(world, name) + "f")
     source += "\n".join(re.findall(r"const float \w+ = [\d.]+f;", track[:track.index("static Mesh movingDeck")]))
+    source += "\n" + method(track, "internal static float SillOffset(")
     source += "\n" + method(track, "static Mesh BuildBridgeLights(")
     source += "\n" + method(track, "static Mesh BuildBridgeRepairs(") + "\n}"
     with tempfile.TemporaryDirectory() as tmp:

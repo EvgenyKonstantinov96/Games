@@ -13,6 +13,7 @@ namespace ZombieSurvivalRun
         ZSRRunnerPresentation presentation;
         internal float VisibleTravelX { get; private set; }
         // Cosmetic attachments must follow the rendered runner, not the hit test.
+        internal ZSRBundledCharacter VisibleRig => production != null ? production.Bundled : null;
         internal Vector3 VisualFeet => model != null ? model.transform.position : transform.position;
         internal float PreviousX { get; private set; }
         public float PositionX => transform.position.x;

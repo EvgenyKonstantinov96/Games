@@ -48,6 +48,10 @@ namespace ZombieSurvivalRun
         Quaternion sampledSpine, sampledHead, sampledChest, sampledClavicleLeft, sampledClavicleRight, sampledUpperRight, sampledForearmRight, sampledRightHand;
         bool sampledUpperBody;
         ZSRZombie infected;
+        const float FlashDuration = .045f;
+        internal float FlashIntensity => firing ? Mathf.Clamp01(flashTime / FlashDuration) : 0f;
+        internal Transform LeftAnkle => footLeft;
+        internal Transform RightAnkle => footRight;
         internal Transform ReliefAnchor {get; private set;}
         float swingWeight, leftSide;
         float trailingArm, lastArmTarget;
@@ -528,7 +532,7 @@ namespace ZombieSurvivalRun
         {
             firing = true;
             shotPending = true;
-            flashTime = .045f;
+            flashTime = FlashDuration;
             if (barrelRotor != null) barrelSpeed = 1800f;
             aimPoint = target;
             aimTime = .70f;
