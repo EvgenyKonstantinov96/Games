@@ -185,6 +185,38 @@ class StepContactProbe
         }
     }
 
+    static void CheckBounce(Model model)
+    {
+        int hero = model.name == "Eva" ? 1 : 0;
+        float maxOriginal=0, maxFinal=0, worstRatio=0;
+        foreach(float speed in new[]{9.72f,11.11f,12.25f,14f})
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            float support=ZSRHeroGait.ContactStance(hero,0,speed);
+            float advance=ZSRHeroGait.PhaseAdvance(hero,speed,0,1f/hz);
+            float prev=0, prevAdjusted=0, before=0, after=0;
+            var hip=new Transform();
+            for(int tick=0;tick<=hz*3;tick++)
+            {
+                float phase=Mathf.Repeat(tick*advance,1);
+                float pose=ZSRHeroGait.RunPosePhase(hero,phase,speed);
+                Sample(model.run,pose,0).Set(hip);
+                float y=hip.localPosition.y;
+                float adjusted=y+ZSRStrideContacts.Cushion(hero,phase,pose,support,ZSRHeroGait.SprintBlend(speed));
+                if(tick>0)
+                {
+                    before=Math.Max(before,Math.Abs(y-prev)*hz);
+                    after=Math.Max(after,Math.Abs(adjusted-prevAdjusted)*hz);
+                }
+                prev=y;prevAdjusted=adjusted;
+            }
+            worstRatio=Math.Max(worstRatio,after/before);
+            maxOriginal=Math.Max(maxOriginal,before); maxFinal=Math.Max(maxFinal,after);
+        }
+        Console.WriteLine($"CUSHION {model.name}: 16 FBX run/surge cases, vertical hip peak {maxOriginal:F3} -> {maxFinal:F3} m/s before IK, worst ratio {worstRatio:F3}");
+        if (!(worstRatio>0 && worstRatio<.8f)) throw new Exception("Run impact not softened on this rig");
+    }
+
     static ReplayMetrics Replay(Model model, int hero, float courseSpeed, int hz, string scenario, float phase, bool irregular, SwingStats swing = null)
     {
         var path = new Transform();
@@ -278,7 +310,7 @@ class StepContactProbe
             }
             foreach (var foot in feet) foot.SampleKnee();
             float sampledHip = bones[0].position.y;
-            contacts.Apply(phase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
+            contacts.Apply(hero,phase,runPosePhase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
             gap.Measure(dt);
             float drop = sampledHip - bones[0].position.y;
             lowestHip = Math.Max(lowestHip,drop);
@@ -449,6 +481,7 @@ class StepContactProbe
         bool irregular = args.Contains("--irregular");
         if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
+        foreach(var model in models) CheckBounce(model);
         foreach(var model in models)
         foreach(string scenario in new[]{"run","walk","surge","changes","surgeCut","steadyCut","rapidCut","walkReverse","surgeReverse","releaseReverse"})
         {

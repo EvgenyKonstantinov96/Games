@@ -640,7 +640,8 @@ namespace ZombieSurvivalRun
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
                 float lateralTravel = game.Hero.VisibleTravelX;
-                strideContacts?.Apply(gaitPhase, stance, pavement, lateralTravel, phaseTravel, dt, game.SteeringStep);
+                strideContacts?.Apply(game.Hero.Selection, gaitPhase, runPosePhase, stance, pavement,
+                    lateralTravel, phaseTravel, dt, game.SteeringStep);
             }
             else strideContacts?.Reset();
             ApplySteering();
