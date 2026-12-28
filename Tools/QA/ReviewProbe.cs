@@ -92,6 +92,7 @@ namespace PoseCheck
         }
         public void CheckGaitBlends()
         {
+            legMask = new object();
             var clips = new[] { Motion.Move, Motion.Walk, Motion.Fire, Motion.WalkFire };
             foreach (Motion from in clips)
             foreach (Motion to in clips)
@@ -109,7 +110,13 @@ namespace PoseCheck
                     float run = phase * .92f;
                     Sample(run);
                     int i = (int)from;
-                    float expected = from == Motion.Walk || from == Motion.WalkFire ? phase : run;
+                    float torso = phase + (run - phase) * .32f;
+                    float expected = from == Motion.Walk || from == Motion.WalkFire ? phase : torso;
+                    double lower = (legRun.GetTime()*Fps - Starts[(int)Motion.Move]) / Durations[(int)Motion.Move];
+                    double upper = (currentPose.GetTime()*Fps - Starts[(int)to]) / Durations[(int)to];
+                    Assert(Math.Abs(lower-run)<.00001 && Math.Abs(upper-
+                        (to==Motion.Walk||to==Motion.WalkFire?phase:torso))<.00001,
+                        "Spine swing is distributed over each stride, feet retain road timing");
                     double observed = (previousPose.GetTime()*Fps - Starts[i]) / Durations[i];
                     if (Math.Abs(observed - expected) > .00001)
                         throw new Exception($"Previous gait lost phase {from} -> {to}: {observed} vs {expected}");

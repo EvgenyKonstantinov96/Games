@@ -873,7 +873,12 @@ namespace ZombieSurvivalRun
         void Sample(float runPosePhase)
         {
             int index = (int)motion;
-            float samplePhase = motion == Motion.Walk || motion == Motion.WalkFire ? gaitPhase : runPosePhase;
+            // Only the leg layer needs the extra speed at foot contact. Keep
+            // the same cycle and heel strikes for the shoulders and rifle,
+            // but distribute most of their swing evenly across the stride.
+            float torsoPhase = hero && legMask != null
+                ? gaitPhase + (runPosePhase - gaitPhase) * .32f : runPosePhase;
+            float samplePhase = motion == Motion.Walk || motion == Motion.WalkFire ? gaitPhase : torsoPhase;
             float time = IsGait(motion) ? samplePhase * Durations[index] / Fps : age;
             currentPose.SetTime((Starts[index] + Mathf.Min(time * Fps, Durations[index])) / Fps);
             sampledMotion = motion;
@@ -883,7 +888,7 @@ namespace ZombieSurvivalRun
             {
                 int from = (int)outgoingMotion;
                 float phase = outgoingMotion == Motion.Walk || outgoingMotion == Motion.WalkFire
-                    ? gaitPhase : runPosePhase;
+                    ? gaitPhase : torsoPhase;
                 previousPose.SetTime((Starts[from] + phase * Durations[from]) / Fps);
             }
             float linear = Mathf.Clamp01(blend / blendDuration);

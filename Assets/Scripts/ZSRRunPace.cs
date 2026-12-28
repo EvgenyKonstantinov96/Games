@@ -109,16 +109,17 @@ namespace ZombieSurvivalRun
             float plantedRate = authored / support;
             if (step <= support) return half + step * plantedRate;
 
-            // Both legs and the pelvis share this clock. Slow the swing down
-            // over the first 12% of flight and accelerate through the last
-            // 12%, matching the planted leg's rate at both contact keys.
-            // Integrate the two linear ramps so stride length stays exact.
+            // Keep heel strike and toe-off at the authored positions. Ease over
+            // more frames of swing, with zero acceleration at both joins.
+            // Limit the shoulder width on fast surges so cruise never stalls.
             float flight = .5f - support;
-            float ramp = flight * .12f;
+            float ramp = Mathf.Min(.23f * flight, (.5f - authored - .33f * flight) / (plantedRate - .33f));
             float cruise = (.5f - authored - plantedRate * ramp) / (flight - ramp);
             float t = step - support;
             float edge = Mathf.Min(t, flight - t);
-            float blendTime = edge < ramp ? edge * (1f - .5f * edge / ramp) : .5f * ramp;
+            float u = Mathf.Min(edge / ramp, 1f);
+            // Integral of 1 - smoothstep(u). The area of either shoulder is ramp / 2.
+            float blendTime = ramp * u * (1f - u * u * (1f - .5f * u));
             float advance = cruise * edge + (plantedRate - cruise) * blendTime;
             return half + (t < .5f * flight ? authored + advance : .5f - advance);
         }
@@ -269,7 +270,8 @@ namespace ZombieSurvivalRun
             // its weight over several frames. This never moves the gameplay root.
             // Preserve the first push-off. Give a reversing torso time to
             // pass through neutral without delaying the input or camera.
-            float response = speed * target < 0f ? 32f : 40f;
+            float response = speed * target < 0f ? 26f :
+                MathF.Abs(target) < MathF.Abs(speed) ? 29f : 40f;
             float offset = speed - target;
             float decay = MathF.Exp(-response * step);
             float travel = (acceleration + response * offset) * step;

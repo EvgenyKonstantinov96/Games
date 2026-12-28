@@ -445,7 +445,7 @@ class StepContactProbe
             }
         }
         Console.WriteLine($"RUN CLIP: 202 hero/speed pairs, largest derivative change at contact {maxJump:F4}.");
-        if(maxJump>.06f)throw new Exception("Run pose speed jumped abruptly at contact");
+        if(maxJump>.001f)throw new Exception("Run pose speed jumped abruptly at contact");
         bool irregular = args.Contains("--irregular");
         if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");
         var models=JsonSerializer.Deserialize<Model[]>(File.ReadAllText(args[0]));
