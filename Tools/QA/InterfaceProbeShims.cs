@@ -114,7 +114,7 @@ namespace ZombieSurvivalRun {
    public int Selected,Cleared;
    public void Open(int hero,int cleared,bool economy) {
      Selected=hero;Cleared=cleared;
-     GetComponent<UnityEngine.UI.RawImage>().texture=new Texture2D{path="ApartmentView",width=732,height=680};
+     GetComponent<UnityEngine.UI.RawImage>().texture=new Texture2D{path="ApartmentView",width=2*ZSRApartmentPlan.ViewWidth,height=2*ZSRApartmentPlan.ViewHeight};
    }
  }
  public class ZSRGame:MonoBehaviour {

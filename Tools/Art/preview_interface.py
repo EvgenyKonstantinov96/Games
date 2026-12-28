@@ -82,7 +82,7 @@ def render(name, scene=None):
             if item['path']=='ApartmentView':
                 # Optional offline Blender still for an otherwise live Unity camera.
                 # Never substitute the former static loft artwork.
-                frame=args.layout/({'loft-locked':'vacant.png','loft-final':'end.png'}.get(name,'full.png'))
+                frame=args.layout/({'loft-locked':'vacant.png','loft-medic':'medic.png','loft-final':'end.png'}.get(name,'full.png'))
                 if not frame.is_file():
                     layer=Image.new('RGBA',(w,h),'#111b27')
                     ImageDraw.Draw(layer).text((w//2,h//2),'3D  •  Unity',anchor='mm',

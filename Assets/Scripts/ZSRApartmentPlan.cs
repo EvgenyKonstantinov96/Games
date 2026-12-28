@@ -2,13 +2,18 @@ using System;
 
 namespace ZombieSurvivalRun
 {
-    // Metres. The open south wall is nearest to the player. A single coloured
-    // mesh holds the architecture, furniture, dressing and boarded windows.
+    // A single frame in portrait UI coordinates. Floor17 is 1230 x 1278.
+    // Metres on the floor, UVs measured from the lower left of that frame.
     internal static class ZSRApartmentPlan
     {
-        internal const float Width = 11.4f, Pitch = 55f, Centre = .60f;
-        internal const int ViewWidth = 366, ViewHeight = 340;
+        internal const int ViewWidth = 366, ViewHeight = 380;
+        internal const float Width = 9f, Pitch = 39f;
         internal const float Height = Width * ViewHeight / ViewWidth;
+        internal const float Partition = .508f;
+        internal static readonly float FloorScale = MathF.Sin(Pitch * MathF.PI / 180f) / Height;
+        internal static float FloorZ(float v) => (v - .5f) / FloorScale;
+        internal static float CentreX(int room) => (room % 2 == 0 ? -1.97f : 1.88f);
+
         internal static bool Present(int room, int cleared) => room switch
         {
             0 or 1 => true, 2 => cleared >= Expedition.MedicAt, 3 => cleared >= Expedition.MechanicAt, _ => false
@@ -18,16 +23,16 @@ namespace ZombieSurvivalRun
         // pauses and works. Derivatives of distance and yaw vanish at the stops.
         internal readonly struct Pose
         {
-            internal readonly float X,Z,Yaw,Walk,Stride,Work;
-            internal Pose(float x,float z,float yaw,float walk,float stride,float work)
-                => (X,Z,Yaw,Walk,Stride,Work)=(x,z,yaw,walk,stride,work);
+            internal readonly float X,Z,Yaw,Walk,Stride,Work,Look;
+            internal Pose(float x,float z,float yaw,float walk,float stride,float work,float look)
+                => (X,Z,Yaw,Walk,Stride,Work,Look)=(x,z,yaw,walk,stride,work,look);
         }
         static float Ease(float t)
         {
             t = Math.Clamp(t,0f,1f);
             return t*t*(3f-2f*t);
         }
-        internal static Pose Activity(int room,float seconds)
+        internal static Pose Activity(int room,float seconds,bool detailed = true)
         {
             float hold = 3.4f + room*.52f;
             // Each resident has a different pace, even when two walks overlap.
@@ -37,8 +42,8 @@ namespace ZombieSurvivalRun
             float t=(seconds + room*3.86f)%(2*half);
             bool back=t>=half;
             if(back)t-=half;
-            float x= (room%2==0 ? -2.69f : 2.69f);
-            float z= room<2 ? -2.58f : 2.22f;
+            float x = detailed ? CentreX(room) : (room%2==0 ? -2.69f : 2.69f);
+            float z = detailed ? FloorZ(room<2 ? .233f : .634f) : (room<2 ? -2.58f : 2.22f);
             float step=t-hold-turn;
             float walk=Ease(step/shoulder)*Ease((travel-step)/shoulder);
             // Integrate the same eased speed that drives the walk clip.
@@ -47,12 +52,16 @@ namespace ZombieSurvivalRun
             float d=(edge>shoulder ? edge-.5f*shoulder : shoulder*u*u*u*(1-.5f*u))/(travel-shoulder);
             if(step>travel*.5f)d=1f-d;
             float sign=back?-1f:1f;
-            float yaw=sign*90f*(Ease((step+turn)/turn)-Ease((step-travel)/turn));
-            float work=Ease(t/.5f)*Ease((hold-t)/.55f);
+            // Eyes lead the shoulders into the next task. Plant both feet before
+            // reaching and return the gaze to neutral before changing sides.
+            float Turn(float time) => sign*90f*(Ease((time+turn)/turn)-Ease((time-travel)/turn));
+            float yaw=Turn(step);
+            float look=(Turn(step+.16f)-yaw)*.68f;
+            float work=Ease(t/.5f)*Ease((hold-t-.16f)/.55f);
             // The same 34-frame walk as the campaign. Do not slide the boots by
             // forcing the end of the route onto an exact multiple of the clip.
             const float walkCycle=.80831f * (34f/30f);
-            return new Pose(x+sign*(d-.5f)*1.90f,z,yaw,walk,d*(1.90f/walkCycle),work);
+            return new Pose(x+sign*(d-.5f)*1.90f,z,yaw,walk,d*(1.90f/walkCycle),work,look);
         }
 
         // Axis-aligned lengths, bottom Y, and optional yaw for cut timber, tools and notes.
@@ -161,11 +170,6 @@ namespace ZombieSurvivalRun
             box(-2.54f,.40f,-4.18f,1.12f,.018f,.51f,paper,3);
             box(-2.54f,.419f,-4.18f,1.02f,.01f,.075f,0x557c95,-12);
             box(-2.04f,0,-4.86f,.52f,.39f,.46f,slate,-8);
-            for(int i=0;i<10;i++)
-            {
-                bool reached=cleared >= (i+1)*100;
-                box(-3f+i*.102f,.43f,-4.18f-i*.020f+.095f,.071f,reached?.071f:.016f,.070f,reached?lamp:iron);
-            }
             // Lit edges, paper, cable troughs and individual book spines.
             for(int side=-1;side<=1;side+=2)
             {
@@ -180,56 +184,7 @@ namespace ZombieSurvivalRun
                 box(x,.17f,4.78f,4.4f,.065f,.24f,brass);
                 for(int i=0;i<8;i++)box(x-1.65f+i*.47f,.24f,4.8f,.087f,.46f,.16f,slate);
             }
-            // The siblings bring a few things back. Nothing in here costs currency.
-            if(cleared>=45)
-            {
-                box(-3.78f,.856f,-1.47f,.32f,.043f,.24f,brass,45);
-                box(-3.99f,.854f,-1.47f,.13f,.043f,.13f,red,45);
-                box(-3.68f,.9f,-1.46f,.048f,.018f,.048f,iron);
-            }
-            if(cleared>=115)
-            {
-                // Semyon's pegboard with two spanners, fittings and a work light.
-                box(3.21f,.81f,3.78f,2.38f,.84f,.07f,iron);
-                for (int i=0;i<5;i++)
-                {
-                    int tint=i<2?cream:brass;
-                    box(2.40f+i*.36f,1.01f,3.7f,.071f,.39f,.085f,tint);
-                    box(2.40f+i*.36f,1.39f,3.7f,.19f,.065f,.085f,tint);
-                }
-                box(3.21f,1.65f,3.70f,2.4f,.055f,.16f,lamp);
-            }
-            if(cleared>=300)
-            {
-                // Two tickets on the radio console.
-                for (int i=0;i<2;i++)
-                {
-                    box(2.33f,.815f+i*.019f,-1.64f+i*.13f,.39f,.018f,.16f,paper,i*11);
-                    box(2.22f,.833f+i*.019f,-1.64f+i*.13f,.06f,.012f,.12f,red);
-                }
-            }
-            if(cleared>=625)
-            {
-                box(-3.48f,0,.68f,.64f,.70f,.68f,cream);
-                box(-3.48f,.70f,.68f,.66f,.09f,.7f,0x358a97);
-                for(int i=0;i<3;i++)box(-3.65f+i*.17f,.79f,.68f,.09f,.16f,.09f,cold);
-            }
-            if(cleared>=800)
-            {
-                box(4.79f,0,-2.14f,.70f,.81f,1.49f,iron);
-                box(4.79f,.81f,-2.14f,.68f,.065f,1.47f,slate);
-                for(int i=0;i<2;i++)
-                {
-                    box(4.79f,.88f,-2.51f+i*.70f,.49f,.071f,.49f,paper,45);
-                    box(4.79f,.96f,-2.51f+i*.70f,.12f,.04f,.12f,iron);
-                }
-            }
-            if(cleared>=900)
-            {
-                // The red and white marker of the last safe mooring, in miniature.
-                for(int i=0;i<5;i++) box(1,.49f+.14f*i,-4.45f,.56f-i*.08f,.14f,.56f-i*.08f,i%2==0?red:cream);
-                box(1,1.19f,-4.45f,.15f,.18f,.15f,lamp);
-            }
+            Keepsakes(box,cleared,false);
             // Maps, route markers, a bunk and the second radio.
             box(-3.78f,.811f,-1.45f,1.04f,.015f,.62f,paper,-7);
             box(-3.73f,.83f,-1.42f,.77f,.013f,.064f,red,21);
@@ -266,6 +221,85 @@ namespace ZombieSurvivalRun
             box(3.42f,.81f,3.48f,.78f,.35f,.48f,red);
             box(3.42f,1.16f,3.48f,.79f,.05f,.5f,iron);
             Crate(4.55f,.41f);Crate(4.52f,1.11f);Crate(4.52f,.48f,.49f);
+        }
+
+        // Keep the story souvenirs as physical objects. The illustrated room
+        // already includes the workshop tool rack, revealed by its light.
+        internal static void Keepsakes(Part add,int cleared,bool detailed=true)
+        {
+            const int iron=0x293443, slate=0x495667, brass=0xe79648, paper=0xe7d2ab,
+                cold=0x78d6ed, lamp=0xffdb87, red=0xc64639, cream=0xc2cec5;
+            float dx=0,dy=0,dz=0;
+            void Place(float x,float y,float z,float u,float v)
+            {
+                if(!detailed)return;
+                dx=(u-.5f)*Width-x;
+                dy=-y;
+                dz=FloorZ(v)-z;
+            }
+            void box(float x,float y,float z,float w,float h,float depth,int rgb,float yaw=0)
+                => add(x+dx,y+dy,z+dz,w,h,depth,rgb,yaw);
+            Place(-2.54f,.43f,-4.18f,.276f,.475f);
+            for(int i=0;i<10;i++)
+            {
+                bool reached=cleared >= (i+1)*100;
+                box(-3f+i*.102f,.43f,-4.18f-i*.020f+.095f,.071f,reached?.071f:.016f,.070f,reached?lamp:iron);
+            }
+            // The siblings bring a few things back. Nothing in here costs currency.
+            if(cleared>=45)
+            {
+                Place(-3.78f,0.856f,-1.47f,0.365f,0.391f);
+                box(-3.78f,.856f,-1.47f,.32f,.043f,.24f,brass,45);
+                box(-3.99f,.854f,-1.47f,.13f,.043f,.13f,red,45);
+                box(-3.68f,.9f,-1.46f,.048f,.018f,.048f,iron);
+            }
+            if(!detailed && Present(3,cleared))
+            {
+                // Semyon's pegboard with two spanners, fittings and a work light.
+                box(3.21f,.81f,3.78f,2.38f,.84f,.07f,iron);
+                for (int i=0;i<5;i++)
+                {
+                    int tint=i<2?cream:brass;
+                    box(2.40f+i*.36f,1.01f,3.7f,.071f,.39f,.085f,tint);
+                    box(2.40f+i*.36f,1.39f,3.7f,.19f,.065f,.085f,tint);
+                }
+                box(3.21f,1.65f,3.70f,2.4f,.055f,.16f,lamp);
+            }
+            if(cleared>=300)
+            {
+                Place(2.33f,0.815f,-1.64f,0.627f,0.37f);
+                // Two tickets on the radio console.
+                for (int i=0;i<2;i++)
+                {
+                    box(2.33f,.815f+i*.019f,-1.64f+i*.13f,.39f,.018f,.16f,paper,i*11);
+                    box(2.22f,.833f+i*.019f,-1.64f+i*.13f,.06f,.012f,.12f,red);
+                }
+            }
+            if(cleared>=625)
+            {
+                Place(-3.48f,0f,0.68f,0.424f,0.571f);
+                box(-3.48f,0,.68f,.64f,.70f,.68f,cream);
+                box(-3.48f,.70f,.68f,.66f,.09f,.7f,0x358a97);
+                for(int i=0;i<3;i++)box(-3.65f+i*.17f,.79f,.68f,.09f,.16f,.09f,cold);
+            }
+            if(cleared>=800)
+            {
+                Place(4.79f,0f,-2.14f,0.91f,0.23f);
+                box(4.79f,0,-2.14f,.70f,.81f,1.49f,iron);
+                box(4.79f,.81f,-2.14f,.68f,.065f,1.47f,slate);
+                for(int i=0;i<2;i++)
+                {
+                    box(4.79f,.88f,-2.51f+i*.70f,.49f,.071f,.49f,paper,45);
+                    box(4.79f,.96f,-2.51f+i*.70f,.12f,.04f,.12f,iron);
+                }
+            }
+            if(cleared>=900)
+            {
+                Place(1f,0.49f,-4.45f,0.535f,0.078f);
+                // The red and white marker of the last safe mooring, in miniature.
+                for(int i=0;i<5;i++) box(1,.49f+.14f*i,-4.45f,.56f-i*.08f,.14f,.56f-i*.08f,i%2==0?red:cream);
+                box(1,1.19f,-4.45f,.15f,.18f,.15f,lamp);
+            }
         }
 
         // Units relative to the authored Pack socket, like the rescue kit on a run.

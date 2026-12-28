@@ -67,48 +67,59 @@ namespace ZombieSurvivalRun
             BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",g.GoMenu);
             bool medic=ZSRApartmentPlan.Present(2,g.ClearedLevel);
             bool mechanic=ZSRApartmentPlan.Present(3,g.ClearedLevel);
-            HudFrame("Lookout",11,89,368,342,HudRim);
+            HudFrame("Lookout",11,89,ZSRApartmentPlan.ViewWidth+2,ZSRApartmentPlan.ViewHeight+2,HudRim);
             var view=Rect("Apartment",content,12,90,ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight);
             var display=view.gameObject.AddComponent<RawImage>();
             display.color=Color.white;
             display.raycastTarget=false;
             view.gameObject.AddComponent<ZSRApartment>().Open(g.SelectedHero,g.ClearedLevel,g.Read("quality")==1);
 
-            void Room(string title,int x,int y,Action visit)
+            // Match the hit areas to the walls, leaving the central walkway
+            // and all four silhouettes clear. Equipment remains available below.
+            void Room(string title,int room,Action visit)
             {
-                var hit=ButtonSurface(title,x,y,172,147,Cyan,visit);
-                // Only the small plaque covers the 3D view. The whole room is tappable.
+                bool open=ZSRApartmentPlan.Present(room,g.ClearedLevel);
+                int x=room%2==0?16:197;
+                int y=room>=2?94:278;
+                var hit=ButtonSurface(title,x,y,177,room>=2?184:185,Cyan,visit,open);
                 hit.targetGraphic.color=Color.clear;
-                Block("room plaque",9,119,154,25,HudGlass,hit.transform);
-                ButtonCaption(title,10,118,152,26,12,Color.white,TextAnchor.MiddleCenter,hit.transform);
+                int w=open?(room>=2?104:137):141;
+                int l=(177-w)/2, top=open?(room>=2?3:156):72;
+                Block("room plaque",l,top,w,open?23:47,HudGlass,hit.transform);
+                ButtonCaption(title,l,top,w,23,11,open?Color.white:TextMuted,TextAnchor.MiddleCenter,hit.transform);
+                if(!open)
+                {
+                    int at=room==2?Expedition.MedicAt:Expedition.MechanicAt;
+                    ButtonCaption("ПОСЛЕ УР. "+at,l,top+21,w,21,12,Gold,TextAnchor.MiddleCenter,hit.transform);
+                }
             }
-            Room("МЕДПУНКТ",19,107,g.GoItems);
-            Room("МАСТЕРСКАЯ",199,107,()=>OpenWorkshop(false));
-            Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",19,274,g.GoHeroes);
-            Room("РАЦИЯ  •  ЖУРНАЛ",199,274,()=>{baseTab=4;bookPage=g.ClearedLevel>0?LogPage(g.ClearedLevel):0;});
+            Room("МЕДПУНКТ",2,g.GoItems);
+            Room("МАСТЕРСКАЯ",3,()=>OpenWorkshop(false));
+            Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",0,g.GoHeroes);
+            Room("РАЦИЯ  •  ЖУРНАЛ",1,()=>{baseTab=4;bookPage=g.ClearedLevel>0?LogPage(g.ClearedLevel):0;});
             var portraits=Resources.Load<Texture2D>("UI/crew");
             void Resident(int y, bool here, bool doctor, int at, string name, string skill)
             {
-                HudFrame("Survivor",12,y,366,73,here?HudRim:PanelLight);
-                CrewPortrait(portraits,doctor,here,19,y+6,61);
-                Label(name,91,y+6,241,26,16,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
-                Label(here?skill:"После победы на ур. "+at,91,y+33,274,32,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
+                HudFrame("Survivor",12,y,366,62,here?HudRim:PanelLight);
+                CrewPortrait(portraits,doctor,here,19,y+5,52);
+                Label(name,80,y+4,200,25,15,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
+                Label(here?skill:"После победы на ур. "+at,80,y+28,285,30,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
                 if (!here) return;
                 int count = ZSRChronicle.MemoryCount(doctor,g.ClearedLevel);
                 if (count == 0) return;
                 string action = doctor ? "БЕСЕДЫ С ЛИДОЙ" : "БЕСЕДЫ С СЕМЁНОМ";
-                var talk = ButtonSurface(action,12,y,366,73,Cyan,() =>
+                var talk = ButtonSurface(action,12,y,366,62,Cyan,() =>
                 {
                     talkingToMedic=doctor;
                     memoryIndex=count-1;
                     baseTab=ConversationTab;
                 });
                 talk.targetGraphic.color=Color.clear;
-                ButtonCaption("БЕСЕДЫ  "+count+"  ›",234,7,119,23,12,Cyan,TextAnchor.MiddleRight,talk.transform);
+                ButtonCaption("БЕСЕДЫ  "+count+"  ›",234,4,119,23,12,Cyan,TextAnchor.MiddleRight,talk.transform);
             }
-            Resident(440,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
-            Resident(522,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
-            Button("В ЗАБЕГ",13,609,364,63,Orange,()=>g.Launch(Route.Campaign),23);
+            Resident(477,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
+            Resident(545,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
+            Button("В ЗАБЕГ",13,614,364,60,Orange,()=>g.Launch(Route.Campaign),23);
             Button("Набор",13,685,115,52,Cyan,()=>baseTab=2,15);
             Button("Оружие",137,685,116,52,Cyan,()=>OpenWorkshop(false),15);
             Button("Ещё",262,685,115,52,Cyan,()=>baseTab=9,15);

@@ -484,10 +484,11 @@ static class Program
       File.WriteAllText(Path.Combine(Output,"apartment-"+level+".json"),JsonSerializer.Serialize(parts));
   }
   File.WriteAllText(Path.Combine(Output,"apartment-plan.json"),JsonSerializer.Serialize(parts));
+  foreach(bool detailed in new[]{false,true})
   for(int room=0;room<4;room++){
-   var prev=ZSRApartmentPlan.Activity(room,0);
+   var prev=ZSRApartmentPlan.Activity(room,0,detailed);
    for(int i=1;i<=3600;i++){
-    var pos=ZSRApartmentPlan.Activity(room,i/60f);
+    var pos=ZSRApartmentPlan.Activity(room,i/60f,detailed);
     Assert(Math.Abs(pos.X-prev.X)<.022f && Math.Abs(pos.Yaw-prev.Yaw)<3 &&
       pos.Walk>=0 && pos.Walk<=1 && pos.Work>=0 && pos.Work<=1, "Apartment movement discontinuity");
     if(pos.Walk>.02f || prev.Walk>.02f)
@@ -496,12 +497,33 @@ static class Program
      float stride=Math.Abs(pos.Stride-prev.Stride)*(.80831f*34f/30f);
      Assert(Math.Abs(stride-metres)<.00001f && pos.Work==0,"Resident cycle does not match travel");
     }
-    foreach(var part in parts)if(part[1]+part[4]>.03f && part[1]<1.9f)
+    if(detailed) {
+     float u=.5f+pos.X/ZSRApartmentPlan.Width,v=.5f+pos.Z*ZSRApartmentPlan.FloorScale;
+     Assert((room<2?v>.19f && v<.28f:v>.58f && v<.67f) &&
+      (room%2==0?u>.155f && u<.42f:u>.56f && u<.83f), "Path leaves the clear floor");
+     Assert(Math.Abs(pos.Look)<18 && Math.Abs(prev.Look-pos.Look)<2 && Math.Abs(pos.Look*pos.Work)<.001f,"Gaze discontinuity");
+    }
+    else foreach(var part in parts)if(part[1]+part[4]>.03f && part[1]<1.9f)
       Assert(Math.Abs(pos.X-part[0])>part[3]*.5f+.31f || Math.Abs(pos.Z-part[2])>part[5]*.5f+.31f, "Resident inside furniture");
     prev=pos;
    }
   }
-  Console.WriteLine($"APARTMENT: {parts.Count} solid parts; 14,400 floor-clearance and motion samples across four rooms.");
+  Console.WriteLine($"APARTMENT: {parts.Count} solid parts; 28,800 floor-clearance and motion samples across four rooms.");
+  foreach(int level in new[]{24,25,114,115,150,1000})
+  {
+   var occupants=Enumerable.Range(0,4).Where(r=>ZSRApartmentPlan.Present(r,level)).Select(r=>
+   {
+    var p=ZSRApartmentPlan.Activity(r,1.15f);
+    return new {room=r,p.X,p.Z,p.Yaw,p.Stride,p.Walk,p.Work,p.Look};
+   }).ToArray();
+   Assert(occupants.Length==(level<25?2:level<115?3:4),"Wrong residents");
+   parts.Clear();
+   ZSRApartmentPlan.Keepsakes(Part,level);
+   Assert(parts.Count>=10 && parts.Count<=40,"Furnished mesh budget");
+   File.WriteAllText(Path.Combine(Output,"overview-"+level+".json"),JsonSerializer.Serialize(new{
+    occupants,parts,ZSRApartmentPlan.Width,ZSRApartmentPlan.Height,ZSRApartmentPlan.Pitch,ZSRApartmentPlan.Partition,
+    ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight}));
+  }
   for(int room=2;room<=3;room++)
   {
    parts.Clear();
@@ -511,9 +533,15 @@ static class Program
   }
   Assert(HasText("После победы на ур. 25") && HasText("После победы на ур. 115"),"Locked crew");
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("БЕСЕДЫ С")),"No locked conversations");
+  Assert(!Find("МЕДПУНКТ").interactable && !Find("МАСТЕРСКАЯ").interactable && Find("Оружие").interactable,"Room locks must not lock equipment");
   Dump(Path.Combine(Output,"loft-locked.json"));
   game.ClearedLevel=25;Draw();
   Assert(HasText("Аптечка лечит на 10 HP больше") && HasText("После победы на ур. 115"),"Medic unlock");
+  Assert(Find("МЕДПУНКТ").interactable && !Find("МАСТЕРСКАЯ").interactable,"Only Lida present");
+  Dump(Path.Combine(Output,"loft-medic.json"));
+  game.ClearedLevel=114;Draw();Assert(!Find("МАСТЕРСКАЯ").interactable,"Mechanic still away");
+  game.ClearedLevel=115;Draw();Assert(Find("МАСТЕРСКАЯ").interactable,"Arrival opens workshop");
+  game.ClearedLevel=25;Draw();
   Tap("БЕСЕДЫ С ЛИДОЙ");
   Assert(HasText("НА ДРУГОМ КОНЦЕ") && !Find("‹").interactable && !Find("›").interactable,"Only the first conversation");
   Dump(Path.Combine(Output,"medic-story.json"));Tap("В КВАРТИРУ");
@@ -529,7 +557,7 @@ static class Program
   Tap("БЕСЕДЫ С СЕМЁНОМ");
   Assert(HasText("ЛИШНИЙ ХОД") && !Find("›").interactable,"Only earned conversations after profile switch");
   Dump(Path.Combine(Output,"mechanic-story.json"));Tap("В КВАРТИРУ");
-  Console.WriteLine("EXCHANGES PASS: 24/25/150/1000, portraits, locked access, previous/next, old saves and return to apartment.");
+  Console.WriteLine("EXCHANGES PASS: 24/25/114/115/150/1000, portraits, locked access, previous/next, old saves and return to apartment.");
   Tap("МАСТЕРСКАЯ");Assert(HasText("ПРИМЕРКА"),"Workshop from apartment");Tap("←");
   Tap("РАЦИЯ  •  ЖУРНАЛ");
   Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ") && HasText(ZSRChronicle.After(150,0)) && !Find("›").interactable,"Latest cleared page");

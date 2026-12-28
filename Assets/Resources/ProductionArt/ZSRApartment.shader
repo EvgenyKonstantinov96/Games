@@ -5,6 +5,9 @@ Shader "ZSR/Apartment"
         _MainTex("Atlas",2D)="white" {}
         _Actor("Resident",Float)=0
         _Role("Role",Float)=0
+        [HideInInspector] _Backdrop("Interior",Float)=0
+        [HideInInspector] _Rooms("Occupancy and wall",Vector)=(1,1,.508,0)
+        [HideInInspector] _Metres("Floor projection",Vector)=(9,15,0,0)
         [HideInInspector] _P0("Contact 0",Vector)=(50,50,0,0)
         [HideInInspector] _P1("Contact 1",Vector)=(50,50,0,0)
         [HideInInspector] _P2("Contact 2",Vector)=(50,50,0,0)
@@ -24,7 +27,8 @@ Shader "ZSR/Apartment"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _P0, _P1, _P2, _P3;
-                float _Actor, _Role;
+                float4 _Rooms, _Metres;
+                float _Actor, _Role, _Backdrop;
             CBUFFER_END
             struct V { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; };
             struct F { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float3 color:COLOR; };
@@ -43,8 +47,42 @@ Shader "ZSR/Apartment"
                 float2 d=(p-centre)*float2(1.6,2.1);
                 return saturate(1-dot(d,d));
             }
+            float3 UnlitRoom(float3 surface, float amount)
+            {
+                float grey=dot(surface,float3(.21,.72,.07));
+                #ifdef UNITY_COLORSPACE_GAMMA
+                    float3 dim=lerp(grey.xxx,surface,.34)*float3(.23,.30,.39)+float3(.014,.028,.052);
+                #else
+                    float3 dim=lerp(grey.xxx,surface,.34)*float3(.048,.078,.124)+float3(.001,.002,.004);
+                #endif
+                return lerp(surface,dim,amount);
+            }
+            float Shade(float2 delta)
+            {
+                // Dark contact under both feet, soft pool falling away from the lamps.
+                float2 core=delta*float2(2.4,4.0);
+                float2 penumbra=(delta+float2(.08,.27))*float2(1.63,1.3);
+                float blur=saturate(1-dot(penumbra,penumbra));
+                return .56*saturate(1-dot(core,core))+.42*blur*blur;
+            }
+            float3 Interior(float2 uv)
+            {
+                float3 room=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+                float2 floorXZ=(uv-.5)*_Metres.xy;
+                float upper=smoothstep(_Rooms.z-.005,_Rooms.z+.005,uv.y);
+                float right=smoothstep(.494,.506,uv.x);
+                float locked=upper*(1-lerp(_Rooms.x,_Rooms.y,right));
+                // No paths cross a dividing wall. Only one shadow can reach this pixel.
+                float2 resident=uv.y>_Rooms.z ? (uv.x<.5?_P2.xy:_P3.xy) : (uv.x<.5?_P0.xy:_P1.xy);
+                float occlusion=Shade(floorXZ-resident);
+                #ifdef UNITY_COLORSPACE_GAMMA
+                    occlusion*=.67;
+                #endif
+                return UnlitRoom(room,locked)*(1-occlusion);
+            }
             float4 Frag(F f):SV_Target
             {
+                if(_Backdrop>.5) return float4(Interior(f.uv),1);
                 float3 p=f.world+float3(0,600,0);
                 float3 n=normalize(f.normal);
                 float3 albedo=f.color;
@@ -60,10 +98,19 @@ Shader "ZSR/Apartment"
                 if(_Actor>.5)
                 {
                     albedo=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,f.uv).rgb;
-                    float cloth=saturate((p.y-.85)*5)*saturate((1.68-p.y)*8);
-                    if(_Role>1.5)albedo=lerp(albedo,(_Role<2.5?float3(.40,.98,.92):float3(1,.57,.17))*(.36+albedo.g),cloth);
-                    float edge=1-saturate(dot(n,float3(0,.82,-.57)));
-                    glow=float3(.95,.60,.28)*edge*edge*.48;
+                    // Slots 40 and 41 in character_atlas.py are the garments.
+                    // A height mask alone painted hair, tools and exposed arms.
+                    if(_Role>1.5)
+                    {
+                        float cloth=step(.25,f.uv.y)*step(f.uv.y,.625)*step(f.uv.x,.75);
+                        cloth*=smoothstep(.88,1.08,p.y)*.87;
+                        float3 pigment=_Role<2.5?float3(.12,.77,.71):float3(.98,.42,.069);
+                        float weave=dot(albedo,float3(.31,.58,.11));
+                        albedo=lerp(albedo,pigment*(.27+1.25*weave),cloth);
+                    }
+                    float edge=1-saturate(dot(n,float3(0,.63,-.777)));
+                    float3 key=_Role==2 ? float3(.40,.86,1) : float3(1,.58,.25);
+                    glow=key*edge*edge*(.13+.42*saturate(n.z+.23));
                     light+=float3(.38,.29,.21);
                 }
                 else
@@ -82,7 +129,8 @@ Shader "ZSR/Apartment"
                         glow=f.color*.72*flicker;
                     if(q.y>4.78)glow+=float3(.11,.18,.31)*saturate(n.y+.66);
                 }
-                return float4((albedo*light+glow)*shadow,1);
+                float closed=q.y>0 ? 1-(q.x<0 ? _Rooms.x : _Rooms.y) : 0;
+                return float4(UnlitRoom((albedo*light+glow)*shadow,closed),1);
             }
             ENDHLSL
         }

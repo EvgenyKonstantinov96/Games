@@ -22,8 +22,8 @@ namespace ZombieSurvivalRun
         GameObject flat;
         Camera overhead;
         RenderTexture target;
-        Material roomMaterial, clothing;
-        Mesh structure;
+        Material roomMaterial, clothing, interior;
+        Mesh structure, backdrop;
         readonly Mesh[] marks = new Mesh[2];
         PlayableGraph graph;
         readonly Resident[] people = new Resident[4];
@@ -44,7 +44,17 @@ namespace ZombieSurvivalRun
             clothing = new Material(shader);
             clothing.SetTexture("_MainTex", Resources.Load<Texture2D>("ProductionArt/CharacterAtlas"));
             clothing.SetFloat("_Actor", 1f);
-            structure = Batch("Apartment / static batch", box => ZSRApartmentPlan.Build(box, cleared), 600);
+            var floor = Resources.Load<Texture2D>("ProductionArt/Floor17");
+            var access = new Vector4(ZSRApartmentPlan.Present(2,cleared)?1:0,
+                ZSRApartmentPlan.Present(3,cleared)?1:0, ZSRApartmentPlan.Partition, 0);
+            roomMaterial.SetVector("_Rooms",access);
+            if(floor!=null)
+                structure = Batch("Apartment / souvenirs", box => ZSRApartmentPlan.Keepsakes(box,cleared), 40);
+            else
+            {
+                Debug.LogError("[ZSR] Missing Floor17 art. Using the simplified apartment.");
+                structure = Batch("Apartment / static batch", box => ZSRApartmentPlan.Build(box,cleared),600);
+            }
             flat.AddComponent<MeshFilter>().sharedMesh = structure;
             var shell = flat.AddComponent<MeshRenderer>();
             shell.sharedMaterial = roomMaterial;
@@ -55,7 +65,35 @@ namespace ZombieSurvivalRun
             mount.transform.SetParent(flat.transform, false);
             overhead = mount.AddComponent<Camera>();
             overhead.orthographic = true;
-            overhead.orthographicSize = ZSRApartmentPlan.Height * .5f;
+            var view=mount.transform;
+            // Keep the entire apartment registered to the same fixed projection.
+            // A moving camera would make shoes slide against the floor painting.
+            view.localRotation=Quaternion.Euler(floor!=null?ZSRApartmentPlan.Pitch:55f,0,0);
+            view.localPosition=Vector3.up*(floor!=null?0:.60f)-view.localRotation*Vector3.forward*17f;
+            overhead.orthographicSize = (floor!=null?ZSRApartmentPlan.Height:11.4f*ZSRApartmentPlan.ViewHeight/ZSRApartmentPlan.ViewWidth)*.5f;
+            if(floor!=null)
+            {
+                interior = new Material(shader);
+                interior.SetTexture("_MainTex",floor);
+                interior.SetFloat("_Backdrop",1);
+                interior.SetVector("_Rooms",access);
+                interior.SetVector("_Metres",new Vector4(ZSRApartmentPlan.Width,1f/ZSRApartmentPlan.FloorScale,0,0));
+                var wall=new GameObject("Apartment / interior");
+                wall.layer=Layer;
+                wall.transform.SetParent(view,false);
+                float w=ZSRApartmentPlan.Width*.5f, h=ZSRApartmentPlan.Height*.5f;
+                backdrop=new Mesh {name="Apartment / full frame",
+                    vertices=new[]{new Vector3(-w,-h,26),new Vector3(-w,h,26),new Vector3(w,h,26),new Vector3(w,-h,26)},
+                    uv=new[]{Vector2.zero, Vector2.up, Vector2.one, Vector2.right},
+                    triangles=new[]{0,1,2,0,2,3}};
+                backdrop.RecalculateNormals();
+                backdrop.UploadMeshData(true);
+                wall.AddComponent<MeshFilter>().sharedMesh=backdrop;
+                var environment=wall.AddComponent<MeshRenderer>();
+                environment.sharedMaterial=interior;
+                environment.shadowCastingMode=ShadowCastingMode.Off;
+                environment.receiveShadows=false;
+            }
             overhead.nearClipPlane = .3f;
             overhead.farClipPlane = 32;
             overhead.cullingMask = 1 << Layer;
@@ -169,7 +207,7 @@ namespace ZombieSurvivalRun
             if (animator==null) animator=model.AddComponent<Animator>();
             animator.applyRootMotion=false;
             animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
-            var person=new Resident(actor,bones,graph,take);
+            var person=new Resident(actor,bones,graph,take,interior!=null);
             var output=AnimationPlayableOutput.Create(graph,actor.name,animator);
             output.SetSourcePlayable(person.Mix);
             return person;
@@ -184,10 +222,12 @@ namespace ZombieSurvivalRun
             readonly Transform[] adjusted;
             readonly Quaternion[] sampled;
             bool hasSample;
+            readonly bool detailed;
             ZSRApartmentPlan.Pose pose;
-            internal Resident(Transform root, Dictionary<string,Transform> bones,PlayableGraph graph,AnimationClip clip)
+            internal Resident(Transform root, Dictionary<string,Transform> bones,PlayableGraph graph,AnimationClip clip,bool detailed=true)
             {
                 this.root=root;
+                this.detailed=detailed;
                 head=bones["Head"]; spine=bones["Spine"];
                 upper=new[]{bones["UpperArmL"],bones["UpperArmR"]};
                 lower=new[]{bones["ForearmL"],bones["ForearmR"]};
@@ -206,7 +246,7 @@ namespace ZombieSurvivalRun
                 // frame's procedural reach back into an unkeyed joint.
                 if (hasSample)
                     for (int i=0; i<adjusted.Length; i++) adjusted[i].localRotation = sampled[i];
-                pose=ZSRApartmentPlan.Activity(room,t);
+                pose=ZSRApartmentPlan.Activity(room,t,detailed);
                 root.localPosition=new Vector3(pose.X,0,pose.Z);
                 root.localRotation=Quaternion.Euler(0,pose.Yaw,0);
                 idle.SetTime(.5f-.47f*Mathf.Cos(2.4f*t+room));
@@ -222,12 +262,13 @@ namespace ZombieSurvivalRun
                 // Reapply only after sampling the graph. Arm segments retain their lengths.
                 float beat=Mathf.Sin(t*(2.5f+.63f*room)+room);
                 float work=pose.Work;
-                bool firstStation = pose.X < (room%2==0 ? -2.69f : 2.69f);
+                bool firstStation = pose.X < (detailed ? ZSRApartmentPlan.CentreX(room) : (room%2==0 ? -2.69f : 2.69f));
                 // The worker is turned away in transit. Only reach for objects at
                 // the occupied desk, fading the gesture to zero before turning.
                 float glance = room == 1 && firstStation ? 14f : -7f;
-                spine.rotation=Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
-                head.rotation=Quaternion.AngleAxis(glance*work+9f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
+                spine.rotation=Quaternion.AngleAxis(.30f*pose.Look,root.up)*
+                    Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
+                head.rotation=Quaternion.AngleAxis(glance*work+.70f*pose.Look+4f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
                 for(int i=0;i<2;i++)
                 {
                     float sign=i==0?-1f:1f;
@@ -266,13 +307,9 @@ namespace ZombieSurvivalRun
         }
         void Pose()
         {
-            float sway=Mathf.Sin(.37f*clock);
-            var view=overhead.transform;
-            view.localRotation=Quaternion.Euler(ZSRApartmentPlan.Pitch,0,0);
-            view.localPosition=new Vector3(.058f*sway,ZSRApartmentPlan.Centre,0)-
-                view.localRotation*Vector3.forward*17f;
+            var ground=interior!=null ? interior : roomMaterial;
             for(int i=0;i<people.Length;i++)
-                roomMaterial.SetVector(Footprints[i],people[i]?.Step(i,clock)??new Vector4(50,50,0,0));
+                if(people[i]!=null)ground.SetVector(Footprints[i],people[i].Step(i,clock));
             graph.Evaluate(0);
             for(int i=0;i<people.Length;i++)people[i]?.Work(i,clock);
         }
@@ -291,6 +328,8 @@ namespace ZombieSurvivalRun
             if(target!=null){target.Release();Destroy(target);}
             if(flat!=null)Destroy(flat);
             if(structure!=null)Destroy(structure);
+            if(backdrop!=null)Destroy(backdrop);
+            if(interior!=null)Destroy(interior);
             foreach(var mark in marks) if(mark!=null)Destroy(mark);
             if(roomMaterial!=null)Destroy(roomMaterial);
             if(clothing!=null)Destroy(clothing);

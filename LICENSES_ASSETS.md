@@ -2,6 +2,7 @@
 
 | Files | Source | Usage |
 | --- | --- | --- |
+| `Assets/Resources/ProductionArt/Floor17.png` | Original empty four-room apartment illustrated for this project with OpenAI image generation. | Fixed view of the shelter. The game adds the animated characters, contact shadows, souvenirs and room lighting. |
 | `Assets/Resources/Audio/RadioMax0…10.ogg`, `RadioEva0…10.ogg` | Original Russian dialogue from the game and original event warnings. Two fictional synthetic voices created with OpenAI Sound. Edited, levelled, high/low-pass filtered and encoded as mono Vorbis at 24 kHz with FFmpeg. | Ten field lines per sibling and the two manual prologue pages. No voice profiles or continuation files in the Unity project. |
 | `Assets/Resources/UI/tool_3.png` … `tool_12.png` | Original 3D models and transparent renders made in Blender 4.3.2 by `Tools/Art/render_tools.py`. | Shelter, loadout and in-run item buttons. |
 | Extended `Assets/Resources/ProductionArt/TrackGateLabels.png` | Ten new cells drawn by `Tools/Art/build_track_props.py` using the existing gate atlas font and licence. | Six base and ten tactical gate signs. |
