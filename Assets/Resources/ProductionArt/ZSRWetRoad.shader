@@ -63,9 +63,18 @@ Shader "ZSR/WetRoad"
                 #endif
                 half graze = (half)saturate(1.0h - 1.65h * v.y);
                 half crossSlope = (half)(v.x - 1.45h * lighting.normalWS.x);
-                half ribbon = (half)saturate(1.0h - 8.5h * abs(crossSlope));
+                // Widen subpixel reflections and conserve their energy while
+                // steering. Use the existing normal instead of a second ripple map.
+                half blur = (half)min(.18h, .45h * fwidth(crossSlope));
+                half width = (half)(.118h + blur);
+                half ribbon = (half)saturate(1.0h - abs(crossSlope) / width);
                 half3 reflection = (half3)(half3(.15h, .27h, .43h) * (.35h + .65h * graze)
-                    + (half3)_EmissionColor.rgb * (ribbon * ribbon * (.48h + .52h * wet)));
+                    + (half3)_EmissionColor.rgb * (ribbon * ribbon * (.118h / width) * (.48h + .52h * wet)));
+                // Low amber rails reflected in the outer wet tracks. Fade
+                // across paint and at extreme distance with the sky below.
+                half railWidth = (half)(.092h + blur);
+                half rail = (half)saturate(1.0h - abs(abs(crossSlope) - .255h) / railWidth);
+                reflection += (half3)(half3(.66h,.26h,.058h) * (rail * rail * wet * (.092h/railWidth)));
                 // No sky stripe on the bridge fascia or in the deep distance.
                 half visibility = (half)(saturate(input.normalWS.y) * smoothstep(.04h, .17h, v.y));
                 half amount = (half)(visibility * wet * (.16h + .49h * graze) * (1.0h - .68h * paint));

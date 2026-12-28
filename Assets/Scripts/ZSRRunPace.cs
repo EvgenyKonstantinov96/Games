@@ -260,7 +260,7 @@ namespace ZombieSurvivalRun
 
     internal struct ZSRSteeringPose
     {
-        float speed, acceleration;
+        float speed, acceleration, transfer;
         internal bool Settled => speed == 0f && acceleration == 0f;
 
         internal void Advance(float target, float step)
@@ -270,8 +270,14 @@ namespace ZombieSurvivalRun
             // its weight over several frames. This never moves the gameplay root.
             // Preserve the first push-off. Give a reversing torso time to
             // pass through neutral without delaying the input or camera.
-            float response = speed * target < 0f ? 26f :
-                MathF.Abs(target) < MathF.Abs(speed) ? 29f : 40f;
+            // The hips cross neutral before the shoulders finish a cut. Do
+            // not switch springs on that frame. Hold the softer response through
+            // the crossing and recover progressively as the new foot loads.
+            float opposition = Math.Clamp(-speed * target * .25f, 0f, 1f);
+            transfer = MathF.Max(opposition, transfer * MathF.Exp(-step * 9f));
+            float push = Math.Clamp((MathF.Abs(target) - MathF.Abs(speed)) * .45f, 0f, 1f);
+            float drive = 29f + 11f * push * push * (3f - 2f * push);
+            float response = drive + (25f - drive) * transfer;
             float offset = speed - target;
             float decay = MathF.Exp(-response * step);
             float travel = (acceleration + response * offset) * step;
@@ -280,7 +286,7 @@ namespace ZombieSurvivalRun
             // Stop a sub-pixel tail exactly once, after the shoulders have
             // recovered. At a reversal speed alone can be zero mid-turn.
             if (target == 0f && MathF.Abs(speed) < .0001f && MathF.Abs(acceleration) < .004f)
-                speed = acceleration = 0f;
+                speed = acceleration = transfer = 0f;
         }
 
         internal float Heading(float forward) => ZSRHeroGait.Heading(speed, forward);

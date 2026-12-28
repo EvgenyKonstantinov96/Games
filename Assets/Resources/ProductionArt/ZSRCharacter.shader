@@ -64,6 +64,12 @@ Shader "ZSR/Character"
                 surface.albedo *= (half)(1.0h - .32h * cavity);
                 InputData lighting;
                 InitializeInputData(input, surface.normalTS, lighting);
+                // Reduce specular sparkle where sub-pixel folds or buckles
+                // cover several normals. Preserve highlights on broad surfaces.
+                half3 dx = (half3)ddx(lighting.normalWS);
+                half3 dy = (half3)ddy(lighting.normalWS);
+                half spread = (half)min(.20h, .24h * (dot(dx,dx) + dot(dy,dy)));
+                surface.smoothness = (half)(surface.smoothness * (1.0h - spread));
                 InitializeBakedGIData(input, lighting);
                 half3 lit = UniversalFragmentPBR(lighting, surface).rgb;
 

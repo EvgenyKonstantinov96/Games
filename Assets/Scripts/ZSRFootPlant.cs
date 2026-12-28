@@ -70,7 +70,10 @@ namespace ZombieSurvivalRun
             // transferring their weight. Limit its lead to the front of the shoe.
             const float maxLead = .04f;
             sideSpeed = Mathf.Lerp(sideSpeed, sideways, 1f - Mathf.Exp(-dt * 42f));
-            float landingLead = Mathf.Clamp(sideSpeed * .009f, -maxLead, maxLead);
+            // Taper into the limit instead of abruptly pinning and unpinning
+            // the swinging ankle at ±4.44 m/s.
+            float lead = sideSpeed * (.009f / maxLead);
+            float landingLead = maxLead * lead / Mathf.Sqrt(1f + lead * lead);
             // A reversal changes the landing direction, but is still a quick
             // side step even while its filtered signed speed crosses zero.
             sideMotion = Mathf.Lerp(sideMotion, Mathf.Abs(sideways), 1f - Mathf.Exp(-dt * 14f));
