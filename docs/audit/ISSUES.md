@@ -1,5 +1,7 @@
 # Zombie Survival Run — открытые вопросы проверки
 
+[Обвалы, взрывы и связки ворот](BLAST_RU.md) · [проверки](BLAST_CHECKS.txt). Код `8486235`. Play Mode и проверка на Android заблокированы. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Перенос ноги, рывок и замедление](PACE_RU.md) · [проверки](PACE_CHECKS.txt). Код `f8584f2` и `81d44d2`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Движение, девять моделей и освещение](STRIDE_RU.md) · [проверки](STRIDE_CHECKS.txt). Код `10a0bb0`, FBX `cfe1c17`, повторы `5694168`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
