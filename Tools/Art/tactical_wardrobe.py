@@ -121,12 +121,14 @@ def leg_webbing(actor, side, sign, hip, knee):
     fabric = 49 if scout else 0
     thigh = knee.lerp(hip,.53).z
     for index,(base,half) in enumerate(((thigh+.056,.017),(thigh-.064,.013),(knee.z-.068,.014))):
-        angles = [-1.22+i*.238 for i in range(18)]
+        # Spend vertices on the shoulder folds instead of the underside
+        # of the three smooth tapes. Preserve both ends and the keeper.
+        angles = [-1.22+i*.238 for i in (0,2,4,5,6,7,9,11,13,15,17)]
         def band(i,j,a,dz):
             fall = (.009 if index!=1 else -.007)*math.sin(a)
-            return a,base+fall+dz,.006 if i not in (0,17) else -.002
+            return a,base+fall+dz,.006 if i not in (0,len(angles)-1) else -.002
         strip(angles,(-half,half),band,
-              lambda i,j: 4 if i==6 and index==0 else 51)
+              lambda i,j: 4 if i==4 and index==0 else 51)
 
     # A shallow pleated pocket on the outside. Tapering and tilted rows
     # follow the lateral silhouette instead of widening the seat.
@@ -217,6 +219,31 @@ def back_padding(actor, mount, scout):
             face=tuple(first+4*j+i for i in range(4))
             actor.faces.append(face if j else face[::-1])
             actor.tiles.append((3,((0,0),(1,0),(1,1),(0,1))))
+
+
+def collar(actor):
+    """Fold back a raised nape seam between the shoulder straps."""
+    from field_finish import grid, sampler
+    scout = actor.name == "Eva"
+    # Project onto the reduced jacket, so the turn of the collar inherits
+    # the same blend between clavicle, head and chest as the surface below.
+    jacket = 41 if scout else 40
+    cloth = [f for f,(tile,_) in zip(actor.faces,actor.tiles) if tile==jacket]
+    project = sampler(actor,cloth)
+    nape = actor.bones["Head"][0]
+    start = len(actor.vertices)
+    width = .107 if scout else .111
+    rear = Vector((0,-1,0))
+    for j,(dz,lift) in enumerate(((-.065,-.002),(-.057,.008),(-.043,.016),
+                                  (-.036,.011),(-.019,.015),(-.013,.003))):
+        for i in range(11):
+            t=(i-5)/5
+            z=dz-(.011 if scout else .017)*t*t+.003*math.sin(4*t)
+            crease=math.cos(7*t+1.3*j)*.002
+            project(nape+Vector((width*t,0,z)),rear,
+                    (lift+crease)*(1-t**4)-.002*t**4)
+    accent = 1 if scout else 0
+    grid(actor,start,11,6,lambda i,j: 3 if j==0 else 8 if j==4 else accent)
 
 
 def append_field_gear(actor):
@@ -341,6 +368,7 @@ def append_field_gear(actor):
             x,z=side*.115,h*.737
             pouch((x,surface(x,z)+.028,z),(.083,.025,.065),1,'Chest')
 
+    collar(actor)
     for side in ('L','R'):
         sleeve_patch(actor, side)
 

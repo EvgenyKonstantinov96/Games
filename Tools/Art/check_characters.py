@@ -23,6 +23,11 @@ def check_anatomy(skin, rig, scene, path, hero):
         adjacent[b].append(a)
     remaining = set(range(len(mesh.vertices)))
     largest = set()
+    folds = []
+    # Isolate the nape grid or the two forearm grids. The large connected
+    # body check below cannot see separate, small relief components.
+    target_size = 66 if hero else 72
+    target_bone = "Chest" if hero else "Forearm"
     while remaining:
         first = remaining.pop()
         component, todo = {first}, [first]
@@ -32,6 +37,10 @@ def check_anatomy(skin, rig, scene, path, hero):
                     remaining.remove(vertex)
                     component.add(vertex)
                     todo.append(vertex)
+        if len(component) == target_size and any(
+                skin.vertex_groups[g.group].name.startswith(target_bone) and g.weight > .3
+                for i in component for g in mesh.vertices[i].groups):
+            folds.append(component)
         if len(component) > len(largest):
             largest = component
     # Fitted garments intentionally replace the covered body faces. Anatomical
@@ -44,6 +53,11 @@ def check_anatomy(skin, rig, scene, path, hero):
     digits = {f"Finger{digit}{side}" for digit in range(1, 6) for side in ("L", "R")}
     assert joints | digits | {"Spine", "Pelvis", "Chest", "Head"} <= weights, (path, weights)
 
+    assert len(folds) == (1 if hero else 2), (path, "missing collar or forearm relief")
+    fold_edges = [(i, j, (mesh.vertices[i].co-mesh.vertices[j].co).length)
+                  for component in folds for i in component for j in adjacent[i] if j > i]
+    assert min(d for _, _, d in fold_edges) > .0001, (path, "collapsed relief")
+    least, most = 1., 1.
     reference = []
     for edge in mesh.edges:
         a, b = edge.vertices
@@ -59,6 +73,9 @@ def check_anatomy(skin, rig, scene, path, hero):
     for frame in frames:
         scene.frame_set(frame)
         posed = skin.evaluated_get(depsgraph).data.vertices
+        changes = [(posed[a].co-posed[b].co).length/rest for a,b,rest in fold_edges]
+        least, most = min(least,min(changes)), max(most,max(changes))
+        assert least > .4 and most < 1.65, (path, frame, "fold distortion", least, most)
         strain = sorted((posed[a].co-posed[b].co).length/rest for a,b,rest in reference)
         assert strain[-1] < 3.6 and strain[int(len(strain)*.01)] > .30, (path, frame, strain[-1])
         peak = max(peak, strain[int(len(strain)*.99)])
@@ -71,6 +88,8 @@ def check_anatomy(skin, rig, scene, path, hero):
     toe_arc = [max(math.degrees(directions[0].angle(pose)) for pose in directions)
                for directions in feet.values()]
     assert peak < 1.85 and min(toe_arc) > 10, (path, peak, toe_arc)
+    print(f"FOLDS {path.stem}: {len(fold_edges)} edges across {len(frames)} poses, "
+          f"length/bind {least:.3f}..{most:.3f}", flush=True)
     print(f"ANATOMY {path.stem:7} {len(largest)} vertices in continuous body, "
           f"{len(frames)} poses, worst 99th-percentile edge stretch {peak:.2f}x, "
           f"forefoot flexion {toe_arc[0]:.1f}/{toe_arc[1]:.1f} degrees", flush=True)

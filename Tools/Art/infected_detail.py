@@ -588,6 +588,7 @@ def leg_damage(actor):
 
 def append_infected_details(actor, pack):
     leg_damage(actor)
+    forearm_crests(actor)
     append_limb_detail(actor)
     facial_ridges(actor)
     if actor.name in ('Walker', 'Crawler'):
@@ -660,3 +661,75 @@ def append_limb_detail(actor):
                 shell_patch(actor, 'Frayed wrist wrap', elbow.lerp(wrist,.63+j*.14),
                             (.075,.106,.037), 18 if j else 8, .006, .008,
                             (.35*sign,1,0), .75, .06, rim_tile=3)
+
+
+def forearm_crests(actor):
+    """Build the rim and raised centre on the actual articulated forearm.
+
+    The long axis follows radius/ulna. Sample from inside the limb so existing
+    hooked spikes, a folded sleeve or a nearby thumb cannot become the binding.
+    Keep the underside free for crawlers and the wrist free for attack poses.
+    """
+    from mathutils.geometry import barycentric_transform
+    guard = actor.name == "Armored"
+    for side, sign in (('L', -1), ('R', 1)):
+        origin, wrist, _ = actor.bones['Forearm'+side]
+        axis = (wrist-origin).normalized()
+        front = Vector((.45*sign,1,0))
+        front = (front-axis*front.dot(axis)).normalized()
+        lateral = axis.cross(front)
+        # Rays on the forearm never sample clothing from a different limb.
+        triangles = [(f[0], f[i], f[i+1]) for f in actor.faces
+                     if all(actor.weights[k].get('Forearm'+side,0.)>.25 for k in f)
+                     for i in range(1,len(f)-1)]
+        tree = BVHTree.FromPolygons(actor.vertices,triangles,all_triangles=True)
+        # The guard has a rolled vambrace with a dark strap. Others have
+        # asymmetric tendon ridges, tapering into the extensor at each end.
+        rows = (0,.08,.23,.47,.66,.82,.94,1)
+        columns = (-1,-.82,-.49,-.19,0,.19,.49,.82,1)
+        length = .47 if actor.name in ('Walker','Runner') else .61
+        offset = .155 if actor.name == 'Boss' else .075 if actor.tank else 0.
+        for row,t in enumerate(rows):
+            rise = math.sin(math.pi*t)
+            for col,s in enumerate(columns):
+                u=.18+offset*(1-t)+length*t+.033*sign*s
+                center=origin.lerp(wrist,u)
+                turn=s*1.50 if guard else s*(.23+.72*rise)+sign*(t-.45)*.84
+                ray=front*math.cos(turn)+lateral*math.sin(turn)
+                p,_,idx,_=tree.ray_cast(center,ray,.32)
+                assert p is not None, (actor.name,side,row,col,'no skin beneath forearm')
+                a,b,c=triangles[idx]
+                weights=barycentric_transform(p,*(Vector(actor.vertices[k]) for k in (a,b,c)),
+                                            Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)))
+                if guard:
+                    lift=(0,.010,.014,.017,.017,.011,.014,0)[row]*(1-s**8)
+                else:
+                    peak = .027 if actor.tank else .019 if actor.name=='Toxic' else .012
+                    # A split central ridge and a lower tendon alongside it.
+                    cross = (1-s*s)*(.48+.52*math.cos(5*s+.8*sign)**2)
+                    lift=peak*cross*rise*(1+.17*math.sin(11*t+sign))
+                actor.vertices.append(tuple(p+ray*(lift-.0015)))
+                binding=mixed_weights((actor.weights[k],max(0.,w))
+                                      for k,w in zip((a,b,c),weights))
+                if actor.name in ('Runner','Boss'):
+                    # At deep elbow flexion adjacent source triangles can
+                    # switch upper-arm influence sharply. Let the raised
+                    # tendon track the forearm, retaining skin at the border.
+                    tension=.68 if actor.name=='Runner' else .52
+                    binding=mixed_weights(((binding,1-tension),({'Forearm'+side:1.},tension)))
+                actor.weights.append(binding)
+                if not row or not col:continue
+                end=len(actor.vertices)-1
+                ids=(end-10,end-9,end,end-1)
+                if guard:
+                    tile=3 if row in (1,5,7) or col in (1,8) else 5 if row==6 and col in (4,5) else 4
+                elif actor.name=='Boss':
+                    tile=22 if row in (3,4) and col==4 else 15 if 3<=col<=6 else 14
+                elif actor.name=='Toxic':
+                    tile=21 if col in (4,5) and 2<row<6 else 12
+                else:
+                    tile=15 if col==(5 if sign<0 else 4) and 2<=row<=5 else 13 if actor.tank else 11
+                uv=tuple((.5+.47*columns[k],.03+.94*rows[j])
+                         for j,k in ((row-1,col-1),(row-1,col),(row,col),(row,col-1)))
+                actor.faces.append(ids)
+                actor.tiles.append((tile,uv))

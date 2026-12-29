@@ -288,6 +288,19 @@ def append_garment(actor, pack):
                 adjustment=max(0,radial.length-radius)*blend
                 p-=direction*adjustment;maximum=max(maximum,adjustment)
             actor.sleeve_ease[side]=maximum
+            # Material gathers against the roll, with diagonal compression
+            # lines across the triceps. Fade out at the sewn rim and armhole.
+            for p,entries in zip(positions,weights):
+                if entries.get("UpperArm"+side,0.)<.56:continue
+                t=(p-shoulder).dot(upper)/upper.length_squared
+                if not .12<t<cut-.045:continue
+                radial=p-shoulder-upper*t
+                if radial.length<.025:continue
+                r=radial.normalized()
+                a=math.atan2(r.z,-r.y)
+                u=(t-.12)/(cut-.165)
+                fold=math.sin(18*u+2.7*math.sin(a)+.9*r.x)
+                p+=r*(.0047*(1+fold)*math.sin(math.pi*u)**1.3)
     if actor.name=='Eva':
         from mathutils.bvhtree import BVHTree
         from makehuman_body import smooth
