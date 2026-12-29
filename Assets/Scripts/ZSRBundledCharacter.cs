@@ -865,7 +865,18 @@ namespace ZombieSurvivalRun
             {
                 Vector3 stride = transform.InverseTransformVector(footLeft.position - footRight.position);
                 var load = upperAim.FollowStep(stride, legWeight, walkBlend, dt);
-                var response = Quaternion.AngleAxis(load.x + surgeLean * legWeight, transform.rotation * Vector3.right) *
+                // Make space to tuck a long gun when a target gets inside
+                // its length. Use horizontal range so a low target and a
+                // tall one get the same clearance during the same charge.
+                float pitch = surgeLean * legWeight;
+                if (pitch > 0f && aimTime > 0f)
+                {
+                    float distance = Vector3.ProjectOnPlane(aimPoint - transform.position, transform.up).magnitude;
+                    float room = Mathf.InverseLerp(.95f, 2.4f, distance);
+                    float brace = shotPending ? 1f : Mathf.Clamp01(aimTime / .14f);
+                    pitch *= Mathf.Lerp(1f, room * room * (3f - 2f * room), brace);
+                }
+                var response = Quaternion.AngleAxis(load.x + pitch, transform.rotation * Vector3.right) *
                     Quaternion.AngleAxis(load.y * leftSide,transform.forward);
                 spine.rotation = response * spine.rotation;
                 head.rotation = Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(response),.82f) * head.rotation;
