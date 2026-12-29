@@ -257,6 +257,7 @@ namespace ZombieSurvivalRun
         public float X => transform.position.x;
         internal Vector3 TravelVelocity { get; private set; }
         internal float CrowdSteering { get; set; }
+        internal ZSRBundledCharacter VisibleRig => production != null ? production.Bundled : null;
         internal float CrowdRadius => Kind switch
         {
             ZombieType.Boss => 1.12f,

@@ -54,8 +54,41 @@ static class UpperAimProbe
         Need(!ZSRArmReach.Solve(Vector3.zero,Vector3.right,new Vector3(1,.00000001f,0),Vector3.forward,out _,out _),"Reject numerically collapsed reach interval");
         Console.WriteLine($"ARM SCALE PASS: {cases} transformed solves at .01–10x, 2 mm equal/unequal segments, reachable/overreaching/near-shoulder targets, full fold, straight sample, finite lengths and invalid guards. Actual production vector math.");
     }
+    static void CheckStepResponse()
+    {
+        foreach (float rate in new[]{21f,29f,38f})
+        foreach (int hz in new[]{20,30,60,120})
+        {
+            var a=new ZSRUpperBodyAim();
+            var b=new ZSRUpperBodyAim();
+            Vector3 start=new(.32f,-.5f,4f), end=-start;
+            float dt=1f/hz;
+            a.FollowLoad(start,dt,rate);
+            b.FollowLoad(start,dt,rate);
+            var held=a.FollowLoad(end,0f,rate);
+            Need((held-start).magnitude<.00001f,"Muzzle sample advanced the pose");
+            var single=a.FollowLoad(end,dt,rate);
+            b.FollowLoad(start+(end-start)*.37f,dt*.37f,rate);
+            var split=b.FollowLoad(end,dt*.63f,rate);
+            Need((split-single).magnitude<.00002f,"Unequal substeps changed torso response");
+            Need(single.z<start.z && single.z>end.z,"Instantaneous or frozen reversal");
+            float distance=(single-end).magnitude;
+            for(int i=0;i<hz;i++)
+            {
+                var point=a.FollowLoad(end,dt,rate);
+                Need((point-end).magnitude<=distance+.00001f&&point.z>=end.z,"Unstable transfer");
+                distance=(point-end).magnitude;
+            }
+            Need(distance<.00001f,"Torso failed to settle");
+            a.Reset();
+            Need((start-a.FollowLoad(start,dt,rate)).magnitude<.00001f,"Stale load on reuse");
+        }
+        Console.WriteLine("LOAD PASS: 3 rates, 4 frame intervals, uneven split, release, reversal and reset.");
+    }
+
     static void Main()
     {
+        CheckStepResponse();
         for(int i=0;i<4000;i++)
         {
             float t=i*.017f;

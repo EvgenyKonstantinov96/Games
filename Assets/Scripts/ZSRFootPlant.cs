@@ -126,19 +126,31 @@ namespace ZombieSurvivalRun
             Vector3 b = right.Target(rightPhase, right.StepStance, rightLift, landingLead);
             // Land closer to the midline in a straight sprint. Widen before
             // a cut, and never move a supporting sole to correct track width.
-            float narrow = .09f * hipWidth * sprint * (1f - Mathf.Clamp01(sideMotion * .5f));
+            float narrow = .09f * hipWidth * sprint * (1f - Mathf.SmoothStep(0f, 1f, sideMotion * .5f));
             if (!leftSupport) a += side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, phase)));
             if (!rightSupport) b -= side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, rightPhase)));
             // Keep the planted foot fixed. Ease the correction back to equal
             // shares in flight so neither ankle snaps sideways on toe-off.
             float width = Vector3.Dot(b-a, side);
-            Vector3 correction = side * (Mathf.Clamp(width, .65f * hipWidth, 1.6f * hipWidth) - width);
+            float margin = hipWidth * .08f;
+            Vector3 correction = side * (LimitTrack(.65f * hipWidth - width, margin) -
+                LimitTrack(width - 1.6f * hipWidth, margin));
             if (leftSupport || rightSupport) leftCorrectionShare = leftSupport ? 0f : 1f;
             else leftCorrectionShare = Mathf.MoveTowards(leftCorrectionShare, .5f, 8f * dt);
             if (!leftSupport) a -= correction * leftCorrectionShare;
             if (!rightSupport) b += correction * (1f - leftCorrectionShare);
             left.Place(a, leftSupport, leftLift);
             right.Place(b, rightSupport, rightLift);
+        }
+
+        // Blend over the last few millimetres of free movement, matching
+        // both slope and position at the bounds. Keep the original hard reach.
+        static float LimitTrack(float excess, float margin)
+        {
+            if (excess >= margin) return excess;
+            if (excess <= -margin) return 0f;
+            float q = excess + margin;
+            return q * q / (4f * margin);
         }
 
         float SwingLift(float phase, float authoredStance, float stepStance, float sprint)

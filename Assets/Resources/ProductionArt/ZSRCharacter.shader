@@ -45,13 +45,19 @@ Shader "ZSR/Character"
 
             // All nine FBXs use white RGB and baked occlusion in alpha.
             // Separate relief pieces have equal channels or zero RGB.
-            Varyings CharacterVertex(Attributes input, half4 paint : COLOR, out half cavity : TEXCOORD4)
+            Varyings CharacterVertex(Attributes input, half4 paint : COLOR, out half3 finish : TEXCOORD4)
             {
-                cavity = saturate(paint.r - paint.a);
+                // Padded islands from character_atlas.py. Classify once per
+                // vertex. No additional varying register or texture lookup.
+                float2 uv = input.texcoord;
+                bool survivor = uv.x < .75 && uv.y > .625;  // 24–25
+                bool infected = uv.x > .5 && uv.y < .25 && (uv.y > .125 || uv.x < .75); // 26–31
+                bool hair = uv.x > .25 && uv.x < .5 && uv.y < .0625; // 34–35, below boots
+                finish = half3(saturate(paint.r - paint.a), survivor ? 1 : (infected ? -1 : 0), hair ? 1 : 0);
                 return LitPassVertex(input);
             }
 
-            half4 CharacterFragment(Varyings input, half cavity : TEXCOORD4) : SV_Target
+            half4 CharacterFragment(Varyings input, half3 finish : TEXCOORD4) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -59,6 +65,7 @@ Shader "ZSR/Character"
                 InitializeStandardLitSurfaceData(input.uv, surface);
                 // Ambient contact under straps and seam lips. Preserve
                 // direct key highlights and avoid a new texture fetch.
+                half cavity = finish.x;
                 half contact = (half)(1.0h - cavity);
                 surface.occlusion *= contact;
                 surface.albedo *= (half)(1.0h - .32h * cavity);
@@ -102,6 +109,16 @@ Shader "ZSR/Character"
                 half shoulder = (half)saturate(.91h * n.y + .44h * n.x);
                 accent += (half3)(half3(.085h, .122h, .17h) * (shadow * sky)
                     + half3(.31h, .132h, .045h) * (shoulder * shoulder * (.21h + .79h * graze)));
+                // Soft transmission at grazing angles on skin. Preserve the
+                // colder skin of the infected and the separate cornea tiles.
+                half wrap = (half)(graze * (.24h + .76h * sky) * (.48h + shadow));
+                accent += (half3)(wrap * (saturate(finish.y) * half3(.28h,.09h,.044h)
+                    + saturate(-finish.y) * half3(.082h,.16h,.155h)));
+                // A broad warm band breaks into strands with the existing
+                // combed normals. Dampen it below the projected texel size.
+                half band = (half)saturate(1.0h - abs(n.y - .36h + .30h * (nap - .5h)) * 1.65h);
+                accent += (half3)(half3(.33h,.186h,.094h) * (finish.z * band * band *
+                    (.32h + .68h * graze) * (1.0h - 3.0h * spread)));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     accent *= .36h;
                 #endif

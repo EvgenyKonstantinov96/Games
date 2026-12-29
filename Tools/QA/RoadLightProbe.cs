@@ -29,7 +29,7 @@ namespace ZombieSurvivalRun
                 Require(Math.Abs(v[i].x) < 9 && v[i].z > -9 && v[i].z < 35);
             }
         }
-        static void Require(bool ok) { if (!ok) throw new Exception("Contact/light batch invariant failed"); }
+        static void Require(bool ok, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0) { if (!ok) throw new Exception($"Contact/light batch invariant failed at line {line}"); }
         static bool Near(float a, float b) => Math.Abs(a - b) < .0001f;
         Vector3 Center(int index) => (v[index*4] + v[index*4+2]) * .5f;
 
@@ -39,6 +39,30 @@ namespace ZombieSurvivalRun
             var mesh = new Mesh();
             Vector3 foot = new Vector3(.31f, .09f, .17f);
             int samples = 0;
+            foreach (float size in new[]{.7f, 1f, 2.6f})
+            foreach (bool palms in new[]{false,true})
+            {
+                batch.Begin();
+                batch.ContactPair(foot*size, Vector3.up*size, 1f, size, palms);
+                batch.Upload(mesh);
+                Require(mesh.n==1 && Near(mesh.Center(0).x,foot.x*size));
+                float solid=mesh.colors[0].a;
+                float depth=mesh.v[1].z-mesh.v[0].z;
+                Require(Near(depth,.36f*size*(palms?1.12f:1.65f)));
+                batch.Begin();
+                batch.ContactPair(Vector3.up*(.26f*size),foot*size,7f,size,palms);
+                batch.ContactPair(foot,foot,10f,size,palms);
+                batch.ContactPair(foot,foot,-4f,size,palms);
+                batch.Upload(mesh);
+                Require(mesh.n==2 && mesh.colors[0].a<mesh.colors[4].a && mesh.colors[4].a<solid);
+            }
+            batch.Begin();
+            for(int i=0;i<127;i++) batch.Boot(foot);
+            Require(!batch.RoomForContacts);
+            batch.ContactPair(foot,foot,0,1f,false);
+            batch.Upload(mesh);
+            Require(mesh.n==127);
+            Console.WriteLine("CONTACT SHADOW PASS: grounded, lifted, distance fade, feet and palms at three scales, pair capacity guard.");
             foreach (int hz in new[] { 20, 30, 60, 90, 120 })
             {
                 batch.Reset();
@@ -97,6 +121,7 @@ namespace ZombieSurvivalRun
                 batch.Pylons(Vector3.forward * 10, Color.white);
                 batch.Rail(19);
                 batch.DrawSteps(Color.white);
+                for (int i=0;i<4;i++) batch.ContactPair(foot,foot,2f+i,1f,i==0);
                 batch.Upload(mesh);
             }
             Crowd();

@@ -54,8 +54,22 @@ namespace ZombieSurvivalRun
             foreach (var gate in gatePool.Active)
                 layer.Pylons(gate.transform.position, ZSRVeilGateView.Appearance(gate.Kind).tint);
             // The economy tier keeps the baked lens and original spill.
-            if (Application.targetFrameRate != 30)
-                foreach (var chunk in road) layer.Rail(chunk.transform.position.z);
+            if (Application.targetFrameRate == 30) return;
+            foreach (var chunk in road) layer.Rail(chunk.transform.position.z);
+
+            // Lowest priority in the existing mesh. Reserve both contact
+            // patches together and never displace a shot, gate or warning.
+            foreach (var actor in enemies)
+            {
+                if (!layer.RoomForContacts) break;
+                if (actor == null || !actor.Alive || !actor.gameObject.activeInHierarchy) continue;
+                float z = actor.transform.position.z;
+                if (z <= -4f || z >= 10f) continue;
+                var pose = actor.VisibleRig;
+                if (pose == null || pose.LeftContact == null || pose.RightContact == null) continue;
+                layer.ContactPair(pose.LeftContact.position, pose.RightContact.position, z,
+                    actor.transform.localScale.y, actor.Kind == ZombieType.Crawler);
+            }
         }
     }
 
@@ -201,7 +215,11 @@ namespace ZombieSurvivalRun
         internal void Boot(Vector3 ankle)
         {
             float weight = Mathf.Clamp01((.46f - ankle.y) * 3f);
-            Floor(ankle + Vector3.forward * .06f, .21f, .36f, Ink, weight * .68f, 0);
+            // Tight contact under a planted sole. Spread and soften as the
+            // heel lifts, with zero rate at the contact and cutoff heights.
+            weight = weight * weight * (3f - 2f * weight);
+            Floor(ankle + Vector3.forward * .06f, .285f - .075f * weight,
+                .425f - .065f * weight, Ink, weight * .68f, 0);
         }
 
         internal void Infected(Vector3 p, float radius, bool crawler)
@@ -212,6 +230,28 @@ namespace ZombieSurvivalRun
             float rise = Mathf.Clamp01(p.y / .8f);
             float width = radius * (1f + .27f * rise);
             Floor(p, 1.96f * width, (crawler ? 3.9f : 2.48f) * width, Ink, (.54f - .32f * rise) * fade, 0);
+        }
+
+        internal bool RoomForContacts => vertices.Count <= (Capacity - 2) * 4;
+
+        internal void ContactPair(Vector3 a, Vector3 b, float z, float size, bool palms)
+        {
+            if (!RoomForContacts || size <= 0f) return;
+            float fade = Mathf.Clamp01((10f - z) * .2f) * Mathf.Clamp01((z + 4f) * .5f);
+            if (fade <= 0f) return;
+            fade *= fade * (3f - 2f * fade);
+            Contact(a, size, palms, fade);
+            Contact(b, size, palms, fade);
+        }
+
+        void Contact(Vector3 point, float size, bool palm, float fade)
+        {
+            // Animated ankle or wrist height above the deck, in rig metres.
+            // A passing foot must not leave a second dark patch under a leap.
+            float t = Mathf.Clamp01((.39f - point.y / size) * 3.8f);
+            t *= t * (3f - 2f * t);
+            float width = size * (.255f - .075f * t);
+            Floor(point, width, width * (palm ? 1.12f : 1.65f), Ink, fade * t * .63f, 0);
         }
 
         internal void Hazard(Vector3 p, Vector3 right, Vector3 forward, int kind, float seconds)

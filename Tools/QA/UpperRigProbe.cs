@@ -168,6 +168,7 @@ namespace ZombieSurvivalRun
                 armSampled=false;
                 swingWeight=1f;
                 float limit=infected.Movement.CounterSwing(.5f).y;
+                float initialTurn=0f;
                 for(int frame=0;frame<=hz;frame++)
                 {
                     RestoreSampledPose();
@@ -178,6 +179,10 @@ namespace ZombieSurvivalRun
                         Need(!armSampled,"Crawler hand support affected");
                         continue;
                     }
+                    float turn=chest.localRotation.V.Y;
+                    if(frame==0) initialTurn=turn;
+                    if(frame==1) Need(Math.Abs(turn)<Math.Abs(initialTurn),"Chest snapped on reversal");
+                    if(frame==hz) Need(Math.Abs(turn+initialTurn)<.0001f,"Chest failed to reverse");
                     if(frame==0) Need(Math.Abs(trailingArm-limit)<.001f,"Pooled arm impulse");
                     if(frame==1) Need(trailingArm>-limit && trailingArm<limit,"Rigid or frozen arm reversal");
                     Need(Math.Abs(trailingArm)<=limit+.001f,"Arm overshoot");

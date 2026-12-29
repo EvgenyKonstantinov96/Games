@@ -120,8 +120,10 @@ namespace ZombieSurvivalRun
         public void Fire(Vector3 aim) {}
         public void Reload(float seconds) {}
     }
+    sealed class ZSRBundledCharacter {}
     sealed class ZSRProductionArt
     {
+        public ZSRBundledCharacter Bundled => null;
         public Vector3 MouthPosition => ZSRGame.Instance.First.AimPoint;
         public int Attacks;
         public void Attack() => Attacks++;

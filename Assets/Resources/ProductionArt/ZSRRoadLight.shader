@@ -53,10 +53,17 @@ Shader "ZSR/RoadLight"
                     float t = input.shape.w;
                     float radius = .14 + t * (1.24 - .54 * t);
                     float r = sqrt(d2);
-                    float width = .048 + .053 * t + fwidth(r);
+                    float aa = fwidth(r);
+                    float width = .048 + .053 * t + aa;
                     float arc = saturate(1.0 - abs(r - radius) / width);
                     float split = saturate(.62 + .61*p.x - .43*p.y + 1.4*p.x*p.y);
-                    a = (half)(input.tint.a * arc * split * saturate(5.0 * (1.0 - d2)));
+                    // The returning wave trails the strike. Break it on the
+                    // opposite side and merge both waves at subpixel scale.
+                    float gap = .235 * saturate(5.0 * t);
+                    float echo = saturate(1.0 - abs(r - radius + gap) / (.033 + aa));
+                    float wake = echo * saturate(.47 - p.x - .66*p.y) * saturate(6.0*t - .6);
+                    float energy = (arc * split + .56 * wake) / (1.0 + 5.0 * aa);
+                    a = (half)(input.tint.a * saturate(energy) * saturate(5.0 * (1.0 - d2)));
                 }
                 else if (input.shape.z > 2.5)
                 {

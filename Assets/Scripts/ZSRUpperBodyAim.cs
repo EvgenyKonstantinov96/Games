@@ -53,7 +53,36 @@ namespace ZombieSurvivalRun
         internal Vector2 Angles { get; private set; }
         Vector2 tracking;
 
-        internal void Reset() => tracking = Angles = Vector2.zero;
+        Vector3 lastLoad, carriedLoad;
+        bool carrying;
+
+        internal void Reset()
+        {
+            tracking = Angles = Vector2.zero;
+            carrying = false;
+        }
+
+        // Rib cage follows the changing support plane. Integrate the linear
+        // change between samples exactly so an uneven frame does not turn a
+        // heel strike into an impulse. Never advance on a muzzle-only sample.
+        internal Vector3 FollowLoad(Vector3 target, float dt, float rate, bool restart = false)
+        {
+            if (dt <= 0f) return carrying && !restart ? carriedLoad : target;
+            if (restart || !carrying)
+            {
+                carrying = true;
+                return lastLoad = carriedLoad = target;
+            }
+            float t = dt * rate;
+            float blend = 1f - Mathf.Exp(-t);
+            float ramp = t < .01f ? t * (.5f - t / 6f) : 1f - blend / t;
+            carriedLoad += (lastLoad - carriedLoad) * blend + (target - lastLoad) * ramp;
+            lastLoad = target;
+            return carriedLoad;
+        }
+
+        internal Vector2 FollowStep(Vector3 stride, float legWeight, float walkBlend, float dt) =>
+            FollowLoad(StepLoad(stride, legWeight, walkBlend), dt, 38f);
 
         internal Vector2 Tick(Vector3 relativeTarget, bool aiming, float dt, bool releasing = false)
         {

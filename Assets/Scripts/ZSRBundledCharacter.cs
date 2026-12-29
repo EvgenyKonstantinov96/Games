@@ -52,6 +52,8 @@ namespace ZombieSurvivalRun
         internal float FlashIntensity => firing ? Mathf.Clamp01(flashTime / FlashDuration) : 0f;
         internal Transform LeftAnkle => footLeft;
         internal Transform RightAnkle => footRight;
+        internal Transform LeftContact { get; private set; }
+        internal Transform RightContact { get; private set; }
         internal Transform ReliefAnchor {get; private set;}
         float swingWeight, leftSide;
         float trailingArm, lastArmTarget;
@@ -205,6 +207,9 @@ namespace ZombieSurvivalRun
             else
             {
                 actor.infected = parent.GetComponent<ZSRZombie>();
+                bool crawling = actor.infected != null && actor.infected.Kind == ZombieType.Crawler;
+                actor.LeftContact = crawling ? bones.GetValueOrDefault("HandL") : leftAnkle;
+                actor.RightContact = crawling ? bones.GetValueOrDefault("HandR") : rightAnkle;
                 actor.supportUpper = bones.GetValueOrDefault("UpperArmL");
             }
             actor.hasItemClips = hero && take.length >= 7.16f;
@@ -683,15 +688,24 @@ namespace ZombieSurvivalRun
             var swing = movement.CounterSwing(gap.z);
             // Sampled arms lag behind the rib cage, including an uneven
             // frame during a turn. Reset only on a fresh spawn or reach.
-            trailingArm = !armSampled || swingWeight <= 0f ? swing.y
+            bool restart = !armSampled || swingWeight <= 0f;
+            trailingArm = restart ? swing.y
                 : movement.FollowArm(trailingArm, lastArmTarget, swing.y, dt);
             lastArmTarget = swing.y;
             armSampled = true;
             float fade = swingWeight * swingWeight * (3f - 2f * swingWeight);
-            float turn = swing.x * leftSide * fade;
             // Shift weight toward the planted foot. Foot height includes the
             // asymmetric limp, so it remains in phase when the clip reverses.
-            Vector2 load = movement.Transfer(gap.y,gap.z) * fade;
+            Vector2 support = movement.Transfer(gap.y, gap.z);
+            float rate = infected.Kind switch
+            {
+                ZombieType.Runner => 38f,
+                ZombieType.Boss or ZombieType.Armored or ZombieType.Brute => 21f,
+                _ => 29f
+            };
+            // Fade after filtering so a reach or a fall gets the authored pose.
+            var load = upperAim.FollowLoad(new Vector3(support.x, support.y, swing.x), dt, rate, restart) * fade;
+            float turn = load.z * leftSide;
             pitch += load.x;
             roll += load.y * leftSide;
             var lean = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward);
@@ -823,7 +837,7 @@ namespace ZombieSurvivalRun
             if (moving && footLeft != null && footRight != null && head != null)
             {
                 Vector3 stride = transform.InverseTransformVector(footLeft.position - footRight.position);
-                var load = ZSRUpperBodyAim.StepLoad(stride, legWeight, walkBlend);
+                var load = upperAim.FollowStep(stride, legWeight, walkBlend, dt);
                 var response = Quaternion.AngleAxis(load.x,transform.rotation * Vector3.right) *
                     Quaternion.AngleAxis(load.y * leftSide,transform.forward);
                 spine.rotation = response * spine.rotation;

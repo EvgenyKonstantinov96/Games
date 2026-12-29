@@ -70,6 +70,19 @@ Shader "ZSR/CityGlass"
                 half horizon = (half)saturate(1.0h - abs(reflected.y - .058h) * 5.2h);
                 half grazing = (half)(1.0h - saturate(dot(n, v)));
                 half3 sky = (half3)lerp(half3(.095h, .22h, .38h), _SpecColor.rgb, horizon * horizon);
+                // Mirror a distant row of roofs below the lit horizon. Use
+                // the continuous reflection direction across facade seams.
+                // Filter the edges before the period wraps. At distance the
+                // silhouette dissolves back into the existing soft skyline.
+                float strip = 11.0 * reflected.x + 7.0 * reflected.z;
+                float footprint = clamp(fwidth(strip), .018, .48);
+                float cell = floor(strip);
+                float roof = .014 + .105 * frac(cell * .618 + .27);
+                float sides = .39 - abs(frac(strip) - .5);
+                float vertical = (roof - reflected.y) * 8.0;
+                half silhouette = (half)(smoothstep(-footprint, footprint, min(sides, vertical))
+                    * saturate(1.0 - footprint * 2.8));
+                sky *= (half)(1.0h - silhouette * (.29h + .32h * horizon));
                 half glass = (half)(pane * (1.0h - interior) * (.36h + .54h * grazing * grazing));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     glass *= .36h;
