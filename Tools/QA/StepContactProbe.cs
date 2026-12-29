@@ -166,7 +166,14 @@ class StepContactProbe
     // local frame at road speed during a cut even when the sole is stationary.
     sealed class SwingStats
     {
-        double squaredSpeed, squaredAcceleration;
+        double squaredSpeed, squaredAcceleration, rawSpeed, carriedSpeed;
+        int loadSamples;
+        public void AddLoad(float raw, float carried)
+        {
+            rawSpeed += raw * raw;
+            carriedSpeed += carried * carried;
+            loadSamples++;
+        }
         int samples;
         public void Add(float speed, float previous, float frame)
         {
@@ -177,6 +184,11 @@ class StepContactProbe
         }
         public void Report(string name, string scenario)
         {
+            double source = Math.Sqrt(rawSpeed / loadSamples);
+            double result = Math.Sqrt(carriedSpeed / loadSamples);
+            if (!(result > .50 * source && result < source))
+                throw new Exception($"Frozen or undamped torso load on {name} {scenario}");
+            Console.WriteLine($"TORSO {name} {scenario} n={loadSamples}: RMS step rotation {source:F3} -> {result:F3} deg/s");
             double rmsSpeed = Math.Sqrt(squaredSpeed / samples);
             double rmsAcceleration = Math.Sqrt(squaredAcceleration / samples);
             if (samples == 0 || !double.IsFinite(rmsSpeed + rmsAcceleration))
@@ -237,6 +249,8 @@ class StepContactProbe
         float nominal = 1f/hz, walkBlend = slowMode
             ? ZSRHeroGait.WalkBlend(ZSRHeroGait.SurfaceSpeed(courseSpeed)*ZSRRunPace.WalkScale,true) : 0f;
         bool steering = scenario=="changes" || scenario=="surgeCut" || scenario=="steadyCut";
+        var loadResponse = new ZSRUpperBodyAim();
+        Vector2 priorInput = default, priorLoad = default;
         float startX=scenario=="steadyCut" ? -2.9f : 0f;
         var visible = new ZSRRunnerPresentation();
         visible.Reset(startX);
@@ -312,6 +326,12 @@ class StepContactProbe
             float sampledHip = bones[0].position.y;
             contacts.Apply(hero,phase,runPosePhase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
             gap.Measure(dt);
+            var stride = root.InverseTransformVector(bones[3].position - bones[6].position);
+            var inputLoad = ZSRUpperBodyAim.StepLoad(stride,1f,walkBlend);
+            var load = loadResponse.FollowStep(stride,1f,walkBlend,dt);
+            if (tick > 0) swing?.AddLoad((inputLoad-priorInput).magnitude/frame,(load-priorLoad).magnitude/frame);
+            priorInput = inputLoad;
+            priorLoad = load;
             float drop = sampledHip - bones[0].position.y;
             lowestHip = Math.Max(lowestHip,drop);
             if (tick>0) maxDropSpeed = Math.Max(maxDropSpeed,Math.Abs(drop-priorDrop)/frame);
