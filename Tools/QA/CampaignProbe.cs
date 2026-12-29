@@ -29,6 +29,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
+        public static float Clamp01(float x) => Math.Clamp(x,0f,1f);
         public static float Abs(float x) => Math.Abs(x);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
@@ -50,8 +51,8 @@ static class CampaignProbe
 {
     // Independent acceptance values. A stale or accidentally changed gameplay
     // multiplier must not change the expected speed of every test with it.
-    const float ExpectedWalk = .155f;
-    const float ExpectedSurge = 1.26f;
+    const float ExpectedWalk = .31f;
+    const float ExpectedSurge = 1.4f;
 
     static void Require(bool ok, string message)
     {
@@ -179,7 +180,7 @@ static class CampaignProbe
         {
             bool walk = requested == ZSRPace.Walk;
             float target = walk ? ExpectedWalk : ExpectedSurge;
-            float entry = walk ? .4f : .14f, exit = walk ? .4f : .16f;
+            float entry = walk ? .4f : .21f, exit = walk ? .4f : .24f;
             float Sample(float t)
             {
                 var action = new ZSRRunPace();
@@ -240,7 +241,7 @@ static class CampaignProbe
                 ticks++;
                 float entryRate = requested == ZSRPace.Walk ? 2.4f : 2.5f;
                 Require(Math.Abs(pace.Scale-before) <= entryRate*dt+.00001f,"Bounded pace entry");
-                if (pace.Mode == requested && ticks*dt >= (requested == ZSRPace.Walk ? .40f : .14f))
+                if (pace.Mode == requested && ticks*dt >= (requested == ZSRPace.Walk ? .40f : .21f))
                     Require(Math.Abs(pace.Scale-target)<.00001f,"Steady pace duration");
             }
             Require(Math.Abs(ticks*dt-duration)<=dt+.00001f && pace.Mode==ZSRPace.Run,"Timed pace exit");
@@ -298,8 +299,8 @@ static class CampaignProbe
             float surgeSurface = surface * ZSRRunPace.SurgeScale;
             float surgeSteps = 120f * ZSRHeroGait.PhaseAdvance(hero, surgeSurface, 0f, 1f);
             Require(surge > straight && surge <= 2.1f && weight > 0f && weight < 1f && slow < surface &&
-                slowSteps > 0f && slowSteps < runSteps && slow / slowSteps < surface / runSteps,
-                "Distinct shorter walking stride at double running speed");
+                slowSteps >= 150f && slowSteps < 192f && slowSteps < runSteps && slow / slowSteps < surface / runSteps,
+                "Distinct shorter jog stride at recovery speed");
             Require(runSteps >= 210f && runSteps <= 255f && surgeSteps > runSteps && surgeSteps <= 264.001f,
                 $"Bounded physical sprint cadence at level {level}, hero {hero}: {runSteps:F1} regular, {surgeSteps:F1} surge");
             minimumRunSteps = Math.Min(minimumRunSteps, runSteps);
@@ -321,13 +322,13 @@ static class CampaignProbe
             float surge = road.Travel(plan.Speed * ZSRRunPace.SurgeScale);
             float runKmh = 35f + 5f * Math.Clamp((plan.Speed - 11.7f) / 9.98f, 0f, 1f);
             float walkWeight = ZSRHeroGait.WalkBlend(slow, true);
-            Require(walkWeight > .7f && walkWeight <= 1f, $"Level {level}: weak walk contribution {walkWeight:F3}");
+            Require(walkWeight > .30f && walkWeight < .5f, $"Level {level}: jog contribution {walkWeight:F3}");
             leastWalkWeight = Math.Min(leastWalkWeight, walkWeight);
             mostWalkWeight = Math.Max(mostWalkWeight, walkWeight);
             Require(Math.Abs(normal * 3.6f - runKmh) < .0001f &&
                 Math.Abs(slow * 3.6f - runKmh * ExpectedWalk) < .0001f &&
                 Math.Abs(surge * 3.6f - runKmh * ExpectedSurge) < .0001f,
-                $"Level {level}: steady run, brisk walk and surge 26% above run");
+                $"Level {level}: steady run, recovery jog and surge 40% above run");
             foreach (float pace in new[] { ZSRRunPace.WalkScale, 1f, ZSRRunPace.SurgeScale })
             {
                 float surface = ZSRHeroGait.SurfaceSpeed(plan.Speed) * pace;
@@ -374,7 +375,7 @@ static class CampaignProbe
         }
         Require(latestRunClear <= .3f && latestWalkClear <= .55f, "A timely sidestep clears the widest shipped hazard at each pace");
         Console.WriteLine($"STRIDE MAP PASS: {cases} class/pace/level mappings, worst contact-time error {maxError:F6}s. Widest obstacle cleared in {latestRunClear:F3}s at run/surge and {latestWalkClear:F3}s at walk.");
-        Console.WriteLine($"HERO PASS: walk 5.425–6.2, run 35–40 and surge 44.1–50.4 km/h across 1000 levels. Walk weight {leastWalkWeight:F3}–{mostWalkWeight:F3}. Both heroes: {minimumRunSteps:F1}–{maximumRunSteps:F1} run steps/min, up to {maximumSurgeSteps:F1} surge, bounded heading and bank.");
+        Console.WriteLine($"HERO PASS: jog 10.85–12.4, run 35–40 and surge 49–56 km/h across 1000 levels. Walk weight {leastWalkWeight:F3}–{mostWalkWeight:F3}. Both heroes: {minimumRunSteps:F1}–{maximumRunSteps:F1} run steps/min, up to {maximumSurgeSteps:F1} surge, bounded heading and bank.");
     }
 
     static void Main(string[] args)
@@ -514,8 +515,8 @@ static class CampaignProbe
             // Earliest possible contact. Traffic reservations can only move a
             // spawn farther away. The front of a hazard reaches us at 1.65
             // course units, whereas a gate activates on crossing zero.
-            gateLead = Math.Min(gateLead, 39f * plan.SpawnDepthScale / roadSpeed);
-            hazardLead = Math.Min(hazardLead, (43f * plan.SpawnDepthScale - 1.65f) / roadSpeed);
+            gateLead = Math.Min(gateLead, plan.GateDepth(ZSRRunPace.SurgeScale) / roadSpeed);
+            hazardLead = Math.Min(hazardLead, (plan.HazardDepth(ZSRRunPace.SurgeScale) - 1.65f) / roadSpeed);
             float at = 0f, obstacleAt = 9f, gateAt = 8.5f;
             int obstacle = 0;
             while (Math.Min(obstacleAt, gateAt) < plan.Duration - 10f)
@@ -528,7 +529,7 @@ static class CampaignProbe
                 at = next;
                 if (!gate || at < plan.Duration - 13f)
                 {
-                    float desired = (gate ? 39f : 43f) * plan.SpawnDepthScale;
+                    float desired = gate ? plan.GateDepth(ZSRRunPace.SurgeScale) : plan.HazardDepth(ZSRRunPace.SurgeScale);
                     float placed = Traffic.SpaceTraffic(desired, roadSpeed * 1.30f, occupied);
                     if (placed > desired + .01f) slowedTraffic++;
                     foreach (float other in occupied)

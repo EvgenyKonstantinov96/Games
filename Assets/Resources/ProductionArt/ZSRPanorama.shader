@@ -56,7 +56,7 @@ Shader "ZSR/Panorama"
                 // Fit to the widest sprint frustum once per aspect. Fitting
                 // to m00 alone made the painted city breathe against the 3D one.
                 float aspect = abs(UNITY_MATRIX_P._m11 / UNITY_MATRIX_P._m00);
-                float span = max(_SkyFraming.x, (112.0 * max(aspect, .45) + 16.0)
+                float span = max(_SkyFraming.x, (120.0 * max(aspect, .45) + 16.0)
                     / min(_SkyFraming.z, 1.0 - _SkyFraming.z));
                 output.uv = world.xy * float2(1.0, _SkyFraming.y) / span + _SkyFraming.zw;
                 output.height = world.y;

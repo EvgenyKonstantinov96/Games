@@ -420,7 +420,7 @@ namespace ZombieSurvivalRun
             if (dead) return;
             if (bundled != null) { bundled.Tick(running, speed, walking); return; }
             speed = Mathf.Abs(speed);
-            if (walking) speed *= .60f;
+            // The caller already derived cadence from the current road speed.
             if (animator != null && animator.runtimeAnimatorController != null)
                 animator.speed = Mathf.Clamp(speed, .6f, 2.1f);
             if (Time.time >= hitUntil)

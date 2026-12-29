@@ -34,6 +34,7 @@ namespace ZombieSurvivalRun
         public static ZSRGame Instance;
         public ZSRState State;
         public float PavementSpeed => 2f;
+        public float SurgeStrength => 0f;
         public float SteeringStep=>FrameStep;
         public float FrameStep => Mathf.Min(Time.deltaTime, .05f);
         public HeroObserver Hero = new();
@@ -43,7 +44,7 @@ namespace ZombieSurvivalRun
     sealed class HeroObserver { public int Selection; public float VisibleTravelX; }
     partial class ShotActor
     {
-        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(int hero, float phase, float posePhase, float s, float rate, float lateralTravel, float phaseTravel, float dt, float inputStep) {} }
+        sealed class SoleObserver { public void Restore() {} public void Reset() {} public void Apply(int hero, float phase, float s, float rate, float lateralTravel, float phaseTravel, float dt, float inputStep) {} }
         SoleObserver strideContacts;
         readonly Transform transform=new(),weaponSocket=new(),muzzleFlash=new(),footLeft=new(),footRight=new();
         Transform barrelRotor,spine,head;
@@ -59,11 +60,11 @@ namespace ZombieSurvivalRun
         bool shotPending;
         float flashTime,recoil,aimTime,kick,barrelSpeed,barrelAngle;
         float gaitPhase,rate=1,desiredRate=1,walkBlend,legWeight,age,actionSpeed=1,blend,blendDuration=.09f;
-        float steeringRoll,steeringHeading,supportWeight,breathPhase, retractedDistance;
+        float steeringRoll,surgeLean,steeringHeading,supportWeight,breathPhase, retractedDistance;
         Vector3 aimPoint;
         float observedRecoil;
         int samples;
-        void Sample(float runPosePhase=0f)=>samples++;
+        void Sample(float leftPhase,float rightPhase)=>samples++;
         void ApplyUpperBodyAim(float dt)=>observedRecoil=recoil;
         void ApplyAim() {}
         sealed class InfectedObserver { public bool Alive, Frozen; }

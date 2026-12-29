@@ -46,6 +46,13 @@ namespace ZombieSurvivalRun
         internal float SpawnDepthScale => Level <= OriginalLevels
             ? Speed / (11.7f + (Level - 1) * .22f)
             : 1.154f + .17f * escalation;
+        // Preserve the decision window even if the player is already
+        // sprinting. Do not push coin lines or infected waves farther away.
+        internal float GateDepth(float surgeScale) =>
+            Math.Max(39f * SpawnDepthScale, 1.90f * Speed * surgeScale);
+        internal float HazardDepth(float surgeScale) =>
+            Math.Max(43f * SpawnDepthScale, 1.65f + 2.02f * Speed * surgeScale);
+
         internal float Duration => Level <= OriginalLevels
             ? (IsBoss ? 84f + Environment * 4f : 66f + Position * 4f + Environment * 2f)
             : (IsBoss ? 90f : 73f) + Position * 2f + escalation * 9f;

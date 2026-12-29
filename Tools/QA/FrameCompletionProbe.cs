@@ -57,6 +57,7 @@ namespace UnityEngine
         public static float MoveTowards(float a,float b,float delta) => RealMath.MoveTowards(a,b,delta);
         public static float InverseLerp(float a,float b,float value) => RealMath.InverseLerp(a,b,value);
         public static float SmoothStep(float a,float b,float value) => RealMath.SmoothStep(a,b,value);
+        public static float Clamp01(float x) => RealMath.Clamp01(x);
         public static float Clamp(float x,float a,float b) => RealMath.Clamp(x,a,b);
         public static int RoundToInt(float x) => RealMath.RoundToInt(x);
         public static float PerlinNoise(float x,float y) => .5f;
@@ -157,6 +158,7 @@ namespace ZombieSurvivalRun
         int State => IsRunning ? 1 : 0;
         readonly CameraObserver camera3D = new();
         (float Scale, bool unused) pace = (1f, false);
+        internal float SurgeStrength => Mathf.Clamp01((pace.Scale - 1f) / (ZSRRunPace.SurgeScale - 1f));
         float shieldTimer;
         int cameraFrames => camera3D.AspectReads;
         int finishes;
@@ -607,6 +609,24 @@ namespace ZombieSurvivalRun
             float startingFov = zoom.camera3D.fieldOfView;
             var forward = zoom.camera3D.transform.rotation.Forward;
             zoom.pace.Scale = ZSRRunPace.WalkScale;
+            var sprint = NewGame();
+            sprint.FrameRunCamera(0f);
+            float original = sprint.camera3D.fieldOfView;
+            sprint.pace.Scale = ZSRRunPace.SurgeScale;
+            float priorFov = original;
+            for (int i=0;i<120;i++)
+            {
+                sprint.FrameRunCamera(0f,1f/60f);
+                float zoomStep = sprint.camera3D.fieldOfView - priorFov;
+                Need(zoomStep>=0f && zoomStep<.55f && sprint.camera3D.transform.rotation.Forward==forward,
+                    "Abrupt surge zoom or horizon displacement");
+                priorFov=sprint.camera3D.fieldOfView;
+            }
+            Need(Math.Abs(priorFov-original-3.6f)<.001f,"Missing surge expansion");
+            sprint.pace.Scale=1f;
+            for (int i=0;i<120;i++) sprint.FrameRunCamera(0f,1f/60f);
+            Need(Math.Abs(sprint.camera3D.fieldOfView-original)<.001f,"Residual surge zoom");
+            Console.WriteLine("SURGE CAMERA PASS: +3.6 degrees, gradual entry, horizon held, recovery.");
             var reset = NewGame();
             reset.pace.Scale = ZSRRunPace.WalkScale;
             reset.FrameRunCamera(0f);

@@ -81,8 +81,10 @@ namespace ZombieSurvivalRun
         internal float Velocity => Hero.Velocity;
         internal ZSRPace Pace => pace.Mode;
         internal float PaceScale => pace.Scale;
+        internal float PavementSpeed => Pavement;
         internal float Pavement => ZSRHeroGait.SurfaceSpeed(11.7f)*pace.Scale;
-        internal float WalkBlend => Hero.WalkingBlend(this);
+        internal bool ShortStride => Hero.ShortStride(this);
+        internal float WalkBlend => ZSRHeroGait.WalkBlend(Pavement, ShortStride);
         internal float Recharge => pace.Recharge;
         internal float WorldStep => frameClock.Step;
         internal float SteeringStep;
@@ -388,7 +390,7 @@ static class GestureProbe
                 Need(g.X==0&&g.Pace==(direction>0?ZSRPace.Surge:ZSRPace.Walk),"Consumed vertical gesture must not drag or retrigger");scenarios++;
                 Point(touch,false,x,y);
                 for(int frame=0;frame<30;frame++)g.Step();
-                Need(g.X==0f && Math.Abs(g.Pavement*3.6f-(direction>0?44.1f:5.425f))<.0001f,
+                Need(g.X==0f && Math.Abs(g.Pavement*3.6f-(direction>0?49f:10.85f))<.0001f,
                     "Vertical swipe must reach the same level-one speed as keyboard after pointer release");
             }
             {
@@ -516,6 +518,7 @@ static class GestureProbe
                 key.wKey.isPressed=key.wKey.wasPressedThisFrame=!slow;
                 g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
                 Need(g.Pace==(slow?ZSRPace.Walk:ZSRPace.Surge)&&g.Recharge>0f,"Keyboard starts one pace action and its HUD cooldown");
+                Need(!g.ShortStride,"The torso may not start walking on the input edge at running speed");
                 Need(g.X<0f&&g.Velocity<0f,"Combined pace and lateral keys must move on their first frame");
                 for(int i=1;i<(int)(hz*.40f);i++)g.Step(dt);
                 Need(g.X<-1.5f&&g.Velocity<0f,"Lateral control remains responsive during both pace actions");
@@ -523,9 +526,9 @@ static class GestureProbe
                 key.aKey.isPressed=false;
                 for(int i=(int)(hz*.40f);i<(int)(hz*.75f);i++)g.Step(dt);
                 Need(g.X==steeringStopped&&g.Velocity==0f,"Sideways release holds its position while changing pace");
-                Need(Math.Abs(g.Pavement*3.6f-(slow?5.425f:44.1f))<.0001f,
+                Need(Math.Abs(g.Pavement*3.6f-(slow?10.85f:49f))<.0001f,
                     "Keyboard action must change actual pavement speed after Advance, not only Mode");
-                if(slow)Need(g.WalkBlend>.7f,"The slow action must request an actual walking pose");
+                if(slow)Need(g.WalkBlend>.30f && g.WalkBlend<.5f,"The slow action must request a shorter jogging stride");
                 float oldScale=g.PaceScale;
                 key.sKey.wasPressedThisFrame=!slow;key.wKey.wasPressedThisFrame=slow;
                 g.Step(dt);key.sKey.wasPressedThisFrame=key.wKey.wasPressedThisFrame=false;
@@ -535,8 +538,9 @@ static class GestureProbe
                 for(int i=0;i<hz*2;i++)
                 {
                     g.Step(dt);
-                    if(slow&&g.Pace==ZSRPace.Run&&g.Pavement<2.75f)
-                    { Need(g.WalkBlend>0f,"Walk pose must persist while pavement is still walking during recovery");recoverySeen=true; }
+                    if(slow)Need(g.ShortStride==(g.Pavement<5.65f),"Torso must follow leg blend during recovery");
+                    if(slow&&g.Pace==ZSRPace.Run&&g.Pavement<5f)
+                    { Need(g.WalkBlend>0f,"Jog pose must persist through the beginning of recovery");recoverySeen=true; }
                 }
                 Need(!slow||recoverySeen,"Slow recovery interval observed");
                 Need(g.Pace==ZSRPace.Run&&g.PaceScale==1f,"Two-second pace ends and physically returns to normal");

@@ -69,6 +69,7 @@ namespace ZombieSurvivalRun
         const float RunCameraLead = .34f;
         const float RunCameraFov = 56f;
         const float RunCameraPaceFov = 1.4f;
+        const float RunCameraSurgeFov = 3.6f;
         const float RunCameraReferenceAspect = .45f;
         const float RunCameraZoomResponse = 9f;
         internal const float RunLaneLimit = 4.3f;
@@ -104,6 +105,7 @@ namespace ZombieSurvivalRun
         internal float DepthRatio => ZSRDepthMap.Surface(Plan.Speed).Ratio;
         internal float PaceScale => pace.Scale * Run.speed;
         internal ZSRPace Pace => pace.Mode;
+        internal float SurgeStrength => pace.Surge;
         internal float PaceRecharge => pace.Recharge;
         internal float RunPaceMultiplier => Plan.SpawnDepthScale;
         // The road, enemies, pickups and obstacles must advance by the same capped step.
@@ -814,7 +816,9 @@ namespace ZombieSurvivalRun
         void FrameRunCamera(float heroX, float renderStep = 0f)
         {
             float aspect = Mathf.Max(.1f, camera3D.aspect);
-            float baseFov = RunCameraFov + (pace.Scale - 1f) * RunCameraPaceFov;
+            float baseFov = RunCameraFov + (pace.Scale > 1f
+                ? RunCameraSurgeFov * SurgeStrength
+                : (pace.Scale - 1f) * RunCameraPaceFov);
             float targetFov = aspect >= RunCameraReferenceAspect ? baseFov :
                 2f * Mathf.Atan(Mathf.Tan(baseFov * Mathf.Deg2Rad * .5f) * (RunCameraReferenceAspect / aspect)) * Mathf.Rad2Deg;
             float targetX = heroX * RunCameraFollow;
@@ -1224,7 +1228,7 @@ namespace ZombieSurvivalRun
                 if(index==0 && Hero.Health<=15)index=6;
                 second=(BonusKind)(6+index);
             }
-            float depth = AvailableTrafficDepth(39f * RunPaceMultiplier);
+            float depth = AvailableTrafficDepth(Plan.GateDepth(ZSRRunPace.SurgeScale));
             var a = gatePool.Rent((int)first, worldRoot.transform, "Bonus gate");
             var b = gatePool.Rent((int)second, worldRoot.transform, "Bonus gate");
             a.Sister = b;
@@ -1241,7 +1245,7 @@ namespace ZombieSurvivalRun
         {
             int sequence = obstacleIndex++;
             float side = Plan.Roll(10, sequence) < .5f ? -1f : 1f;
-            float desiredDepth = 43f * RunPaceMultiplier;
+            float desiredDepth = Plan.HazardDepth(ZSRRunPace.SurgeScale);
             bool split = Plan.SplitHazard(sequence);
             var first = RentObstacle(side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence));
             var second = split ? RentObstacle(-side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence + 900)) : null;

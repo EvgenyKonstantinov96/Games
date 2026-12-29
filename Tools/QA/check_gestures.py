@@ -32,9 +32,9 @@ with tempfile.TemporaryDirectory() as temp:
         'public void Advance(float dt,InputGame g) { bool running=g.IsRunning; '+
         expression(actor,'float inputStep =')+
         block(actor,'if (running && inputStep > 0f)').replace('ZSRGame.RunLaneLimit','RunLaneLimit')+'}'+
-        'internal float WalkingBlend(InputGame g) { bool running=g.IsRunning; '+
+        'internal bool ShortStride(InputGame g) { bool running=g.IsRunning; '+
         next(line.strip() for line in actor.splitlines() if line.strip().startswith('bool walking = running'))+
-        'return ZSRHeroGait.WalkBlend(g.Pavement,walking); }'+'}}}')
+        'return walking; }'+'}}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{
         'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([rt/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',

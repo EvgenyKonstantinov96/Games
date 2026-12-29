@@ -65,7 +65,7 @@ namespace PoseCheck
         Motion sampledMotion, outgoingMotion;
         readonly Graph graph;
         readonly Mixer mixer = new(), lowerBody = new(), heroLayers = new();
-        readonly Clip currentPose = new(), previousPose = new(), legRun = new(), legWalk = new();
+        readonly Clip currentPose = new(), previousPose = new(), legRun = new(), legWalk = new(), leftRun = new(), rightRun = new();
         object legMask = null;
         bool hero = true;
         readonly Quaternion restHead = Quaternion.AngleAxis(7f, N.Vector3.UnitX);
@@ -101,21 +101,21 @@ namespace PoseCheck
                 motion = from;
                 blend = 0f;
                 gaitPhase = .90f;
-                Sample(.87f);
+                Sample(.87f, .91f);
                 Change(Motion.Reload);
                 Change(to);
                 foreach (float phase in new[] { .95f, .01f, .05f })
                 {
                     gaitPhase = phase;
-                    float run = phase * .92f;
-                    Sample(run);
+                    Sample(.28f, .62f);
+                    Assert(Math.Abs(leftRun.GetTime()*Fps - Starts[(int)Motion.Move] - .28f * Durations[(int)Motion.Move]) < .00001 &&
+                           Math.Abs(rightRun.GetTime()*Fps - Starts[(int)Motion.Move] - .62f * Durations[(int)Motion.Move]) < .00001,
+                           "Individual leg phases lost on a gait transition");
                     int i = (int)from;
-                    float torso = phase + (run - phase) * .32f;
-                    float expected = from == Motion.Walk || from == Motion.WalkFire ? phase : torso;
+                    float expected = phase;
                     double lower = (legRun.GetTime()*Fps - Starts[(int)Motion.Move]) / Durations[(int)Motion.Move];
                     double upper = (currentPose.GetTime()*Fps - Starts[(int)to]) / Durations[(int)to];
-                    Assert(Math.Abs(lower-run)<.00001 && Math.Abs(upper-
-                        (to==Motion.Walk||to==Motion.WalkFire?phase:torso))<.00001,
+                    Assert(Math.Abs(lower-phase)<.00001 && Math.Abs(upper-phase)<.00001,
                         "Spine swing is distributed over each stride, feet retain road timing");
                     double observed = (previousPose.GetTime()*Fps - Starts[i]) / Durations[i];
                     if (Math.Abs(observed - expected) > .00001)
@@ -123,7 +123,7 @@ namespace PoseCheck
                 }
                 Change(Motion.Hit);
                 double hold = previousPose.GetTime();
-                Sample(.12f);
+                Sample(.12f, .12f);
                 if (previousPose.GetTime() != hold) throw new Exception("Hit advanced the old stride");
             }
             Console.WriteLine("BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.");
@@ -140,14 +140,14 @@ namespace PoseCheck
                 (Motion.Death, .09f, 1f), (Motion.Idle, 0f, 0f) })
             {
                 (motion, blend) = (clip.Item1, clip.Item2);
-                Sample(gaitPhase);
+                Sample(gaitPhase, gaitPhase);
                 Assert(heroLayers.layerOne == clip.Item3, "Infected action gait layer " + motion);
             }
             motion = Motion.Death;
             foreach (float remaining in new[] { .75f, .5f, .25f, 0f })
             {
                 legWeight = remaining;
-                Sample(gaitPhase);
+                Sample(gaitPhase, gaitPhase);
                 Assert(heroLayers.layerOne == remaining, "Release the final step before landing");
             }
             var root = new Transform();
@@ -174,7 +174,7 @@ namespace PoseCheck
                 gaitPhase = frame / 40f;
                 steeringRoll = 3.5f * MathF.Sin(frame * .019f);
                 steeringHeading = 18f * MathF.Cos(frame * .023f);
-                Sample(gaitPhase);
+                Sample(gaitPhase, gaitPhase);
                 Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head must recover sampled pose");
                 Steer();
                 var weightShift = Quaternion.AngleAxis(-steeringRoll * .75f, transform.up) *
@@ -184,7 +184,7 @@ namespace PoseCheck
                 Assert(Quaternion.Angle(head.localRotation, restHead) < 3.44f, "bounded neck compensation");
             }
             steeringRoll = steeringHeading = 0f;
-            Sample(gaitPhase);
+            Sample(gaitPhase, gaitPhase);
             Steer();
             Assert(Quaternion.Angle(head.localRotation, restHead) < .08f, "head returns to neutral");
         }

@@ -7,9 +7,9 @@ namespace ZombieSurvivalRun
 
     internal sealed class ZSRRunPace
     {
-        internal const float SurgeScale = 1.26f;
-        // A brisk 5.43–6.20 km/h walk, with the same two-second tactical window.
-        internal const float WalkScale = .155f;
+        internal const float SurgeScale = 1.40f;
+        // Short recovery jog at 10.85–12.4 km/h. Keep the two-second input window.
+        internal const float WalkScale = .31f;
         internal const float SurgeSeconds = 2f;
         internal const float WalkSeconds = 2f;
         internal const float RechargeSeconds = 4.20f;
@@ -17,6 +17,9 @@ namespace ZombieSurvivalRun
         internal ZSRPace Mode { get; private set; }
         internal float Scale { get; private set; } = 1f;
         internal float Recharge { get; private set; }
+        // Only a player-initiated surge drives the lens and the forward lean.
+        // Level speed, slow motion and expedition multipliers stay independent.
+        internal float Surge => Mathf.Clamp01((Scale - 1f) / (SurgeScale - 1f));
         float elapsed;
         ZSRPace action;
 
@@ -52,12 +55,12 @@ namespace ZombieSurvivalRun
             float target = walk ? WalkScale : SurgeScale;
             if (elapsed < duration)
             {
-                float blend = walk ? Ramp(elapsed, .4f, .04f) : Ramp(elapsed, .14f, .035f);
+                float blend = walk ? Ramp(elapsed, .4f, .04f) : Ramp(elapsed, .21f, .05f);
                 Scale = blend == 1f ? target : Mathf.Lerp(1f, target, blend);
                 return;
             }
             Mode = ZSRPace.Run;
-            float recovery = Ramp(elapsed - duration, walk ? .4f : .16f, .04f);
+            float recovery = Ramp(elapsed - duration, walk ? .4f : .24f, .05f);
             Scale = Mathf.Lerp(target, 1f, recovery);
             if (recovery == 1f) action = ZSRPace.Run;
         }
@@ -96,32 +99,47 @@ namespace ZombieSurvivalRun
         internal static float ContactStance(int hero, float walkBlend, float pavement)
         {
             float blend = Math.Clamp(walkBlend, 0f, 1f);
-            return Mathf.Lerp(SprintStance(hero, pavement), .65f, blend);
+            // A jog still has a flight interval. Do not pin the shoe through
+            // the long double-support interval of a walking animation.
+            return Mathf.Lerp(SprintStance(hero, pavement), .405f, blend);
         }
 
+        // A planted foot must follow the road. Its airborne partner must
+        // NOT accelerate through mid-swing on the other foot's contact.
+        // Return a phase on the original clip for one limb at a time.
         internal static float RunPosePhase(int hero, float phase, float pavement)
         {
             float authored = RunStance(hero);
             float support = SprintStance(hero, pavement);
-            float half = phase >= .5f ? .5f : 0f;
-            float step = phase - half;
             if (support >= authored) return phase;
             float plantedRate = authored / support;
-            if (step <= support) return half + step * plantedRate;
+            if (phase <= support) return phase * plantedRate;
 
-            // Keep heel strike and toe-off at the authored positions. Ease over
-            // more frames of swing, with zero acceleration at both joins.
-            // Limit the shoulder width on fast surges so cruise never stalls.
-            float flight = .5f - support;
-            float ramp = Mathf.Min(.23f * flight, (.5f - authored - .33f * flight) / (plantedRate - .33f));
-            float cruise = (.5f - authored - plantedRate * ramp) / (flight - ramp);
-            float t = step - support;
-            float edge = Mathf.Min(t, flight - t);
-            float u = Mathf.Min(edge / ramp, 1f);
-            // Integral of 1 - smoothstep(u). The area of either shoulder is ramp / 2.
-            float blendTime = ramp * u * (1f - u * u * (1f - .5f * u));
+            // Integrate two smooth velocity transitions and a cruise segment
+            // over the entire flight. Both joins have zero acceleration.
+            float flight = 1f - support;
+            // Leave toe-off at road speed, then take the load off the
+            // knee before the heel curls upward. Build speed more gradually
+            // before landing. The two ramps have different durations.
+            float ramp = Mathf.Min(.14f * flight, (1f - authored - .55f * flight) / (plantedRate - .55f));
+            float cruise = (1f - authored - plantedRate * ramp) / (flight - ramp);
+            float launch = .62f * ramp;
+            float landing = 2f * ramp - launch;
+            float t = phase - support;
+            bool ending = t > flight - landing;
+            float span = ending ? landing : launch;
+            float edge = ending ? flight - t : t;
+            float u = Mathf.Min(edge / span, 1f);
+            float blendTime = span * u * (1f - u * u * (1f - .5f * u));
             float advance = cruise * edge + (plantedRate - cruise) * blendTime;
-            return half + (t < .5f * flight ? authored + advance : .5f - advance);
+            return ending ? 1f - advance : authored + advance;
+        }
+
+        internal static float RightPosePhase(int hero, float phase, float pavement)
+        {
+            float local = phase < .5f ? phase + .5f : phase - .5f;
+            float sample = RunPosePhase(hero, local, pavement);
+            return sample < .5f ? sample + .5f : sample - .5f;
         }
 
         // Map the existing campaign's course speeds to 35..40 km/h, then convert
@@ -160,9 +178,9 @@ namespace ZombieSurvivalRun
         internal static float WalkBlend(float physicalPavementSpeed, bool walkRequested)
         {
             if (!walkRequested) return 0f;
-            // Keep the brisk 5.43–6.20 km/h plateau in the walk take (80–93%).
-            // A half-run here overextends the trailing leg and drives the hip down.
-            float t = Math.Clamp((3.35f - physicalPavementSpeed) / 2.22f, 0f, 1f);
+            // Blend a short running stride with the walk take. The new
+            // recovery speed is too high for a heel-to-toe walking cycle.
+            float t = Math.Clamp((5.65f - physicalPavementSpeed) / 5.8f, 0f, 1f);
             return t * t * (3f - 2f * t);
         }
 

@@ -39,6 +39,28 @@ namespace ZombieSurvivalRun
             var mesh = new Mesh();
             Vector3 foot = new Vector3(.31f, .09f, .17f);
             int samples = 0;
+            batch.Begin();
+            batch.Surge(.5f,0f);
+            batch.Upload(mesh);
+            Require(mesh.n==0);
+            batch.Advance(.05f,.52f);
+            batch.Begin();
+            batch.Surge(.5f,1f);
+            batch.Upload(mesh);
+            Require(mesh.n==6);
+            float mark=mesh.Center(1).z;
+            for(int i=0;i<6;i++) Require(Near(Math.Abs(mesh.Center(i).x-.5f),1.04f));
+            batch.Advance(.05f,.61f);
+            batch.Begin();
+            batch.Surge(.5f,1f);
+            batch.Upload(mesh);
+            Require(Near(mesh.Center(1).z,mark-.61f));
+            batch.Reset();
+            batch.DrawSteps(Color.white);
+            batch.Surge(.5f,1f);
+            batch.Upload(mesh);
+            Require(mesh.n==5);
+            Console.WriteLine("SURGE LIGHT PASS: symmetric, clear centre, pavement travel, inactive and reset.");
             foreach (float size in new[]{.7f, 1f, 2.6f})
             foreach (bool palms in new[]{false,true})
             {
@@ -121,6 +143,7 @@ namespace ZombieSurvivalRun
                 batch.Pylons(Vector3.forward * 10, Color.white);
                 batch.Rail(19);
                 batch.DrawSteps(Color.white);
+                batch.Surge(0f,1f);
                 for (int i=0;i<4;i++) batch.ContactPair(foot,foot,2f+i,1f,i==0);
                 batch.Upload(mesh);
             }

@@ -22,8 +22,9 @@ namespace ZombieSurvivalRun
         AnimationLayerMixerPlayable heroLayers;
         AnimationMixerPlayable lowerBody;
         AnimationClipPlayable legRun, legWalk;
-        AvatarMask legMask;
-        float walkBlend, legWeight;
+        AvatarMask legMask, leftMask, rightMask;
+        AnimationClipPlayable leftRun, rightRun;
+        float walkBlend, legWeight, surgeLean;
         Motion motion, sampledMotion, outgoingMotion;
         float age, gaitPhase, blend, blendDuration = .09f, rate = 1f, actionSpeed = 1f, steeringRoll;
         float desiredRate = 1f;
@@ -443,7 +444,17 @@ namespace ZombieSurvivalRun
                     lowerBody = AnimationMixerPlayable.Create(graph, 2);
                     legWalk = AnimationClipPlayable.Create(graph, take);
                     legWalk.SetApplyFootIK(false);
-                    graph.Connect(legRun, 0, lowerBody, 0);
+                    // The pelvis keeps an even clock. Each airborne leg has
+                    // its own time warp, unaffected by the other heel strike.
+                    // Mix in the short stride only after both legs are sampled.
+                    var run = AnimationLayerMixerPlayable.Create(graph, 3);
+                    graph.Connect(legRun, 0, run, 0);
+                    run.SetInputWeight(0, 1f);
+                    leftRun = AddLegClock(run, 1, take, animator.transform, hierarchy,
+                        footLeft.parent.parent, out leftMask);
+                    rightRun = AddLegClock(run, 2, take, animator.transform, hierarchy,
+                        footRight.parent.parent, out rightMask);
+                    graph.Connect(run, 0, lowerBody, 0);
                     graph.Connect(legWalk, 0, lowerBody, 1);
                     graph.Connect(lowerBody, 0, heroLayers, 1);
                 }
@@ -455,15 +466,28 @@ namespace ZombieSurvivalRun
             }
             else output.SetSourcePlayable(mixer);
             graph.Play();
-            Sample(gaitPhase);
+            Sample(gaitPhase, gaitPhase);
         }
 
-        static AvatarMask CreateLegMask(Transform root, Transform[] bones, Transform spine, Transform supportClavicle)
+        AnimationClipPlayable AddLegClock(AnimationLayerMixerPlayable layer, int index, AnimationClip take,
+            Transform root, Transform[] bones, Transform thigh, out AvatarMask mask)
+        {
+            var clock = AnimationClipPlayable.Create(graph, take);
+            clock.SetApplyFootIK(false);
+            graph.Connect(clock, 0, layer, index);
+            mask = CreateLegMask(root, bones, null, null, thigh);
+            layer.SetLayerMaskFromAvatarMask((uint)index, mask);
+            layer.SetInputWeight(index, 1f);
+            return clock;
+        }
+
+        static AvatarMask CreateLegMask(Transform root, Transform[] bones, Transform spine, Transform supportClavicle,
+            Transform thigh = null)
         {
             var mask = new AvatarMask();
             // These shipped FBXs use generic transform bindings relative to the Animator.
             // In particular the pelvis moves, while the entire Spine branch belongs to the action.
-            Transform pelvis = spine.parent;
+            Transform pelvis = thigh == null ? spine.parent : null;
             mask.transformCount = bones.Length;
             for (int i = 0; i < bones.Length; i++)
             {
@@ -472,7 +496,7 @@ namespace ZombieSurvivalRun
                 for (var child = bone; child != root; child = child.parent)
                     path = path.Length == 0 ? child.name : child.name + "/" + path;
                 mask.SetTransformPath(i, path);
-                mask.SetTransformActive(i, IsStrideBone(bone, pelvis, spine, supportClavicle));
+                mask.SetTransformActive(i, thigh != null ? bone.IsChildOf(thigh) : IsStrideBone(bone, pelvis, spine, supportClavicle));
             }
             return mask;
         }
@@ -494,7 +518,7 @@ namespace ZombieSurvivalRun
             gaitPhase = Mathf.Repeat(stridePhase, 1f);
             walking = false;
             blend = 0f;
-            walkBlend = legWeight = steeringRoll = 0f;
+            walkBlend = legWeight = steeringRoll = surgeLean = 0f;
             moving = !hero;
             armSampled = false;
             if (!hero) swingWeight = legWeight = 1f;
@@ -506,14 +530,13 @@ namespace ZombieSurvivalRun
             rate = desiredRate = 1f;
             supportWeight = 0f;
             HideFlash();
-            if (!hero && graph.IsValid()) Sample(gaitPhase);
+            if (!hero && graph.IsValid()) Sample(gaitPhase, gaitPhase);
         }
 
         public void Tick(bool run, float speed, bool walk = false)
         {
             moving = run;
             walking = run && walk && hasWalkClips;
-            if (walk && !hasWalkClips) speed *= .59f;
             desiredRate = Mathf.Clamp(speed, hero ? .55f : -1.75f, hero ? 2.1f : 1.75f);
             if (IsShooting(motion) && run && aimTime > 0f)
                 Change(Shooting);
@@ -611,6 +634,9 @@ namespace ZombieSurvivalRun
             bool striding = moving && motion != Motion.Death;
             float pavement = game != null ? game.PavementSpeed : 0f;
             bool playerStride = hero && game != null && game.IsRunning && game.Hero != null;
+            // Sample once for both the release ray and the presentation pose.
+            // Pitch the spine from the hips and let head compensation steady the gaze.
+            surgeLean = playerStride ? 6f * game.SurgeStrength : 0f;
             float targetWalkBlend = playerStride ? ZSRHeroGait.WalkBlend(pavement, walking) : 0f;
             walkBlend = Mathf.MoveTowards(walkBlend, targetWalkBlend, dt / .14f);
             float release = !hero && motion == Motion.Death ? .16f : .10f;
@@ -638,14 +664,15 @@ namespace ZombieSurvivalRun
             }
             blend = Mathf.Max(0f, blend - dt);
             strideContacts?.Restore();
-            float runPosePhase = playerStride ? ZSRHeroGait.RunPosePhase(game.Hero.Selection, gaitPhase, pavement) : gaitPhase;
-            Sample(runPosePhase);
+            float leftPhase = playerStride ? ZSRHeroGait.RunPosePhase(game.Hero.Selection, gaitPhase, pavement) : gaitPhase;
+            float rightPhase = playerStride ? ZSRHeroGait.RightPosePhase(game.Hero.Selection, gaitPhase, pavement) : gaitPhase;
+            Sample(leftPhase, rightPhase);
             if (infected != null) ApplyInfectedPose(dt);
             if (playerStride && striding)
             {
                 float stance = ZSRHeroGait.ContactStance(game.Hero.Selection, walkBlend, pavement);
                 float lateralTravel = game.Hero.VisibleTravelX;
-                strideContacts?.Apply(game.Hero.Selection, gaitPhase, runPosePhase, stance, pavement,
+                strideContacts?.Apply(game.Hero.Selection, gaitPhase, stance, pavement,
                     lateralTravel, phaseTravel, dt, game.SteeringStep);
             }
             else strideContacts?.Reset();
@@ -838,7 +865,7 @@ namespace ZombieSurvivalRun
             {
                 Vector3 stride = transform.InverseTransformVector(footLeft.position - footRight.position);
                 var load = upperAim.FollowStep(stride, legWeight, walkBlend, dt);
-                var response = Quaternion.AngleAxis(load.x,transform.rotation * Vector3.right) *
+                var response = Quaternion.AngleAxis(load.x + surgeLean * legWeight, transform.rotation * Vector3.right) *
                     Quaternion.AngleAxis(load.y * leftSide,transform.forward);
                 spine.rotation = response * spine.rotation;
                 head.rotation = Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(response),.82f) * head.rotation;
@@ -885,16 +912,12 @@ namespace ZombieSurvivalRun
                     Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(thoraxTurn), .24f) * head.rotation;
         }
 
-        void Sample(float runPosePhase)
+        void Sample(float leftPhase, float rightPhase)
         {
             int index = (int)motion;
-            // Only the leg layer needs the extra speed at foot contact. Keep
-            // the same cycle and heel strikes for the shoulders and rifle,
-            // but distribute most of their swing evenly across the stride.
-            float torsoPhase = hero && legMask != null
-                ? gaitPhase + (runPosePhase - gaitPhase) * .32f : runPosePhase;
-            float samplePhase = motion == Motion.Walk || motion == Motion.WalkFire ? gaitPhase : torsoPhase;
-            float time = IsGait(motion) ? samplePhase * Durations[index] / Fps : age;
+            // Pelvis, shoulders and weapon follow a steady clock, including
+            // during crossfades. Only the two leg branches retime contact.
+            float time = IsGait(motion) ? gaitPhase * Durations[index] / Fps : age;
             currentPose.SetTime((Starts[index] + Mathf.Min(time * Fps, Durations[index])) / Fps);
             sampledMotion = motion;
             // Keep the outgoing torso and its weapon on the same footfall
@@ -902,9 +925,7 @@ namespace ZombieSurvivalRun
             if (blend > 0f && IsGait(motion) && IsGait(outgoingMotion))
             {
                 int from = (int)outgoingMotion;
-                float phase = outgoingMotion == Motion.Walk || outgoingMotion == Motion.WalkFire
-                    ? gaitPhase : torsoPhase;
-                previousPose.SetTime((Starts[from] + phase * Durations[from]) / Fps);
+                previousPose.SetTime((Starts[from] + gaitPhase * Durations[from]) / Fps);
             }
             float linear = Mathf.Clamp01(blend / blendDuration);
             float outgoing = linear * linear * (3f - 2f * linear);
@@ -912,9 +933,11 @@ namespace ZombieSurvivalRun
             mixer.SetInputWeight(1, outgoing);
             if (legMask != null)
             {
-                legRun.SetTime((Starts[(int)Motion.Move] + runPosePhase * Durations[(int)Motion.Move]) / Fps);
+                legRun.SetTime((Starts[(int)Motion.Move] + gaitPhase * Durations[(int)Motion.Move]) / Fps);
                 if (hero)
                 {
+                    leftRun.SetTime((Starts[(int)Motion.Move] + leftPhase * Durations[(int)Motion.Move]) / Fps);
+                    rightRun.SetTime((Starts[(int)Motion.Move] + rightPhase * Durations[(int)Motion.Move]) / Fps);
                     Motion walk = hasWalkClips ? Motion.Walk : Motion.Move;
                     legWalk.SetTime((Starts[(int)walk] + gaitPhase * Durations[(int)walk]) / Fps);
                     lowerBody.SetInputWeight(0, 1f - walkBlend);
@@ -971,6 +994,8 @@ namespace ZombieSurvivalRun
         {
             if (graph.IsValid()) graph.Destroy();
             if (legMask != null) Destroy(legMask);
+            if (leftMask != null) Destroy(leftMask);
+            if (rightMask != null) Destroy(rightMask);
         }
     }
 }

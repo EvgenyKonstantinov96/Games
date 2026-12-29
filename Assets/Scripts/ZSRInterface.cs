@@ -1258,12 +1258,17 @@ namespace ZombieSurvivalRun
                 hudPace.text = g.Pace switch
                 {
                     ZSRPace.Surge => SurgeLabel,
-                    ZSRPace.Walk => "↓ БЫСТРЫЙ ШАГ",
-                    _ => rechargeSeconds > 0 ? "РЫВОК / ШАГ ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ШАГ"
+                    ZSRPace.Walk => "↓ ЛЁГКИЙ БЕГ",
+                    _ => rechargeSeconds > 0 ? "МАНЁВР ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ЗАМЕДЛЕНИЕ"
                 };
                 hudPace.color = g.Pace == ZSRPace.Surge ? Gold : Cyan;
             }
-            paceFill.Set(1f - g.PaceRecharge / ZSRRunPace.RechargeSeconds);
+            // Drain while active. Refill only during the remaining cooldown.
+            float total = ZSRRunPace.RechargeSeconds;
+            float duration = g.Pace == ZSRPace.Walk ? ZSRRunPace.WalkSeconds : ZSRRunPace.SurgeSeconds;
+            float remaining = total - duration;
+            paceFill.Set(Mathf.Clamp01(g.Pace == ZSRPace.Run ? 1f - g.PaceRecharge / remaining
+                : (g.PaceRecharge - remaining) / duration));
         }
 
         float ModalDark(float height)

@@ -94,7 +94,7 @@ namespace ZombieSurvivalRun
         Motion sampledMotion, outgoingMotion;
         Motion motion=Motion.Fire;
         float aimTime=.55f,recoil=.057f,breathPhase, retractedDistance;
-        float steeringRoll,steeringHeading,legWeight,walkBlend;
+        float steeringRoll,steeringHeading,legWeight,walkBlend,surgeLean;
         Vector3 aimPoint;
         Vector3 socketPosition;
         Quaternion socketRest=Quaternion.identity,sampledSpine=Quaternion.identity,sampledHead=Quaternion.identity;
@@ -390,6 +390,7 @@ namespace ZombieSurvivalRun
                     sampledSupportUpper=supportUpper.localRotation;sampledSupportLower=supportLower.localRotation;
                     sampledSupportHand=supportHand.localRotation;sampledSupport=true;
                     steeringHeading=heading;steeringRoll=wholeBodyBank;motion=Motion.Fire;
+                    surgeLean=frame<219 && heading>0f ? 6f : 0f;
                     moving=true;breathPhase=retractedDistance=0;upperAim.Reset();walking=frame>=219;walkBlend=walking?1f:0f;supportWeight=1f;
                     Vector3 target=new(side,elevation,depth);
                     TrackAim(target);Fire(target);

@@ -273,6 +273,15 @@ static class Program
   game.AcidThreat=true;Invoke("UpdateHUD",game);
   var label="↑ РЫВОК +"+Mathf.RoundToInt((ZSRRunPace.SurgeScale-1)*100)+"%";
   Assert(HasText(label),"Surge caption must match gameplay");
+  void CheckPaceWidth(float seconds, float width)
+  {
+      game.PaceRecharge=seconds;
+      Invoke("UpdateHUD",game);
+      Assert(Math.Abs(Meter("pace ready").rectTransform.sizeDelta.x-width)<.01f,"Active duration or cooldown width");
+  }
+  CheckPaceWidth(4.2f,84);
+  CheckPaceWidth(3.2f,42);
+  CheckPaceWidth(4.2f,84);
   float ShieldX()=>((RectTransform)Active(host.transform).Single(o=>o.GetComponent<Text>()?.text=="ЩИТ 7").transform.parent).anchoredPosition.x;
   Assert(ShieldX()==84,"Second bonus moves into second slot");
   Dump(Path.Combine(Output,"hud-threat.json"));
@@ -291,13 +300,17 @@ static class Program
   game.AcidThreat=false;game.DamageSeconds=0;game.CurrentNotice="";game.CurrentNoticePriority=ZSRNoticePriority.Status;
   game.DamageFlash=0;game.Hero.Health=0;game.BossAlive=false;game.Pace=ZSRPace.Walk;
   Invoke("UpdateHUD",game);
-  Assert(HasText("↓ БЫСТРЫЙ ШАГ") && ShieldX()==9 && !notice.gameObject.activeSelf,"Walk, expired bonus and hidden notice");
+  Assert(HasText("↓ ЛЁГКИЙ БЕГ") && ShieldX()==9 && !notice.gameObject.activeSelf,"Walk, expired bonus and hidden notice");
   Assert(!Find("АПТЕЧКА").interactable&&!Find("ГРАНАТА").interactable&&!Find("ДРОН").interactable,"Zero-HP input guard");
-  game.Pace=ZSRPace.Run;game.PaceRecharge=1.8f;game.Hero.Health=112;
+  CheckPaceWidth(3.2f,42);
+  game.Pace=ZSRPace.Run;
+  CheckPaceWidth(1.1f,42);
+  Console.WriteLine("PACE HUD PASS: full start, half-duration on both actions, half recharge.");
+  game.PaceRecharge=1.8f;game.Hero.Health=112;
   Invoke("UpdateHUD",game);
-  Assert(HasText("РЫВОК / ШАГ ЧЕРЕЗ 2 С"),"Cooldown after an active pace");
+  Assert(HasText("МАНЁВР ЧЕРЕЗ 2 С"),"Cooldown after an active pace");
   game.PaceRecharge=0;Invoke("UpdateHUD",game);
-  Assert(HasText("↑ РЫВОК     ↓ ШАГ"),"Ready after cooldown");
+  Assert(HasText("↑ РЫВОК     ↓ ЗАМЕДЛЕНИЕ"),"Ready after cooldown");
   Image Meter(string name)=>Active(host.transform).Single(o=>o.name==name).GetComponent<Image>();
   var health=Meter("health fill");
   var trail=Meter("health damage trail");
@@ -311,7 +324,7 @@ static class Program
   Assert(trail.rectTransform.sizeDelta.x<289 && trail.rectTransform.sizeDelta.x>health.rectTransform.sizeDelta.x,"Trail settles");
   game.Hero.Health=112;Invoke("UpdateHUD",game);
   Assert(health.color.r<.3f && health.rectTransform.sizeDelta.x==289 && trail.rectTransform.sizeDelta.x==289,"Healed HP resets both bars");
-  Console.WriteLine("HUD ALERT PASS: "+label+", brisk walk, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.");
+  Console.WriteLine("HUD ALERT PASS: "+label+", recovery jog, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.");
   game.Weapon=WeaponType.Rifle;game.SetWeaponRank(WeaponType.Rifle,18);game.Coins=12000;game.State=ZSRState.Defeat;Draw();Dump(Path.Combine(Output,"defeat.json"));
   Assert(Active(host.transform).Any(o=>o.GetComponent<Text>()?.text.StartsWith("До улучшения оружия") == true),"Replay tips are based on the current upgrade shortfall");
   Tap("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. 999");

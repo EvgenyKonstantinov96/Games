@@ -23,7 +23,7 @@ def main():
     game=(ROOT/'Assets/Scripts/ZSRGame.cs').read_text()
     camera=[re.search(r'\b'+name+r'\s*=\s*(-?[\d.]+)f;',game)[1] for name in (
         'RunCameraHeight','RunCameraDepth','RunCameraLookHeight','RunCameraLookDepth','RunCameraFov','RunCameraReferenceAspect',
-        'RunCameraPaceFov')]
+        'RunCameraPaceFov','RunCameraSurgeFov')]
     pacing=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     camera.extend(re.search(r'\b'+name+r'\s*=\s*([\d.]+)f;',pacing)[1] for name in ('WalkScale','SurgeScale'))
     code="using UnityEngine; namespace ZombieSurvivalRun { partial class ProbeEffects {\n"+"\n".join(constants)+"\n"+"\n".join(

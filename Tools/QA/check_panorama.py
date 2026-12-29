@@ -28,7 +28,7 @@ pitch = atan((setting("Height") - setting("LookHeight")) / (setting("LookDepth")
 stable = 'UNITY_MATRIX_P._m11 / UNITY_MATRIX_P._m00' in shader
 if stable:
     slope = float(re.search(r'\(([0-9.]+) \* max\(aspect, .45\) \+ 16.0\)', shader)[1])
-    assert slope > 208 * tan(radians(setting("Fov") + .26 * setting("PaceFov")) / 2)
+    assert slope > 208 * tan(radians(setting("Fov") + setting("SurgeFov")) / 2)
 else:
     assert "208.0 / abs(UNITY_MATRIX_P._m00) + 16.0" in shader
 worst = 0
@@ -39,8 +39,8 @@ for frame, (u, v) in zip(frames, [(.79, .29), (.77, .64)]):
     span, ratio, cu, cv = numbers(frame)
     for aspect in [.39, 390/844, .5, .5625, .75]:
         spans = []
-        for scale in [.155, 1, 1.26]:
-            sy = tan(radians(setting("Fov") + (scale - 1) * setting("PaceFov")) / 2)
+        for change in [(0.31 - 1) * setting("PaceFov"), 0, setting("SurgeFov")]:
+            sy = tan(radians(setting("Fov") + change) / 2)
             sy *= max(1., setting("ReferenceAspect") / aspect)
             sx = sy * aspect
             extent = slope*max(aspect, setting("ReferenceAspect")) if stable else 208*sx

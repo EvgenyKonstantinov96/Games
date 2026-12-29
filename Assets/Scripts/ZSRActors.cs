@@ -185,9 +185,10 @@ namespace ZombieSurvivalRun
             float dt=g.FrameStep;
             bool running=g.IsRunning;
             if (running && itemTime > 0f) itemTime = Mathf.Max(0f, itemTime - dt);
-            // Keep the walking blend during the physical recovery too: Mode
-            // returns to Run before the road has accelerated back to running.
-            bool walking = running && (g.Pace == ZSRPace.Walk || g.PaceScale < .999f);
+            // Switch the shoulders only when the legs start shortening the
+            // stride. The button edge and the end of the timer both precede
+            // the physical change in speed.
+            bool walking = running && ZSRHeroGait.WalkBlend(g.PavementSpeed, true) > 0f;
             // An input sampled this frame cannot act during earlier frames
             // whose simulation time is being recovered after a render hitch.
             float inputStep = running ? g.SteeringStep : 0f;
@@ -217,12 +218,13 @@ namespace ZombieSurvivalRun
             if (rigged != null)
             {
                 rigged.transform.localEulerAngles = new Vector3(0, fallbackHeading, fallbackBank + hitT * 4f);
-                if (running) rigged.SetRunningSpeed(walking ? gaitRate * .60f : gaitRate);
+                if (running) rigged.SetRunningSpeed(gaitRate);
                 hitT = Mathf.MoveTowards(hitT, 0, dt * 3.2f);
                 return;
             }
             if (running)
-                stride += dt * 10.2f * gaitRate * (walking ? .60f : 1f);
+                stride += 2f * Mathf.PI * ZSRHeroGait.PhaseAdvance(Selection, g.PavementSpeed,
+                    ZSRHeroGait.WalkBlend(g.PavementSpeed, walking), dt);
             float gait=running?Mathf.Sin(stride):0f;
             float leftLift=running?Mathf.Max(0,-gait):0f;
             float rightLift=running?Mathf.Max(0,gait):0f;

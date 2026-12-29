@@ -53,6 +53,7 @@ namespace ZombieSurvivalRun
             }
             foreach (var gate in gatePool.Active)
                 layer.Pylons(gate.transform.position, ZSRVeilGateView.Appearance(gate.Kind).tint);
+            layer.Surge(Hero.VisualFeet.x, SurgeStrength);
             // The economy tier keeps the baked lens and original spill.
             if (Application.targetFrameRate == 30) return;
             foreach (var chunk in road) layer.Rail(chunk.transform.position.z);
@@ -144,6 +145,7 @@ namespace ZombieSurvivalRun
         readonly Vector3[] strikes = new Vector3[4];
         readonly float[] life = new float[4];
         int next;
+        float pavementPhase;
 
         internal ZSRRoadBatch()
         {
@@ -167,6 +169,7 @@ namespace ZombieSurvivalRun
         internal void Reset()
         {
             next = 0;
+            pavementPhase = 0f;
             System.Array.Clear(life, 0, life.Length);
             Begin();
         }
@@ -182,11 +185,27 @@ namespace ZombieSurvivalRun
         // new foot lands. A sprint or a time dilation never slides the splash.
         internal void Advance(float dt, float travel)
         {
+            pavementPhase = Mathf.Repeat(pavementPhase + travel, 4f);
             for (int i = 0; i < life.Length; ++i)
             {
                 if (life[i] <= 0f) continue;
                 life[i] -= dt;
                 strikes[i].z -= travel;
+            }
+        }
+
+        // Elongated amber returns on wet pavement move at the actual road
+        // speed. Fade at both ends before wrapping. Keep the centre clear.
+        internal void Surge(float runnerX, float strength)
+        {
+            if (strength <= 0f) return;
+            for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < 3; ++i)
+            {
+                float z = 8.5f - Mathf.Repeat(pavementPhase + i * 4f + (side < 0 ? 1f : 0f), 12f);
+                float fade = Mathf.Clamp01((8.5f - z) * .6f) * Mathf.Clamp01((z + 3.5f) * .9f);
+                float x = runnerX + side * 1.04f;
+                Floor(new Vector3(x, 0f, z), .053f, 1.22f, Amber, strength * fade * .56f, 2);
             }
         }
 

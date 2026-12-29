@@ -100,6 +100,7 @@ class StepContactProbe
             heel = bone.InverseTransformPoint(bone.position - (root.forward * .073f + root.up * .085f) * scale);
             ball = bone.InverseTransformPoint(bone.position + (root.forward * .163f - root.up * .085f) * scale);
         }
+        public float SwingBendRate { get; private set; }
         public void Measure(bool contact, float pavement, float phase, float frame)
         {
             // A stable contact alone can conceal a knee snap at toe-off. Work
@@ -118,7 +119,11 @@ class StepContactProbe
             {
                 HingeRate = Math.Max(HingeRate, Vector3.Angle(previousHinge, hinge) / frame);
                 KneeSpeed = Math.Max(KneeSpeed, (knee - previousKnee).magnitude / frame);
-                BendRate = Math.Max(BendRate, Math.Abs(bend - previousBend) / frame);
+                float rate = Math.Abs(bend - previousBend) / frame;
+                BendRate = Math.Max(BendRate, rate);
+                // Catch the free knee snapping forward as the other leg lands.
+                if (!contact && !planted && previousPhase >= .40f && phase >= previousPhase && phase <= .80f)
+                    SwingBendRate = Math.Max(SwingBendRate, rate);
             }
             previousHinge = hinge;
             previousBend = bend;
@@ -182,8 +187,15 @@ class StepContactProbe
             squaredAcceleration += acceleration * acceleration;
             samples++;
         }
+        public float PeakFlex;
         public void Report(string name, string scenario)
         {
+            if (scenario is "run" or "surge")
+            {
+                Console.WriteLine($"SWING FLEX {name} {scenario}: peak {PeakFlex:F1} deg/s during phases 0.40..0.80");
+                if (!(PeakFlex > 100 && PeakFlex < 960))
+                    throw new Exception($"Frozen or snapping knee on {name} {scenario}");
+            }
             double source = Math.Sqrt(rawSpeed / loadSamples);
             double result = Math.Sqrt(carriedSpeed / loadSamples);
             if (!(result > .50 * source && result < source))
@@ -201,7 +213,7 @@ class StepContactProbe
     {
         int hero = model.name == "Eva" ? 1 : 0;
         float maxOriginal=0, maxFinal=0, worstRatio=0;
-        foreach(float speed in new[]{9.72f,11.11f,12.25f,14f})
+        foreach(float speed in new[]{9.72f,11.11f,13.61f,15.56f})
         foreach(int hz in new[]{20,30,60,120})
         {
             float support=ZSRHeroGait.ContactStance(hero,0,speed);
@@ -211,10 +223,9 @@ class StepContactProbe
             for(int tick=0;tick<=hz*3;tick++)
             {
                 float phase=Mathf.Repeat(tick*advance,1);
-                float pose=ZSRHeroGait.RunPosePhase(hero,phase,speed);
-                Sample(model.run,pose,0).Set(hip);
+                Sample(model.run,phase,0).Set(hip);
                 float y=hip.localPosition.y;
-                float adjusted=y+ZSRStrideContacts.Cushion(hero,phase,pose,support,ZSRHeroGait.SprintBlend(speed));
+                float adjusted=y+ZSRStrideContacts.Cushion(hero,phase,support,ZSRHeroGait.SprintBlend(speed));
                 if(tick>0)
                 {
                     before=Math.Max(before,Math.Abs(y-prev)*hz);
@@ -312,8 +323,9 @@ class StepContactProbe
             phase=Mathf.Repeat(phase+phaseTravel,1f);
             contacts.Restore();
             float runPosePhase=ZSRHeroGait.RunPosePhase(hero,phase,pavement);
+            float rightPosePhase=ZSRHeroGait.RightPosePhase(hero,phase,pavement);
             for(int i=0; i<bones.Length; i++)
-                Pose.Mix(Sample(model.run,runPosePhase,i),Sample(model.walk,phase,i),walkBlend).Set(bones[i]);
+                Pose.Mix(Sample(model.run,i==0?phase:i>=4?rightPosePhase:runPosePhase,i),Sample(model.walk,phase,i),walkBlend).Set(bones[i]);
             float stance=ZSRHeroGait.ContactStance(hero,walkBlend,pavement);
             float[] length = new float[4];
             for (int side=0;side<2;side++)
@@ -324,7 +336,7 @@ class StepContactProbe
             }
             foreach (var foot in feet) foot.SampleKnee();
             float sampledHip = bones[0].position.y;
-            contacts.Apply(hero,phase,runPosePhase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
+            contacts.Apply(hero,phase,stance,pavement,lateralTravel,phaseTravel,dt,inputStep);
             gap.Measure(dt);
             var stride = root.InverseTransformVector(bones[3].position - bones[6].position);
             var inputLoad = ZSRUpperBodyAim.StepLoad(stride,1f,walkBlend);
@@ -374,6 +386,7 @@ class StepContactProbe
             }
             wall += frame;
         }
+        if (swing != null) swing.PeakFlex = Math.Max(swing.PeakFlex, feet.Max(f => f.SwingBendRate));
         if (hz >= 60 && feet.Any(foot => foot.Contacts < 3 || foot.SupportedIntervals < 2))
             throw new Exception($"Missing alternating ground contacts for {model.name} {scenario} at {hz} Hz.");
         if (scenario is "run" or "surge" && feet.Any(f => f.MaxBend < 107f || f.MaxBend > 127f ||
@@ -476,13 +489,17 @@ class StepContactProbe
         float maxJump=0f;
         const float window=.0005f;
         foreach (int hero in new[]{0,1})
-        for(int i=0;i<=100;i++)
+        for(int i=0;i<=113;i++)
         {
             float speed=1.5f+i*.125f;
             float Film(float phase) => ZSRHeroGait.RunPosePhase(hero,phase,speed);
             float toe=ZSRHeroGait.ContactStance(hero,0f,speed);
-            if(Math.Abs(Film(toe)-ZSRHeroGait.RunStance(hero))>1e-5f || Math.Abs(Film(.5f)-.5f)>1e-5f)
+            if(Math.Abs(Film(toe)-ZSRHeroGait.RunStance(hero))>1e-5f || Math.Abs(ZSRHeroGait.RightPosePhase(hero,.5f+toe,speed)-.5f-ZSRHeroGait.RunStance(hero))>1e-5f ||
+                Math.Abs(ZSRHeroGait.RightPosePhase(hero,.5f,speed)-.5f)>1e-5f)
                 throw new Exception("Run clip moved off the authored contact keys");
+            if(speed>9f && (Film(.5f+window)-Film(.5f-window))/(2f*window) > 1f)
+                throw new Exception("Free leg accelerated at opposite heel strike");
+            maxJump=Math.Max(maxJump,Math.Abs((Film(window)+Film(1f-window)-1f)/window));
             foreach(float join in new[]{toe,.5f,toe+.5f})
             {
                 float jump=Math.Abs((Film(join+window)-2f*Film(join)+Film(join-window))/window);
@@ -496,7 +513,7 @@ class StepContactProbe
                     throw new Exception("Run phase stalled or exceeded support speed");
             }
         }
-        Console.WriteLine($"RUN CLIP: 202 hero/speed pairs, largest derivative change at contact {maxJump:F4}.");
+        Console.WriteLine($"RUN CLIP: 228 hero/speed pairs, largest derivative change at contact {maxJump:F4}.");
         if(maxJump>.001f)throw new Exception("Run pose speed jumped abruptly at contact");
         bool irregular = args.Contains("--irregular");
         if (irregular) Console.WriteLine("IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.");

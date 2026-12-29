@@ -47,21 +47,19 @@ namespace ZombieSurvivalRun
             LeftSupported = RightSupported = false;
         }
 
-        // A faster foot-contact clock also compresses the vertical dip in the
-        // imported pelvis track. Remove that component and redistribute it over
-        // a real step. Keep the low point at mid-support. The coefficients are
-        // fitted to Max and Eva's aligned run FBXs, in metres (StepContactProbe).
-        internal static float Cushion(int hero, float phase, float posePhase, float support, float sprint)
+        // Recenter the pelvis dip on mid-support as contact shortens at
+        // speed. Amplitudes are fitted to the aligned run FBXs in metres.
+        internal static float Cushion(int hero, float phase, float support, float sprint)
         {
             if (sprint <= 0f) return 0f;
             float amplitude = hero == 1 ? .01270f : .01369f;
             const float cycles = 4f * Mathf.PI;
-            float original = Mathf.Sin(cycles * posePhase + .2513f);
+            float original = Mathf.Sin(cycles * phase + .2513f);
             float distributed = Mathf.Cos(cycles * (phase - .5f * support));
-            return amplitude * sprint * (original - .82f * distributed);
+            return amplitude * sprint * (original - .65f * distributed);
         }
 
-        internal void Apply(int hero, float phase, float posePhase, float authoredStance, float pavement, float lateralTravel,
+        internal void Apply(int hero, float phase, float authoredStance, float pavement, float lateralTravel,
             float phaseTravel, float dt, float inputStep)
         {
             if (dt <= 0f) return;
@@ -99,7 +97,7 @@ namespace ZombieSurvivalRun
             var pelvisPosition = sampledPelvis;
             pelvisPosition.x = Mathf.Lerp(sampledPelvis.x, centredPelvisX, .30f * sprint);
             // Do this before support IK so it can still reach both sole anchors.
-            float cushion = Cushion(hero, phase, posePhase, authoredStance, sprint);
+            float cushion = Cushion(hero, phase, authoredStance, sprint);
             pelvis.localPosition = pelvisPosition + pelvis.parent.InverseTransformVector(Vector3.up * cushion);
             float travel = pavement * dt;
             // A planted foot can match full lateral travel. Only yield on
