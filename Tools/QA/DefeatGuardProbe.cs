@@ -42,7 +42,7 @@ namespace ZombieSurvivalRun
     partial class MedicalGame
     {
         bool Equipped(int id)=>true;
-        class History {public int kits; public void Gain(int points){}} readonly History Run=new();
+        readonly ExpeditionRun Run=new(); int Earned;
 
         ZSRState State=ZSRState.Playing;
         ZSRFrameClock frameClock;
@@ -67,6 +67,41 @@ namespace ZombieSurvivalRun
 
         public static void Check()
         {
+            var chain = new MedicalGame();
+            chain.ApplyBonus(BonusKind.Shield);
+            chain.ApplyBonus(BonusKind.Shield);
+            Need(chain.Earned==0 && chain.Run.charge==0, "Repeat rewarded");
+            chain.ApplyBonus(BonusKind.Magnet,false);
+            Need(chain.Earned==25 && chain.Run.charge==12 && chain.Run.linkTime==0, "Missing combo");
+            chain.ApplyBonus(BonusKind.RapidFire);
+            chain.Run.Tick(12f,1f,0f,12f);
+            chain.ApplyBonus(BonusKind.Shield);
+            Need(chain.Earned==25 && chain.Run.charge==12, "Expired combo");
+            chain.Hero.Health=0;
+            chain.ApplyBonus(BonusKind.DoubleDamage);
+            Need(chain.Earned==25 && chain.Run.charge==12, "Post-defeat combo");
+            var single = new ExpeditionRun();
+            Need(!single.LinkGate(1,false) && single.linkTime==0, "Unreachable last pair");
+            var powers = new ExpeditionRun();
+            foreach(var route in new[]{Route.Campaign,Route.LastMag})
+            foreach(int hp in new[]{15,16})
+            for(int mask=0;mask<1024;mask++)
+            {
+                powers.route=route;
+                int available=0;
+                for(int i=0;i<10;i++)
+                {
+                    powers.powers[i]=(mask>>i)&1;
+                    if(powers.powers[i]==0 && (i!=0 || hp>15) && (i!=1 || !powers.Limited))available++;
+                }
+                for(int i=0;i<10;i++)
+                {
+                    int choice=powers.ChoosePower(i,hp);
+                    Need((choice<0)==(available==0) && (choice<0 || powers.powers[choice]==0 &&
+                        (choice!=0 || hp>15) && (choice!=1 || !powers.Limited)), "Unsafe special gate");
+                }
+            }
+            Console.WriteLine("GATE LINK PASS: repeat, pair, expiry, defeat, 40960 power offers including LastMag and low HP.");
             foreach (var first in new[] { BonusKind.RapidFire, BonusKind.DoubleDamage })
             {
                 var other = first == BonusKind.DoubleDamage ? BonusKind.RapidFire : BonusKind.DoubleDamage;

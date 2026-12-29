@@ -83,6 +83,7 @@ namespace ZombieSurvivalRun
     {
         public static GameObject MeshPart(string mesh,string name,Transform parent,Vector3 pos,Vector3 scale,Material mat) => new();
     }
+    sealed class ZSRRoadBatch { public void Blast(Vector3 at,float radius,float ratio) {} }
     partial class ProbeEffects
     {
         readonly Transform transform = new GameObject().transform;
@@ -93,6 +94,10 @@ namespace ZombieSurvivalRun
             var fx = new ProbeEffects { lineMaterial = new Material() };
             fx.Explode(Vector3.zero, 4f, .4f);
             var first = fx.blasts[0].Line;
+            fx.Tick(.24f, 4f, Vector3.zero);
+            if(!first.enabled || Math.Abs(first.transform.localScale.x-4f)>.0001f ||
+               Math.Abs(first.transform.localScale.z-1.6f)>.0001f || Math.Abs(first.transform.position.z+.96f)>.0001f)
+                throw new Exception("Blast radius or pavement travel mismatch");
             fx.Tick(.5f, 4f, Vector3.zero);
             if (first.enabled) throw new Exception("Expired blast is visible");
             fx.Explode(Vector3.right, 2f, .8f);

@@ -138,7 +138,7 @@ namespace ZombieSurvivalRun
         {
             combatEffects.Explode(point,2.4f,1);
             audioSource.PlayOneShot(boomAudio,.42f);
-            if((point-Hero.VisualFeet).sqrMagnitude<5.76f) HurtPlayer(16,ZSRDamageKind.Slam,point.x);
+            if((point-new Vector3(Hero.PositionX,0f,0f)).sqrMagnitude<5.76f) HurtPlayer(16,ZSRDamageKind.Explosion,point.x);
         }
         internal int Protect(ZSRZombie actor,int damage)
         {

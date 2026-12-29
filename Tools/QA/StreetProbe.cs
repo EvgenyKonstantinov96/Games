@@ -93,7 +93,7 @@ namespace ZombieSurvivalRun
     {
         public static Material Surface => null;
         public static Material FixtureSurface(int chapter) => null;
-        public static void PlaceRoadDeck(params object[] args) {}
+        public static MeshFilter PlaceRoadDeck(params object[] args) => null;
         public static void PlaceShoulderGlows(params object[] args) {}
         public static readonly List<int> Banks = new();
         public static void PlaceBridgeRepairs(Transform road, float length, float rail, int chapter, int variant)

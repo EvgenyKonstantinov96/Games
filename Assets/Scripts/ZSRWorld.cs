@@ -64,6 +64,7 @@ namespace ZombieSurvivalRun
         internal const float RailX = 4.98f;
         int chapter;
         Vector3 origin;
+        internal MeshFilter Deck { get; private set; }
         double phase;
         ParticleSystem[] landmarkEffects;
 
@@ -75,7 +76,7 @@ namespace ZombieSurvivalRun
             phase = 0;
             origin = new Vector3(0, 0, Length * (index - .5f));
             transform.position = origin;
-            ZSRTrackArt.PlaceRoadDeck(transform, DeckWidth, Length);
+            Deck = ZSRTrackArt.PlaceRoadDeck(transform, DeckWidth, Length);
             ZSRTrackArt.PlaceShoulderGlows(transform, Length, RailX, ZSRCampaignStyle.For(chapter).Accent);
             ZSRTrackArt.PlaceBridgeRepairs(transform, Length, RailX, chapter, (index + district.Sector) & 1);
             for (int side = -1; side <= 1; side += 2)
@@ -312,7 +313,7 @@ namespace ZombieSurvivalRun
         ZSRDepthMap depthMap;
         [SerializeField] ZSRVeilGateView view;
         float previousHeroX;
-        bool resolved;
+        bool resolved, canStartLink;
 
         internal Vector2 SceneDepthBounds => new Vector2(transform.position.z - .35f, transform.position.z + .35f);
 
@@ -324,8 +325,9 @@ namespace ZombieSurvivalRun
             transform.position = position;
         }
 
-        public void Build(BonusKind kind, float x, float z)
+        public void Build(BonusKind kind, float x, float z, bool startsPair = true)
         {
+            canStartLink = startsPair;
             Kind = kind;
             var game = ZSRGame.Instance;
             CourseZ = z;
@@ -354,8 +356,8 @@ namespace ZombieSurvivalRun
                 if (crossed)
                 {
                     if (Sister != null) Sister.Resolve(false, 0f);
-                    if((int)Kind>=6)game.GainPower((int)Kind-6);
-                    else game.ApplyBonus(Kind);
+                    if((int)Kind>=6)game.GainPower((int)Kind-6,canStartLink);
+                    else game.ApplyBonus(Kind,canStartLink);
                 }
             }
             view.Tick(game.Elapsed, distance, hero.x - gateX);

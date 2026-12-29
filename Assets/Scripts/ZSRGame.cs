@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 namespace ZombieSurvivalRun
 {
     public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing, Base }
-    public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam }
+    public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam, Collapse, Explosion }
     public enum ItemType { Medkit, Grenade, Drone, Armor }
     internal enum ZSRNoticePriority { Status, Damage, Threat }
 
@@ -133,6 +133,8 @@ namespace ZombieSurvivalRun
             ZSRDamageKind.Claw => "УДАР ЗОМБИ",
             ZSRDamageKind.Acid => "КИСЛОТА",
             ZSRDamageKind.Collision => "СТОЛКНОВЕНИЕ",
+            ZSRDamageKind.Collapse => "ОБВАЛ",
+            ZSRDamageKind.Explosion => "ВЗРЫВ",
             _ => "УДАР БОССА"
         };
         public bool IsShielded => shieldTimer > 0;
@@ -449,6 +451,7 @@ namespace ZombieSurvivalRun
             if (camera3D.GetComponent<AudioListener>() == null) camera3D.gameObject.AddComponent<AudioListener>();
             combatEffects.BindCamera(camera3D);
             roadLight = ZSRRoadLight.Create(this, worldRoot.transform);
+            combatEffects.ground = roadLight?.Steps;
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -569,6 +572,7 @@ namespace ZombieSurvivalRun
 
         void OnDestroy()
         {
+            breach?.Dispose();
             if (chapterAirMaterial != null) Destroy(chapterAirMaterial);
             if (postProfile != null) Destroy(postProfile);
         }
@@ -729,6 +733,7 @@ namespace ZombieSurvivalRun
             combatEffects.Tick(dt, PavementSpeed, Hero.ItemOrigin);
 
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
+            combatEffects.SetClock(dt, Time.deltaTime);
             roadLight?.Steps.Advance(dt, dt * PavementSpeed);
             UpdateField(dt);
             if(Hero.Health<=0)return;
@@ -1219,26 +1224,26 @@ namespace ZombieSurvivalRun
         void SpawnGates()
         {
             int sequence = gateIndex++;
+            float nextInterval=GateInterval(gateIndex,Chapter);
+            bool canStartLink=nextInterval<ExpeditionRun.LinkSeconds && Elapsed+nextInterval<LevelLength-13f;
             var (first, second) = GateChoices(Level, sequence, Hero.Health, Hero.MaxHealth,
-                shieldTimer > 0f, droneTimer > 0f);
+                shieldTimer > 0f, droneTimer > 0f, doubleTimer, rapidTimer, magnetTimer);
             if(Level>=3 && sequence%2==1 && (sequence%4==1 || !Run.Campaign))
             {
-                int index=(Level-3+sequence/2)%10;
-                if(index==1 && Run.Limited)index=4;
-                if(index==0 && Hero.Health<=15)index=6;
-                second=(BonusKind)(6+index);
+                int index=Run.ChoosePower((Level-3+sequence/2)%10, Hero.Health);
+                if(index>=0)second=(BonusKind)(6+index);
             }
             float depth = AvailableTrafficDepth(Plan.GateDepth(ZSRRunPace.SurgeScale));
             var a = gatePool.Rent((int)first, worldRoot.transform, "Bonus gate");
             var b = gatePool.Rent((int)second, worldRoot.transform, "Bonus gate");
             a.Sister = b;
             b.Sister = a;
-            a.Build(first, -2.5f, depth);
-            b.Build(second, 2.5f, depth);
+            a.Build(first, -2.5f, depth, canStartLink);
+            b.Build(second, 2.5f, depth, canStartLink);
             a.gameObject.SetActive(true);
             b.gameObject.SetActive(true);
-            Notify("← " + ZSRVeilGateView.Appearance(first).label + "    •    " +
-                ZSRVeilGateView.Appearance(second).label + " →", 2f);
+            string offer = second == BonusKind.Triple ? "×3 ЗА 15 HP" : ZSRVeilGateView.Appearance(second).label;
+            Notify("← " + ZSRVeilGateView.Appearance(first).label + "    •    " + offer + " →", 2f);
         }
 
         void SpawnObstacle()
@@ -1277,10 +1282,15 @@ namespace ZombieSurvivalRun
 
         internal void RecycleObstacle(ZSRObstacle obstacle) => obstaclePool.Return(obstacle, obstacle.ArtKind);
 
-        float AvailableTrafficDepth(float desiredDepth, ZSRObstacle first = null, ZSRObstacle second = null)
+        float AvailableTrafficDepth(float desiredDepth, ZSRObstacle first = null, ZSRObstacle second = null, bool field = false)
         {
             trafficDepths.Clear();
             trafficSpans.Clear();
+            if (!field && Run.eventKind is >= 0 and <= 2 && Run.eventDepth > 0)
+            {
+                trafficDepths.Add(Run.eventDepth / DepthRatio);
+                trafficSpans.Add(new Vector2(Run.eventDepth - 2.2f, Run.eventDepth + 2.2f));
+            }
             foreach (var gate in gatePool.Active)
             {
                 if (gate.CourseZ > 0f) trafficDepths.Add(gate.CourseZ);
@@ -1308,7 +1318,8 @@ namespace ZombieSurvivalRun
             else
             {
                 float center = ZSRDepthMap.Surface(Plan.Speed).ToMeters(candidate);
-                bounds = new Vector2(center - .35f, center + .35f);
+                float halfDepth = field ? 2.2f : .35f;
+                bounds = new Vector2(center - halfDepth, center + halfDepth);
             }
             return SpaceTrafficLayout(candidate, Plan.Speed * ZSRRunPace.SurgeScale * 1.30f,
                 DepthRatio, bounds, trafficDepths, trafficSpans);
@@ -1366,7 +1377,8 @@ namespace ZombieSurvivalRun
             (spawned & 1) != 0 ? 8f : 24f + 4f * chapter;
 
         internal static (BonusKind left, BonusKind right) GateChoices(int level, int sequence,
-            int health, int maximum, bool shieldActive, bool droneActive)
+            int health, int maximum, bool shieldActive, bool droneActive,
+            float damage = 0f, float rapid = 0f, float magnet = 0f)
         {
             // Maintain a clear opening choice. Rotate the following offers,
             // never trade a useful gate for a heal on a full health bar.
@@ -1376,13 +1388,30 @@ namespace ZombieSurvivalRun
                 ? BonusKind.Heal : phase == 1 ? BonusKind.Magnet : BonusKind.DoubleDamage;
             var right = phase == 2 && level >= 5 && !droneActive ? BonusKind.Turret :
                 phase != 1 && level >= 2 && !shieldActive ? BonusKind.Shield : BonusKind.RapidFire;
+            // Prefer a complementary effect over a refresh when one is still useful.
+            if (left != BonusKind.Heal)
+            {
+                if (damage > 0 && rapid <= 0 && right != BonusKind.RapidFire) left = BonusKind.RapidFire;
+                else if (rapid > 0 && damage <= 0) left = BonusKind.DoubleDamage;
+                else if (left == BonusKind.DoubleDamage && damage > 0 && magnet <= 0) left = BonusKind.Magnet;
+                else if (left == BonusKind.Magnet && magnet > 0) left = BonusKind.DoubleDamage;
+            }
+            if (right == BonusKind.RapidFire && rapid > 0)
+            {
+                if (level >= 2 && !shieldActive) right = BonusKind.Shield;
+                else if (level >= 5 && !droneActive) right = BonusKind.Turret;
+                else if (left != BonusKind.Magnet && magnet <= 0) right = BonusKind.Magnet;
+            }
             return (left, right);
         }
 
-        public void ApplyBonus(BonusKind kind)
+        public void ApplyBonus(BonusKind kind, bool canStartLink = true)
         {
-            if (!IsRunning || Hero.Health <= 0) return;
+            if (!IsRunning || Hero.Health <= 0 || (uint)kind >= 6) return;
+            int previousCharge=Run.charge;
             audioSource.PlayOneShot(winAudio, .37f);
+            bool linked = Run.LinkGate((int)kind, canStartLink);
+            if (linked) Earned += ExpeditionRun.LinkCoins;
             var appearance = ZSRVeilGateView.Appearance(kind);
             combatEffects.BonusPickup(Hero.VisualFeet, appearance.tint);
             switch (kind)
@@ -1406,15 +1435,21 @@ namespace ZombieSurvivalRun
                         if(Equipped(0))
                         {
                             Medkits++;
-                            Notify("АПТЕЧКА В ЗАПАС  +1", 1.65f);
+                            Notify(linked ? "АПТЕЧКА +1  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ" : "АПТЕЧКА В ЗАПАС  +1", 1.65f);
                         }
                         else
                         {
                             Run.Gain(18);
-                            Notify("ЗАРЯД НАВЫКА  +18",1.3f);
+                            string charge=Run.charge==previousCharge ? "НАВЫК ГОТОВ" : "ЗАРЯД +" + (Run.charge-previousCharge);
+                            Notify(linked ? charge + "  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ" : charge,1.3f);
                         }
                     }
-                    else HealHero(GateHealAmount, false);
+                    else
+                    {
+                        int hp=Hero.Health;
+                        HealHero(GateHealAmount, false);
+                        if (linked) Notify("+" + (Hero.Health-hp) + " HP  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ", 1.65f);
+                    }
                     return;
                 case BonusKind.Turret:
                     StartDrone();
@@ -1422,7 +1457,8 @@ namespace ZombieSurvivalRun
             }
             bool combo = (kind == BonusKind.DoubleDamage || kind == BonusKind.RapidFire)
                 && doubleTimer > 0f && rapidTimer > 0f;
-            Notify(combo ? "×2 УРОН  +  ТЕМП" : appearance.title.ToUpperInvariant(), 1.65f);
+            string result = combo ? "×2 УРОН + ТЕМП" : appearance.title.ToUpperInvariant();
+            Notify(linked ? result + "  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ" : result, 1.65f);
         }
 
         void TickBonuses(float dt)
@@ -1595,7 +1631,9 @@ namespace ZombieSurvivalRun
             LastDamageKind = kind;
             AudioClip sound = kind == ZSRDamageKind.Bite ? biteAudio :
                 kind == ZSRDamageKind.Acid ? acidAudio : clawAudio;
-            audioSource.PlayOneShot(sound != null ? sound : hitAudio, .86f);
+            // The impact already has its own sound. Avoid layering a zombie claw over it.
+            if (kind != ZSRDamageKind.Explosion)
+                audioSource.PlayOneShot(kind == ZSRDamageKind.Collapse ? hitAudio : sound != null ? sound : hitAudio, .86f);
             combatEffects.PlayerHit(Hero.VisualFeet, sourceX, kind == ZSRDamageKind.Acid);
             PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);
         }

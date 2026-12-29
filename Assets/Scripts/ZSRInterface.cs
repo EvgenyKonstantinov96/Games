@@ -755,7 +755,7 @@ namespace ZombieSurvivalRun
         void Bonuses(ZSRGame g)
         {
             TitleBar("БОНУСЫ В ЗАБЕГЕ", g);
-            Label("Ворота идут парами. Можно сочетать эффекты.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
+            Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
             for (int i = 0; i < 6; i++)
             {
                 var kind = (BonusKind)i;

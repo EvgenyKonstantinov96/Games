@@ -19,7 +19,7 @@ namespace ZombieSurvivalRun
         int previousRadio;
         bool radioHasBossRow;
         Button skillButton;
-        Meter skillCharge;
+        Meter skillCharge, linkWindow;
         (int charge,int seconds) skillShown;
         (int streak,int gap,int clock) pursuitShown;
         (int kind,int side,int ticks,int first,int second,int count,int objective) objectiveShown;
@@ -441,6 +441,8 @@ namespace ZombieSurvivalRun
             Block("pursuit panel",132,y,250,47,HudGlass);
             streakText=Label("",137,y,240,23,12,Color.white);
             powerText=Label("",137,y+21,240,23,11,Gold);
+            linkWindow=Bar("gate link time",142,y+44,230,2,Gold);
+            linkWindow.Set(0);
             skillShown=(-1,-1);
             pursuitShown=(-1,-1,-1);
             objectiveShown=(-2,0,0,0,0,0,0);
@@ -494,7 +496,8 @@ namespace ZombieSurvivalRun
                 if(message>=0)radioText.text=Expedition.Radio[message];
             }
             // Only refresh what fits. A live lane warning always wins over buffs.
-            int ticks=Mathf.CeilToInt(r.eventTime), first=0,second=0,count=0;
+            bool distance=r.eventKind is >=0 and <=2 && r.eventDepth>0 && r.eventTime>0;
+            int ticks=Mathf.CeilToInt(distance?r.eventDepth:r.eventTime), first=0,second=0,count=0;
             if(ticks==0)
             {
                 for(int i=0;i<r.powers.Length;i++)
@@ -511,20 +514,27 @@ namespace ZombieSurvivalRun
                 Route.Endless=>(int)r.distance, Route.Hunt=>r.bosses, Route.Rescue=>r.rescued,
                 Route.Daily=>(r.day%3) switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
             };
-            var shown=(r.eventKind,r.eventX<0?-1:1,ticks,first,second,count,info);
+            // The slim meter survives when a route warning takes text priority.
+            linkWindow.Set(Mathf.Clamp01(r.linkTime/ExpeditionRun.LinkSeconds));
+            int link=Mathf.CeilToInt(r.linkTime);
+            if(ticks==0 && count==0 && link>0) info=-link;
+            var shown=(r.eventKind,r.eventX<0?-1:1,distance?-ticks:ticks,first,second,count,info);
             if(objectiveShown==shown)return;
             objectiveShown=shown;
             if(ticks>0)
             {
                 string side=r.eventX<0?"СЛЕВА":"СПРАВА";
                 string action=r.eventKind<=2?"ОПАСНО":r.eventKind==6?"РЫВОК":r.eventKind==9?"РИСК":"СПАСЕНИЕ";
-                powerText.text=action+" "+side+"   "+ticks+" с";
+                if(distance)action=r.eventKind switch {0=>"ОБВАЛ",1=>"КРУШЕНИЕ",_=>"ВЗРЫВ"};
+                powerText.text=action+" "+side+"   "+ticks+(distance?" м":" с");
             }
             else if(first!=0)
             {
                 static string Timer(int key)=>Expedition.Gates[key%16]+" "+(key/16)+"с";
                 powerText.text=Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):"");
             }
+            else if(link>0)
+                powerText.text="ДРУГОЙ БОНУС  +"+ExpeditionRun.LinkCoins+" МОНЕТ   "+link+" с";
             else if(r.route==Route.Daily)
                 powerText.text=(r.day%3) switch {0=>"УНИЧТОЖЕНО  "+info+" / 12",1=>"ВЫЖИТЬ В ТЕМНОТЕ",_=>"ЛУЧШАЯ СЕРИЯ  "+info+" / 6"};
             else powerText.text=g.Goal;

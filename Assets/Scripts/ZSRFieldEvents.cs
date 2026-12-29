@@ -6,10 +6,11 @@ namespace ZombieSurvivalRun
     public sealed partial class ZSRGame
     {
         static readonly string[] Warnings = {
-            "ПРОВАЛ • УЙДИ С ПОЛОСЫ","ВЕРТОЛЁТ ПАДАЕТ","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
+            "ОБВАЛ • СМЕНИ ПОЛОСУ","ВЕРТОЛЁТ ПАДАЕТ","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
             "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА РИСК • +300"
         };
-        Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign,crater;
+        Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign;
+        ZSRBreach breach;
         readonly ZSRProductionArt[] pursuing=new ZSRProductionArt[3];
         readonly bool[] attempted=new bool[3];
         Light lamp;
@@ -43,14 +44,7 @@ namespace ZombieSurvivalRun
                 Box("Beacon housing",rescueSign,Vector3.zero,new Vector3(.9f,.9f,.075f),Gunmetal);
                 for(int i=0;i<2;i++)
                     Box("Aid cross",rescueSign,Vector3.back*.05f,new Vector3(.7f,.17f,.042f),green,new Vector3(0,0,i*90));
-                crater=Pivot("Breach",marker,Vector3.zero);
-                Cylinder("Chasm",crater,Vector3.up*.016f,new Vector3(2.4f,.014f,3.55f),Black);
-                for(int i=0;i<9;i++)
-                {
-                    float angle=i*2*Mathf.PI/9;
-                    Box("Broken road",crater,new Vector3(1.02f*Mathf.Cos(angle),.05f,1.68f*Mathf.Sin(angle)),
-                        new Vector3(.42f,.17f,.32f),ConcreteDark,new Vector3(i*19,i*37,9));
-                }
+                breach = new ZSRBreach(fieldRoot);
                 vehicle=Pivot("Evacuation car",fieldRoot,Vector3.zero);
                 MeshPart("track_wreck","Vehicle",vehicle,Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
                 rotorcraft=Pivot("Falling aircraft",fieldRoot,Vector3.zero);
@@ -111,6 +105,7 @@ namespace ZombieSurvivalRun
         void EndField()
         {
             packs.Clear();
+            breach?.Reset();
             if(fieldRoot==null)return;
             SetNight(false);
             fieldRoot.gameObject.SetActive(false);
@@ -155,7 +150,7 @@ namespace ZombieSurvivalRun
                 if(!BossAlive && Run.bosses<3 && Elapsed>2+Run.bosses*6) SpawnEnemy(ZombieType.Boss,0,30);
                 return;
             }
-            if(Elapsed<Run.nextEvent || Elapsed>LevelLength-6)return;
+            if(Run.eventKind>=0 || Elapsed<Run.nextEvent || Elapsed>LevelLength-6)return;
             // Do not compete for a lane with the final boss's telegraph.
             if(IsBossLevel && Elapsed>LevelLength-22)return;
             bool rescue=Run.route==Route.Rescue;
@@ -179,7 +174,14 @@ namespace ZombieSurvivalRun
                 Run.eventKind=k;
                 Run.eventTime=EventDuration+dt-overshoot;
                 rescueSign.gameObject.SetActive(k==5);
-                crater.gameObject.SetActive(k==0);
+                if (k <= 2)
+                {
+                    // Reserve the complete footprint, including the broken lip,
+                    // against already spawned traffic. Future traffic respects it too.
+                    float depth = AvailableTrafficDepth(Plan.Speed * EventDuration, field: true);
+                    Run.eventStart = depth * DepthRatio;
+                    Run.eventDepth = Run.eventStart + PavementSpeed * (dt - overshoot);
+                }
                 marker.gameObject.SetActive(true);
                 vehicle.gameObject.SetActive(k==2 || k==6);
                 rotorcraft.gameObject.SetActive(k==1);
@@ -193,15 +195,37 @@ namespace ZombieSurvivalRun
         {
             if(blackout)lamp.transform.position=Hero.VisualFeet+new Vector3(0,1.48f,.5f);
             if(Run.robot>0)bot.position=RobotPosition();
+            breach?.Advance(PavementSpeed * dt);
             if(Run.eventKind<0)return;
-            float remaining=Run.eventTime;
-            Run.eventTime=Mathf.Max(0,remaining-dt);
-            float t=Run.eventTime/EventDuration;
-            marker.position=new Vector3(Run.eventX,0,t*24);
-            int kind=Run.eventKind;
-            if(Run.eventTime<=.00001f)
+            int kind = Run.eventKind;
+            float sample, t, z;
+            if (kind <= 2)
             {
-                float sample=dt>0?Mathf.Clamp01(remaining/dt):1;
+                sample = Run.MoveEvent(dt, PavementSpeed);
+                z = Mathf.Max(0f, Run.eventDepth);
+                t = Mathf.Clamp01(z / Mathf.Max(.001f, Run.eventStart));
+                if (kind == 0)
+                {
+                    float opening = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(19f, 6f, z));
+                    if (breach != null && breach.Show(road, Run.eventX, Run.eventDepth, opening))
+                    {
+                        combatEffects.Crumble(new Vector3(Run.eventX, 0f, z));
+                        audioSource.PlayOneShot(boomAudio, .32f);
+                    }
+                }
+            }
+            else
+            {
+                // Scripted rescue and supply windows have a fixed clock.
+                float remaining = Run.eventTime;
+                Run.eventTime = Mathf.Max(0, remaining - dt);
+                sample = Run.eventTime > .00001f ? -1f : dt > 0 ? Mathf.Clamp01(remaining / dt) : 1f;
+                t = Run.eventTime / EventDuration;
+                z = t * 24f;
+            }
+            marker.position = new Vector3(Run.eventX, 0f, z);
+            if(sample >= 0f)
+            {
                 float impactX=Mathf.Lerp(Hero.PreviousX,Hero.PositionX,sample);
                 Run.eventTime=0;
                 Run.eventKind=-1;
@@ -210,12 +234,17 @@ namespace ZombieSurvivalRun
                 return;
             }
             combatEffects.ShowRoute(marker.position,EventHalfWidth,1-t,kind);
-            if(kind is 2 or 6)vehicle.position=marker.position+Vector3.forward*3;
+            if(kind is 2 or 6)
+                vehicle.position=marker.position+Vector3.forward*(kind==6 ? 3f : 0f);
             if(kind==1)
             {
-                rotorcraft.position=marker.position+new Vector3(6*t,8*t+.75f,1.5f);
-                rotorcraft.localRotation=Quaternion.Euler(14,32,55*(1-t));
-                rotor.Rotate(0,840*dt,0);
+                // Accelerating descent, failing rotor and a bank toward the
+                // marked lane. The cockpit reaches the blast centre on impact.
+                float fall=1f-t;
+                float side=Run.eventX<0f ? -1f : 1f;
+                rotorcraft.position=marker.position+new Vector3(-side*5f*t,8f*(1f-fall*fall)+.76f,1.5f*t);
+                rotorcraft.localRotation=Quaternion.Euler(7f+17f*fall,side*(36f-54f*fall),-side*(8f+51f*fall*fall));
+                rotor.Rotate(0,(840f-475f*fall)*dt,0);
             }
         }
 
@@ -234,7 +263,7 @@ namespace ZombieSurvivalRun
             if(kind<=2)
             {
                 if(kind!=0)Blast(marker.position,2.4f,110);
-                if(inside)HurtPlayer(16,ZSRDamageKind.Collision,Run.eventX);
+                if(inside)HurtPlayer(16,kind==0 ? ZSRDamageKind.Collapse : ZSRDamageKind.Explosion,Run.eventX);
                 else if(distance<1.9f)NearMiss(Run.eventX);
             }
             else if(kind==9 && inside)

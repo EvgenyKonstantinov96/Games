@@ -146,8 +146,22 @@ namespace ZombieSurvivalRun
                 float ratio = ZSRDepthMap.Surface(plan.Speed).Ratio;
                 CheckShotgun(level, ratio, plan);
                 CheckPhysicalSpacing(ratio);
+                // Both orderings: a field warning after a gate/wreck and a
+                // new gate/wreck behind an active warning on the same road.
+                float field=plan.Speed*3f;
+                float clearance=plan.Speed*ZSRRunPace.SurgeScale*1.30f;
+                foreach(float halfLength in new[]{.35f,2.04f})
+                {
+                    float traffic=halfLength<1 ? plan.GateDepth(ZSRRunPace.SurgeScale) :
+                        plan.HazardDepth(ZSRRunPace.SurgeScale);
+                    var opening=new Vector2(field*ratio-2.2f,field*ratio+2.2f);
+                    var span=new Vector2(traffic*ratio-halfLength,traffic*ratio+halfLength);
+                    CheckScheduled(field,clearance,ratio,opening,new(){traffic},new(){span});
+                    CheckScheduled(traffic,clearance,ratio,span,new(){field},new(){opening});
+                }
                 CheckExplosion(ratio, 1 + level % 20);
             }
+            Console.WriteLine("FIELD SPACING PASS: 4000 danger and gate/wreck permutations over all levels, first free placement versus interval oracle.");
             CheckCombinedSpacing();
             foreach (float ratio in new[] { .11f, .17f, .45f, 1f })
                 for (int rank = 0; rank <= 20; rank++) CheckExplosion(ratio, rank);

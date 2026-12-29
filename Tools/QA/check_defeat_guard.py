@@ -15,8 +15,7 @@ args=parser.parse_args()
 data=args.unity_data;runtime=data/'NetCoreRuntime'
 shared=max((runtime/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
 source=args.source.read_text()
-expedition=(ROOT/'Assets/Scripts/ZSRExpedition.cs').read_text()
-crew=expedition[expedition.index('internal const int MedicAt'):expedition.index('internal static int ModuleLevel')]
+expedition=ROOT/'Assets/Scripts/ZSRExpedition.cs'
 medical_start=source.index('internal static int MedkitHealth(')
 medical_member=source[medical_start:source.index(';',medical_start)+1]
 with tempfile.TemporaryDirectory() as temp:
@@ -29,7 +28,7 @@ with tempfile.TemporaryDirectory() as temp:
         block(clock,'internal struct ZSRFrameClock')+
         "static class ZSRVeilGateView { public static (Color tint,string title) Appearance(BonusKind kind) => (default,kind.ToString()); }"+
         block(source,'public enum ItemType')+block(source,'public enum ZSRState')+
-        block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+' static class Expedition {'+crew+'} partial class MedicalGame {'+
+        block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+ ' partial class MedicalGame {'+
         ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(', 'public void ApplyBonus(', 'void TickBonuses(',
             'public void StartDrone()', 'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
         source[source.index('internal const int GateHealAmount'):source.index(';',source.index('internal const int GateHealAmount'))+1]+
@@ -39,5 +38,5 @@ with tempfile.TemporaryDirectory() as temp:
         'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig',
         '-nostdlib','-langversion:10',f'-out:{exe}',f'-r:{core}',
-        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
+        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,expedition,ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
     subprocess.run([runtime/'dotnet',exe],check=True)

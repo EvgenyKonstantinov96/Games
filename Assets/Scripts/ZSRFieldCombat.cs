@@ -107,11 +107,11 @@ namespace ZombieSurvivalRun
         internal bool CanSmash(int kind)=>SelectedHero==0 && kind==3 &&
             (Pace==ZSRPace.Surge || Run.special>0);
 
-        internal void GainPower(int index)
+        internal void GainPower(int index, bool canStartLink = true)
         {
             if(!IsRunning || Hero.Health<=0 || (uint)index>=10)return;
             if(index==(int)Power.Infinite && Run.Limited)index=(int)Power.Ice;
-            if(index==0)
+            if(index==(int)Power.Triple && !Run.Active(Power.Triple))
             {
                 if(Hero.Health<=15) {Notify("ДЛЯ ×3 НУЖНО БОЛЬШЕ 15 HP",1.5f);return;}
                 Hero.Health-=15;
@@ -119,7 +119,10 @@ namespace ZombieSurvivalRun
             }
             Run.powers[index]=(index==0?6:11)+Run.rooms[7]*2;
             if(index==1 && !Run.Limited && reloading){Ammo=Magazine;reloading=false;shootTimer=0;}
-            Notify(Expedition.GateTips[index].ToUpperInvariant(),1.7f);
+            bool linked = Run.LinkGate(6 + index, canStartLink);
+            if (linked) Earned += ExpeditionRun.LinkCoins;
+            string reward = linked ? Expedition.Gates[index] : Expedition.GateTips[index].ToUpperInvariant();
+            Notify(linked ? reward + "  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ" : reward,1.7f);
             combatEffects.BonusPickup(Hero.VisualFeet, ZSRVeilGateView.Appearance((BonusKind)(6 + index)).tint);
             audioSource.PlayOneShot(winAudio,.35f);
         }

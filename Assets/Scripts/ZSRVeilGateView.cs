@@ -9,6 +9,7 @@ namespace ZombieSurvivalRun
         Material veilMaterial, signMaterial, accentMaterial;
         Mesh veilMesh, signMesh;
         Transform passage, sign;
+        TextMesh price;
 
         static readonly int Drive = Shader.PropertyToID("_Drive");
         static readonly int Visibility = Shader.PropertyToID("_Visibility");
@@ -52,6 +53,11 @@ namespace ZombieSurvivalRun
             var appearance = Appearance(kind);
             passage = ZSRVisuals.Pivot("Gate presentation", parent, Vector3.zero);
             sign = ZSRVisuals.Pivot("Gate label", passage, new Vector3(0f, 2.65f, -.26f));
+            if (kind == BonusKind.Triple)
+            {
+                price = ZSRVisuals.WorldText("−15 HP",sign,new Vector3(0f,-.69f,-.06f),.34f,Color.white);
+                price.fontStyle=FontStyle.Bold;
+            }
             accentMaterial = ZSRVisuals.Mat(appearance.tint, .38f, 1.25f);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -116,7 +122,12 @@ namespace ZombieSurvivalRun
             passage.gameObject.SetActive(true);
             sign.localScale = Vector3.one;
             sign.gameObject.SetActive(true);
-            if (signMaterial != null) signMaterial.SetFloat(Visibility, 1f);
+            if (price != null) price.color=new Color(1f,.88f,.72f,1f);
+            if (signMaterial != null)
+            {
+                signMaterial.SetFloat(Visibility, 1f);
+                signMaterial.SetVector(Drive, Vector4.zero);
+            }
             if (veilMaterial != null)
             {
                 veilMaterial.SetFloat(Visibility, 1f);
@@ -141,8 +152,15 @@ namespace ZombieSurvivalRun
             if (sign.gameObject.activeSelf != showLabel) sign.gameObject.SetActive(showLabel);
             if (showLabel)
             {
-                sign.localScale = Vector3.one * Mathf.SmoothStep(.54f, 1f, Mathf.InverseLerp(3f, 14f, distance));
-                if (signMaterial != null) signMaterial.SetFloat(Visibility, labelOpacity);
+                float approach = Mathf.InverseLerp(20f,9f,distance);
+                float aligned = approach * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1.48f,.86f,Mathf.Abs(runnerOffset)));
+                sign.localScale = Vector3.one * (Mathf.SmoothStep(.54f, 1f, Mathf.InverseLerp(3f, 14f, distance)) + .045f*aligned*Mathf.InverseLerp(7f,11f,distance));
+                if (price != null) price.color=new Color(1f,.88f,.72f,labelOpacity);
+                if (signMaterial != null)
+                {
+                    signMaterial.SetFloat(Visibility, labelOpacity);
+                    signMaterial.SetVector(Drive, new Vector4(0f,.5f,aligned,0f));
+                }
             }
 
             if (veilMaterial == null) return;

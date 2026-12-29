@@ -411,12 +411,15 @@ namespace ZombieSurvivalRun
             }
         }
 
-        public static void PlaceRoadDeck(Transform track, float width, float length)
+        internal static Mesh IntactDeck => movingDeck;
+
+        public static MeshFilter PlaceRoadDeck(Transform track, float width, float length)
         {
             if (movingDeck == null) movingDeck = BuildDeckMesh(width, length, .45f);
             if (movingPavement == null) movingPavement = BuildPavementMesh(width, length);
-            PlaceSurface(track, movingDeck, ZSRVisuals.AsphaltDeluxe, -.025f, 0f);
+            var deck = PlaceSurface(track, movingDeck, ZSRVisuals.AsphaltDeluxe, -.025f, 0f);
             PlaceSurface(track, movingPavement, ZSRVisuals.ConcreteDeluxe, 0f, 0f);
+            return deck;
         }
 
         static Mesh BuildPavementMesh(float width, float length)
@@ -500,15 +503,17 @@ namespace ZombieSurvivalRun
             }
         }
 
-        static void PlaceSurface(Transform parent, Mesh mesh, Material material, float y, float z)
+        static MeshFilter PlaceSurface(Transform parent, Mesh mesh, Material material, float y, float z)
         {
             var surface = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             surface.transform.SetParent(parent, false);
             surface.transform.localPosition = new Vector3(0f, y, z);
-            surface.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var filter = surface.GetComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
             var renderer = surface.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return filter;
         }
 
         // The last moving deck can end at z=124 just before recycling.

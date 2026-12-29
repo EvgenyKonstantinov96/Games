@@ -1,0 +1,306 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ZombieSurvivalRun
+{
+    // One opening can straddle two 46 m modules. Cut their top faces once in
+    // local space and let the existing street motion carry both sides along.
+    internal sealed class ZSRBreach
+    {
+        readonly GameObject root;
+        readonly Mesh surface;
+        readonly Mesh[] cut = new Mesh[2];
+        readonly MeshFilter[] decks = new MeshFilter[2];
+        readonly ZSRFracture geometry = new();
+        readonly Material strata;
+        static readonly int Rupture = Shader.PropertyToID("_ZSRRupture");
+        float lastOpening;
+        bool active;
+
+        internal ZSRBreach(Transform parent)
+        {
+            root = ZSRVisuals.Pivot("Sheared bridge deck",parent,Vector3.zero).gameObject;
+            surface = new Mesh { name = "Falling asphalt and rebar" };
+            surface.MarkDynamic();
+            root.AddComponent<MeshFilter>().sharedMesh = surface;
+            var renderer = root.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            var shader = Resources.Load<Shader>("ProductionArt/ZSRRupture");
+            if (shader != null && shader.isSupported)
+            {
+                strata = new Material(shader) { name = "Broken aggregate", mainTexture = ZSRVisuals.AsphaltDeluxe.mainTexture };
+                renderer.sharedMaterial = strata;
+            }
+            else renderer.sharedMaterial = ZSRVisuals.ConcreteDark;
+            for (int i=0;i<cut.Length;i++) cut[i] = new Mesh { name = "Fractured road" };
+            root.SetActive(false);
+        }
+
+        internal bool Show(List<ZSRRoadChunk> road, float x, float z, float opening)
+        {
+            if (z > 20f) return false;
+            if (!active)
+            {
+                int n=0;
+                foreach (var chunk in road)
+                {
+                    float local = z - chunk.transform.position.z;
+                    if (n==decks.Length) break;
+                    if (Mathf.Abs(local) >= ZSRRoadChunk.Length*.5f + ZSRFracture.HalfLength) continue;
+                    if (n==0) geometry.Build(x,local);
+                    geometry.Cut(cut[n],x,local);
+                    decks[n] = chunk.Deck;
+                    decks[n].sharedMesh = cut[n];
+                    n++;
+                }
+                if(n==0) return false;
+                geometry.Upload(surface);
+                lastOpening = 0;
+                root.SetActive(true);
+                active = true;
+            }
+            root.transform.position = new Vector3(x,-.025f,z);
+            MaskReflections(opening);
+            bool crack = lastOpening < .18f && opening >= .18f;
+            if (opening != lastOpening)
+            {
+                geometry.Drop(surface,opening);
+                lastOpening=opening;
+            }
+            return crack;
+        }
+
+        // The wet highlights and raised reflectors share a separate mesh.
+        // Fade only the patch of road that is falling through it.
+        void MaskReflections(float opening)
+        {
+            var p=root.transform.position;
+            Shader.SetGlobalVector(Rupture,new Vector4(p.x,p.z,Mathf.Clamp01(opening*6f),0f));
+        }
+
+        internal void Advance(float travel)
+        {
+            if (!active) return;
+            root.transform.position += Vector3.back * travel;
+            if (root.transform.position.z < -7f) Reset();
+            else if(root.transform.position.z<=0f) MaskReflections(lastOpening);
+        }
+
+        internal void Reset()
+        {
+            if (!active) return;
+            for (int i=0;i<decks.Length;i++)
+            {
+                if (decks[i]!=null) decks[i].sharedMesh=ZSRTrackArt.IntactDeck;
+                decks[i]=null;
+            }
+            Shader.SetGlobalVector(Rupture,Vector4.zero);
+            root.SetActive(false);
+            active=false;
+        }
+
+        internal void Dispose()
+        {
+            Reset();
+            foreach(var mesh in cut) Object.Destroy(mesh);
+            Object.Destroy(surface);
+            if(strata!=null) Object.Destroy(strata);
+        }
+    }
+
+    // Shared contour for the hole, the slab tops and the exposed inner wall.
+    // Red = ambient light, green = exposed aggregate, blue = rusty steel.
+    internal sealed class ZSRFracture
+    {
+        internal const float HalfLength=1.88f;
+        const float HalfWidth=1.25f, HalfDeck=4.85f, HalfChunk=23f, Period=23f;
+        const int Rows=16;
+        const float Step=2f*HalfLength/Rows;
+        readonly List<Vector3> pos=new(1536), fallen=new(1536);
+        readonly List<Vector2> uv=new(1536);
+        readonly List<Color> tint=new(1536);
+        readonly List<int> indices=new(2304);
+        readonly List<Vector3> pavement=new(160);
+        readonly List<Vector2> lane=new(160);
+        readonly List<int> faces=new(240);
+        float crossingX, centerZ;
+        readonly List<float> delay=new(1536);
+        float release;
+
+        static float Rough(int k) => ((k*137+59)*(k*53+7)%251)/251f;
+        static float Edge(int i,int side)
+        {
+            float taper=Mathf.Clamp01((Mathf.Abs(i-8)-5)*.32f);
+            return side * (i==8 ? HalfWidth : HalfWidth-.25f*Rough(i+(side<0?5:33))-.48f*taper*taper);
+        }
+        static float Split(int i) => (Rough(i+70)-.5f)*.41f;
+        static Vector2 UV(float x,float z) => new(.5f+x/(2f*HalfDeck),(z+HalfChunk)/Period);
+        static Vector3 Point(float x, int row, float height=0f) => new(x,height,row*Step-HalfLength);
+
+        internal void Cut(Mesh mesh,float x,float local)
+        {
+            pavement.Clear();lane.Clear();faces.Clear();
+            Band(-HalfChunk,local-HalfLength,-HalfDeck,HalfDeck,-HalfDeck,HalfDeck);
+            for (int i=0;i<Rows;i++)
+            {
+                float a=local+i*Step-HalfLength, b=local+(i+1)*Step-HalfLength;
+                Band(a,b,-HalfDeck,x+Edge(i,-1),-HalfDeck,x+Edge(i+1,-1));
+                Band(a,b,x+Edge(i,1),HalfDeck,x+Edge(i+1,1),HalfDeck);
+            }
+            Band(local+HalfLength,HalfChunk,-HalfDeck,HalfDeck,-HalfDeck,HalfDeck);
+            for(int side=-1;side<=1;side+=2)
+            {
+                float edge=side*HalfDeck;
+                float low=side<0?-.45f:0, high=side<0?0:-.45f;
+                LaneFace(new Vector3(edge,low,-HalfChunk),new Vector3(edge,low,HalfChunk),
+                    new Vector3(edge,high,HalfChunk),new Vector3(edge,high,-HalfChunk));
+            }
+            mesh.Clear();
+            mesh.SetVertices(pavement); mesh.SetUVs(0,lane); mesh.SetTriangles(faces,0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents();
+        }
+
+        void Band(float a,float b,float l0,float r0,float l1,float r1)
+        {
+            float lo=Mathf.Max(a,-HalfChunk), hi=Mathf.Min(b,HalfChunk);
+            if (hi<=lo) return;
+            float m=(lo-a)/(b-a), n=(hi-a)/(b-a);
+            LaneFace(new Vector3(Mathf.Lerp(l0,l1,m),0,lo),new Vector3(Mathf.Lerp(l0,l1,n),0,hi),
+                new Vector3(Mathf.Lerp(r0,r1,n),0,hi),new Vector3(Mathf.Lerp(r0,r1,m),0,lo));
+        }
+
+        void LaneFace(Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+        {
+            int k=pavement.Count;
+            pavement.Add(a);pavement.Add(b);pavement.Add(c);pavement.Add(d);
+            for(int i=k;i<k+4;i++)
+            {
+                var p=pavement[i];
+                lane.Add(UV(p.x+p.y*.2f,p.z));
+            }
+            Face(faces,k);
+        }
+
+        static void Face(List<int> list,int k)
+        {
+            list.Add(k);list.Add(k+1);list.Add(k+2);
+            list.Add(k);list.Add(k+2);list.Add(k+3);
+        }
+
+        void Vertex(Vector3 p,Vector3 end,float light,float aggregate,float rust)
+        {
+            uv.Add(UV(crossingX+p.x,centerZ+p.z));
+            delay.Add(release);
+            pos.Add(p); fallen.Add(end); tint.Add(new Color(light,aggregate,rust,1));
+        }
+
+        void Wall(Vector3 a,Vector3 b)
+        {
+            int k=pos.Count;
+            Vertex(a,a,.93f,1,0); Vertex(b,b,.90f,1,0);
+            Vertex(b+Vector3.down*1.35f,b+Vector3.down*1.35f,.04f,1,0);
+            Vertex(a+Vector3.down*1.35f,a+Vector3.down*1.35f,.04f,1,0);
+            Face(indices,k);
+        }
+
+        void Rod(Vector3 start,Vector3 end)
+        {
+            var axis=(end-start).normalized;
+            var u=Vector3.Cross(axis,Vector3.up).normalized*.016f;
+            var v=Vector3.Cross(axis,u);
+            for(int j=0;j<4;j++)
+            {
+                int k=pos.Count;
+                float light=j==3?.94f:.46f;
+                Vertex(start+u,start+u,light,0,1);Vertex(end+u,end+u,light,0,1);
+                Vertex(end+v,end+v,light,0,1);Vertex(start+v,start+v,light,0,1);
+                Face(indices,k);
+                (u,v)=(v,-u);
+            }
+        }
+
+        internal void Build(float x,float local)
+        {
+            crossingX=x;centerZ=local;
+            pos.Clear();fallen.Clear();uv.Clear();tint.Clear();indices.Clear();delay.Clear();
+            // The dark bottom occludes scenery below the bridge.
+            int k=pos.Count;
+            for(int i=0;i<4;i++)
+            {
+                var p=Point(i<2?-1.31f:1.31f,i==0||i==3?0:Rows,-1.34f);
+                Vertex(p,p,.02f,1,0);
+            }
+            Face(indices,k);
+            BuildSide(-1);BuildSide(1);
+            Wall(Point(Edge(0,-1),0),Point(Edge(0,1),0));
+            Wall(Point(Edge(Rows,1),Rows),Point(Edge(Rows,-1),Rows));
+        }
+
+        void BuildSide(int side)
+        {
+            for(int i=0;i<Rows;i++)
+            {
+                var a=Point(Edge(i,side),i);
+                var b=Point(Edge(i+1,side),i+1);
+                Wall(a,b);
+                float r=Rough(i+(side>0?47:78));
+                if(i%3==1)
+                {
+                    var anchor=a+Vector3.down*.14f;
+                    var kink=anchor+new Vector3(-side*.19f,-.015f,.02f);
+                    Rod(anchor,kink);
+                    Rod(kink,kink+new Vector3(-side*(.10f+r*.22f),-.15f*r,.11f*(r-.5f)));
+                }
+                // Independent fragments sag towards the centre and separate
+                // along their seams. Keep their broken faces closed.
+                // A crack races toward the runner. Every vertex on one
+                // fragment shares its detachment time, including the sides.
+                release=.24f*(Rows-i-1)/(Rows-1)+.14f*r;
+                int k=pos.Count;
+                float sink=r*.54f;
+                SlabVertex(a,.09f+sink,r);
+                SlabVertex(b,.11f+sink,r);
+                SlabVertex(Point(Split(i+1),i+1),.98f+sink,r,side);
+                SlabVertex(Point(Split(i),i),1.05f+sink,r,side);
+                Face(indices,k);
+                for(int j=0;j<4;j++)
+                {
+                    int m=k+j,n=k+((j+1)%4),v=pos.Count;
+                    var down=Vector3.down*.21f;
+                    Vertex(pos[m],fallen[m],.72f,1,0);
+                    Vertex(pos[n],fallen[n],.72f,1,0);
+                    Vertex(pos[n]+down,fallen[n]+down,.16f,1,0);
+                    Vertex(pos[m]+down,fallen[m]+down,.16f,1,0);
+                    Face(indices,v);
+                }
+                release=0f;
+            }
+        }
+
+        void SlabVertex(Vector3 p,float drop,float r,int lip=0)
+        {
+            var end=p+new Vector3(lip*(.26f+r*.18f)-p.x*.11f,-drop,(r-.5f)*.17f);
+            Vertex(p,end,.96f,0,0);
+        }
+
+        internal void Upload(Mesh mesh)
+        {
+            mesh.Clear();
+            mesh.SetVertices(pos);mesh.SetColors(tint);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);
+            mesh.bounds=new Bounds(Vector3.down*.88f,new Vector3(3f,2.4f,4.4f));
+        }
+
+        readonly List<Vector3> animated=new(1536);
+        internal void Drop(Mesh mesh,float amount)
+        {
+            animated.Clear();
+            for(int i=0;i<pos.Count;i++)
+            {
+                float t=Mathf.Clamp01((amount-delay[i])/(1f-delay[i]));
+                animated.Add(Vector3.Lerp(pos[i],fallen[i],t*t));
+            }
+            mesh.SetVertices(animated);
+        }
+    }
+}

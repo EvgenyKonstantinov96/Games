@@ -30,14 +30,17 @@ Shader "ZSR/Bridge Light"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint;
             CBUFFER_END
+            float4 _ZSRRupture; // world XZ, shader mask strength
 
             struct Vertex { float4 position : POSITION; float4 uv : TEXCOORD0; half4 color : COLOR; };
-            struct Varying { float4 position : SV_POSITION; float4 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Varying { float4 position : SV_POSITION; float4 uv : TEXCOORD0; half4 color : COLOR; float2 split : TEXCOORD1; };
 
             Varying Vert(Vertex input)
             {
                 Varying output;
                 output.position = TransformObjectToHClip(input.position.xyz);
+                float3 world = TransformObjectToWorld(input.position.xyz);
+                output.split = (world.xz - _ZSRRupture.xy) / float2(1.25,1.88);
                 output.uv = input.uv;
                 output.color = input.color;
                 // A 2 cm stud becomes subpixel well before the rail lights.
@@ -49,7 +52,7 @@ Shader "ZSR/Bridge Light"
                     // Return is strongest along the sightline of a wet track.
                     // Evaluate in world space so two halves of a wrapped spill
                     // agree as the camera moves. No screen-space reflection.
-                    float3 eye = GetCameraPositionWS() - TransformObjectToWorld(input.position.xyz);
+                    float3 eye = GetCameraPositionWS() - world;
                     float crossSlope = eye.x * eye.x / max(dot(eye, eye), .01);
                     distanceFade += (1.0 - distanceFade) * .46 * smoothstep(.012, .28, crossSlope);
                     half3 amber = (half3)lerp(half3(2.62h, 1.02h, .22h), _Tint.rgb, .16h);
@@ -65,6 +68,8 @@ Shader "ZSR/Bridge Light"
                 // Resolve derivatives before branching. Studs, metal and lenses
                 // share the draw with the road but need neither texture fetch.
                 float4 dx = ddx(input.uv), dy = ddy(input.uv);
+                float edgeDistance=max(abs(input.split.x),abs(input.split.y));
+                input.color.a*=(half)(1.0-_ZSRRupture.z*(1.0-smoothstep(1.0,1.13,edgeDistance)));
                 UNITY_BRANCH if (input.uv.y < -.5)
                 {
                     half3 color = input.color.rgb;

@@ -202,6 +202,7 @@ namespace ZombieSurvivalRun
         public readonly List<Vector3> ShotEnds = new();
         public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle=null) => ShotEnds.Add(end);
         public void Hit(Vector3 at,bool armor){}
+        public void Crumble(Vector3 at) { }
         public int Blasts;
         public void Discharge(Vector3 at,Vector3 target,bool shotgun,bool suppressed){}
         public void Explode(Vector3 at,float radius,float ratio)=>Blasts++;
@@ -227,6 +228,13 @@ namespace ZombieSurvivalRun
         void ThrowGrenade(){}
         void UseDrone(){}
         void FieldEvents(float dt){}
+        readonly List<object> road = new();
+        readonly ZSRBreach breach = new();
+        sealed class ZSRBreach
+        {
+            public void Advance(float travel) {}
+            public bool Show(List<object> chunks,float x,float z,float open)=>false;
+        }
         readonly Transform marker=new(),vehicle=new(),rotorcraft=new(),rotor=new(),bot=new();
         readonly MonoBehaviour lamp=new();
         bool blackout;
@@ -953,6 +961,35 @@ static class ToxicSpitProbe
     static void CheckRoute()
     {
         int cases=0;
+        foreach(int level in new[]{1,2,15,250,501,1000})
+        foreach(int hz in new[]{20,30,60,120})
+        foreach(var mode in new[]{ZSRPace.Walk,ZSRPace.Surge})
+        foreach(int kind in new[]{0,1,2})
+        {
+            var game = new ZSRGame(level);
+            var run = game.Run;
+            run.gap=run.MaxGap;
+            run.eventKind=kind;
+            run.eventX=2.45f;
+            run.eventStart=run.eventDepth=game.PavementSpeed*3;
+            float depth=run.eventStart;
+            for(int i=0;i<6*hz && run.eventKind>=0;i++)
+            {
+                if(i==hz/2)Require(game.pace.TryChange(mode),"Pace input not applied");
+                float step=(i%2==0?.85f:1.15f)/hz;
+                game.BeginFrame(step);
+                depth-=game.PavementSpeed*game.FrameStep;
+                game.EndFrame();
+                Require(Math.Abs(depth-run.eventDepth)<.0002f,"Approach slipped on pavement");
+                Require((depth>0)==(run.eventKind>=0),"Wrong crossing instant");
+                if(depth>0)
+                    Require(Math.Abs(game.combatEffects.Zones[0].transform.position.z-depth)<.0002f,"Warning drift");
+            }
+            Require(run.eventKind<0 && game.Hero.Health==200,"Could not evade on free lane");
+            cases++;
+        }
+        Console.WriteLine($"FIELD TEMPO PASS: {cases} free-lane dodges across 6 campaign levels with mid-approach walk/surge and uneven frames.");
+        cases=0;
         foreach(int hz in new[]{20,30,60,120})
         foreach(int kind in new[]{0,1,2,5,6,9})
         foreach(float side in new[]{-1f,1f})
@@ -963,6 +1000,8 @@ static class ToxicSpitProbe
             var r=g.Run;
             r.gap=r.MaxGap;
             r.eventTime=(1f+fraction)/hz;
+            r.eventStart=3f*g.PavementSpeed;
+            r.eventDepth=r.eventTime*g.PavementSpeed;
             r.eventX=side*2.45f;
             r.eventKind=kind;
             if(kind==6)g.pace.TryChange(ZSRPace.Surge);
@@ -982,6 +1021,8 @@ static class ToxicSpitProbe
             bool inside=entering==(fraction>.5f);
             Require(!zones[0].enabled && r.eventKind<0 && r.eventTime==0,"Event did not close");
             Require((g.Hero.Health<200)==(kind<=2 && inside),"Danger crossed at wrong sub-frame");
+            if(kind<=2 && inside)
+                Require(g.LastDamageKind==(kind==0?ZSRDamageKind.Collapse:ZSRDamageKind.Explosion),"Wrong impact feedback");
             Require((r.rescued==1)==(kind==5 && inside),"Rescue crossed at wrong sub-frame");
             Require((g.Medkits==1)==(kind==6 && inside),"Surge pickup on wrong side");
             Require((g.Earned==300)==(kind==9 && inside),"Risk supply award");
@@ -1039,6 +1080,8 @@ static class ToxicSpitProbe
         Require(!g.Run.Active(Power.Triple) && g.Hero.Health==15,"Refuse fatal trade");
         g.Hero.Health=100;
         for(int i=0;i<10;i++){g.GainPower(i);Require(g.Run.Active((Power)i),"Gate "+i);}
+        Require(g.Earned==5*ExpeditionRun.LinkCoins && g.Run.charge==60,"Ten compatible gates, five rewards");
+        g.GainPower(0);
         Require(g.Hero.Health==85 && g.Free,"One HP trade, free shots");
         g.Spawn(ZombieType.Brute,10);g.Spawn(ZombieType.Brute,11);
         int ammo=g.Ammo;

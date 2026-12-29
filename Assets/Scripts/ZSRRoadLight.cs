@@ -54,6 +54,7 @@ namespace ZombieSurvivalRun
             foreach (var gate in gatePool.Active)
                 layer.Pylons(gate.transform.position, ZSRVeilGateView.Appearance(gate.Kind).tint);
             layer.Surge(Hero.VisualFeet.x, SurgeStrength);
+            layer.DrawBlasts(Application.targetFrameRate == 30);
             // The economy tier keeps the baked lens and original spill.
             if (Application.targetFrameRate == 30) return;
             foreach (var chunk in road) layer.Rail(chunk.transform.position.z);
@@ -146,6 +147,14 @@ namespace ZombieSurvivalRun
         readonly float[] life = new float[4];
         int next;
         float pavementPhase;
+        struct Burn
+        {
+            public Vector3 center;
+            public float age, size, ratio;
+            public int seed;
+        }
+        readonly Burn[] burns = new Burn[4];
+        int burnCursor;
 
         internal ZSRRoadBatch()
         {
@@ -170,6 +179,8 @@ namespace ZombieSurvivalRun
         {
             next = 0;
             pavementPhase = 0f;
+            burnCursor = 0;
+            System.Array.Clear(burns,0,burns.Length);
             System.Array.Clear(life, 0, life.Length);
             Begin();
         }
@@ -186,6 +197,14 @@ namespace ZombieSurvivalRun
         internal void Advance(float dt, float travel)
         {
             pavementPhase = Mathf.Repeat(pavementPhase + travel, 4f);
+            for (int i=0;i<burns.Length;i++)
+            {
+                ref var mark = ref burns[i];
+                if (mark.size<=0f) continue;
+                mark.center.z-=travel;
+                mark.age+=dt;
+                if(mark.age>=2.6f || mark.center.z < -5.2f) mark.size=0f;
+            }
             for (int i = 0; i < life.Length; ++i)
             {
                 if (life[i] <= 0f) continue;
@@ -299,6 +318,73 @@ namespace ZombieSurvivalRun
                     lens.y = kind == 1 ? size.y + .051f : .043f;
                     Halo(lens, .42f, .29f, Amber, fade * .78f);
                     Floor(lens - forward * .61f, .25f, .88f, Amber, .19f * fade, 2);
+                }
+            }
+        }
+
+        internal void Blast(Vector3 at,float radius,float ratio)
+        {
+            at.y=Ground;
+            int index=burnCursor;
+            burns[index]=new Burn { center=at, size=Mathf.Clamp(radius*.29f,.7f,1.35f),
+                ratio=ratio, seed=index };
+            burnCursor=(index+1)%burns.Length;
+        }
+
+        internal void DrawBlasts(bool economy)
+        {
+            // Complete the ground flash and scar before spending any spare
+            // capacity on smoke and sparks. The shockwave has its own pool.
+            for(int i=0;i<burns.Length;i++)
+            {
+                ref var b=ref burns[i];
+                if(b.size<=0f || b.center.z>30f) continue;
+                float age=b.age;
+                var p=b.center;
+                float size=b.size;
+                float fade=Mathf.Clamp01((2.6f-age)*.84f)*Mathf.Clamp01((p.z+5.2f)*.8f);
+                float heat=Mathf.Clamp01(1f-age*2.35f);
+                Quad(p,Vector3.right*(size*1.52f),Vector3.forward*(size*1.77f*b.ratio),
+                    new Color(.035f,.023f,.019f),fade*.84f,4,heat);
+                Floor(p,size*2.4f,size*2.7f*b.ratio,Amber,heat*.93f,2);
+                Halo(p+Vector3.up*(.45f+age),size*1.68f,size*1.24f,
+                    new Color(1f,.78f,.39f),Mathf.Clamp01(1f-age*5.2f));
+            }
+            for (int i=0;i<burns.Length;i++)
+            {
+                ref var b=ref burns[i];
+                if (vertices.Count >= Capacity*4) return;
+                if (b.size<=0f || b.center.z>30f || b.age>=1.35f) continue;
+                float age=b.age, phase=age/1.35f;
+                float fade=Mathf.Clamp01((b.center.z+5.2f)*.8f);
+                var rise = b.center+Vector3.up*(.41f+age*(2.5f-.76f*age));
+                float size=b.size*(.42f+.84f*Mathf.Sqrt(phase));
+                int lobes=economy?2:4;
+                for(int j=0;j<lobes;j++)
+                {
+                    float sign=j%2==0?1f:-1f;
+                    Vector3 drift=new Vector3(sign*(j<2?.37f:.76f)*size+.37f*age,
+                        (j<2?.32f:-.25f)*size,.12f*sign);
+                    Quad(rise+drift, Vector3.right*size,Vector3.up*size*1.11f,
+                        new Color(.16f,.14f,.155f),.88f*(1f-phase)*fade,5,phase);
+                }
+                if(age>.62f)continue;
+                int count=economy?5:12;
+                for (int j=0;j<count;j++)
+                {
+                    float angle=2.399963f*j+b.seed*1.8f;
+                    float h=2.45f+((j*7+b.seed)%11)*.35f;
+                    float speed=2.55f+((j*3+1)%7)*.51f;
+                    Vector3 v=new Vector3(Mathf.Cos(angle)*speed,h,Mathf.Sin(angle)*speed*b.ratio);
+                    Vector3 head=b.center+v*age+Vector3.up*(.18f-9f*age*age);
+                    if(head.y<0f)continue;
+                    // Project a short segment of the actual ballistic path.
+                    Vector3 tail=(v-Vector3.up*(18f*age))*.023f;
+                    var width=new Vector3(tail.y,-tail.x,0f).normalized*(j%3==0?.034f:.017f);
+                    if(j%3==0)
+                        Quad(head,width,tail*.44f,new Color(.17f,.12f,.09f),fade*.94f,0);
+                    else
+                        Quad(head-tail,width,tail,new Color(1f,.62f,.16f),fade*(1f-age/.62f),2);
                 }
             }
         }

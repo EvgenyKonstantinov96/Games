@@ -95,12 +95,59 @@ namespace ZombieSurvivalRun
         internal int streak, best, charge, hits, dodges, kits, rescued, bosses, mods, shot, day, events;
         internal float gap, distance, special, dodgeLock, focus, haste, parasite, speed=1, turret, robot,
             supportFire, fire, fireTick, turretX, fireX, alarm, radioTime, eventTime, eventX, lastCut, nextEvent=13, lastDir, night;
+        internal float eventDepth, eventStart;
+        internal int lastGate = -1;
+        internal float linkTime;
+        internal const float LinkSeconds = 11.5f;
+        internal const int LinkCoins = 25;
+
+        // A pair pays once. Refreshing the same bonus cannot farm links.
+        internal bool LinkGate(int kind, bool canStartLink = true)
+        {
+            if (linkTime > 0 && lastGate != kind)
+            {
+                lastGate = -1;
+                linkTime = 0;
+                Gain(12);
+                return true;
+            }
+            // The interval after the second choice exceeds the link window.
+            // Never promise a reward that cannot be reached before the finish.
+            lastGate = canStartLink ? kind : -1;
+            linkTime = canStartLink ? LinkSeconds : 0f;
+            return false;
+        }
+
+        // The airborne marker, the rupture and the contact point share the
+        // physical road frame. A change of pace changes ETA, never the target.
+        internal float MoveEvent(float dt, float speed)
+        {
+            float before = eventDepth;
+            eventDepth -= dt * speed;
+            eventTime = Math.Max(0, eventDepth) / Math.Max(.001f, speed);
+            return eventDepth > 0 ? -1f : Math.Clamp(before / Math.Max(.000001f, dt*speed), 0f, 1f);
+        }
+
         internal int storyChoice;
         internal int eventKind=-1,radio=-1;
         internal readonly float[] powers=new float[10];
         internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];
         internal readonly bool[] seen=new bool[11];
         internal bool Has(int mod)=>(mods & (1<<mod))!=0;
+        internal int ChoosePower(int preferred, int health)
+        {
+            if (preferred==(int)Power.Infinite && Limited) preferred=(int)Power.Ice;
+            if (preferred==(int)Power.Triple && health<=15) preferred=(int)Power.Drain;
+            for (int i=0; i<powers.Length; i++)
+            {
+                int index=(preferred+i)%powers.Length;
+                if (powers[index]>0 || (index==(int)Power.Triple && health<=15) ||
+                    (index==(int)Power.Infinite && Limited)) continue;
+                return index;
+            }
+            return -1;
+        }
+
         internal bool Active(Power p)=>powers[(int)p]>0;
         internal bool Campaign=>route==Route.Campaign;
         internal bool Limited=>route==Route.LastMag;
@@ -126,6 +173,7 @@ namespace ZombieSurvivalRun
         }
         internal void Tick(float dt, float pace, float dx, float realSeconds)
         {
+            linkTime=Math.Max(0,linkTime-dt);
             for(int i=0;i<powers.Length;i++) powers[i]=Math.Max(0,powers[i]-(i==(int)Power.Slow?realSeconds:dt));
             if(Math.Abs(dx)>.001f){lastCut=.15f; lastDir=Math.Sign(dx);}
             else lastCut=Math.Max(0,lastCut-dt);

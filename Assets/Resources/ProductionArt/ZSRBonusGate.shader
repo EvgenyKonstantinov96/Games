@@ -69,7 +69,7 @@ Shader "ZSR/Bonus Gate"
                     // Carry the choice colour into the border, preserving
                     // high-contrast white type in the centre of each atlas tile.
                     half borderWeight = (half)smoothstep(.12, .21, abs(uv.x - _LabelCenter));
-                    signColor.rgb += (half3)(_Tint.rgb * borderWeight * .38h * (1.0h - signColor.rgb));
+                    signColor.rgb += (half3)(_Tint.rgb * borderWeight * (.38h+.54h*_Drive.z) * (1.0h - signColor.rgb));
                     signColor.a *= _Visibility;
                     return signColor;
                 }

@@ -36,6 +36,7 @@ namespace ZombieSurvivalRun
         int nextTrace;
         Material lineMaterial, particleMaterial;
         Camera viewCamera;
+        internal ZSRRoadBatch ground;
         ParticleSystem particles;
         float particleSpeed = float.NaN;
         GameObject medkit;
@@ -455,11 +456,27 @@ namespace ZombieSurvivalRun
             Burst(at, new Color(.26f, .20f, .18f, .52f), 10, .48f, 2.3f, .70f);
         }
 
+        internal void Crumble(Vector3 at)
+        {
+            // Dust lifts from the sheared edges, not the empty centre.
+            for (int side=-1;side<=1;side+=2)
+            {
+                var lip = at + new Vector3(.91f*side,.06f,side*.37f);
+                Burst(lip, new Color(.53f,.46f,.40f,.60f), 9, .36f, 1.75f, .73f);
+                Burst(lip, new Color(.18f,.18f,.21f,.87f), 6, .076f, 3.6f, .44f);
+            }
+        }
+
         public void Explode(Vector3 at, float radius, float depthRatio = 1f)
         {
-            Burst(at + Vector3.up * .15f, new Color(1f, .43f, .09f, .92f), 16, .39f, 6.6f, .40f);
-            Burst(at + Vector3.up * .25f, new Color(.32f, .27f, .25f, .62f), 22, .66f, 3.8f, .85f);
-            Burst(at + Vector3.up * .32f, new Color(1f, .78f, .25f), 25, .072f, 10.5f, .53f);
+            // The afterglow, curling smoke and ballistic sparks are batched
+            // separately. Leave particle headroom for simultaneous air strikes.
+            float size = Mathf.Clamp(radius*.29f,.70f,1.35f);
+            Burst(at + Vector3.up*.27f, new Color(1f,.88f,.51f,.98f), 6, .69f*size, 3.8f, .145f);
+            Burst(at + Vector3.up*.18f, new Color(1f,.32f,.048f,.86f), 11, .56f*size, 4.9f, .34f);
+            Burst(at + Vector3.up*.23f, new Color(.26f,.22f,.21f,.56f), 12, .48f*size, 2.8f, .79f);
+            Burst(at + Vector3.up*.31f, new Color(1f,.73f,.22f), 14, .065f, 9.6f, .49f);
+            ground?.Blast(at,radius,depthRatio);
             if (lineMaterial == null) return;
             LineRenderer line;
             if (blasts.Count == BlastCount)
@@ -474,7 +491,9 @@ namespace ZombieSurvivalRun
                 line.useWorldSpace = false;
                 line.SetPositions(Circle);
             }
-            line.transform.position = at + Vector3.up * .015f;
+            // A grenade's pivot is above the floor, a mutant's may be higher.
+            // Anchor the pressure front in the same XZ plane as its damage.
+            line.transform.position = new Vector3(at.x, .014f, at.z);
             line.transform.localScale = new Vector3(.18f, 1f, .18f * depthRatio);
             line.widthMultiplier = .12f;
             line.startColor = line.endColor = new Color(1f, .64f, .19f, .86f);
@@ -688,6 +707,17 @@ namespace ZombieSurvivalRun
             }
         }
 
+        float particleClock = 1f;
+        internal void SetClock(float dt, float elapsed)
+        {
+            if (particles == null || elapsed <= 0f) return;
+            float ratio = Mathf.Clamp(dt / elapsed, 0f, 3f);
+            if (Mathf.Abs(ratio - particleClock) < .001f) return;
+            particleClock = ratio;
+            var main = particles.main;
+            main.simulationSpeed = ratio;
+        }
+
         public void Tick(float dt, float speed, Vector3 hand)
         {
             if (particleSpeed != speed && particles != null)
@@ -720,9 +750,10 @@ namespace ZombieSurvivalRun
                     continue;
                 }
                 blast.Line.transform.position += Vector3.back * (speed * dt);
-                float radius = Mathf.Lerp(.18f, blast.Radius, 1f - (1f - progress) * (1f - progress));
+                float expansion = Mathf.Clamp01(blast.Age / .24f);
+                float radius = Mathf.Lerp(.18f, blast.Radius, expansion * (2f - expansion));
                 blast.Line.transform.localScale = new Vector3(radius, 1f, radius * blast.DepthRatio);
-                blast.Line.widthMultiplier = Mathf.Lerp(.13f, .035f, progress);
+                blast.Line.widthMultiplier = Mathf.Lerp(.16f, .028f, progress);
                 blast.Line.startColor = blast.Line.endColor = new Color(1f, .64f, .19f, (1f - progress) * .86f);
                 blasts[i] = blast;
             }

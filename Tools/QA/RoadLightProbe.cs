@@ -4,14 +4,198 @@ using UnityEngine;
 
 namespace ZombieSurvivalRun
 {
+    // Minimal observers for renderer state; the cut, swap, scrolling and
+    // restoration logic come from the production ZSRBreach implementation.
+    sealed class Transform
+    {
+        public Vector3 position;
+        public GameObject gameObject;
+    }
+    sealed class GameObject
+    {
+        public Transform transform=new();
+        public bool visible;
+        public void SetActive(bool value)=>visible=value;
+        public T AddComponent<T>() where T:new()=>new T();
+    }
+    sealed class Shader
+    {
+        public static Vector4 mask;
+        public static int PropertyToID(string key)=>1;
+        public bool isSupported=>true;
+        public static void SetGlobalVector(int id, Vector4 data)=>mask=data;
+    }
+    static class Resources { public static T Load<T>(string name) where T:new()=>new T(); }
+    static class Object { public static void Destroy(object value){} }
+    sealed class Material
+    {
+        public Material(Shader shader){}
+        public string name;
+        public object mainTexture;
+    }
+    enum ShadowCastingMode { Off }
+    sealed class MeshRenderer
+    {
+        public ShadowCastingMode shadowCastingMode;
+        public Material sharedMaterial;
+    }
+    sealed class MeshFilter { public Mesh sharedMesh=ZSRTrackArt.IntactDeck; }
+    static partial class ZSRTrackArt { public static readonly Mesh IntactDeck=new(); }
+    sealed partial class ZSRRoadChunk
+    {
+        public Transform transform=new();
+        public MeshFilter Deck=new();
+    }
+    static class ZSRVisuals
+    {
+        public static readonly Material AsphaltDeluxe=new(null),ConcreteDark=new(null);
+        public static Transform Pivot(string name,Transform parent,Vector3 position)=>new() { gameObject=new() };
+    }
     // Observe the active range, not the unused part of the preallocated buffer.
     sealed class Mesh
     {
         public Bounds bounds;
+        public string name;
+        public void MarkDynamic() {}
         List<Vector3> v;
         List<Vector4> uv;
         List<Color> colors;
         int n;
+        List<int> triangles;
+        List<Vector2> lane;
+        public void SetUVs(int channel,List<Vector2> values) => lane=values;
+        public void RecalculateNormals() {}
+        public void RecalculateTangents() {}
+        public void SetTriangles(List<int> list,int submesh)
+        {
+            Require(list.Count%6==0 && lane.Count==v.Count);
+            foreach(int i in list) Require(i>=0 && i<v.Count);
+            triangles=list;
+        }
+        float MissingArea(ZSRFracture shape,float x,float z)
+        {
+            shape.Cut(this,x,z);
+            double area=0;
+            for(int i=0;i<triangles.Count;i+=3)
+            {
+                var a=v[triangles[i]];
+                var b=v[triangles[i+1]];
+                var c=v[triangles[i+2]];
+                float face=Vector3.Cross(b-a,c-a).y*.5f;
+                Require(face>=0);
+                area+=face;
+            }
+            for(int i=0;i<v.Count;i++)
+            {
+                Require(Math.Abs(v[i].x)<=4.851f && Math.Abs(v[i].z)<=23.001f);
+                Require(Near(lane[i].y,(23+v[i].z)/23f));
+            }
+            return (float)(9.7*46-area);
+        }
+        static void CheckRestoration()
+        {
+            var opening=new ZSRBreach(new Transform());
+            var road=new List<ZSRRoadChunk> { new(), new() };
+            for(int i=0;i<200;i++)
+            {
+                bool split=i%2==0;
+                var intact=ZSRTrackArt.IntactDeck;
+                road[0].transform.position=Vector3.forward*(split?-6f:10f);
+                road[1].transform.position=road[0].transform.position+Vector3.forward*46f;
+                Require(!opening.Show(road,2.45f,22f,0f) && road[0].Deck.sharedMesh==intact);
+                Require(!opening.Show(road,2.45f,17f,.08f));
+                Require(road[0].Deck.sharedMesh!=intact && (road[1].Deck.sharedMesh!=intact)==split);
+                Require(opening.Show(road,2.45f,16f,.19f));
+                Require(!opening.Show(road,2.45f,5f,1f));
+                Require(Near(Shader.mask.x,2.45f) && Shader.mask.z==1f);
+                opening.Advance(0f);
+                Require(Near(Shader.mask.y,5f));
+                if(i%4<2) opening.Reset();
+                else
+                {
+                    opening.Advance(7f);
+                    Require(Near(Shader.mask.y,-2f) && road[0].Deck.sharedMesh!=intact);
+                    opening.Advance(5.1f);
+                }
+                Require(Shader.mask==Vector4.zero && road[0].Deck.sharedMesh==intact && road[1].Deck.sharedMesh==intact);
+            }
+            opening.Dispose();
+            Console.WriteLine("DECK RESTORE PASS: 200 single and double cuts, one crumble trigger, mask freeze, restart and post-contact restoration.");
+        }
+        static void CheckRupture()
+        {
+            var mesh=new Mesh();
+            var shape=new ZSRFracture();
+            foreach(float x in new[]{-2.45f,2.45f})
+            {
+                float missing=mesh.MissingArea(shape,x,0);
+                Require(missing>6f && missing<9f);
+                for(int offset=-200;offset<=200;offset++)
+                {
+                    float z=23+offset*.01f;
+                    float a=mesh.MissingArea(shape,x,z);
+                    float b=mesh.MissingArea(shape,x,z-46);
+                    Require(Math.Abs(missing-a-b)<.001f);
+                }
+                shape.Build(x,23);
+                shape.Upload(mesh);
+                int count=mesh.v.Count, lips=0;
+                var start=mesh.v.ToArray();
+                var previous=mesh.v.ToArray();
+                Require(count>900);
+                for(int frame=0;frame<=60;frame++)
+                {
+                    shape.Drop(mesh,frame/60f);
+                    Require(mesh.v.Count==count);
+                    for(int i=0;i<count;i++)
+                    {
+                        var p=mesh.v[i];
+                        Require(p.y<=previous[i].y+.00001f && p.y>=-2.08f && Math.Abs(p.x)<=1.5f && Math.Abs(p.z)<=2.2f);
+                        previous[i]=p;
+                        if(frame==60 && start[i].y==0 && p.y<=-.97f && mesh.colors[i].g==0)lips++;
+                    }
+                }
+                Require(lips==64);
+            }
+            Console.WriteLine("RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 slabs, monotone descent and bounds.");
+        }
+        static void CheckBurns()
+        {
+            var mesh=new Mesh();
+            var batch=new ZSRRoadBatch();
+            foreach(bool economy in new[]{false,true})
+            foreach(int hz in new[]{20,30,60,90,120})
+            {
+                batch.Reset();
+                batch.Blast(new Vector3(1f,2f,10f),4f,.7f);
+                batch.Begin();batch.DrawBlasts(economy);batch.Upload(mesh);
+                Require(mesh.n==(economy?10:19) && mesh.uv[0].z==4 && mesh.uv[12].z==5);
+                for(int i=0;i<hz*3;i++)
+                {
+                    batch.Advance(1f/hz,3f/hz);
+                    batch.Begin();batch.DrawBlasts(economy);batch.Upload(mesh);
+                    if(i<hz*2) Require(mesh.n>0 && Near(mesh.Center(0).z,10f-3f*(i+1)/hz));
+                    if(i==hz-1)
+                    {
+                        batch.Advance(0f,0f);
+                        batch.Begin();batch.DrawBlasts(economy);batch.Upload(mesh);
+                        Require(Near(mesh.Center(0).z,7f));
+                    }
+                }
+                Require(mesh.n==0);
+            }
+            long before=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<2048;i++)
+            {
+                batch.Blast(Vector3.forward*10f,4f,.7f);
+                batch.Begin();batch.DrawBlasts(false);batch.Upload(mesh);
+            }
+            long bytes=GC.GetAllocatedBytesForCurrentThread()-before;
+            Require(mesh.n==76 && bytes==0);
+            batch.Reset();batch.DrawBlasts(false);batch.Upload(mesh);
+            Require(mesh.n==0);
+            Console.WriteLine("BLAST BATCH PASS: 20-120 Hz, both budgets, scroll, freeze, expiry, reset, four simultaneous burns, 2048 loops 0 B managed.");
+        }
         public void Clear() => n = 0;
         public void SetVertices(List<Vector3> points) => v = points;
         public void SetColors(List<Color> values) => colors = values;
@@ -25,7 +209,7 @@ namespace ZombieSurvivalRun
             for (int i = 0; i < v.Count; ++i)
             {
                 Require(colors[i].a > 0 && colors[i].a <= 1);
-                Require(uv[i].z >= 0 && uv[i].z <= 3 && uv[i].w >= 0 && uv[i].w <= 1);
+                Require(uv[i].z >= 0 && uv[i].z <= 5 && uv[i].w >= 0 && uv[i].w <= 1);
                 Require(Math.Abs(v[i].x) < 9 && v[i].z > -9 && v[i].z < 35);
             }
         }
@@ -35,6 +219,9 @@ namespace ZombieSurvivalRun
 
         static void Main()
         {
+            CheckRupture();
+            CheckRestoration();
+            CheckBurns();
             var batch = new ZSRRoadBatch();
             var mesh = new Mesh();
             Vector3 foot = new Vector3(.31f, .09f, .17f);

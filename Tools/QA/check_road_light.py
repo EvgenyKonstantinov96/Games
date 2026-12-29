@@ -28,9 +28,11 @@ def main():
     # Substitute only the native mesh upload, never the vertex calculations.
     source = "\n".join([
         "using UnityEngine; using System.Collections.Generic; namespace ZombieSurvivalRun {",
-        "static class ZSRRoadChunk {",
+        "sealed partial class ZSRRoadChunk {",
         *re.findall(r"internal const float (?:Length|RailX) = [\d.]+f;", world), "}",
-        "static class ZSRTrackArt {", method(track, "internal static float SillOffset("), "}",
+        "static partial class ZSRTrackArt {", method(track, "internal static float SillOffset("), "}",
+        method((SCRIPTS/"ZSRBreach.cs").read_text(), "internal sealed class ZSRFracture"),
+        method((SCRIPTS/"ZSRBreach.cs").read_text(), "internal sealed class ZSRBreach"),
         method(road, "internal sealed class ZSRRoadBatch"), "}"])
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)

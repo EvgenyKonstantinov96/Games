@@ -652,7 +652,12 @@ static class Program
   game.Run=new ExpeditionRun{route=Route.Campaign,charge=100,gap=7,streak=9,
    radio=0,radioTime=2,eventKind=0,eventX=2.45f,eventTime=.7f};
   game.Run.slots[1]=7;
+  game.Run.eventDepth=9.6f;
   Draw();Dump(Path.Combine(Output,"field-breach.json"));
+  CheckHudChanges(0,"ОБВАЛ СПРАВА   10 м");
+  game.Run.eventKind=-1;game.Run.eventTime=game.Run.eventDepth=0;
+  game.Run.linkTime=8.9f;
+  CheckHudChanges(1,"ДРУГОЙ БОНУС  +25 МОНЕТ   9 с");
   game.SelectedHero=1;game.Hero.MaxHealth=game.Hero.Health=112;
   game.Level=150;game.Run=new ExpeditionRun{route=Route.Hunt,charge=0,gap=16,streak=11,special=3,bosses=1};
   game.Run.powers[1]=7;game.Run.powers[4]=3;

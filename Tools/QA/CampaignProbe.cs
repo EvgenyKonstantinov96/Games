@@ -431,6 +431,16 @@ static class CampaignProbe
             Require(gap>=7f && gap<10f && gap+Traffic.GateInterval(2,chapter)==32f+4f*chapter,
                 "Gates must allow a short overlap without doubling reward frequency");
         }
+        for(int level=1;level<=1000;level++)
+        for(int mask=0;mask<32;mask++)
+        foreach(int hp in new[]{40,110,132})
+        {
+            var pair = Traffic.GateChoices(level, mask%5, hp, 132, (mask&1)!=0, (mask&2)!=0, mask&4,mask&8,mask&16);
+            if(pair.left==pair.right || (hp==40 && pair.left!=BonusKind.Heal) ||
+               (hp==132 && (pair.left==BonusKind.Heal || pair.right==BonusKind.Heal)))
+                throw new Exception("Invalid active bonus choice");
+        }
+        Console.WriteLine("GATE PAIRS PASS: 96000 offers with existing bonuses over 1000 levels.");
         var initial = Traffic.GateChoices(24, 0, 132, 132, false, false);
         var middle = Traffic.GateChoices(24, 1, 94, 132, false, false);
         var finalPair = Traffic.GateChoices(24, 2, 132, 132, false, true);

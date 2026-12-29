@@ -95,6 +95,8 @@ namespace ZombieSurvivalRun
         bool resolved, selected;
         float passageStart, contactU;
         internal readonly Transform passage = new(), sign = new();
+        internal sealed class PriceLabel { public Color color; }
+        internal PriceLabel price = new();
         internal Material signMaterial = new(), veilMaterial = new();
         public static ZSRVeilGateView Build(Transform parent, BonusKind kind) => new();
     }
@@ -109,7 +111,7 @@ namespace ZombieSurvivalRun
 
     sealed class ZSRGame
     {
-        public void GainPower(int index)=>Bonuses++;
+        public void GainPower(int index,bool canStartLink)=>Bonuses++;
 
         public const float MagnetRadius = 4f;
         public static ZSRGame Instance;
@@ -119,7 +121,7 @@ namespace ZombieSurvivalRun
         public float Elapsed, RunSpeed, FrameStep;
         public int Bonuses, Coins;
         public BonusKind Last;
-        public void ApplyBonus(BonusKind kind) { Last = kind; Bonuses++; }
+        public void ApplyBonus(BonusKind kind,bool canStartLink) { Last = kind; Bonuses++; }
         public void CollectCoin(int value, Vector3 at) => Coins += value;
         public void RecyclePickup(ZSRPickup pickup) => pickup.gameObject.SetActive(false);
         public void RecycleGate(ZSRBonusGate gate) => gate.gameObject.SetActive(false);
@@ -176,13 +178,19 @@ namespace ZombieSurvivalRun
                 view.ResetPassage();
                 view.Tick(1f, 22f, 0f);
                 Require(view.sign.gameObject.activeSelf && view.sign.localScale == Vector3.one, "Full-size label at first approach");
+                view.Tick(1f, 14f, 2.5f);
+                Require(view.sign.localScale == Vector3.one,"Distant lateral gate is not emphasized");
+                view.Tick(1f, 14f, 0f);
+                Require(view.sign.localScale.x>1f && view.sign.localScale.x<1.05f,"Highlight aligned choice");
                 float previousOpacity = 1f;
                 for (float distance = 14f; distance >= 1.25f; distance -= .25f)
                 {
                     view.Tick(1f, distance, 0f);
                     if (!view.sign.gameObject.activeSelf) continue;
+                    Require(view.price.color.a<=previousOpacity,"Price opacity");
                     if (fullShader)
                     {
+                        Require(Math.Abs(view.price.color.a-view.signMaterial.Opacity)<.00001f,"Price matches label");
                         Require(view.signMaterial.Opacity <= previousOpacity, "Label fades monotonically");
                         previousOpacity = view.signMaterial.Opacity;
                     }
