@@ -21,13 +21,14 @@ namespace ZombieSurvivalRun
         Strain VariantFor(int wave,int slot)
         {
             if(slot!=0 || (Level<4 && Run.Campaign) || wave%3!=1)return Strain.Normal;
-            int available=Mathf.Clamp(1+Level/5,1,10);
-            return Run.Dark ? Strain.Shade : (Strain)(1+(wave/3+Level)%available);
+            int available=Mathf.Clamp(1+Level/5+Run.stage,1,10);
+            if (Run.Dark && (Run.Campaign || wave % 6 == 1)) return Strain.Shade;
+            return (Strain)(1+(wave/3+Level+Run.WaveOffset)%available);
         }
         ZombieType WaveKind(int wave,int slot)
         {
             var strain=VariantFor(wave,slot);
-            return strain==Strain.Normal ? Plan.WaveUnit(wave,slot).kind : VariantBody(strain);
+            return strain==Strain.Normal ? Plan.WaveUnit(wave + Run.WaveOffset,slot).kind : VariantBody(strain);
         }
 
         void BeginField()
@@ -156,16 +157,15 @@ namespace ZombieSurvivalRun
             if(Run.eventKind>=0 || Elapsed<Run.nextEvent || Elapsed>LevelLength-6)return;
             // Do not compete for a lane with the final boss's telegraph.
             if(IsBossLevel && Elapsed>LevelLength-22)return;
-            bool rescue=Run.route==Route.Rescue;
             // Preserve the actual start instant even on an uneven render frame.
             float overshoot=Mathf.Clamp(Elapsed-Run.nextEvent,0,dt);
-            Run.nextEvent+=rescue?13:18;
-            int k=rescue?5:(Level+Run.events+8)%10;
+            Run.nextEvent += Run.EventInterval;
+            int k = Run.EventCode(Level);
             Run.events++;
             Run.radio=k;
             Run.radioTime=3;
             Run.eventKind=-1;
-            Run.eventX=Plan.Roll(21,Run.events)>.5f?2.45f:-2.45f;
+            Run.eventX=Plan.Roll(21,Run.events + Run.WaveOffset)>.5f?2.45f:-2.45f;
             NotifyThreat(Warnings[k],2.2f);
             if(k==3)CallPack(Run.eventX,ZombieType.Runner);
             else if(k==4)SpawnObstacle();
@@ -281,6 +281,15 @@ namespace ZombieSurvivalRun
             }
             else if(kind==6 && inside && Pace==ZSRPace.Surge)
             {
+                if (Run.Limited)
+                {
+                    Run.supplies++;
+                    int ammo = Mathf.Min(Magazine - Ammo, (Magazine + 1) / 2);
+                    Ammo += ammo;
+                    Earned += 150;
+                    Notify("ГРУЗ  +" + ammo + " ПАТР.  •  +150", 1.5f);
+                    return;
+                }
                 if(Equipped(0))Medkits++;
                 else HealHero(35,false);
                 Earned+=150;Notify("МАШИНА  +150  •  ПОМОЩЬ",1);
@@ -288,13 +297,10 @@ namespace ZombieSurvivalRun
         }
         bool ModeClear()=>Run.route switch
         {
-            Route.Rescue=>Run.rescued>=3, Route.Hunt=>Run.bosses>=3,
-            Route.Daily=>(Run.day%3) switch {0=>Eliminated>=12,1=>true,_=>Run.best>=6}, _=>true
+            Route.Rescue => Run.rescued >= Run.RescueTarget, Route.Hunt => Run.bosses >= 3,
+            Route.Daily => Run.DailyKind switch { 0 => Eliminated >= Run.DailyTarget, 1 => true, _ => Run.best >= Run.DailyTarget },
+            _ => true
         };
-        float WaveScale()=>Run.route switch
-        {
-            Route.Survival=>Mathf.Lerp(.82f,.48f,Elapsed/90f), Route.Endless=>Mathf.Max(.38f,1-Elapsed*.002f),
-            Route.Hunt=>3, Route.LastMag=>1.5f,_=>1
-        };
+        float WaveScale() => Run.WaveFactor(Elapsed, LevelLength);
     }
 }

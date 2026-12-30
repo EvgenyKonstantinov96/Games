@@ -117,9 +117,9 @@ namespace ZombieSurvivalRun {
      GetComponent<UnityEngine.UI.RawImage>().texture=new Texture2D{path="ApartmentView",width=2*ZSRApartmentPlan.ViewWidth,height=2*ZSRApartmentPlan.ViewHeight};
    }
  }
- public class ZSRGame:MonoBehaviour {
+ public partial class ZSRGame:MonoBehaviour {
    internal float HudTouchFloor,Elapsed;
-   internal float LevelLength=>Expedition.Duration(Run.route,Plan.Duration);
+   internal float LevelLength=>Expedition.Duration(Run.route,Plan.Duration,Run.stage);
    internal ExpeditionRun Run=new();
    internal void EnterBase()=>State=ZSRState.Base;
    internal void OpenModes()=>State=ZSRState.Modes;
@@ -137,10 +137,8 @@ namespace ZombieSurvivalRun {
    internal void Buy(int i,bool weapon){}
    internal void Equip(int i,int n){}
    internal void Choose(int n)=>AdvanceDialogue();
-   internal void Launch(Route route){Run.route=route;State=ZSRState.Playing;}
+   internal void Launch(Route route,bool horde=false){Run=new ExpeditionRun{route=route,day=Expedition.Day};LoadTrail(Run);Run.horde=horde && Run.CanChooseHorde;State=ZSRState.Playing;}
    internal void Setting(string key,int n){}
-   internal static string DailyGoal(int day)=>(day%3) switch {0=>"За минуту убить 12 врагов",1=>"Выжить минуту в темноте",_=>"Серия из 6 убийств за минуту"};
-   internal string Goal=>Run.route==Route.Hunt?"Боссы "+Run.bosses+" / 3":Expedition.Tasks[Expedition.Task(Level)];
    internal string RunResult=>"";
    internal int StarsThisRun=>3;
    internal int Extra=>0;

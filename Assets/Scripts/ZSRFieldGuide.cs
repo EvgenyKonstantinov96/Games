@@ -11,8 +11,9 @@ namespace ZombieSurvivalRun
         ZSRState journalOrigin;
         int specimen, bookPage, displayedDay;
         bool basicGates;
-        const int Types = 7;
-        Texture2D routeAtlas, specimenAtlas;
+        Route selectedMode;
+        bool chooseHorde;
+        Texture2D routeAtlas, specimenAtlas, bossAtlas;
 
         // A single shared texture for each screen. Inset the UVs past the
         // compressed edge blocks and crop inside one cell, even after downscaling.
@@ -51,27 +52,38 @@ namespace ZombieSurvivalRun
 
         void ModeGallery(ZSRGame g)
         {
-            BaseHeader(g, "РЕЖИМЫ", "УРОВЕНЬ  " + g.Level + " / " + ZSRGame.MaxLevels, g.GoMenu);
             if (routeAtlas == null) routeAtlas = Resources.Load<Texture2D>("UI/routes");
             int day = displayedDay = Expedition.Day;
+            if (selectedMode != Route.Campaign)
+            {
+                ModeBrief(g, selectedMode, day);
+                return;
+            }
+            BaseHeader(g, "РЕЖИМЫ", "УРОВЕНЬ  " + g.Level + " / " + ZSRGame.MaxLevels, g.GoMenu);
             for (int i = 0; i < Expedition.Routes.Length; i++)
             {
                 var route = (Route)i;
                 var tint = RouteTint(route);
                 var button = ButtonSurface(Expedition.Routes[i], 12 + i % 2 * 188, 91 + i / 2 * 164,
-                    178, 155, Cyan, () => g.Launch(route), skinTint: route == Route.Campaign ? Orange : HudRim);
+                    178, 155, Cyan, () =>
+                    {
+                        if (route == Route.Campaign) g.Launch(route);
+                        else { selectedMode = route; chooseHorde = false; }
+                    }, skinTint: route == Route.Campaign ? Orange : HudRim);
                 if (i == 0) firstButton = button;
                 var card = button.transform;
                 Block("mode panel", 1, 1, 176, 153, HudGlass, card);
                 AtlasTile(routeAtlas, i, 2, 4, 5, 5, 168, 95, card, .86f);
                 Block("route stripe", 5, 99, 168, 2, tint, card);
                 int best = g.Read(Expedition.RecordKey(route));
+                int stages = Expedition.StageCount(route);
+                int stage = Expedition.Stage(route, g.Read(Expedition.StageKey(route)), g.Read("trailDay"), day);
                 string badge = route switch
                 {
                     Route.Campaign => g.ClearedLevel + " / " + ZSRGame.MaxLevels,
                     Route.Endless => best > 0 ? best + " м" : "∞",
                     Route.Daily when g.Read("daily") >= day => "ГОТОВО",
-                    _ => Mathf.CeilToInt(Expedition.Duration(route, g.Plan.Duration)) + " с"
+                    _ => "ЭТАП " + (stage + 1) + "/" + stages
                 };
                 int badgeWidth = Math.Min(138, Math.Max(44, badge.Length * 8 + 14));
                 Block("time plaque", 5, 76, badgeWidth, 23, HudGlass, card);
@@ -81,14 +93,15 @@ namespace ZombieSurvivalRun
                 string note = route switch
                 {
                     Route.Campaign => "Уровень " + g.Level + (g.Plan.IsBoss ? "  •  Босс" : ""),
-                    Route.Daily => (day % 3) switch { 0 => "Убей 12 заражённых", 1 => "Выживи в темноте", _ => "Серия из 6 убийств" },
+                    Route.Daily => Expedition.DailyGoal(day, stage),
+                    Route.Rescue => "Спаси " + Expedition.RescueTarget(stage) + " из " + Expedition.RescueZones(stage) + " групп",
                     _ => Expedition.Rules[i]
                 };
                 Label(note, 10, 124, 160, 24, 12, TextMuted, TextAnchor.MiddleLeft, false, card);
                 if (best <= 0 || route is Route.Campaign or Route.Daily or Route.Endless) continue;
                 string record = route switch
                 {
-                    Route.Hunt => best + " / 3", Route.Rescue => best + " / 5",
+                    Route.Hunt => best + " / 3", Route.Rescue => best + " гр.",
                     Route.LastMag => best + " с", _ => best + " уб."
                 };
                 int recordWidth = Math.Min(103, record.Length * 7 + 29);
@@ -97,13 +110,87 @@ namespace ZombieSurvivalRun
             }
         }
 
+        static readonly string[] RouteBriefings = {
+            "",
+            "Каждый километр даёт монеты и 25 заряда. На нечётных рубежах гаснет свет, на чётных возвращается до 15 HP.",
+            "Три волны орды. Между ними появится передышка, добавятся 20 заряда и до 5 метров отрыва.",
+            "Боссы выходят по одному. Пока ждёшь следующего, собирай бонусы и заряжай навык. Успей до конца отсчёта.",
+            "Видимость ограничена лучом фонаря. Ночные заражённые быстрее. Оставляй путь для обхода.",
+            "Здесь нет перезарядки. Встань на полосу грузовика и включи рывок за секунду до встречи. Получишь полмагазина.",
+            "Добеги до зелёной метки в момент встречи. Следи за указателем стороны следующей группы.",
+            "Цель меняется на каждом этапе. Вся серия обновляется в полночь по UTC. Награда за финал выдаётся раз в день."
+        };
+
+        static string Minutes(int seconds) => (seconds / 60) + ":" + (seconds % 60).ToString("00");
+
+        void ModeBrief(ZSRGame g, Route route, int day)
+        {
+            var run = new ExpeditionRun { route = route, day = day };
+            g.LoadTrail(run);
+            int i = (int)route, stages = run.Stages, step = run.stage;
+            bool endless = route == Route.Endless;
+            int seconds = Expedition.TourSeconds(route);
+            string length = endless ? "БЕЗ ФИНИША" : (route == Route.Hunt ? "ДО " : "") + Minutes(seconds) + "  •  " + stages + " ЭТАПОВ";
+            BaseHeader(g, "РЕЖИМЫ", length, () => selectedMode = Route.Campaign);
+            var tint = RouteTint(route);
+            HudFrame("trail map", 12, 93, 366, 293, HudRim);
+            AtlasTile(routeAtlas, i, 2, 4, 19, 100, 352, 201, content, .82f);
+            Block("horizon", 19, 299, 352, 3, tint);
+            HudCaption(Expedition.Routes[i].ToUpperInvariant(), 24, 309, 342, 34, 21, TextAnchor.MiddleLeft, content);
+            int best = g.Read(Expedition.RecordKey(route));
+            if (endless) Label("Лучшая дистанция   " + best + " м", 25, 341, 336, 31, 15, Gold, TextAnchor.MiddleLeft);
+            for (int n = 0; n < stages; n++)
+            {
+                float w = 344f / stages, x = 23 + n * w;
+                bool medal = (run.medalMask & (1 << n)) != 0;
+                Block("stage track", x, 348, w - 3, 26, n == step ? Orange : n < step ? new Color(.09f,.38f,.25f) : PanelLight);
+                Label((medal ? "★ " : "") + (n + 1), x, 348, w - 3, 26, 13, n == step ? Dark : medal ? Gold : Color.white);
+            }
+            HudFrame("stage orders", 12, 395, 366, 261, HudRim);
+            string goal = route switch
+            {
+                Route.Daily => Expedition.DailyGoal(day, step),
+                Route.Rescue => "Спаси " + run.RescueTarget + " из " + Expedition.RescueZones(step) + " групп",
+                Route.Hunt => "Уничтожь трёх боссов",
+                Route.Survival => "Переживи три волны",
+                _ => Expedition.Rules[i]
+            };
+            string time = endless ? "" : Minutes((int)Expedition.Duration(route, 0, step));
+            HudCaption(goal, 25, 406, 276, 34, 17, TextAnchor.MiddleLeft, content);
+            Label(time, 302, 405, 62, 34, 16, Gold, TextAnchor.MiddleRight);
+            Label(RouteBriefings[i], 25, 449, 340, 82, 15, Color.white, TextAnchor.UpperLeft, false);
+            Block("reward divider", 25, 530, 340, 1, HudRim);
+            if (endless)
+            {
+                Label("За первый километр  +100 монет", 25, 539, 340, 36, 16, Gold, TextAnchor.MiddleLeft);
+                Label("При поражении сохраняется половина добычи. Рекорд измеряется в метрах.", 25, 579, 340, 59, 14, TextMuted, TextAnchor.MiddleLeft, false);
+            }
+            else
+            {
+                bool medal = (run.medalMask & (1 << step)) != 0;
+                int reward = route == Route.Daily ? Expedition.DailyPrize(day, g.Read("daily")) : Expedition.TourReward(route);
+                Label(medal ? "★  Медаль получена" : "★  " + Expedition.BonusGoal(route, step) + "   +" + Expedition.MedalReward,
+                    25, 536, 340, 32, 14, Gold, TextAnchor.MiddleLeft);
+                Label(reward > 0 ? "За финал серии   +" + Money(reward) + " монет" : "Награда дня получена",
+                    25, 570, 340, 28, 15, Green, TextAnchor.MiddleLeft);
+                if (run.CanChooseHorde)
+                {
+                    Button("ОБЫЧНЫЕ ВОЛНЫ", 22, 602, 158, 45, chooseHorde ? Cyan : Orange, () => chooseHorde = false, 13);
+                    Button("ЧАЩЕ   +" + Expedition.HordeReward + " ЗА ПОБЕДУ", 184, 602, 183, 45, chooseHorde ? Orange : Cyan, () => chooseHorde = true, 12);
+                }
+                else Label(run.FinalStage ? "Финал серии. Если проиграешь, сможешь повторить этот этап." : "Победа открывает следующий этап. При поражении можно повторить текущий.", 25, 599, 340, 48, 13, TextMuted, TextAnchor.MiddleLeft, false);
+            }
+            firstButton = Button(endless ? "НАЧАТЬ ЗАБЕГ" : "НАЧАТЬ ЭТАП  " + (step + 1) + " / " + stages,
+                15, 671, 360, 61, Orange, () => { selectedMode = Route.Campaign; g.Launch(route, run.CanChooseHorde && chooseHorde); }, 19);
+        }
+
         static readonly string[] JournalTabs = { "Бестиарий", "Хроника", "Ворота", "Задачи" };
         void OpenJournal(ZSRGame g, JournalSection section)
         {
             journalOrigin = g.State;
             journalSection = section;
             bookPage = g.ClearedLevel > 0 ? LogPage(g.ClearedLevel) : 0;
-            specimen = 0;
+            specimen = FirstFound(g.Read(Expedition.StoryKey), 0, Expedition.Bodies);
             basicGates = false;
             g.OpenJournal();
         }
@@ -137,17 +224,16 @@ namespace ZombieSurvivalRun
         // Portrait order follows the art sheet, independent of the save's enum order.
         static readonly ZombieType[] Bodies = {
             ZombieType.Walker, ZombieType.Runner, ZombieType.Toxic, ZombieType.Armored,
-            ZombieType.Brute, ZombieType.Crawler, ZombieType.Boss
+            ZombieType.Brute, ZombieType.Crawler
         };
-        static readonly string[] TypesRu = { "Бродяга", "Бегун", "Токсичный", "Бронированный", "Громила", "Ползун", "Босс" };
+        static readonly string[] TypesRu = { "Бродяга", "Бегун", "Токсичный", "Бронированный", "Громила", "Ползун" };
         static readonly string[] Attacks = {
             "Идёт на сближение. Кусает, если оказаться прямо перед ним.",
             "Быстро сокращает дистанцию и бьёт когтями на ходу.",
             "Замирает перед плевком. Кислота летит в отмеченное место.",
             "Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.",
             "Бьёт с широкого замаха. Опасен даже на краю соседней полосы.",
-            "Держится у самой земли. В толпе легко пропустить его укус.",
-            "Перегораживает путь. Перед ударом отмечает опасную зону."
+            "Держится у самой земли. В толпе легко пропустить его укус."
         };
         static readonly string[] Counters = {
             "Сместись до замаха. Не возвращайся на линию укуса, пока он не останется позади.",
@@ -156,7 +242,6 @@ namespace ZombieSurvivalRun
             "Боеприпасы против брони дают +12% урона. Без них начни стрелять с дистанции.",
             "Обходи с запасом. Перед узким проходом используй гранату или щит.",
             "Следи за асфальтом между врагами. Если ползуны сбились в группу, брось гранату.",
-            "Выйди за край подсвеченной полосы до конца отсчёта. Оставь рывок для уклонения.",
             "Пока бегуны не окружили тебя, расчисти себе выход на соседнюю полосу.",
             "После предупреждения уйди в сторону. Место прыжка уже выбрано.",
             "Держи дистанцию до самого взрыва. При тесном контакте поставь щит.",
@@ -166,63 +251,113 @@ namespace ZombieSurvivalRun
             "Следи за силуэтом в луче фонаря. Оставь рядом свободное место для отхода.",
             "За секунду восстанавливает 6% здоровья. Добей одной очередью или гранатой.",
             "Как только он зафиксирует цель, сместись в сторону и пропусти его вперёд.",
-            "После гибели выпускает двух ползунов. Оставь патроны на вторую волну."
+            "После гибели выпускает двух ползунов. Оставь патроны на вторую волну.",
+            "Уходи к ближайшему краю отмеченной зоны. После удара вернись на линию огня.",
+            "После широкого удара дождись прицела. Как только полоса замрёт, сместись в сторону.",
+            "После второго удара жди двух бегунов. Сохрани гранату для подкрепления.",
+            "После первого удара придут бегуны. Следи за каждой новой полосой, не возвращайся к центру слишком рано."
         };
 
-        static string EntryName(int id) => id < Types ? TypesRu[id] : Expedition.Strains[id - Types + 1];
+        static readonly string[] BossAttacks = {
+            "Бьёт по широкой полосе прямо перед собой.",
+            "Чередует широкий удар и удар по позиции героя.",
+            "Зовёт стаю на втором ударе, затем через каждые три удара.",
+            "Серия из широкого и трёх прицельных ударов. Вызывает стаю."
+        };
+        static readonly string[] BossShort = { "Мутант", "Каратель", "Повелитель", "Прародитель" };
+        static readonly string[] Categories = { "Заражённые", "Мутации", "Боссы" };
+        static readonly int[] Boundaries = { 0, Expedition.Bodies, Expedition.BossStart, Expedition.Dossiers };
+
+        // Save bits for the six bodies follow ZombieType. Gallery order follows the art.
+        static int DossierId(int index) => index < Expedition.Bodies ? (int)Bodies[index] : index;
+        static bool Found(int records, int index) => (records & (1 << DossierId(index))) != 0;
+        static int FirstFound(int records, int start, int end)
+        {
+            for (int i = start; i < end; i++) if (Found(records, i)) return i;
+            return start;
+        }
+        static string EntryName(int index) => index < Expedition.Bodies ? TypesRu[index] :
+            index < Expedition.BossStart ? Expedition.Strains[index - Expedition.Bodies + 1] :
+            Expedition.BossNames[index - Expedition.BossStart];
+
+        void PortraitTile(int index, int x, int y, int size, Transform parent)
+        {
+            if (index >= Expedition.BossStart)
+            {
+                if (bossAtlas == null) bossAtlas = Resources.Load<Texture2D>("UI/bosses");
+                AtlasTile(bossAtlas, index - Expedition.BossStart, 2, 2, x, y, size, size, parent);
+                return;
+            }
+            if (specimenAtlas == null) specimenAtlas = Resources.Load<Texture2D>("UI/bestiary");
+            // Skip the single generic boss illustration on the old sheet.
+            AtlasTile(specimenAtlas, index < Expedition.Bodies ? index : index + 1, 4, 5, x, y, size, size, parent);
+        }
 
         void Bestiary(ZSRGame g)
         {
-            if (specimenAtlas == null) specimenAtlas = Resources.Load<Texture2D>("UI/bestiary");
-            int known = g.Read("encounters");
-            int count = Types + Expedition.Strains.Length - 1;
-            int seen = 0, records = 0;
-            for (int i = 0; i < count; i++)
-            {
-                bool found = i < Types ? (known & (1 << (int)Bodies[i])) != 0 : g.Read("strain" + (i - Types + 1)) > 0;
-                if (found) { seen++; records |= 1 << i; }
-            }
-            bool mutation = specimen >= Types;
-            int start = mutation ? Types : 0, end = mutation ? count : Types;
-            bool met = (records & (1 << specimen)) != 0;
-            var tint = mutation ? Gold : Cyan;
-            Label("ДОСЬЕ   " + (specimen + 1).ToString("00") + " / " + count, 16, 147, 153, 26, 12, tint, TextAnchor.MiddleLeft);
-            Label("Встречено   " + seen + " / " + count, 184, 147, 188, 26, 13, TextMuted, TextAnchor.MiddleRight);
+            int records = g.Read(Expedition.StoryKey);
+            int group = specimen < Expedition.Bodies ? 0 : specimen < Expedition.BossStart ? 1 : 2;
+            int start = Boundaries[group], end = Boundaries[group + 1];
+            bool known = Found(records, specimen);
+            var tint = group == 0 ? Cyan : group == 1 ? Gold : Orange;
+            Label("ДОСЬЕ   " + (specimen + 1).ToString("00"), 16, 147, 143, 26, 12, tint, TextAnchor.MiddleLeft);
+            Label("Открыто   " + Expedition.CountDossiers(records) + " / " + Expedition.Dossiers, 174, 147, 198, 26, 13, TextMuted, TextAnchor.MiddleRight);
             HudFrame("infected profile", 12, 179, 366, 294, HudRim);
-            AtlasTile(specimenAtlas, specimen, 4, 5, 20, 187, 157, 157, content);
-            string title = EntryName(specimen).ToUpperInvariant();
-            HudCaption(title, 187, 190, 184, 31, title.Length > 10 ? 16 : 19, TextAnchor.MiddleLeft, content);
-            Label(met ? "Встречен" : "Разведданные", 188, 221, 175, 23, 13, met ? Green : TextMuted, TextAnchor.MiddleLeft);
-            string stat = mutation ? "МУТАЦИЯ" : Mathf.CeilToInt(g.Plan.EnemyHealth(Bodies[specimen])) + " HP   •   УР. " + g.Level;
-            Label(stat, 188, 247, 176, 23, 12, tint, TextAnchor.MiddleLeft);
-            string attack = mutation ? Expedition.Tactics[specimen - Types + 1] + "." : Attacks[specimen];
-            Label(attack, 188, 271, 179, 75, 14, Color.white, TextAnchor.MiddleLeft, false);
-            Block("dossier divider", 23, 354, 343, 1, HudRim);
-            Label("ТАКТИКА", 25, 364, 310, 22, 12, Gold, TextAnchor.MiddleLeft);
-            Label(Counters[specimen], 25, 388, 338, 74, 15, Color.white, TextAnchor.UpperLeft, false);
-            Button("Заражённые", 13, 484, 177, 46, mutation ? Cyan : Orange, () => specimen = 0, 15);
-            Button("Мутации", 200, 484, 177, 46, mutation ? Orange : Cyan, () => specimen = Types, 15);
-            if (!mutation)
+            if (known)
             {
-                Block("sighting key", 175, 657, 26, 4, Green);
-                Label("Встречен в бою", 209, 646, 161, 25, 13, Green, TextAnchor.MiddleLeft);
-                Label("Отметки сохраняются после победы или поражения.", 175, 674, 196, 52, 13, TextMuted, TextAnchor.UpperLeft, false);
+                PortraitTile(specimen, 20, 187, 157, content);
+                string title = EntryName(specimen).ToUpperInvariant();
+                HudCaption(title, 187, 190, 184, 31, title.Length > 14 ? 14 : title.Length > 10 ? 16 : 19, TextAnchor.MiddleLeft, content);
+                int level = Math.Clamp(g.Read(Expedition.FoundKey(DossierId(specimen)), 1), 1, ZSRGame.MaxLevels);
+                Label("Первая встреча  •  Ур. " + level, 188, 221, 175, 23, 12, Green, TextAnchor.MiddleLeft);
+                string stat = group == 1 ? "МУТАЦИЯ" : Mathf.CeilToInt(new ZSRLevelPlan(level).EnemyHealth(
+                    group == 0 ? Bodies[specimen] : ZombieType.Boss)) + " HP   •   УР. " + level;
+                Label(stat, 188, 247, 176, 23, 12, tint, TextAnchor.MiddleLeft);
+                string attack = group == 0 ? Attacks[specimen] : group == 1 ? Expedition.Tactics[specimen - start + 1] + "." : BossAttacks[specimen - start];
+                Label(attack, 188, 271, 179, 75, 14, Color.white, TextAnchor.MiddleLeft, false);
+                Block("dossier divider", 23, 354, 343, 1, HudRim);
+                Label("ТАКТИКА", 25, 364, 310, 22, 12, Gold, TextAnchor.MiddleLeft);
+                Label(Counters[specimen], 25, 388, 338, 74, 15, Color.white, TextAnchor.UpperLeft, false);
             }
-            for (int id = start; id < end; id++)
+            else
             {
-                int index = id, offset = id - start;
-                bool chosen = id == specimen;
-                var button = ButtonSurface(EntryName(id), 13 + offset % 5 * 74, 542 + offset / 5 * 100,
-                    68, 91, Cyan, () => specimen = index, redraw: !chosen, skinTint: chosen ? Orange : PanelLight);
+                Image(ChapterSky(g.Chapter), 20, 187, 350, 147, true, alpha:.48f);
+                Label("?", 25, 202, 340, 82, 56, tint);
+                HudCaption("НЕИЗВЕСТНЫЙ ПРОТИВНИК", 25, 284, 340, 42, 17, TextAnchor.MiddleCenter, content);
+                Label("Встреть его в основной кампании. Досье откроется даже при поражении.", 38, 350, 314, 66, 16, Color.white, TextAnchor.MiddleCenter, false);
+                Label("В дополнительных режимах досье не открываются.", 31, 413, 328, 48, 13, TextMuted);
+            }
+            for (int i = 0; i < Categories.Length; i++)
+            {
+                int section = i;
+                Button(Categories[i], 12 + 124 * i, 484, 118, 46, group == i ? Orange : Cyan,
+                    () => specimen = FirstFound(records, Boundaries[section], Boundaries[section+1]), 14);
+            }
+            int columns = group == 0 ? 3 : group == 1 ? 5 : 4;
+            int stride = 370 / columns;
+            for (int i = start; i < end; i++)
+            {
+                int index = i, offset = i - start;
+                bool open = Found(records, i), chosen = i == specimen;
+                int w = stride - 6, h = group == 2 ? 110 : 91, size = h - 29;
+                var button = ButtonSurface(open ? EntryName(i) : "Досье " + (i + 1), 13 + offset % columns * stride,
+                    542 + offset / columns * 100, w, h, Cyan, () => specimen = index, redraw: !chosen,
+                    skinTint: chosen ? Orange : PanelLight);
                 if (chosen) firstButton = button;
                 var card = button.transform;
-                AtlasTile(specimenAtlas, id, 4, 5, 3, 3, 62, 62, card);
-                if ((records & (1 << id)) != 0) Block("sighting", 3, 61, 62, 4, Green, card);
-                string name = id == 3 ? "В броне" : EntryName(id);
-                ButtonCaption(name, 1, 65, 66, 24, name.Length > 9 ? 9 : 11,
-                    chosen ? Dark : Color.white, TextAnchor.MiddleCenter, card);
+                if (open) PortraitTile(i, (w - size) / 2, 3, size, card);
+                else
+                {
+                    Block("undiscovered", 3, 3, w - 6, size, HudGlass, card);
+                    Label("?", 3, 3, w - 6, size, 27, chosen ? Orange : TextMuted, parent: card);
+                }
+                string name = !open ? "№ " + (i + 1).ToString("00") : i == 3 ? "В броне" :
+                    group == 2 ? BossShort[offset] : EntryName(i);
+                Label(name, 1, h - 26, w - 2, 24, name.Length > 9 ? 9 : 11, chosen ? Dark : Color.white, parent: card);
             }
+            if (group == 2) Label("Боссы открываются при встрече в сюжетном забеге.", 24, 669, 342, 54, 14, TextMuted);
         }
+
         const int NotesPerPage = 5;
         static int LogPage(int level) => Expedition.Chapters.Length + (level - 1) / NotesPerPage;
 
@@ -315,10 +450,11 @@ namespace ZombieSurvivalRun
             HudCaption("ЗАДАЧИ И ДОСТИЖЕНИЯ", 25, 164, 340, 35, 18, TextAnchor.MiddleLeft, content);
             int day = displayedDay = Expedition.Day;
             int prize = Expedition.DailyPrize(day, g.Read("daily"));
+            int daily = Expedition.Stage(Route.Daily, g.Read(Expedition.StageKey(Route.Daily)), g.Read("trailDay"), day);
             int kills = g.Read("weekPeriod") == day / 7 ? g.Read("week") : 0;
             int dodge = g.Read("seasonPeriod") == day / 90 ? g.Read("season") : 0;
             string[] tasks = {
-                ZSRGame.DailyGoal(day), "Неделя   •   Убить 150 заражённых", "Сезон   •   50 уклонений",
+                prize == 0 ? "Испытание дня завершено" : "Этап  " + (daily+1) + "/5  •  " + Expedition.DailyGoal(day, daily), "Неделя   •   Убить 150 заражённых", "Сезон   •   50 уклонений",
                 "Макс   •   10 побед", "Ева   •   10 побед", "Победа без урона", "Лучшая серия", "Звёзды кампании"
             };
             string[] values = {

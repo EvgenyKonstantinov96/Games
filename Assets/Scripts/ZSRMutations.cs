@@ -61,7 +61,6 @@ namespace ZombieSurvivalRun
             insignia.localPosition=Vector3.up*(Kind==ZombieType.Brute?2.95f:2.12f);
             mutationLabel.text=Expedition.Strains[(int)next].ToUpperInvariant();
             mutationLabel.color=Tints[(int)next];
-            ZSRGame.Instance.Run.seen[(int)next]=true;
         }
 
         internal void Chill(float time)
@@ -160,9 +159,7 @@ namespace ZombieSurvivalRun
             };
         internal void SpawnVariant(Strain strain,float x,float depth)
         {
-            int before=enemies.Count;
-            SpawnEnemy(VariantBody(strain),x,depth);
-            if(enemies.Count>before)enemies[before].Mutate(strain);
+            SpawnEnemy(VariantBody(strain), x, depth, strain);
         }
     }
 }

@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as temp:
     extracted=folder/'Extracted.cs'
     clock = (ROOT/'Assets/Scripts/ZSRRunFrame.cs').read_text()
     extracted.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun {'+
+        'static class ZSRLevelPlan { public const int Count = 1000; }'+
         block(clock,'internal struct ZSRFrameClock')+
         "static class ZSRVeilGateView { public static (Color tint,string title) Appearance(BonusKind kind) => (default,kind.ToString()); }"+
         block(source,'public enum ItemType')+block(source,'public enum ZSRState')+
@@ -39,5 +40,5 @@ with tempfile.TemporaryDirectory() as temp:
         'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig',
         '-nostdlib','-langversion:10',f'-out:{exe}',f'-r:{core}',
-        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,expedition,ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
+        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,expedition,expedition.with_name('ZSRStory.cs'),ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
     subprocess.run([runtime/'dotnet',exe],check=True)

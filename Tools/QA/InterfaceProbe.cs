@@ -234,7 +234,7 @@ static class Program
   game.BossAlive=true;Draw();
   notice=(RectTransform)Active(host.transform).Single(o=>o.name=="notice contrast panel").transform;
   Assert(notice.anchoredPosition.y==-153f,"Notice clears the active boss bar");
-  Assert(game.Level==1000 && HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && !HasText(game.LevelTitle),
+  Assert(game.Level==1000 && HasText("БОСС  •  ПРАРОДИТЕЛЬ") && !HasText(game.LevelTitle),
       "Final boss is identified by enemy name, not the district");
   Dump(Path.Combine(Output,"hud-boss.json"));
   Assert(typeof(ZSRInterface).GetCustomAttribute<DefaultExecutionOrder>().order>30,"HUD follows late combat");
@@ -252,10 +252,10 @@ static class Program
   game.Strike=new ZSRBossStrike(false,-2f);game.Hero.PositionX=-3;Invoke("UpdateHUD",game);
   Assert(HasText("ШИРОКИЙ УДАР  •  ВПРАВО →"),"Wide shot at left rail only has a right exit");
   game.StrikeSeconds=0;game.Hero.PositionX=0;Invoke("UpdateHUD",game);
-  Assert(HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ")&&!Active(host.transform).Contains(countdown),"Strike HUD clears on impact");
+  Assert(HasText("БОСС  •  ПРАРОДИТЕЛЬ")&&!Active(host.transform).Contains(countdown),"Strike HUD clears on impact");
   Console.WriteLine("BOSS HUD PASS: edge exits, time bar, safe lane, concurrent damage and recovery.");
   game.BossAlive=false;Invoke("UpdateHUD",game);
-  Assert(!HasText("БОСС  •  ПОВЕЛИТЕЛЬ ОРДЫ") && notice.anchoredPosition.y==-113f,
+  Assert(!HasText("БОСС  •  ПРАРОДИТЕЛЬ") && notice.anchoredPosition.y==-113f,
       "Boss bar clears and damage notice returns to the upper row");
   Dump(Path.Combine(Output,"hud-damage.json"));
   game.IsReloading=false;
@@ -488,23 +488,43 @@ static class Program
    }
    Assert(tiles.Skip(path=="UI/routes"?0:1).Select(i=>(i.uvRect.x,i.uvRect.y)).Distinct().Count()==(path=="UI/routes"?8:quantity-1),"Distinct artwork");
   }
+  game.sightings=127;game.foundStrain=4;
   Tap("ЖУРНАЛ");
-  Assert(game.State==ZSRState.Journal && HasText("Встречено   0 / 17"),"Journal starts with field reports");
-  game.sightings=1|(1<<(int)ZombieType.Toxic); game.foundStrain=4; Draw();
-  Assert(HasText("Встречено   3 / 17"),"Old strain flag alongside new sightings");
-  Atlas("UI/bestiary",8);
-  string[] types={"Бродяга","Бегун","Токсичный","Бронированный","Громила","Ползун","Босс"};
+  Assert(game.State==ZSRState.Journal && HasText("Открыто   0 / 20") && HasText("НЕИЗВЕСТНЫЙ ПРОТИВНИК"),"Legacy side sightings are not story intel");
+  bool NoArt()=>!Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path is "UI/bestiary" or "UI/bosses");
+  Assert(NoArt() && !HasText("Бродяга"),"Cannot inspect locked type");
+  Dump(Path.Combine(Output,"guide-locked.json"));
+  Tap("Боссы");Tap("Досье 20");Assert(NoArt() && !HasText("ПРАРОДИТЕЛЬ"),"Final boss hidden");
+  Tap("Мутации");Tap("Досье 10");Assert(NoArt() && !HasText("ОХОТНИК"),"Mutation hidden");
+  void StoryRecord(int id,int level){game.records[Expedition.StoryKey]=game.Read(Expedition.StoryKey)|(1<<id);game.records[Expedition.FoundKey(id)]=level;}
+  StoryRecord(0,1);StoryRecord(4,3);StoryRecord(9,15);StoryRecord(16,5);StoryRecord(17,10);
+  Draw();Tap("Заражённые");Tap("Токсичный");
+  Assert(HasText("Открыто   5 / 20") && HasText("Первая встреча  •  Ур. 3"),"Known map and actual count");
+  Atlas("UI/bestiary",3);
+  Dump(Path.Combine(Output,"guide-partial.json"));
+  Tap("Боссы");Tap("Каратель каналов");Atlas("UI/bosses",3);
+  Dump(Path.Combine(Output,"guide-bosses.json"));
+  Tap("Досье 19");Assert(HasText("НЕИЗВЕСТНЫЙ ПРОТИВНИК") && !HasText("ПОВЕЛИТЕЛЬ ОРДЫ"),"Locked boss has no dossier");
+  for(int id=0;id<Expedition.Dossiers;id++) StoryRecord(id,id<6?new[]{1,1,2,6,3,5}[id]:id<16?50:new[]{5,10,15,1000}[id-16]);
+  Draw();Tap("Заражённые");Atlas("UI/bestiary",7);
+  string[] types={"Бродяга","Бегун","Токсичный","Бронированный","Громила","Ползун"};
   for(int i=0;i<types.Length;i++)
   {
    Tap(types[i]);
-   Assert(HasText(types[i].ToUpperInvariant()) && HasText(i==0||i==2?"Встречен":"Разведданные"),"Type detail "+i);
+   Assert(HasText(types[i].ToUpperInvariant()) && HasText("ТАКТИКА"),"Type detail "+i);
    Dump(Path.Combine(Output,"type-"+i+".json"));
+  }
+  Tap("Боссы");Atlas("UI/bosses",5);
+  for(int i=0;i<4;i++)
+  {
+   Tap(Expedition.BossNames[i]);Assert(HasText(Expedition.BossNames[i].ToUpperInvariant()),"Boss title");
+   Dump(Path.Combine(Output,"boss-"+i+".json"));
   }
   Tap("Мутации");Atlas("UI/bestiary",11);
   for(int i=1;i<Expedition.Strains.Length;i++)
   {
    Tap(Expedition.Strains[i]);
-   Assert(HasText(Expedition.Tactics[i]+".") && HasText(i==4?"Встречен":"Разведданные"),"Mutation detail "+i);
+   Assert(HasText(Expedition.Tactics[i]+".") && HasText("Открыто   20 / 20"),"Mutation detail "+i);
    Dump(Path.Combine(Output,"strain-"+i+".json"));
   }
   game.records["daily"]=Expedition.Day-3;
@@ -516,7 +536,7 @@ static class Program
   Assert(new[]{"×2","ТЕМП","ЩИТ","HP","МАГНИТ","ДРОН"}.All(HasText) && game.State==ZSRState.Journal,"Basic gates inside journal");
   Dump(Path.Combine(Output,"gates-basic.json"));
   Tap("Особые");Assert(HasText("CRIT"),"Switch back to special gates");
-  game.records.Clear();
+  game.records.Remove("daily"); game.records.Remove("room7");
   Tap("Бестиарий");Assert(HasText("ИНКУБАТОР"),"Retain selected page");
   Tap("←");Assert(game.State==ZSRState.Menu && game.Coins==20758,"No journal charges");
   Tap("БОНУСЫ");Tap("ЕЩЁ 10 ВИДОВ ВОРОТ");Assert(game.State==ZSRState.Journal && HasText("CRIT"),"Gate shortcut");
@@ -525,7 +545,7 @@ static class Program
   UnityEngine.InputSystem.Keyboard.current=null;
   Assert(game.State==ZSRState.Bonuses,"Back goes to source");
   game.GoMenu();Draw();
-  Console.WriteLine("JOURNAL PASS: 17 portraits and entries, actual UV windows, discovery flags, section memory, gates, return paths.");
+  Console.WriteLine("JOURNAL PASS: 20 story portraits, empty, partial, complete, concealed identity and texture, first level, tab memory, gates, return paths.");
   Tap("РЕЖИМЫ");
   Assert(game.State==ZSRState.Modes && !HasText("ШТАБ") && !HasText("Убежище"),"Dedicated modes");
   Atlas("UI/routes",8);
@@ -535,29 +555,51 @@ static class Program
    Assert(labels.All(t=>t.color.a>.5f),"No invisible mode labels");
   }
   CheckModeLabels();
-  Assert(HasText("∞") && HasText("90 с") && HasText("150 / 1000"),"Fresh mode badges");
+  Assert(HasText("∞") && HasText("ЭТАП 1/6") && HasText("150 / 1000"),"Fresh mode badges");
   Dump(Path.Combine(Output,"modes-fresh.json"));
   int[] scores={0,1968,42,2,28,41,4};
   for(int m=1;m<scores.Length;m++) game.records[Expedition.RecordKey((Route)m)]=scores[m];
   game.records["daily"]=Expedition.Day;
+  game.records[Expedition.StageKey(Route.Rescue)]=3;
+  game.records[Expedition.MedalKey(Route.Rescue)]=5;
   Draw(); CheckModeLabels();
-  Assert(new[]{"1968 м","★  42 уб.","★  2 / 3","★  28 уб.","★  41 с","★  4 / 5","ГОТОВО"}.All(HasText),"Mode record units and daily completion");
+  Assert(new[]{"1968 м","★  42 уб.","★  2 / 3","★  28 уб.","★  41 с","★  4 гр.","ГОТОВО"}.All(HasText),"Mode record units and daily completion");
   Dump(Path.Combine(Output,"operations-7.json"));
+  Tap("Эвакуация");
+  Assert(HasText("НАЧАТЬ ЭТАП  4 / 6") && HasText("Спаси 5 из 8 групп"),"Checkpoint preview");
+  Dump(Path.Combine(Output,"trail-resume.json"));
+  Tap("←");
   game.records.Clear();
   typeof(ZSRInterface).GetField("displayedDay",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(ui,Expedition.Day-1);
   Invoke("LateUpdate");
-  Assert(!HasText("ГОТОВО") && HasText("60 с"),"Open gallery refreshes after UTC date change");
+  Assert(!HasText("ГОТОВО") && HasText("ЭТАП 1/5"),"Open gallery refreshes after UTC date change");
   Console.WriteLine("MODES PASS: visible labels, 8 unique illustrations, fresh and completed daily, 6 scored routes with units.");
   for(int mode=0;mode<=7;mode++)
   {
    Tap(Expedition.Routes[mode]);
+   if(mode!=0)
+   {
+    Assert(game.State==ZSRState.Modes && HasText(Expedition.Routes[mode].ToUpperInvariant()),"Read before run");
+    Dump(Path.Combine(Output,"route-"+mode+".json"));
+    Tap(mode==1?"НАЧАТЬ ЗАБЕГ":"НАЧАТЬ ЭТАП  1 / "+Expedition.StageCount((Route)mode));
+   }
    Assert(game.State==ZSRState.Playing && game.Run.route==(Route)mode,"Start selected mode");
    if(mode==0){game.GoMenu();Draw();Tap("РЕЖИМЫ");continue;}
    game.State=ZSRState.Defeat;Draw();
    Tap("РЕЖИМЫ");
    Assert(game.State==ZSRState.Modes && Find("Кампания").interactable,"Return to modes after result");
   }
-  game.Run=new ExpeditionRun(); game.GoMenu(); Draw();
+  game.Run=new ExpeditionRun{route=Route.Survival,stage=0,stageReward=150,earnedMedal=true};
+  game.State=ZSRState.Victory;
+  game.records[Expedition.StageKey(Route.Survival)]=1;
+  Draw();Dump(Path.Combine(Output,"trail-victory.json"));
+  Tap("СЛЕДУЮЩИЙ ЭТАП");
+  Tap("ЧАЩЕ   +100 ЗА ПОБЕДУ");Tap("ОБЫЧНЫЕ ВОЛНЫ");Tap("ЧАЩЕ   +100 ЗА ПОБЕДУ");
+  Dump(Path.Combine(Output,"trail-choice.json"));
+  Tap("НАЧАТЬ ЭТАП  2 / 6");
+  Assert(game.Run.stage==1 && game.Run.route==Route.Survival && game.Run.horde,"Proceed to next checkpoint");
+  game.Run=new ExpeditionRun();game.GoMenu();Draw();
+  game.records.Clear();StoryRecord(0,1);StoryRecord(4,3);StoryRecord(1,1);StoryRecord(2,2);StoryRecord(16,5);
   Console.WriteLine("MODE NAVIGATION PASS: all seven side routes and result shortcuts.");
   Tap("БОНУСЫ");
   Assert(game.State==ZSRState.Bonuses && HasText("ВОРОТА   0 / 10"),"Gate research shortcut");

@@ -80,5 +80,6 @@ The close-range Armored harness and shoulder shells, the torn Runner jacket, the
 ## Иллюстрации режимов и полевого журнала
 
 - `Assets/Resources/UI/routes.png` содержит восемь сюжетных иллюстраций для выбора режима.
-- `Assets/Resources/UI/bestiary.png` содержит портреты для бестиария. Используются первые 17 ячеек.
-- Оба атласа созданы для Zombie Survival Run с помощью OpenAI Image Generation. Сторонние игровые ассеты и фотографии людей для них не загружались. Предпросмотры в `docs/audit/guide` также используют уже включённые в проект изображения и шрифты.
+- `Assets/Resources/UI/bestiary.png` содержит портреты для бестиария. Используются ячейки 1–6 и 8–17.
+- `Assets/Resources/UI/bosses.png` содержит четыре оригинальных портрета сюжетных боссов.
+- Все три атласа созданы для Zombie Survival Run с помощью OpenAI Image Generation. Сторонние игровые ассеты и фотографии людей для них не загружались. Предпросмотры в `docs/audit/guide` и `docs/audit/trails` также используют уже включённые в проект изображения и шрифты.

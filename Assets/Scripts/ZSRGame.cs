@@ -114,7 +114,7 @@ namespace ZombieSurvivalRun
         // A slow world gives the player time to dodge. Keep camera, hips and feet on
         // the same real-time lateral step, without spending debt on a fresh input.
         internal float SteeringStep {get; private set;}
-        public float LevelLength => Expedition.Duration(Run.route,Plan.Duration);
+        public float LevelLength => Expedition.Duration(Run.route,Plan.Duration,Run.stage);
         public float Elapsed { get; private set; }
         public float Progress => Mathf.Clamp01(Elapsed / LevelLength);
         public int Coins { get; private set; }
@@ -622,6 +622,7 @@ namespace ZombieSurvivalRun
         {
             if (requested < 0 || requested > UnlockedLevel) return;
             Weapon = ZSRWeaponProfile.RestoreSelection(Weapon, UnlockedLevel, WeaponOwned(Weapon));
+            SaveSightings(true);
             if (requested != 0) SelectLevel(requested);
             PrepareExpedition();
             Replaying = Level <= ClearedLevel;
@@ -782,7 +783,7 @@ namespace ZombieSurvivalRun
                     SpawnEnemy(ZombieType.Brute, -2.7f, 37f);
                     SpawnEnemy(ZombieType.Brute, 2.7f, 39.2f);
                 }
-                if (bossSpawned) NotifyThreat("СУПЕР-БОСС НА ПОДХОДЕ!", 2.6f);
+                if (bossSpawned) NotifyThreat(Expedition.BossNames[Run.BossKind(Level)].ToUpperInvariant() + " НА ПОДХОДЕ", 2.6f);
             }
 
             PrepareCrowdSteering();
@@ -1189,7 +1190,7 @@ namespace ZombieSurvivalRun
         // advance its index early, or put an idle actor in the target list.
         void PrepareWaveSlot()
         {
-            if (preparedSlots >= Plan.WaveSize(waveIndex) ||
+            if (preparedSlots >= Plan.WaveSize(waveIndex + Run.WaveOffset) ||
                 enemies.Count + preparedSlots >= EnemyLimit - (IsBossLevel && !bossSpawned ? 1 : 0)) return;
             int slot = preparedSlots++;
             var kind = WaveKind(waveIndex, slot);
@@ -1207,17 +1208,17 @@ namespace ZombieSurvivalRun
         {
             preparedSlots = 0;
             int wave = waveIndex++;
-            int count = Plan.WaveSize(wave);
+            int count = Plan.WaveSize(wave + Run.WaveOffset);
             for (int i = 0; i < count; i++)
             {
-                var unit = Plan.WaveUnit(wave, i);
+                var unit = Plan.WaveUnit(wave + Run.WaveOffset, i);
                 var strain=VariantFor(wave,i);
                 if(strain==Strain.Normal)SpawnEnemy(unit.kind, unit.x, unit.z);
                 else SpawnVariant(strain,unit.x,unit.z);
             }
         }
 
-        void SpawnEnemy(ZombieType type, float x, float z)
+        void SpawnEnemy(ZombieType type, float x, float z, Strain strain = Strain.Normal)
         {
             bool waitingForBoss = (IsBossLevel && !bossSpawned) ||
                 (Run.route == Route.Hunt && Run.bosses < 3 && !BossAlive);
@@ -1226,9 +1227,9 @@ namespace ZombieSurvivalRun
             var queue = InactiveInfected(type);
             var enemy = queue.Count > 0 ? queue.Dequeue() : CreateInfected(type);
             enemy.Activate(x, z, Plan);
-            enemy.Mutate(Strain.Normal);
+            enemy.Mutate(strain);
             enemies.Add(enemy);
-            Run.encounters |= 1 << (int)type;
+            Run.Discover((int)type, strain, Level);
             if (type == ZombieType.Boss) boss = enemy;
         }
 
@@ -1729,7 +1730,13 @@ namespace ZombieSurvivalRun
             noticeTimer = seconds;
             noticePriority = priority;
         }
-        void OnApplicationPause(bool paused) { if (paused && IsRunning) TogglePause(); }
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            SaveSightings(true);
+            if (IsRunning) TogglePause();
+        }
+        void OnApplicationQuit() => SaveSightings(true);
         void OnApplicationFocus(bool focused)
         {
             if (focused) return;
@@ -1758,6 +1765,7 @@ namespace ZombieSurvivalRun
         }
         public void GoMenu()
         {
+            SaveSightings(true);
             // Keep the result screen tied to the completed run until the player leaves it.
             if (State == ZSRState.Victory && Run.Campaign && !Replaying && Level < UnlockedLevel)
                 SelectLevel(Level + 1);
@@ -1850,7 +1858,7 @@ namespace ZombieSurvivalRun
         }
 
         public void NextLevel() { StartLevel(Mathf.Min(MaxLevels, Level + 1)); }
-        public void Retry() { pending=Run.route; StartLevel(Level); }
+        public void Retry() { pending=Run.route; pendingHorde=Run.horde; StartLevel(Level); }
 #if UNITY_EDITOR
         internal bool IsTesting => progressStore.IsTesting;
 

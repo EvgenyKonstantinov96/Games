@@ -70,6 +70,7 @@ namespace ZombieSurvivalRun
         bool? shownBoss;
         Text bossCaption;
         string bossTitle;
+        int shownBossKind;
         Meter strikeTimer;
         (bool aimed, int direction)? shownStrike;
         (ZSRNoticePriority priority, bool acid, bool boss, bool toxic)? shownAlert;
@@ -154,7 +155,12 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance; if (g == null || root == null) return;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                if (g.State == ZSRState.Journal) { CloseJournal(g); Invalidate(); }
+                if (g.State == ZSRState.Modes && selectedMode != Route.Campaign)
+                {
+                    selectedMode = Route.Campaign;
+                    Invalidate();
+                }
+                else if (g.State == ZSRState.Journal) { CloseJournal(g); Invalidate(); }
                 else if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
             }
         }
@@ -183,6 +189,7 @@ namespace ZombieSurvivalRun
         public static event Action<ZSRGame,int,int> ReviewFrame;
         (int section, int detail) ReviewPage(ZSRGame g) => g.State switch
         {
+            ZSRState.Modes => ((int)selectedMode, 0),
             ZSRState.Base => (baseTab, baseTab == ConversationTab
                 ? (talkingToMedic ? 1 : -1) * (memoryIndex + 1) : 0),
             ZSRState.Journal => ((int)journalSection, journalSection == JournalSection.Bestiary ? specimen :
@@ -453,6 +460,7 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance;
             if (g == null || root == null || root.rect.width < 1f || root.rect.height < 1f) return;
             bool inBattle = IsBattle(g.State);
+            if (g.State != ZSRState.Modes) selectedMode = Route.Campaign;
             bool motionEnabled = !inBattle && lastState != g.State;
             if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal) inspectedWeapon = g.Weapon;
             if (g.State == ZSRState.Levels && lastState != ZSRState.Levels)
@@ -1008,8 +1016,9 @@ namespace ZombieSurvivalRun
             Block("pause left", 16, 13, 5, 18, Color.white, pause.transform);
             Block("pause right", 25, 13, 5, 18, Color.white, pause.transform);
             Block("level panel", 60, 8, 199, 44, HudGlass);
-            HudCaption(g.Run.Campaign?"УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels:Expedition.Routes[(int)g.Run.route],
-                69, 8, 183, 25, !g.Run.Campaign ? 14 : g.Level < 100 ? 16 : 15, TextAnchor.MiddleLeft, content);
+            HudCaption(g.Run.Campaign ? "УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels :
+                Expedition.Routes[(int)g.Run.route] + (g.Run.Stages == 0 ? "" : "  " + (g.Run.stage + 1) + "/" + g.Run.Stages),
+                69, 8, 183, 25, !g.Run.Campaign ? 13 : g.Level < 100 ? 16 : 15, TextAnchor.MiddleLeft, content);
             Block("progress track panel", 71, 34, ProgressWidth + 2, 10, HudRim);
             Block("run progression bg", 72, 35, ProgressWidth, 8, PanelLight);
             progressFill = Bar("run progression", 72, 35, ProgressWidth, 8, Orange);
@@ -1050,9 +1059,8 @@ namespace ZombieSurvivalRun
                 bonusMeters[i] = Bar("bonus remaining", 2, 19, 67, 2, tint, plate);
             }
             bossBackdrop = Block("boss hp backdrop panel", 32, bossTop, 326, 37, new Color(.075f,.036f,.052f,.93f));
-            // After the first chapter the level title names a district, not the enemy.
-            string bossName = g.Level <= 15 ? g.LevelTitle : "ПОВЕЛИТЕЛЬ ОРДЫ";
-            bossTitle = "БОСС  •  " + bossName;
+            shownBossKind = g.Run.BossKind(g.Level);
+            bossTitle = "БОСС  •  " + Expedition.BossNames[shownBossKind].ToUpperInvariant();
             bossCaption = ButtonCaption(bossTitle, 7, 0, 312, 21, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
             shownStrike = null;
             strikeTimer = Bar("boss strike countdown", 8, 21, 310, 2, Gold, bossBackdrop);
@@ -1203,6 +1211,13 @@ namespace ZombieSurvivalRun
         void UpdateBoss(ZSRGame g)
         {
             bossFill.Set(g.BossHealthFraction);
+            int kind = g.Run.BossKind(g.Level);
+            if (shownBossKind != kind)
+            {
+                shownBossKind = kind;
+                bossTitle = "БОСС  •  " + Expedition.BossNames[kind].ToUpperInvariant();
+                if (shownStrike == null) bossCaption.text = bossTitle;
+            }
             // The strike owns the boss row. Acid and damage notices remain
             // readable below it without changing the duration of this cue.
             if (!g.TryGetBossStrike(out var strike, out float seconds))
@@ -1363,7 +1378,9 @@ namespace ZombieSurvivalRun
             float top = ModalDark((offerReplay ? 506 : 448) + (victory ? 16 : 0));
             string title = victory ? (lastLevel ? "КАМПАНИЯ ПРОЙДЕНА" : "ПОБЕДА") : "ПОРАЖЕНИЕ";
             HudCaption(title, 28, top + 14, 334, 43, lastLevel && victory ? 23 : 31, TextAnchor.MiddleCenter, content);
-            ButtonCaption("УРОВЕНЬ " + g.Level + "   •   ЗОМБИ " + g.Eliminated, 28, top + 59, 334, 24, 14,
+            int discovered = Expedition.CountDossiers(g.Run.newDossiers);
+            ButtonCaption("УРОВЕНЬ " + g.Level + "   •   ЗОМБИ " + g.Eliminated +
+                (discovered > 0 ? "   •   ДОСЬЕ +" + discovered : ""), 28, top + 59, 334, 24, discovered > 0 ? 12 : 14,
                 TextMuted, TextAnchor.MiddleCenter, content);
             // Use the settled payout. ClearedLevel has already advanced on victory.
             bool temporary = false;

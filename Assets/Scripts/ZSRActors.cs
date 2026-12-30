@@ -624,7 +624,8 @@ namespace ZombieSurvivalRun
             attackTimer -= dt;
             if (!bossWarningLocked)
             {
-                bool aimed = levelPlan.Level >= 10 && (bossAttacks & 1) != 0;
+                int pattern = game.Run.BossKind(levelPlan.Level);
+                bool aimed = pattern != 0 && ((bossAttacks & 1) != 0 || (pattern == 3 && bossAttacks % 4 == 2));
                 if (attackTimer > ZSRBossStrike.WarningSeconds(aimed)) return;
                 bossStrike = new ZSRBossStrike(aimed, aimed ? game.Hero.PositionX : position.x);
                 bossWarningLocked = true;
@@ -646,6 +647,9 @@ namespace ZombieSurvivalRun
             attackTimer += levelPlan.BossAttackDelay;
             bossWarningLocked = attackTelegraphed = false;
             bossAttacks++;
+            int kind = game.Run.BossKind(levelPlan.Level);
+            if ((kind == 2 && bossAttacks % 3 == 2) || (kind == 3 && bossAttacks % 3 == 1))
+                game.CallPack(position.x, ZombieType.Runner);
             game.BossStrike(bossStrike.Center, bossStrike.Aimed ? 1.15f : position.z - .72f);
             if (bossStrike.Hits(game.Hero.PositionX))
                 game.HurtPlayer(levelPlan.Level >= 15 ? 18 : 15, ZSRDamageKind.Slam, bossStrike.Center);

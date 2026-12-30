@@ -169,6 +169,23 @@ namespace ZombieSurvivalRun
         void UpdateField(float dt)
         {
             Run.distance+=dt*PavementSpeed;
+            if (Run.route == Route.Endless && Run.distance >= (Run.milestones + 1) * 1000)
+            {
+                Run.milestones++;
+                int bonus = 80 + Mathf.Min(12, Run.milestones) * 20;
+                Earned += bonus;
+                Run.Gain(25);
+                if (Run.milestones % 2 == 0) HealHero(15, false);
+                else Run.night = Mathf.Max(Run.night, 12);
+                Notify(Run.milestones + " КМ  •  +" + bonus + (Run.milestones % 2 == 0 ? "  •  ПОМОЩЬ" : "  •  ТЕМНОТА"), 2);
+            }
+            if (Run.route == Route.Survival && Run.phase < 2 && Run.PhaseTime(Elapsed, LevelLength) >= Run.phase + 1)
+            {
+                Run.phase++;
+                Run.gap = Mathf.Min(Run.MaxGap, Run.gap + 5);
+                Run.Gain(20);
+                Notify("ВОЛНА " + (Run.phase + 1) + " / 3  •  +20 ЗАРЯДА", 2);
+            }
             var keys=Keyboard.current;
             if(keys!=null)
             {
@@ -242,7 +259,7 @@ namespace ZombieSurvivalRun
                 Run.bosses++;
                 if (Run.route == Route.Hunt && Run.bosses < 3)
                 {
-                    Run.nextEvent = Elapsed + 3.25f;
+                    Run.nextEvent = Mathf.Max(Elapsed + 3.25f, Run.BossArrival);
                     Notify("БОСС ПОВЕРЖЕН  •  " + Run.bosses + " / 3", 1.6f);
                 }
             }

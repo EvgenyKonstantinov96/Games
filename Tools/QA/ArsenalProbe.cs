@@ -49,6 +49,7 @@ namespace ZombieSurvivalRun
         void ClearCombat() {}
         public void Win() => Finish(true);
         public void Lose() => Finish(false);
+        public void Leave() => SaveSightings(true);
         public void Load() => LoadProgress();
         public int UnlockedLevel=1,Coins=999999;
         public WeaponType Weapon=WeaponType.Pistol;
@@ -154,16 +155,109 @@ static class ArsenalProbe
         Require(g.State==ZSRState.Modes, "Dedicated state for mode selection");
         g.Launch(Route.Hunt);
         Require(g.Run.route==Route.Hunt && g.Run.encounters==0, "Hunt from gallery");
-        g.Run.encounters=1<<(int)ZombieType.Brute; g.Run.seen[(int)Strain.Hunter]=true;
+        PlayerPrefs.SetInt("zsr41_strain4",1);
+        PlayerPrefs.SetInt("zsr41_encounters",127);
+        g.Run.Discover((int)ZombieType.Brute,Strain.Normal,1);
         g.Lose();
-        g=new ZSRGame { State=ZSRState.Base };
+        Require(g.Read(Expedition.StoryKey)==0 && g.Read("strain4")==1, "No cross-mode migration or deletion");
+        g=new ZSRGame { State=ZSRState.Base, Plan=new(10) };
         g.Launch(Route.Campaign);
-        g.Run.encounters=1<<(int)ZombieType.Toxic;
-        g.Win();
-        Require(g.Read("encounters")==((1<<(int)ZombieType.Brute)|(1<<(int)ZombieType.Toxic)) &&
-            g.Read("strain4")==1, "Sightings survive both results and profile reload");
+        g.Run.Discover((int)ZombieType.Toxic,Strain.Normal,10);
+        g.Run.Discover((int)ZombieType.Runner,Strain.Hunter,10);
+        g.Run.Discover((int)ZombieType.Boss,Strain.Normal,10);
+        g.Lose();
+        int expected=(1<<4)|(1<<9)|(1<<17);
+        Require(g.Read(Expedition.StoryKey)==expected && g.Run.newDossiers==expected,"Discoveries survive defeat");
+        g=new ZSRGame {State=ZSRState.Base,Plan=new(15)};
+        g.Launch(Route.Campaign);
+        g.Run.Discover((int)ZombieType.Toxic,Strain.Normal,15);
+        g.Run.Discover((int)ZombieType.Boss,Strain.Normal,15);
+        g.Leave();
+        Require(g.Read(Expedition.StoryKey)==(expected|(1<<18)) && g.Read(Expedition.FoundKey(4))==10 &&
+            g.Read(Expedition.FoundKey(18))==15,"Menu return keeps first level and merges sightings");
+        int saves=PlayerPrefs.Saves;
+        g.Leave();Require(PlayerPrefs.Saves==saves,"No redundant disk flush");
+        g.Run.Discover((int)ZombieType.Toxic,Strain.Normal,15);
+        g.Win();Require(g.Run.newDossiers==(1<<18),"Repeat encounter not new");
         PlayerPrefs.Reset();
-        Console.WriteLine("FIELD RECORDS PASS: journal isolation, hunt launch, sighting union on defeat, reload and victory.");
+        Console.WriteLine("FIELD RECORDS PASS: no mixed save leakage, loss, pause, replay, reload, mutation isolation, first map retained.");
+    }
+
+    static void CheckTrails()
+    {
+        int stages=0;
+        for (int i=0;i<8;i++)
+        {
+            PlayerPrefs.Reset();
+            var route=(Route)i;
+            var game=new ZSRGame{State=ZSRState.Modes};
+            game.Launch(route,true);
+            Require(!game.Run.horde,"No increased pressure before a checkpoint");
+            PlayerPrefs.SetInt("zsr41_"+Expedition.StageKey(route),1);
+            PlayerPrefs.SetInt("zsr41_trailDay",Expedition.Day);
+            game.Launch(route);
+            float normal=game.Run.WaveFactor(5f,90f);
+            game.Launch(route,true);
+            bool harder=i>=2 && i<=6;
+            Require(game.Run.horde==harder && Math.Abs(game.Run.WaveFactor(5f,90f)-normal*(harder?.85f:1f))<.0001f,"Optional wave pressure in eligible routes only");
+            if (!harder) continue;
+            game.Lose();
+            Require(game.Run.stageReward==0 && game.Read(Expedition.StageKey(route))==1,"No payout on loss");
+            game.State=ZSRState.Modes;
+            game.Launch(route,true);
+            game.Win();
+            Require(game.Run.stageReward==(game.Run.earnedMedal?Expedition.MedalReward:0)+Expedition.HordeReward,"Optional pressure payout");
+            game.State=ZSRState.Modes;
+            game.Launch(route);
+            Require(!game.Run.horde && game.Run.stage==2,"Fresh choice every stage");
+        }
+        Console.WriteLine("OPTIONAL WAVES PASS: 5 routes, all exclusions, loss, win, reset.");
+        for(int i=2;i<=7;i++)
+        {
+            PlayerPrefs.Reset();
+            var route=(Route)i;
+            int count=Expedition.StageCount(route);
+            Require(Expedition.TourSeconds(route)>360,"Tour clock budget");
+            for(int step=0;step<count;step++)
+            {
+                var game=new ZSRGame{State=ZSRState.Modes};
+                game.Launch(route);
+                Require(game.Run.stage==step && game.Run.tour==0,"Recover the next stage after reload");
+                game.Lose();
+                Require(game.Read(Expedition.StageKey(route))==step,"Failure preserves checkpoint");
+                game.State=ZSRState.Modes;game.Launch(route);
+                game.Eliminated=100;game.Run.best=12;game.Run.bosses=3;
+                game.Run.rescued=Expedition.RescueZones(step);game.Run.supplies=2;
+                game.Win();
+                int bonus=step==count-1?(route==Route.Daily?600:Expedition.TourReward(route)):0;
+                Require(game.Run.earnedMedal && game.Run.stageReward==bonus+Expedition.MedalReward,"Stage medal and final prize");
+                Require(game.Read(Expedition.StageKey(route))==(step+1)%count && game.ClearedLevel==0 && game.Read("stars")==0,"Separate checkpoint");
+                Require(game.Read("daily")==((route==Route.Daily && step==count-1)?Expedition.Day:0),"No daily payout on partial trail");
+                stages++;
+            }
+            var replay=new ZSRGame{State=ZSRState.Modes};
+            replay.Launch(route);
+            Require(replay.Run.tour==1 && replay.Run.stage==0 && Expedition.BitCount(replay.Run.medalMask)==count,"New tour keeps medals");
+            replay.Eliminated=100;replay.Run.best=20;replay.Run.supplies=3;replay.Run.rescued=5;replay.Win();
+            Require(!replay.Run.earnedMedal && replay.Run.stageReward==0,"No repeat medal farming");
+            if (route==Route.Daily)
+            {
+                for (int step=1;step<count;step++)
+                {
+                    replay.State=ZSRState.Modes;
+                    replay.Launch(route);
+                    replay.Run.best=20;
+                    replay.Win();
+                    Require(replay.Run.stage==step && replay.Run.stageReward==0,"No repeat daily final or medal");
+                }
+                Require(replay.Read(Expedition.ToursKey(route))==2,"Replay completes even without the prize");
+                var tomorrow=new ExpeditionRun{day=Expedition.Day+1,route=route};
+                replay.LoadTrail(tomorrow);
+                Require(tomorrow.stage==0 && tomorrow.medalMask==0 && tomorrow.tour==0,"Fresh UTC day");
+            }
+        }
+        PlayerPrefs.Reset();
+        Console.WriteLine("TRAIL SAVE PASS: "+stages+" stages across 6 tours, defeat and reload per step, medals, rewards, daily replay and rollover, campaign unchanged.");
     }
 
     static void CheckInvestment()
@@ -365,9 +459,9 @@ static class ArsenalProbe
                 "Route record must use objective and preserve legacy units");
             Require(g.Read("stars")==0 && g.ClearedLevel==0 && g.UnlockedLevel==1,"Modes isolated from campaign");
         }
-        Require(g.Extra==700,"First daily");
+        Require(g.Extra==250 && g.Read("daily")==0,"Daily medal before final prize");
         g.State=ZSRState.Base;g.Launch(Route.Daily);g.Eliminated=0;g.Win();
-        Require(g.Extra==100,"Daily prize cannot be claimed twice");
+        Require(g.Extra==250 && g.Run.stage==1,"Second daily checkpoint");
         Require(Expedition.Arc(50)==0 && Expedition.Arc(51)==1 && Expedition.Arc(1000)==10,"Story bounds");
         var choiceGame=new ZSRGame {Plan=new ZSRLevelPlan(990), DialogueIndex=1};
         void Pick(int option)
@@ -392,16 +486,17 @@ static class ArsenalProbe
         Console.WriteLine("CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt");
         g.State=ZSRState.Base;
         g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
-        Require(g.Extra==4800,"Weekly and season thresholds");
+        Require(g.Extra==4950,"Weekly and season thresholds with stage medal");
         g.State=ZSRState.Base;
         g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
-        Require(g.Extra==100,"No repeat period awards");
+        Require(g.Extra==250,"Second medal without repeat period awards");
         PlayerPrefs.Reset();
         Console.WriteLine("EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.");
     }
     static void Main()
     {
         CheckFieldJournal();
+        CheckTrails();
         CheckInvestment();
         CheckWorkshop();
         CheckExpedition();

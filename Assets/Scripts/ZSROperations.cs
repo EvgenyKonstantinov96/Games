@@ -419,8 +419,9 @@ namespace ZombieSurvivalRun
             int info=ticks>0 || count>0 ? 0 : r.route switch
             {
                 Route.Endless=>(int)r.distance, Route.Hunt=>r.bosses, Route.Rescue=>r.rescued,
+                Route.Survival=>r.phase,
                 Route.LastMag=>g.Ammo == 0 ? 1 : 0,
-                Route.Daily=>(r.day%3) switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
+                Route.Daily=>r.DailyKind switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
             };
             // The slim meter survives when a route warning takes text priority.
             linkWindow.Set(Mathf.Clamp01(r.linkTime/ExpeditionRun.LinkSeconds));
@@ -444,19 +445,46 @@ namespace ZombieSurvivalRun
             else if(link>0)
                 powerText.text="ДРУГОЙ БОНУС  +"+ExpeditionRun.LinkCoins+" МОНЕТ   "+link+" с";
             else if(r.route==Route.Daily)
-                powerText.text=(r.day%3) switch {0=>"УНИЧТОЖЕНО  "+info+" / 12",1=>"ВЫЖИТЬ В ТЕМНОТЕ",_=>"ЛУЧШАЯ СЕРИЯ  "+info+" / 6"};
+                powerText.text = r.DailyKind switch
+                {
+                    0 => "УНИЧТОЖЕНО  " + info + " / " + r.DailyTarget,
+                    1 => "ВЫЖИТЬ В ТЕМНОТЕ",
+                    _ => "ЛУЧШАЯ СЕРИЯ  " + info + " / " + r.DailyTarget
+                };
             else powerText.text=g.Goal;
         }
         void ModeResults(ZSRGame g,bool victory)
         {
-            float y=ModalDark(412);
-            Label(Expedition.Routes[(int)g.Run.route].ToUpperInvariant(),22,y+20,346,45,21,Color.white);
-            Label(g.Run.route==Route.Endless?"ДИСТАНЦИЯ":victory?"ПОБЕДА":"ПОРАЖЕНИЕ",25,y+75,340,38,19,victory?Green:Gold);
-            Label(g.RunResult,25,y+120,340,50,16,Color.white);
-            Label("Монеты  +"+Money(g.Payout)+"    •    Серия  "+g.Run.best,25,y+180,340,40,15,Gold);
-            Button("ПОВТОРИТЬ",34,y+241,322,62,Orange,g.Retry);
-            Button("РЕЖИМЫ",34,y+320,155,56,Cyan,()=>{g.GoMenu();g.OpenModes();},15);
-            Button("В МЕНЮ",201,y+320,155,56,Cyan,g.GoMenu,15);
+            var run = g.Run;
+            bool tour = run.Stages > 0;
+            bool expired = run.route == Route.Daily && run.day != Expedition.Day;
+            string title = !tour ? "ДИСТАНЦИЯ" : !victory ? "ПОРАЖЕНИЕ" :
+                run.FinalStage ? "СЕРИЯ ПРОЙДЕНА" : "ЭТАП ПРОЙДЕН";
+            float y = ModalDark(444);
+            HudCaption(Expedition.Routes[(int)run.route].ToUpperInvariant(), 22, y+15, 346, 40, 20, TextAnchor.MiddleCenter, content);
+            string step = tour ? "  " + (run.stage + 1) + "/" + run.Stages : "";
+            Label(title + step, 25, y+61, 340, 36, 18, victory ? Green : Gold);
+            Label(g.RunResult, 25, y+104, 340, 48, 16, Color.white);
+            Label("Монеты  +" + Money(g.Payout) + "    •    Серия  " + run.best, 25, y+157, 340, 35, 15, Gold);
+            string line = !tour ? "Рубежей пройдено   " + run.milestones :
+                expired ? "Начался новый день. Доступна новая серия." :
+                !victory ? "Прогресс серии сохранён" :
+                run.stageReward > 0 ? (run.earnedMedal ? "★  " : "") + (run.horde ? "Частые волны   •   " : "") +
+                    "Бонусы  +" + Money(run.stageReward) : "Пройдено с медалью   " + Expedition.BitCount(run.medalMask) + " / " + run.Stages;
+            Label(line, 22, y+197, 346, 48, 14, TextMuted);
+            void Routes(bool preview)
+            {
+                var route = run.route;
+                g.GoMenu();
+                g.OpenModes();
+                selectedMode = preview ? route : Route.Campaign;
+                chooseHorde = false;
+            }
+            if (tour && (victory || expired))
+                Button(expired || run.FinalStage ? "НОВАЯ СЕРИЯ" : "СЛЕДУЮЩИЙ ЭТАП", 30, y+265, 330, 62, Orange, () => Routes(true));
+            else Button("ПОВТОРИТЬ",30,y+265,330,62,Orange,g.Retry);
+            Button("РЕЖИМЫ",30,y+346,158,56,Cyan,()=>Routes(false),15);
+            Button("В МЕНЮ",202,y+346,158,56,Cyan,g.GoMenu,15);
         }
     }
 }

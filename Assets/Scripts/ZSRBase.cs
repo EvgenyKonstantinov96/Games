@@ -7,6 +7,7 @@ namespace ZombieSurvivalRun
     {
         internal ExpeditionRun Run { get; private set; } = new();
         Route pending;
+        bool pendingHorde;
         internal int Read(string key,int fallback=0) => progressStore.GetInt("zsr41_"+key,fallback);
         void Write(string key,int value) => progressStore.SetInt("zsr41_"+key,value);
         void Record(string key,int value) => Write(key,Math.Max(value,Read(key)));
@@ -19,10 +20,11 @@ namespace ZombieSurvivalRun
         {
             if (State is ZSRState.Menu or ZSRState.Base or ZSRState.Bonuses) State = ZSRState.Journal;
         }
-        internal void Launch(Route route)
+        internal void Launch(Route route, bool horde = false)
         {
             if (State is not (ZSRState.Base or ZSRState.Modes) || (uint)route >= Expedition.Routes.Length) return;
             pending=route;
+            pendingHorde=horde;
             StartLevel(Level);
         }
         internal int Slot(int i)
@@ -103,10 +105,70 @@ namespace ZombieSurvivalRun
             QualitySettings.shadowDistance=light?16:q==2?48:32;
         }
 
+        // Checkpoint and medals are scoped to a route. The UTC date belongs
+        // to the attempt, even if its result is settled after midnight.
+        internal void LoadTrail(ExpeditionRun run)
+        {
+            if (run.Stages == 0) return;
+            int date = Read("trailDay");
+            run.stage = Expedition.Stage(run.route, Read(Expedition.StageKey(run.route)), date, run.day);
+            if (run.route == Route.Daily && date != run.day) return;
+            run.medalMask = Read(Expedition.MedalKey(run.route)) & ((1 << run.Stages) - 1);
+            run.tour = Math.Clamp(Read(Expedition.ToursKey(run.route)), 0, 99999);
+        }
+
+        void SettleTrail()
+        {
+            if (Run.Stages == 0) return;
+            var route = Run.route;
+            if (route == Route.Daily)
+            {
+                if (Read("trailDay") > Run.day) return;
+                Write("trailDay", Run.day);
+            }
+            int bit = 1 << Run.stage;
+            Run.earnedMedal = Run.BonusMet(Eliminated) && (Run.medalMask & bit) == 0;
+            if (Run.earnedMedal)
+            {
+                Run.medalMask |= bit;
+                Run.stageReward = Expedition.MedalReward;
+            }
+            if (Run.horde) Run.stageReward += Expedition.HordeReward;
+            Write(Expedition.MedalKey(route), Run.medalMask);
+            Write(Expedition.StageKey(route), Run.FinalStage ? 0 : Run.stage + 1);
+            Write(Expedition.ToursKey(route), Run.tour + (Run.FinalStage ? 1 : 0));
+            if (!Run.FinalStage) return;
+            Run.stageReward += Expedition.TourReward(route);
+            if (route == Route.Daily && Read("daily") < Run.day)
+            {
+                Run.stageReward += Expedition.DailyPrize(Run.day, Read("daily"));
+                Write("daily", Run.day);
+            }
+        }
+
+        // No PlayerPrefs reads or writes on the spawn path. Persist on leaving,
+        // suspension, or settlement, including a defeat before the first kill.
+        void SaveSightings(bool flush)
+        {
+            if (!Run.Campaign || Run.encounters == 0) return;
+            int known = Read(Expedition.StoryKey);
+            int added = Run.encounters & ~known;
+            Run.encounters = 0;
+            if (added == 0) return;
+            Run.newDossiers |= added;
+            for (int i = 0; i < Expedition.Dossiers; i++)
+                if ((added & (1 << i)) != 0) Write(Expedition.FoundKey(i), Level);
+            Write(Expedition.StoryKey, known | added);
+            if (flush) progressStore.Save();
+        }
+
         void PrepareExpedition()
         {
             Run=new ExpeditionRun {route=pending, day=Expedition.Day, mods=ModMask, gateRank=GateRank, droneRank=ItemLevel(ItemType.Drone)};
             pending=Route.Campaign;
+            LoadTrail(Run);
+            Run.horde = pendingHorde && Run.CanChooseHorde;
+            pendingHorde = false;
             for(int i=0;i<8;i++)Run.rooms[i]=Math.Clamp(Read("room"+i),0,3);
             Run.gap=Run.MaxGap;
             for(int i=0;i<3;i++)
@@ -114,23 +176,18 @@ namespace ZombieSurvivalRun
                 Run.slots[i]=Slot(i);
                 Run.charges[i]=1+Run.rooms[2];
             }
-            if(Run.route==Route.Daily && Run.day%3==1) Run.night=61;
-            if(Run.route==Route.Rescue) Run.nextEvent=8;
-            if(Run.route==Route.Hunt)Run.nextEvent=2;
+            if (Run.route == Route.Daily && Run.DailyKind == 1) Run.night = Expedition.Duration(Run.route, 0, Run.stage) + 1;
+            Run.nextEvent = Run.FirstEvent;
         }
 
         internal string Goal => Run.route switch
         {
-            Route.Daily=>DailyGoal(Run.day),
-            Route.Rescue=>Run.rescued < 3 ? "Спасено "+Run.rescued+" / 3" : "Цель выполнена  •  "+Run.rescued+" / 5",
-            Route.Hunt=>"Боссы "+Run.bosses+" / 3", Route.Endless=>(int)Run.distance+" м",
-            Route.LastMag=>Ammo > 0 ? "Экономь патроны  •  45 с" : "Уклоняйся до финиша",
-            Route.Night=>"Держись в свете фонаря", Route.Survival=>"Выдержи натиск орды",
-            _=>Expedition.Tasks[Expedition.Task(Level)]
-        };
-        internal static string DailyGoal(int day)=>(day%3) switch
-        {
-            0=>"За минуту убить 12 врагов",1=>"Выжить минуту в темноте",_=>"Серия из 6 убийств за минуту"
+            Route.Daily => Expedition.DailyGoal(Run.day, Run.stage),
+            Route.Rescue => "Спасено " + Run.rescued + " / " + Run.RescueTarget,
+            Route.Hunt => "Боссы " + Run.bosses + " / 3", Route.Endless => (int)Run.distance + " м",
+            Route.LastMag => Ammo > 0 ? "Экономь патроны" : "Рывок к грузовику",
+            Route.Night => "Держись в свете фонаря", Route.Survival => "Волна " + (Run.phase + 1) + " / 3",
+            _ => Expedition.Tasks[Expedition.Task(Level)]
         };
         internal string Ending => ZSRChronicle.Ending(Read("choice"));
         internal void Choose(int choice)
@@ -152,7 +209,7 @@ namespace ZombieSurvivalRun
             int score = Run.route switch
             {
                 Route.Endless => distance, Route.Hunt => Run.bosses, Route.Rescue => Run.rescued,
-                Route.LastMag => (int)(Progress * Expedition.Duration(Route.LastMag, 0)),
+                Route.LastMag => (int)(Progress * Expedition.Duration(Route.LastMag, 0, Run.stage)),
                 _ => Eliminated
             };
             string record = Expedition.RecordKey(Run.route);
@@ -166,8 +223,11 @@ namespace ZombieSurvivalRun
             {
                 Route.Endless => distance + " м   •   Рекорд " + best + " м",
                 Route.LastMag => score + " с   •   Рекорд " + best + " с",
-                Route.Rescue => "Спасено " + score + " из 5   •   Цель 3",
+                Route.Rescue => "Спасено " + score + " из " + Expedition.RescueZones(Run.stage) + "   •   Цель " + Run.RescueTarget,
                 Route.Hunt => "Побеждено боссов   " + score + " / 3",
+                Route.Daily when Run.DailyKind == 0 => "Убито   " + Eliminated + " / " + Run.DailyTarget,
+                Route.Daily when Run.DailyKind == 2 => "Лучшая серия   " + Run.best + " / " + Run.DailyTarget,
+                Route.Daily => victory ? "Пережили ночь" : "Пройдено в темноте   " + (int)(100 * Progress) + "%",
                 Route.Night or Route.Survival => "Убито " + score + "   •   Рекорд " + best,
                 _ => Goal
             };
@@ -175,11 +235,7 @@ namespace ZombieSurvivalRun
             Record("distance",distance);
             Write("kills",Read("kills")+Eliminated);
             Write("dodges",Read("dodges")+Run.dodges);
-            // Only active spawns count. Older profiles retain their individual strain flags.
-            int known = Read("encounters");
-            if ((Run.encounters & ~known) != 0) Write("encounters", known | Run.encounters);
-            for (int i = 1; i < Run.seen.Length; i++)
-                if (Run.seen[i] && Read("strain" + i) == 0) Write("strain" + i, 1);
+            SaveSightings(false);
             if(victory)
             {
                 Write("wins",Read("wins")+1);
@@ -195,10 +251,10 @@ namespace ZombieSurvivalRun
                     extra+=added*90;
                     if(Level==Expedition.ArcEnd(Expedition.Arc(Level))) Write("note"+Expedition.Arc(Level),1);
                 }
-                if(Run.route==Route.Daily && Read("daily")<day)
+                else
                 {
-                    extra += Expedition.DailyPrize(day, Read("daily"));
-                    Write("daily",day);
+                    SettleTrail();
+                    extra += Run.stageReward;
                 }
             }
             extra+=Milestone("week",week,Eliminated,150,1200);

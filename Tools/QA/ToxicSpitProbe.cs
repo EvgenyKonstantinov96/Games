@@ -242,6 +242,12 @@ namespace ZombieSurvivalRun
         bool blackout;
         void HealHero(int amount,bool kit)=>Hero.Health=Math.Min(Hero.MaxHealth,Hero.Health+amount);
         internal void StepField(float dt)=>UpdateField(dt);
+        internal void SetTime(float t)=>Elapsed=t;
+        internal void Supply(bool surge)
+        {
+            if (surge) pace.TryChange(ZSRPace.Surge);
+            ResolveEvent(6,Run.eventX);
+        }
         internal bool ObjectiveMet()=>ModeClear();
         internal bool Free=>FreeAmmo;
         readonly AudioClip boomAudio=new(),winAudio=new();
@@ -550,7 +556,7 @@ static class ToxicSpitProbe
         Require(game.Live == 43, "Hold one slot for the boss");
         game.Spawn(ZombieType.Boss, 43f);
         Require(game.Live == 44 && game.Boss != null, "Boss occupies the reserved slot");
-        Require((game.Run.encounters&(1<<(int)ZombieType.Boss))!=0,"Active boss recorded");
+        Require((game.Run.encounters&(1<<Expedition.BossStart))!=0,"Active boss recorded");
         var reused = game.First;
         game.RecycleZombie(reused);
         Require(!reused.gameObject.active && game.Live == 43, "Return entity to its kind pool");
@@ -826,7 +832,7 @@ static class ToxicSpitProbe
         g.Run.route=Route.Hunt;
         g.Spawn(ZombieType.Boss,30);
         g.RewardKill(g.Last);
-        Require(g.Run.bosses==1 && g.Run.nextEvent==g.Elapsed+3.25f, "Hunt rests after the actual kill");
+        Require(g.Run.bosses==1 && g.Run.nextEvent==Math.Max(36f,g.Elapsed+3.25f), "Hunt rests after the actual kill");
         foreach(int id in new[]{4,6,7,8,10})
         {
             var toolGame=new ZSRGame(24);
@@ -835,6 +841,74 @@ static class ToxicSpitProbe
             Require(toolGame.Stock(0)==1,"No wasted charge refreshing tool "+id);
         }
         Console.WriteLine("SPECIAL COMBAT PASS: depth-aware explosive rounds, boss respite, five tool guards.");
+    }
+
+    static void SideRoutes()
+    {
+        var g = new ZSRGame(10);
+        g.SpawnVariant(Strain.Hunter,0,8);
+        Require(g.Run.encounters==1<<9,"Mutation alone must not reveal the underlying runner");
+        g.Spawn(ZombieType.Boss,12);
+        Require(g.Run.encounters==((1<<9)|(1<<17)),"Story boss matched");
+        int storyFights=0;
+        for (int level=1;level<ZSRLevelPlan.Count;level++)
+        {
+            if (!new ZSRLevelPlan(level).IsBoss) continue;
+            Require(Expedition.StoryBoss(level)==storyFights%3,"Boss rotation over every arc");
+            storyFights++;
+        }
+        Require(storyFights==45,"Story boss count before the finale");
+        foreach (var level in new[]{5,10,15,1000})
+        {
+            g = new ZSRGame(level);
+            g.Spawn(ZombieType.Boss,12);
+            Require(g.Run.encounters == 1 << (16 + Array.IndexOf(new[]{5,10,15,1000},level)),"Distinct campaign encounter");
+        }
+        for(int mode=1;mode<=7;mode++)
+        {
+            g = new ZSRGame(10);
+            g.Run.route=(Route)mode;
+            g.Spawn(ZombieType.Boss,12);
+            g.SpawnVariant(Strain.Siren,0,15);
+            g.Spawn(ZombieType.Walker,18);
+            Require(g.Run.encounters==0,"No side-mode intelligence");
+        }
+        g = new ZSRGame(5);
+        g.Run.route=Route.Endless;
+        g.Run.distance=1000;
+        g.StepField(.01f);
+        g.StepField(.01f);
+        Require(g.Run.milestones==1 && g.Run.charge==25 && g.Earned==100 && g.Run.Dark,"Night milestone pays once");
+        g.Hero.Health=100;g.Run.distance=2000;
+        g.StepField(.01f);
+        Require(g.Run.milestones==2 && g.Hero.Health==115 && g.Earned==220,"Day milestone");
+        g=new ZSRGame(15);g.Run.route=Route.LastMag;
+        g.Ammo=0;
+        g.Supply(false);Require(g.Ammo==0,"No ammo without surge");
+        g.Supply(true);Require(g.Ammo==(g.Magazine+1)/2 && g.Run.supplies==1,"Resupply only by surge");
+        g.Supply(true);Require(g.Ammo==g.Magazine,"Ammo capped");
+        g=new ZSRGame(5);g.Run.route=Route.Survival;
+        g.SetTime(30);g.StepField(.01f);g.StepField(.01f);
+        Require(g.Run.phase==1 && g.Run.charge==20 && g.Run.WaveFactor(g.Elapsed,g.LevelLength)>2,"Front one respite");
+        g.SetTime(60);g.StepField(.01f);
+        Require(g.Run.phase==2 && g.Run.charge==40,"Final survival phase");
+        for (int s=0;s<6;s++)
+        {
+            g=new ZSRGame(5);
+            g.Run.route=Route.Rescue;g.Run.stage=s;
+            int windows=0;
+            for(float t=g.Run.FirstEvent;t<=g.LevelLength-6;t+=g.Run.EventInterval)windows++;
+            Require(windows==Expedition.RescueZones(s) && g.Run.RescueTarget<windows,"Rescue window budget");
+            g.Run.rescued=g.Run.RescueTarget-1; Require(!g.ObjectiveMet(),"One rescue short");
+            g.Run.rescued++; Require(g.ObjectiveMet(),"Rescue threshold");
+        }
+        for(int s=0;s<5;s++) for(int d=0;d<3;d++)
+        {
+            g=new ZSRGame(5);g.Run.route=Route.Daily;g.Run.day=d;g.Run.stage=s;
+            Require(g.ObjectiveMet()==(g.Run.DailyKind==1),"Different daily goals");
+            g.Eliminated=g.Run.best=g.Run.DailyTarget;Require(g.ObjectiveMet(),"Reach daily goal");
+        }
+        Console.WriteLine("TRAIL COMBAT PASS: 4 bosses, 7 side exclusions, 2 km, truck, 3 fronts, 6 rescue and 15 daily targets.");
     }
 
     static void LastMagazine()
@@ -979,7 +1053,7 @@ static class ToxicSpitProbe
         int lastAttack = 0, firstWarningFrame = -1;
         float velocity = 0f;
         (float x, float width, bool aimed) warning = default;
-        for (int frame = 0; frame < hz * 7 && game.Strikes.Count < 2; frame++)
+        for (int frame = 0; frame < hz * 16 && game.Strikes.Count < 4; frame++)
         {
             game.BeginFrame(dt);
             if (dodge && firstWarningFrame >= 0)
@@ -1004,8 +1078,8 @@ static class ToxicSpitProbe
                 {
                     firstWarningFrame = frame;
                     warning = current;
-                    bool expectedAimed = level >= 10 && lastAttack == 1;
-                    Require(warning.aimed == expectedAimed, "Early boss only has wide strikes, late boss alternates");
+                    bool expectedAimed = level >= 10 && (lastAttack % 2 == 1 || level == 1000 && lastAttack == 2);
+                    Require(warning.aimed == expectedAimed, "Story boss warning pattern");
                 }
                 else Require(current == warning, "Warning never tracks the player mid-windup");
             }
@@ -1023,9 +1097,10 @@ static class ToxicSpitProbe
             }
             game.EndFrame();
         }
-        int expectedHealth = 200 - (dodge ? 0 : 2 * Mathf.RoundToInt((level >= 15 ? 18 : 15) * game.Plan.IncomingDamage));
-        Require(game.Strikes.Count == 2 && game.Boss.Attacks == 2 && game.Hero.Health == expectedHealth,
-            "Two telegraphed attacks launch and only a player in the strike strip takes damage");
+        Require(game.Packs == (level == 1000 ? 2 : level == 15 ? 1 : 0), "Reinforcements per four attacks");
+        int expectedHealth = 200 - (dodge ? 0 : 4 * Mathf.RoundToInt((level >= 15 ? 18 : 15) * game.Plan.IncomingDamage));
+        Require(game.Strikes.Count == 4 && game.Boss.Attacks == 4 && game.Hero.Health == expectedHealth,
+            "Four telegraphed attacks launch and only a player in the strike strip takes damage");
     }
 
     static void CheckRoute()
@@ -1238,6 +1313,7 @@ static class ToxicSpitProbe
         CheckDangerZones();
         CheckAcidCrossings();
         LastMagazine();
+        SideRoutes();
         SpecialCombat();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
@@ -1254,10 +1330,11 @@ static class ToxicSpitProbe
             CheckHitStride(hz);
             Melee(hz);
             BossPatterns(hz, 5, false);
+            BossPatterns(hz, 10, true);
             BossPatterns(hz, 15, true);
             BossPatterns(hz, 1000, true);
             BossPatterns(hz, 1000, false);
-            Console.WriteLine($"BOSS PASS {hz} Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.");
+            Console.WriteLine($"BOSS PASS {hz} Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.");
             Console.WriteLine($"MELEE PASS {hz} Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.");
             float dt = 1f / hz;
             Require(new[] { first.windup, late.windup }.All(t => t >= .42f - .0001f && t <= .42f + dt + .0001f),

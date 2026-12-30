@@ -45,9 +45,61 @@ namespace ZombieSurvivalRun
         internal static string RecordKey(Route route) =>
             (route is Route.Rescue or Route.Hunt or Route.LastMag ? "objective" : "record") + (int)route;
         internal static readonly string[] Rules = {
-            "Собирай звёзды", "Побей рекорд дистанции", "Отбей волны орды",
-            "Уничтожь трёх боссов", "Держись в луче фонаря", "Без перезарядки",
-            "Спаси 3 группы из 5", "Новая цель каждый день" };
+            "Собирай звёзды", "Рубежи каждые 1000 м", "Удержись до отбоя",
+            "Три волны боссов", "Держись в луче фонаря", "Ищи грузовики",
+            "Спасай группы", "Новая цель каждый день" };
+        internal static readonly string[] BossNames = { "Мутант у ворот", "Каратель каналов", "Повелитель орды", "Прародитель" };
+        internal static int StoryBoss(int level) => level == ZSRLevelPlan.Count ? 3 :
+            Math.Max(0, ZSRStory.IndexForLevel(level)) % 3;
+        internal const int Bodies = 6, BossStart = 16, Dossiers = 20;
+        internal static int CountDossiers(int mask)
+        {
+            int count = 0;
+            for (int i = 0; i < Dossiers; i++) if ((mask & (1 << i)) != 0) count++;
+            return count;
+        }
+        internal const string StoryKey = "storyDossiers2";
+        internal static string FoundKey(int dossier) => "storyFirst" + dossier;
+        internal static int StageCount(Route route) => route switch
+        {
+            Route.Campaign or Route.Endless => 0, Route.Daily => 5, Route.LastMag => 8, _ => 6
+        };
+        internal static string StageKey(Route route) => "trail" + (int)route;
+        internal static string MedalKey(Route route) => "medals" + (int)route;
+        internal static string ToursKey(Route route) => "tours" + (int)route;
+        internal static int Stage(Route route, int saved, int savedDay, int day)
+        {
+            if (route == Route.Daily && savedDay != day) return 0;
+            return (uint)saved < StageCount(route) ? saved : 0;
+        }
+        internal static int RescueZones(int stage) => 5 + stage;
+        internal static int RescueTarget(int stage) => 3 + (stage * 2 + 1) / 3;
+        internal static int DailyKind(int day, int stage) => (day + stage) % 3;
+        internal static int DailyTarget(int day, int stage) => DailyKind(day,stage) switch
+        {
+            0 => 12 + stage * 3, 2 => 6 + stage, _ => 0
+        };
+        internal static string DailyGoal(int day, int stage) => DailyKind(day,stage) switch
+        {
+            0 => "Убей " + DailyTarget(day,stage) + " врагов",
+            1 => "Выживи в темноте",
+            _ => "Серия из " + DailyTarget(day,stage) + " убийств"
+        };
+        internal static int TourReward(Route route) => route switch
+        {
+            Route.Hunt => 1500, Route.LastMag => 1100, Route.Daily or Route.Campaign or Route.Endless => 0, _ => 1200
+        };
+        internal const int MedalReward = 150, HordeReward = 100;
+        internal static string BonusGoal(Route route, int stage) => route switch
+        {
+            Route.Survival => "Уничтожь " + (18 + 4 * stage) + " врагов",
+            Route.Hunt => "Победи без аптечек",
+            Route.Night => "Серия из " + (6 + stage) + " убийств",
+            Route.LastMag => "Забери груз на рывке",
+            Route.Rescue => "Спаси все группы",
+            Route.Daily => "Победи без аптечек",
+            _ => ""
+        };
         internal static readonly string[] Strains = { "Обычный","Крикун","Прыгун","Взрывной","Охотник","Паразит","Защитник","Ночной","Регенератор","Таран","Инкубатор" };
         internal static readonly string[] Tactics = { "Следите за дистанцией","Призывает двух бегунов","Прыгает в отмеченную полосу",
             "Взрывается рядом. Убивайте издали","Упреждает смещение героя","При ранении замедляет бег",
@@ -79,11 +131,19 @@ namespace ZombieSurvivalRun
             bool extra = Task(level) switch { 0=>hits==0, 1=>kills>=10, 2=>dodges>0, 3=>best>=8, _=>kits==0 };
             return 1 + (hp*2>=max ? 1:0) + (extra?1:0);
         }
-        internal static float Duration(Route route, float normal) => route switch
+        internal static float Duration(Route route, float normal, int stage = 0) => route switch
         {
-            Route.Endless=>float.PositiveInfinity, Route.Hunt=>150, Route.LastMag=>45,
-            Route.Survival=>90, Route.Rescue=>72, Route.Daily=>60, _=>normal
+            Route.Endless => float.PositiveInfinity, Route.Hunt => 150,
+            Route.LastMag => 45 + stage * 5, Route.Survival => 90 + stage * 10,
+            Route.Rescue => 72 + stage * 13, Route.Daily => 60 + stage * 10,
+            Route.Night => 80 + stage * 10, _ => normal
         };
+        internal static int TourSeconds(Route route)
+        {
+            int total = 0;
+            for (int i = 0; i < StageCount(route); i++) total += (int)Duration(route, 0, i);
+            return total;
+        }
         internal static int Day => (int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerDay);
         internal static int Arc(int level) => level<=50 ? 0 : 1+(level-1)/100;
         internal static int ArcEnd(int arc) => arc==0 ? 50 : arc*100;
@@ -160,8 +220,65 @@ namespace ZombieSurvivalRun
         internal int eventKind=-1,radio=-1;
         internal readonly float[] powers=new float[10];
         internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];
-        internal int encounters;
-        internal readonly bool[] seen=new bool[11];
+        // Dossiers 0..5 are common bodies, 6..15 mutations, 16..19 story bosses.
+        // Old mixed-mode flags cannot establish a story encounter.
+        internal int encounters, newDossiers;
+        internal int stage, medalMask, tour, stageReward, supplies, milestones, phase;
+        internal bool earnedMedal, horde;
+        internal bool CanChooseHorde => stage > 0 && Stages > 0 && route != Route.Daily;
+        internal int Stages => Expedition.StageCount(route);
+        internal bool FinalStage => Stages > 0 && stage + 1 == Stages;
+        internal int DailyKind => Expedition.DailyKind(day, stage);
+        internal int DailyTarget => Expedition.DailyTarget(day, stage);
+        internal int RescueTarget => Expedition.RescueTarget(stage);
+        internal int BossKind(int level) => route == Route.Hunt ? (bosses + stage + tour) % 3 : Expedition.StoryBoss(level);
+        internal int WaveOffset => Stages > 0 ? (stage * 5 + tour * 7 + (route == Route.Daily ? day % 31 : 0)) % 43 : 0;
+        float Pressure => 1f - .025f * stage;
+        internal float PhaseTime(float elapsed, float duration) => route == Route.Survival ? elapsed * 3 / duration : 0;
+        internal float WaveFactor(float elapsed, float duration)
+        {
+            if (route == Route.Endless) return Math.Max(.46f, 1 - elapsed * .0016f);
+            float interval = horde ? .85f : 1f;
+            if (route == Route.Hunt) return (bosses > 0 ? 2.85f : 3.2f) * Pressure * interval;
+            if (route == Route.Survival)
+            {
+                float phaseTime = PhaseTime(elapsed, duration);
+                float since = (phaseTime - phase) * duration / 3;
+                // Four seconds of relief after a front passes, then build pressure again.
+                if (phase > 0 && since < 4) return 2.6f;
+                return Math.Max(.69f, (.98f - phase * .095f) * Pressure) * interval;
+            }
+            return (Limited ? 1.65f : 1f) * Pressure * interval;
+        }
+        internal bool BonusMet(int kills) => route switch
+        {
+            Route.Survival => kills >= 18 + stage * 4,
+            Route.Hunt or Route.Daily => kits == 0,
+            Route.Night => best >= 6 + stage,
+            Route.LastMag => supplies > 0,
+            Route.Rescue => rescued == Expedition.RescueZones(stage),
+            _ => false
+        };
+        internal void Discover(int body, Strain variant, int level)
+        {
+            if (!Campaign) return;
+            int id = variant != Strain.Normal ? Expedition.Bodies - 1 + (int)variant :
+                body == Expedition.Bodies ? Expedition.BossStart + Expedition.StoryBoss(level) : body;
+            encounters |= 1 << id;
+        }
+        internal int EventCode(int level)
+        {
+            if (route == Route.Rescue) return 5;
+            if (route == Route.LastMag) return events % 2 == 0 ? 6 : (stage + events) % 3;
+            if (route == Route.Night) return ((stage + events) % 4) switch { 0 => 3, 1 => 2, 2 => 6, _ => 0 };
+            if (route == Route.Survival) return ((stage + events) % 4) switch { 0 => 7, 1 => 6, 2 => 3, _ => 9 };
+            int seed = route == Route.Daily ? day : level;
+            return (seed + stage * 3 + tour + events + 8) % 10;
+        }
+        internal float BossArrival => bosses == 0 ? 6 : bosses == 1 ? 36 : 66;
+        internal float EventInterval => route == Route.Rescue ? 13 : route == Route.LastMag ? 12 : 18;
+        internal float FirstEvent => route == Route.Rescue ? 8 : route == Route.Hunt ? BossArrival : 13;
+
         internal bool Has(int mod)=>(mods & (1<<mod))!=0;
         internal int ChoosePower(int preferred, int health)
         {

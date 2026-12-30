@@ -217,6 +217,7 @@ namespace ZombieSurvivalRun
     {
         ExpeditionRun Run=new();
         void PrepareExpedition()=>Run=new();
+        void SaveSightings(bool flush){}
         string Goal=>LevelTitle;
         void BeginField(){}
 
