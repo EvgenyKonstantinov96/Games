@@ -166,7 +166,8 @@ namespace ZombieSurvivalRun
             Run.radioTime=3;
             Run.eventKind=-1;
             Run.eventX=Plan.Roll(21,Run.events + Run.WaveOffset)>.5f?2.45f:-2.45f;
-            NotifyThreat(Warnings[k],2.2f);
+            string objective = Run.Campaign && Run.events==1 ? ZSRStory.Warning(Level, Run.finalRoute, k) : null;
+            NotifyThreat(objective ?? Warnings[k],2.2f);
             if(k==3)CallPack(Run.eventX,ZombieType.Runner);
             else if(k==4)SpawnObstacle();
             else if(k==7)Run.gap=Mathf.Min(Run.gap,8);
@@ -277,7 +278,10 @@ namespace ZombieSurvivalRun
             }
             else if(kind==5 && inside)
             {
-                Run.rescued++;Earned+=100;Notify("СПАСЕНО  "+Run.rescued,1);
+                Run.rescued++;
+                Earned+=100;
+                bool boat=Run.Campaign && Run.events==1 && Run.finalRoute==1;
+                Notify(boat ? "ЛОДКА У ПРИЧАЛА  +100" : "СПАСЕНО  "+Run.rescued,1);
             }
             else if(kind==6 && inside && Pace==ZSRPace.Surge)
             {
@@ -292,7 +296,9 @@ namespace ZombieSurvivalRun
                 }
                 if(Equipped(0))Medkits++;
                 else HealHero(35,false);
-                Earned+=150;Notify("МАШИНА  +150  •  ПОМОЩЬ",1);
+                Earned+=150;
+                bool clinic=Run.Campaign && Run.events==1 && Run.finalRoute==2;
+                Notify(clinic ? "ВАКЦИНА НА БОРТУ  +150" : "МАШИНА  +150  •  ПОМОЩЬ",1);
             }
         }
         bool ModeClear()=>Run.route switch

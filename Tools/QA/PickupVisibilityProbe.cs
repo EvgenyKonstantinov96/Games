@@ -111,6 +111,8 @@ namespace ZombieSurvivalRun
 
     sealed class ZSRGame
     {
+        internal sealed class PairState { public bool hasOffer=true; }
+        internal readonly PairState Run=new();
         public void GainPower(int index,bool canStartLink)=>Bonuses++;
 
         public const float MagnetRadius = 4f;
@@ -251,6 +253,7 @@ namespace ZombieSurvivalRun
                 right.LateUpdate();
                 if (left.CourseZ > 0f) Require(game.Bonuses == 0, "No bonus before the original crossing plane");
             }
+            Require(!game.Run.hasOffer, "Offer survived a choice or miss");
             Require(game.Bonuses == (lane == 0f ? 0 : 1) &&
                 (lane == 0f || game.Last == (lane < 0f ? BonusKind.Damage : BonusKind.Shield)),
                 "Original gate choice is applied once in the correct lane");

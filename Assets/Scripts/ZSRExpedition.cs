@@ -4,6 +4,7 @@ namespace ZombieSurvivalRun
 {
     internal enum Route { Campaign, Endless, Survival, Hunt, Night, LastMag, Rescue, Daily }
     internal enum Strain { Normal, Siren, Leaper, Exploder, Hunter, Parasite, Guard, Shade, Mender, Ram, Nest }
+    internal enum LinkEffect { None, Volley, Salvage, Escape }
     internal enum Power { Triple, Infinite, Critical, Fire, Ice, Blast, Drain, Bounce, Gold, Slow }
     internal static class Expedition
     {
@@ -188,12 +189,63 @@ namespace ZombieSurvivalRun
         internal float linkTime;
         internal const float LinkSeconds = 11.5f;
         internal const int LinkCoins = 25;
+        internal const float LinkDuration = 4f;
+        internal LinkEffect linkEffect { get; private set; }
+        internal float linkLeft { get; private set; }
+        internal string LinkCaption => linkEffect switch
+        {
+            LinkEffect.Escape => "ОТРЫВ",
+            LinkEffect.Salvage => "ПОДБОР +50%",
+            LinkEffect.Volley => "УРОН +15%",
+            _ => ""
+        };
+
+        static LinkEffect PairEffect(BonusKind kind) => kind switch
+        {
+            BonusKind.Heal or BonusKind.Shield => LinkEffect.Escape,
+            BonusKind.Magnet or BonusKind.Gold => LinkEffect.Salvage,
+            _ => LinkEffect.Volley
+        };
+
+        internal string LinkOffer(BonusKind kind, int hp)
+        {
+            if (kind==BonusKind.Triple && !Active(Power.Triple) && hp<=15) return "МАЛО HP";
+            if ((int)kind==lastGate) return "ПОВТОР";
+            return PairEffect(kind) switch
+            {
+                LinkEffect.Escape => "ОТРЫВ",
+                LinkEffect.Salvage => "ПОДБОР",
+                _ => "УРОН"
+            };
+        }
+
+        // Capture the offer at spawn so UI never has to scan scene objects.
+        internal BonusKind leftOffer, rightOffer;
+        internal bool hasOffer;
+        internal void Offer(BonusKind left, BonusKind right)
+        {
+            leftOffer=left;
+            rightOffer=right;
+            hasOffer=linkTime>0f;
+        }
+
+        internal int PickupReward(int value)
+        {
+            int coins = Expedition.Reward(streak, value, Active(Power.Gold));
+            return linkEffect == LinkEffect.Salvage ? coins + coins / 2 : coins;
+        }
 
         // A pair pays once. Refreshing the same bonus cannot farm links.
-        internal bool LinkGate(int kind, bool canStartLink = true)
+        internal bool LinkGate(BonusKind kind, bool canStartLink = true)
         {
-            if (linkTime > 0 && lastGate != kind)
+            hasOffer=false;
+            if (linkTime > 0 && lastGate != (int)kind)
             {
+                // The second gate decides the effect. A fresh pair replaces
+                // the previous effect, never stacks or renews it on a repeat.
+                linkEffect = PairEffect(kind);
+                if (linkEffect == LinkEffect.Escape) gap = Math.Min(MaxGap, gap + 5f);
+                linkLeft = LinkDuration;
                 lastGate = -1;
                 linkTime = 0;
                 Gain(12);
@@ -201,7 +253,7 @@ namespace ZombieSurvivalRun
             }
             // The interval after the second choice exceeds the link window.
             // Never promise a reward that cannot be reached before the finish.
-            lastGate = canStartLink ? kind : -1;
+            lastGate = canStartLink ? (int)kind : -1;
             linkTime = canStartLink ? LinkSeconds : 0f;
             return false;
         }
@@ -325,6 +377,13 @@ namespace ZombieSurvivalRun
         internal void Tick(float dt, float pace, float dx, float realSeconds)
         {
             linkTime=Math.Max(0,linkTime-dt);
+            if (linkTime==0f) hasOffer=false;
+            float protectedTime=linkEffect==LinkEffect.Escape ? Math.Min(linkLeft,dt) : 0f;
+            if (linkLeft > 0f)
+            {
+                linkLeft=Math.Max(0,linkLeft-dt);
+                if (linkLeft==0f) linkEffect=LinkEffect.None;
+            }
             for(int i=0;i<powers.Length;i++) powers[i]=Math.Max(0,powers[i]-(i==(int)Power.Slow?realSeconds:dt));
             if(Math.Abs(dx)>.001f){lastCut=.15f; lastDir=Math.Sign(dx);}
             else lastCut=Math.Max(0,lastCut-dt);
@@ -332,7 +391,10 @@ namespace ZombieSurvivalRun
             haste=Math.Max(0,haste-dt); parasite=Math.Max(0,parasite-dt); night=Math.Max(0,night-dt);
             float target=parasite>0?.72f:haste>0?1.16f:1;
             speed+=Math.Clamp(target-speed,-dt*2,dt*2);
-            gap=Math.Clamp(gap+dt*((pace-1)*11+(Has(2)?.45f:.2f)),0,MaxGap);
+            // The horde still reacts to hits and scripted encounters.
+            // Suppress only the loss from deliberate braking, up to expiry.
+            float drift=(pace-1)*11+(Has(2)?.45f:.2f);
+            gap=Math.Clamp(gap+(drift<0f?dt-protectedTime:dt)*drift,0,MaxGap);
             alarm=Math.Max(0,alarm-dt);
             radioTime=Math.Max(0,radioTime-dt);
         }

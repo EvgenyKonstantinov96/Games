@@ -351,6 +351,7 @@ namespace ZombieSurvivalRun
             if (!resolved && ZSRPickupContact.CrossedPlane(previousZ, CourseZ,
                     previousHeroX - gateX, hero.x - gateX, out float hitX))
             {
+                game.Run.hasOffer = false;
                 bool crossed = ZSRPickupContact.InsideVeil(hitX);
                 Resolve(crossed, hitX);
                 if (crossed)

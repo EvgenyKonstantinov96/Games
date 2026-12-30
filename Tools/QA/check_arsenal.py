@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as folder:
  source.write_text('using System.Collections.Generic; using UnityEngine; namespace ZombieSurvivalRun { '+
   block(game,'internal sealed class ZSRProgressStore')+
   block(game,'public enum ZSRState')+block(game,'public enum ItemType')+
+  block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+
   block(enums,'public enum WeaponType')+block(enums,'public enum ZombieType')+
   'partial class ZSRGame { '+methods+' } }')
  exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))

@@ -407,7 +407,7 @@ namespace ZombieSurvivalRun
             int n = Math.Clamp(bookPage, 0, count - 1);
             int start = n == 0 ? 1 : Expedition.ArcEnd(n - 1) + 1;
             bool unlocked = g.Read("note" + n) > 0 || g.ClearedLevel >= Expedition.ArcEnd(n);
-            if (g.ClearedLevel >= start) StoryArt(n, 21, 221, 348, 168, .35f);
+            if (g.ClearedLevel >= start) StoryArt(unlocked && n == count - 1 ? count : n, 21, 221, 348, 168, .35f);
             else Image(ChapterSky(new ZSRLevelPlan(start).Environment), 21, 221, 348, 168, true, alpha:.6f);
             Block("chapter title", 21, 344, 348, 45, HudGlass);
             HudCaption(Expedition.Chapters[n].ToUpperInvariant(), 25, 344, 340, 45, 19, TextAnchor.MiddleCenter, content);
@@ -449,8 +449,12 @@ namespace ZombieSurvivalRun
                 float duration = basicGates ? g.BonusDuration(kind) : Expedition.PowerSeconds(i, lab);
                 if (duration > 0) Label(duration.ToString("0.##", Russian) + " с", 315, y, 49, h, 12, art.tint, TextAnchor.MiddleRight);
             }
-            Label("Пройди двое разных ворот за " + ExpeditionRun.LinkSeconds.ToString("0.#", Russian) +
-                " с и получи " + ExpeditionRun.LinkCoins + " монет и 12 заряда.", 28, 669, 334, 57, 14, TextMuted);
+            Label("Разные ворота за " + ExpeditionRun.LinkSeconds.ToString("0.#", Russian) +
+                " с дают +" + ExpeditionRun.LinkCoins + " монет и +12 заряда.\n" +
+                "Вторые ворота на 4 с дают один эффект", 24, 663, 342, 34, 12, TextMuted);
+            Label(basicGates ? "ЩИТ / HP   +5 м, при торможении орда не догоняет\nМАГНИТ   +50% за подбор     •     Прочие   +15% урона"
+                : "GOLD   +50% за подбор монет\nОстальные ворота   +15% к урону оружия",
+                24, 696, 342, 38, 12, Gold);
         }
 
         void ChallengeLog(ZSRGame g)

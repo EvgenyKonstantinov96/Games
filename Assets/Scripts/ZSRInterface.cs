@@ -810,7 +810,7 @@ namespace ZombieSurvivalRun
                 Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.##", Russian) + " с",
                     313, y + 8, 52, 24, 12, art.tint);
             }
-            Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.", 17, 668, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
+            Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.\nВыбери усиление на 4 с во вторых воротах.", 17, 668, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
             Button("ЕЩЁ 10 ВИДОВ ВОРОТ",20,700,350,45,Cyan,() => OpenJournal(g, JournalSection.Gates),14);
         }
 

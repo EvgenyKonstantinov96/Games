@@ -19,6 +19,16 @@ namespace ZombieSurvivalRun
         {
             layer.Begin();
             layer.Runner(Hero.VisualFeet);
+            if (Run.linkLeft > 0f)
+            {
+                Color glow = Run.linkEffect switch
+                {
+                    LinkEffect.Escape => new Color(.26f, .97f, .86f),
+                    LinkEffect.Salvage => new Color(1f, .78f, .19f),
+                    _ => new Color(1f, .36f, .12f)
+                };
+                layer.Link(Hero.VisualFeet, glow, ExpeditionRun.LinkDuration - Run.linkLeft);
+            }
             var rig = Hero.VisibleRig;
             if (rig != null && rig.LeftAnkle != null && rig.RightAnkle != null)
             {
@@ -411,6 +421,22 @@ namespace ZombieSurvivalRun
                     else
                         Quad(head-tail,width,tail,new Color(1f,.62f,.16f),fade*(1f-age/1.2f),2);
                 }
+            }
+        }
+
+        internal void Link(Vector3 feet, Color tint, float age)
+        {
+            // A single paired glint sweeps inwards along the runner's sides.
+            // Keep the crosshair and the centre of the road clear.
+            float t=Mathf.Clamp01(age/.76f);
+            if (t>=1f) return;
+            float fade=(1f-t)*(1f-t);
+            for (int sign=-1;sign<=1;sign+=2)
+            {
+                float x=sign*(.39f+.55f*fade);
+                Vector3 p=feet+new Vector3(x,.13f+1.3f*t,-.06f);
+                Halo(p,.24f,.43f,tint,fade);
+                Quad(p,Vector3.right*.047f,new Vector3(-sign*.08f,.23f,.04f),tint,.94f*fade,2);
             }
         }
 

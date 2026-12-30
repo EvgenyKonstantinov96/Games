@@ -27,7 +27,8 @@ with tempfile.TemporaryDirectory() as folder:
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
     pace_compile.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun { partial class ZSRGame {' +
-        block(base,'internal void LoadTrail(') + block(base,'internal string Goal =>') + ';} static class ZSRVeilGateView {' +
+        block(base,'internal void LoadTrail(') + block(base,'internal string Goal =>') + ';}' +
+        block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(), 'public enum BonusKind') + 'static class ZSRVeilGateView {' +
         block((ROOT/'Assets/Scripts/ZSRVeilGateView.cs').read_text(),'internal static (int slot, string label, string texture, Color tint, string title) Appearance(') + '}' +
         block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
         block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')

@@ -1266,6 +1266,7 @@ namespace ZombieSurvivalRun
             b.Build(second, 2.5f, depth, canStartLink);
             a.gameObject.SetActive(true);
             b.gameObject.SetActive(true);
+            Run.Offer(first, second);
             string offer = second == BonusKind.Triple ? "×3 ЗА 15 HP" : ZSRVeilGateView.Appearance(second).label;
             Notify("← " + ZSRVeilGateView.Appearance(first).label + "    •    " + offer + " →", 2f);
         }
@@ -1434,7 +1435,7 @@ namespace ZombieSurvivalRun
             if (!IsRunning || Hero.Health <= 0 || (uint)kind >= 6) return;
             int previousCharge=Run.charge;
             audioSource.PlayOneShot(winAudio, .37f);
-            bool linked = Run.LinkGate((int)kind, canStartLink);
+            bool linked = Run.LinkGate(kind, canStartLink);
             if (linked) Earned += ExpeditionRun.LinkCoins;
             var appearance = ZSRVeilGateView.Appearance(kind);
             combatEffects.BonusPickup(Hero.VisualFeet, appearance.tint);
@@ -1697,7 +1698,7 @@ namespace ZombieSurvivalRun
 
         public void CollectCoin(int value, Vector3 at)
         {
-            Earned += Expedition.Reward(Run.streak,value,Run.Active(Power.Gold));
+            Earned += Run.PickupReward(value);
             audioSource.PlayOneShot(coinAudio, .22f);
             combatEffects.CoinPickup(at);
         }

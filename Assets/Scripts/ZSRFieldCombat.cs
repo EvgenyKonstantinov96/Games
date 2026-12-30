@@ -128,7 +128,7 @@ namespace ZombieSurvivalRun
             }
             Run.powers[index] = Expedition.PowerSeconds(index, Run.rooms[7]);
             if(index==1 && !Run.Limited && reloading){Ammo=Magazine;reloading=false;shootTimer=0;}
-            bool linked = Run.LinkGate(6 + index, canStartLink);
+            bool linked = Run.LinkGate((BonusKind)(6 + index), canStartLink);
             if (linked) Earned += ExpeditionRun.LinkCoins;
             string reward = linked ? Expedition.Gates[index] : Expedition.GateTips[index].ToUpperInvariant();
             Notify(linked ? reward + "  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ" : reward,1.7f);
@@ -143,6 +143,7 @@ namespace ZombieSurvivalRun
             float crit=(SelectedHero==1?.075f:0)+(Run.Has(0)?.06f:0)+(Run.Has(7)?.04f:0);
             bool critical=Run.Active(Power.Critical) || Plan.Roll(19,++Run.shot)<crit;
             float scale=Expedition.DamageScale(Run.rooms[0],Run.mods)*(Run.Has(5) && z.Kind==ZombieType.Armored?1.12f:1);
+            if(Run.linkEffect==LinkEffect.Volley) scale*=1.15f;
             if(Rage) scale*=1.35f;
             if(critical)scale*=1.7f;
             if(Run.streak>=35)scale*=1.15f;

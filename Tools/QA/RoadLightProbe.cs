@@ -176,6 +176,10 @@ namespace ZombieSurvivalRun
         {
             var mesh=new Mesh();
             var batch=new ZSRRoadBatch();
+            batch.Begin();batch.Link(Vector3.zero,Color.white,.3f);batch.Upload(mesh);
+            Require(mesh.n==4 && Near(mesh.Center(0).x,-mesh.Center(2).x));
+            batch.Begin();batch.Link(Vector3.zero,Color.white,.76f);batch.Upload(mesh);
+            Require(mesh.n==0);
             foreach(bool economy in new[]{false,true})
             foreach(int hz in new[]{20,30,60,90,120})
             {

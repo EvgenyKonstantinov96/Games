@@ -20,6 +20,7 @@ namespace ZombieSurvivalRun
     {
         public int Calls, PauseCalls;
         public bool Paused;
+        public void CoinPickup(Vector3 position) { Calls++; }
         public void BonusPickup(Vector3 position, Color tint) { Calls++; }
         public void SetPaused(bool paused) { PauseCalls++; Paused = paused; }
         public void Heal(Vector3 hand,Vector3 body,bool kit,object anchor=null){Calls++;}
@@ -61,7 +62,7 @@ namespace ZombieSurvivalRun
         readonly HeroState Hero=new();
         readonly Effects combatEffects=new();
         readonly Audio audioSource=new();
-        readonly object winAudio=new();
+        readonly object winAudio=new(),coinAudio=new();
         int ItemLevel(ItemType item)=>0;
         void Notify(string message,float seconds){}
         static void Need(bool condition,string label){if(!condition)throw new Exception(label);}
@@ -89,7 +90,45 @@ namespace ZombieSurvivalRun
             chain.ApplyBonus(BonusKind.DoubleDamage);
             Need(chain.Earned==25 && chain.Run.charge==12, "Post-defeat combo");
             var single = new ExpeditionRun();
-            Need(!single.LinkGate(1,false) && single.linkTime==0, "Unreachable last pair");
+            Need(!single.LinkGate(BonusKind.RapidFire,false) && single.linkTime==0, "Unreachable last pair");
+            foreach (var first in Enum.GetValues<BonusKind>())
+            foreach (var last in Enum.GetValues<BonusKind>())
+            {
+                var pair = new ExpeditionRun {gap=25f};
+                Need(!pair.LinkGate(first), "first gate");
+                pair.Tick(8,1,0,8);
+                Need(pair.LinkGate(last,false)==(first!=last), "link eligibility");
+                LinkEffect expected=first==last ? LinkEffect.None :
+                    last is BonusKind.Shield or BonusKind.Heal ? LinkEffect.Escape :
+                    last is BonusKind.Magnet or BonusKind.Gold ? LinkEffect.Salvage : LinkEffect.Volley;
+                Need(pair.linkEffect==expected && pair.linkLeft==(first==last?0f:4f), "wrong effect");
+                if(expected==LinkEffect.Escape) Need(pair.gap==pair.MaxGap, "uncapped escape");
+                pair.Tick(0,1,0,0);
+                Need(pair.linkEffect==expected,"pause");
+                pair.Tick(4,1,0,4);
+                Need(pair.linkEffect==LinkEffect.None && pair.linkLeft==0 && pair.charge==(first==last?0:12),"expiry");
+            }
+            var offers = new ExpeditionRun();
+            offers.LinkGate(BonusKind.Magnet);
+            offers.Offer(BonusKind.Magnet,BonusKind.Triple);
+            Need(offers.hasOffer && offers.LinkOffer(BonusKind.Triple,15)=="МАЛО HP" &&
+                 offers.LinkOffer(BonusKind.Triple,16)=="УРОН" && offers.LinkOffer(BonusKind.Magnet,16)=="ПОВТОР", "preview");
+            offers.Tick(12,1,0,12);
+            Need(!offers.hasOffer,"expired preview");
+            var escape = new ExpeditionRun {gap=12f};
+            escape.LinkGate(BonusKind.Turret);escape.LinkGate(BonusKind.Heal);
+            escape.Tick(3.9f,.6f,0,3.9f);
+            Need(escape.gap==17f,"escape");
+            escape.Tick(.2f,.6f,0,.2f);
+            Need(Math.Abs(escape.gap-16.58f)<.001f,"partial expiry");
+            var wallet = new MedicalGame();
+            wallet.ApplyBonus(BonusKind.RapidFire);wallet.ApplyBonus(BonusKind.Magnet,false);
+            wallet.CollectCoin(10,default);
+            Need(wallet.Earned==40,"salvage");
+            wallet.Run.Tick(4,1,0,4);
+            wallet.CollectCoin(10,default);
+            Need(wallet.Earned==50,"expired salvage");
+            Console.WriteLine("LINK EFFECT PASS: 256 ordered pairs, cap, brake, split expiry, pause and pickup wallet.");
             var powers = new ExpeditionRun();
             foreach(var route in new[]{Route.Campaign,Route.LastMag})
             foreach(int hp in new[]{15,16})

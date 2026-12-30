@@ -160,7 +160,7 @@ if args.guide:
     SCALE = 1
     for name in ['field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
                  'operations-5','gates-basic','operations-3', 'guide-locked','guide-partial','guide-bosses',
-                 'trail-resume','trail-choice','trail-victory','story-chapter','signal','ending-1','ending-2',
+                 'trail-resume','trail-choice','trail-victory','story-chapter','signal','field-link','field-offer','ending-1','ending-2',
                  *[p.stem for p in sorted(args.layout.glob('brief-*.json'))], *[f'type-{i}' for i in range(6)],
                  *[f'boss-{i}' for i in range(4)], *[f'route-{i}' for i in range(1,8)],
                  *[f'strain-{i}' for i in range(1,11)]]:

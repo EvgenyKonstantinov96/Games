@@ -26,6 +26,7 @@ def extract():
     assert run_guard.index("if (State != ZSRState.Playing) return;") < run_guard.index("Elapsed += dt;")
     return ("using UnityEngine; namespace PoseCheck { partial class Actor { " + "\n".join(pose) +
             "} } namespace ZombieSurvivalRun { " +
+            block((ROOT/"Assets/Scripts/ZSRWorld.cs").read_text(), "public enum BonusKind") +
             block(game, "public enum ZSRState") + " partial class ZSRGame { " +
             "\n".join(block(game, member) for member in
                       ("public void StartLevel(", "public void AdvanceDialogue()", "internal void SkipReplayDialogue()", "public void GoMenu()",

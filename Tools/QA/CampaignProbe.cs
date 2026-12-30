@@ -618,7 +618,10 @@ static class CampaignProbe
                 Require(ZSRStory.Partner(level,1)==ZSRStory.Partner(level,2) && ZSRStory.Incident(level,1)==ZSRStory.Incident(level,2),"No premature fork");
             else Require(ZSRStory.Incident(level,1)!=ZSRStory.Incident(level,2),"Different playable routes");
         }
-        Require(signals.Count==201 && ZSRStory.Partner(1000,1)!=ZSRStory.Partner(1000,2),"Signal coverage");
+        Require(ZSRStory.Warning(25,0,5).Contains("ЛИДА") && ZSRStory.Warning(115,0,5).Contains("СЕМЁН")
+            && ZSRStory.Warning(991,1,5).Contains("ЛОДКА") && ZSRStory.Warning(991,2,6).Contains("РЫВОК")
+            && ZSRStory.Warning(992,2,8)==null,"Story objectives");
+        Require(incidents==50 && signals.Count==201 && ZSRStory.Partner(1000,1)!=ZSRStory.Partner(1000,2),"Signal coverage");
         Console.WriteLine($"SIGNAL PASS: {signals.Count} distinct captions, {incidents} authored incidents, ten playable branch differences.");
         var exchanges=new HashSet<string>();
         foreach(bool doctor in new[]{true,false})

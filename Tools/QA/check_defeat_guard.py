@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as temp:
         "static class ZSRVeilGateView { public static (Color tint,string title) Appearance(BonusKind kind) => (default,kind.ToString()); }"+
         block(source,'public enum ItemType')+block(source,'public enum ZSRState')+
         block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(),'public enum BonusKind')+ ' partial class MedicalGame {'+
-        ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(', 'public void ApplyBonus(', 'void TickBonuses(',
+        ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(', 'public void ApplyBonus(', 'public void CollectCoin(', 'void TickBonuses(',
             'public void StartDrone()', 'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
         source[source.index('internal const int GateHealAmount'):source.index(';',source.index('internal const int GateHealAmount'))+1]+
         source[source.index('internal float BonusDuration('):source.index('float BaseBonusDuration(')]+

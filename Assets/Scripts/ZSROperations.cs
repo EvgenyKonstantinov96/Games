@@ -21,7 +21,7 @@ namespace ZombieSurvivalRun
         Meter skillCharge, linkWindow;
         (int charge,int seconds) skillShown;
         (int streak,int gap,int clock) pursuitShown;
-        (int kind,int side,int ticks,int first,int second,int count,int objective) objectiveShown;
+        (int kind,int side,int ticks,int first,int second,int count,int objective,LinkEffect effect,int seconds,int offer) objectiveShown;
         readonly Texture2D[] toolArts=new Texture2D[Expedition.Tools.Length];
         Texture2D ToolArt(int id)
         {
@@ -351,7 +351,7 @@ namespace ZombieSurvivalRun
             linkWindow.Set(0);
             skillShown=(-1,-1);
             pursuitShown=(-1,-1,-1);
-            objectiveShown=(-2,0,0,0,0,0,0);
+            objectiveShown=(-2,0,0,0,0,0,0,LinkEffect.None,0,0);
         }
         // Below the notice and optional strike countdown, never over them.
         float RadioTop(bool boss) => bonusTop + (boss ? 92f : 52f);
@@ -431,10 +431,21 @@ namespace ZombieSurvivalRun
                 Route.Daily=>r.DailyKind switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
             };
             // The slim meter survives when a route warning takes text priority.
-            linkWindow.Set(Mathf.Clamp01(r.linkTime/ExpeditionRun.LinkSeconds));
+            linkWindow.Set(Mathf.Clamp01(r.linkLeft > 0f ? r.linkLeft/ExpeditionRun.LinkDuration :
+                r.linkTime/ExpeditionRun.LinkSeconds));
             int link=Mathf.CeilToInt(r.linkTime);
             if(ticks==0 && count==0 && link>0) info=-link;
-            var shown=(r.eventKind,r.eventX<0?-1:1,distance?-ticks:ticks,first,second,count,info);
+            int offer = 0;
+            if (ticks==0 && r.hasOffer && link>0)
+            {
+                // Both sides, last gate and the HP trade can change the hint.
+                offer = 1 + (int)r.leftOffer + 16*(int)r.rightOffer + 256*(r.lastGate+1)
+                    + (g.Hero.Health<=15 && !r.Active(Power.Triple) ? 8192 : 0);
+                info = -link;
+            }
+            int linkSeconds = ticks > 0 ? 0 : Mathf.CeilToInt(r.linkLeft);
+            var shown=(r.eventKind,r.eventX<0?-1:1,distance?-ticks:ticks,first,second,count,info,
+                linkSeconds>0?r.linkEffect:LinkEffect.None,linkSeconds,offer);
             if(objectiveShown==shown)return;
             objectiveShown=shown;
             if(ticks>0)
@@ -444,10 +455,15 @@ namespace ZombieSurvivalRun
                 if(distance)action=r.eventKind switch {0=>"ОБВАЛ",1=>"КРУШЕНИЕ",_=>"ВЗРЫВ"};
                 powerText.text=action+" "+side+"   "+ticks+(distance?" м":" с");
             }
-            else if(first!=0)
+            else if(offer!=0)
+                powerText.text="← "+r.LinkOffer(r.leftOffer,g.Hero.Health)+"    "+link+" с    "+
+                    r.LinkOffer(r.rightOffer,g.Hero.Health)+" →";
+            else if(linkSeconds>0 || first!=0)
             {
                 static string Timer(int key)=>Expedition.Gates[key%16]+" "+(key/16)+"с";
-                powerText.text=Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):"");
+                powerText.text=linkSeconds>0
+                    ? r.LinkCaption+"   "+linkSeconds+" с"+(first==0?"":"    "+Timer(first))+(count>1?"   +"+(count-1):"")
+                    : Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):"");
             }
             else if(link>0)
                 powerText.text="ДРУГОЙ БОНУС  +"+ExpeditionRun.LinkCoins+" МОНЕТ   "+link+" с";

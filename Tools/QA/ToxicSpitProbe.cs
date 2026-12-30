@@ -244,6 +244,7 @@ namespace ZombieSurvivalRun
         internal void TestBlast(Vector3 p) => Blast(p,4f,100);
         internal void StepField(float dt)=>UpdateField(dt);
         internal void SetTime(float t)=>Elapsed=t;
+        internal void Rescue() => ResolveEvent(5, Run.eventX);
         internal void Supply(bool surge)
         {
             if (surge) pace.TryChange(ZSRPace.Surge);
@@ -1232,6 +1233,25 @@ static class ToxicSpitProbe
             };
             Require(acted,"Tool effect "+id);
         }
+        var boat = new ZSRGame(991);
+        boat.Run.events=1;boat.Run.finalRoute=1;
+        boat.Rescue();
+        Require(boat.Earned==100 && boat.Run.rescued==1 && boat.CurrentNotice.Contains("ЛОДКА"),"boat arrival");
+        var van = new ZSRGame(991);
+        van.Run.events=1;van.Run.finalRoute=2;
+        van.Supply(false);
+        Require(van.Earned==0,"delivery without surge");
+        van.Supply(true);
+        Require(van.Earned==150 && van.CurrentNotice.Contains("ВАКЦИНА"),"clinic delivery");
+        Console.WriteLine("STORY CONTACT PASS: rescue, missed surge, successful supply run.");
+        var volley=new ZSRGame(50);
+        volley.Spawn(ZombieType.Brute,15f);
+        volley.GainPower((int)Power.Ice);volley.GainPower((int)Power.Fire);
+        int linkedDamage=volley.ModifiedDamage(volley.First,100);
+        volley.Run.Tick(4,1,0,4);
+        volley.Run.shot=0;
+        int baseDamage=volley.ModifiedDamage(volley.First,100);
+        Require(Math.Abs(linkedDamage-baseDamage*1.15f)<1f,"volley expiry");
         var g=new ZSRGame(50);
         g.Run.gap=g.Run.MaxGap;
         g.Hero.Health=15;g.GainPower(0);
