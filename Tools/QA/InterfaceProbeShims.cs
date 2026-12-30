@@ -60,9 +60,25 @@ namespace UnityEngine
     public void Pause(){paused=true;}
     public void UnPause(){paused=false;}
  }
+ public enum SystemLanguage { Russian, Spanish, French, Portuguese, German, English, Unknown }
+ public static class Application { public static SystemLanguage systemLanguage=SystemLanguage.Russian; }
+ public static class PlayerPrefs {
+    static readonly Dictionary<string,string> saved=new();
+    public static string GetString(string key,string fallback)=>saved.TryGetValue(key,out var s)?s:fallback;
+    public static void SetString(string key,string value)=>saved[key]=value;
+    public static void Save(){}
+ }
+ public sealed class TextAsset:Object { public string text; }
  public static class Resources {
+   public static string Missing;
+   public static int LanguageLoads;
    public static int FallbackCoversLoaded;
    public static T Load<T>(string p) where T:Object,new() {
+     if(typeof(T)==typeof(TextAsset)){
+       LanguageLoads++;
+       string source=System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("ZSR_QA_RESOURCES"),p+".txt");
+       return p==Missing || !System.IO.File.Exists(source) ? null : new TextAsset{text=System.IO.File.ReadAllText(source)} as T;
+     }
      if(typeof(T)==typeof(AudioClip)){
        var sound=System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("ZSR_QA_RESOURCES"),p+".ogg");
        if(!System.IO.File.Exists(sound))return null;
@@ -90,7 +106,7 @@ namespace UnityEngine.UI {
    public static int Writes;
    string valueText;
    public string text { get=>valueText; set { Writes++; valueText=value; } }
-   public Font font;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;
+   public Font font;public int fontSize;public FontStyle fontStyle;public TextAnchor alignment;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public bool resizeTextForBestFit;public int resizeTextMinSize,resizeTextMaxSize;
  }
  public struct ColorBlock{public Color normalColor,highlightedColor,pressedColor,selectedColor,disabledColor;public float fadeDuration,colorMultiplier;}
  public struct Navigation { public enum Mode {None, Automatic} public Mode mode; }
@@ -147,7 +163,8 @@ namespace ZombieSurvivalRun {
    internal void UseSlot(int i){if(i==0)UseMedkit();else if(i==1)ThrowGrenade();else UseDrone();}
    internal const float RunLaneLimit=4.3f;
    internal ZSRBossStrike Strike;
-   internal bool AcidThreat;
+   internal int AcidReads; bool acid;
+   internal bool AcidThreat {get{AcidReads++;return acid;} set=>acid=value;}
    internal float StrikeSeconds;
    internal bool TryGetBossStrike(out ZSRBossStrike strike,out float seconds)
    { strike=Strike;seconds=StrikeSeconds;return BossAlive&&seconds>0f; }

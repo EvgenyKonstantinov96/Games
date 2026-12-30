@@ -93,6 +93,7 @@ static class Program
   game.Progress=.57f;
  }
  public static void Main(){
+  System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
   host=new GameObject("host");ui=host.AddComponent<ZSRInterface>();Invoke("Awake");Draw();
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("СЮЖЕТ")),"No story control on home");
   CheckPlate("SurvivalTitle");
@@ -860,9 +861,106 @@ static class Program
   game.State=ZSRState.Levels;game.Run=new ExpeditionRun();game.Level=151;
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
+  CheckLanguages();
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");
   Console.WriteLine("UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+ }
+
+ static void CheckLanguages()
+ {
+  Assert(ZSRLocale.Resolve("pt","ru","DE")=="pt" && ZSRLocale.Resolve("","en","br")=="pt" &&
+      ZSRLocale.Resolve("","fr","CA")=="fr" && ZSRLocale.Resolve("","de-CH","")=="de" &&
+      ZSRLocale.Resolve("xx","en","RU")=="ru" && ZSRLocale.Resolve("","en","MX")=="es" &&
+      ZSRLocale.Resolve("","zh","CN")=="en" && ZSRLocale.Resolve("","es","AT")=="de","Locale priorities");
+  game.Run=new ExpeditionRun(); game.GoMenu();game.ClearedLevel=150;game.Level=151;
+  game.UnlockedLevel=151; game.BossAlive=false; game.AcidThreat=false;
+  Draw(); Tap("RU"); Dump(Path.Combine(Output,"locale-picker.json"));
+  var sources=new HashSet<string>();
+  foreach(string path in Directory.EnumerateFiles(Output,"*.json")){
+   if(Path.GetFileName(path).StartsWith("locale-"))continue;
+   using var layout=JsonDocument.Parse(File.ReadAllText(path));
+   if(layout.RootElement.ValueKind!=JsonValueKind.Object || !layout.RootElement.TryGetProperty("items",out var items))continue;
+   foreach(var item in items.EnumerateArray())
+    if(item.GetProperty("kind").GetString()=="text")sources.Add(item.GetProperty("text").GetString());
+  }
+  for(int n=1;n<ZSRLocale.Codes.Length;n++){
+   if(n!=1) Tap(ZSRLocale.Code.ToUpperInvariant());
+   Tap(ZSRLocale.Names[n]);
+   string code=ZSRLocale.Codes[n];
+   Assert(ZSRLocale.Code==code && !ZSRLocale.Automatic && !ZSRLocale.Refresh() &&
+      HasText(new[]{"","CONTINUE","CONTINUAR","CONTINUAR","CONTINUER","WEITER"}[n]),"Language menu "+code);
+   Dump(Path.Combine(Output,"locale-"+code+".json"));
+   game.GoBonuses();Draw();
+   Dump(Path.Combine(Output,"locale-"+code+"-gates.json"));
+   game.GoMenu();Draw();
+   if (code=="fr")
+   {
+    Tap("УБЕЖИЩЕ");Tap("Комнаты");Tap("Опции");
+    Dump(Path.Combine(Output,"locale-fr-options.json"));
+    Tap(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name);Tap("ЗАКРЫТЬ");
+    Assert(game.State==ZSRState.Base && HasText("Français")==false && HasText("Langue  •  Français"),
+        "Restore the options page after closing language selection");
+    game.GoMenu();Draw();
+   }
+   var missing=new HashSet<string>();
+   void Check(string source){
+    string translated=ZSRLocale.Text(source);
+    if(translated!=null && translated.Replace("Русский","").Any(c=>c>=0x400 && c<=0x4FF))missing.Add(translated);
+   }
+   foreach(string s in sources)Check(s);
+   File.WriteAllText(Path.Combine(Output,"locale-"+code+".map"),
+      JsonSerializer.Serialize(sources.Where(s=>!string.IsNullOrEmpty(s)).ToDictionary(s=>s,ZSRLocale.Text)));
+   for(int level=1;level<=1000;level++){
+    Check(ZSRChronicle.Title(level));
+    for(int path=0;path<=2;path++){
+     Check(ZSRChronicle.After(level,path)); Check(ZSRStory.Partner(level,path));
+    }
+    if(ZSRStory.TryBriefing(level,out var beat)){
+     Check(beat.Title.ToUpperInvariant()); Check(beat.Max); Check(beat.Eva); Check(beat.After);
+    }
+   }
+   foreach(bool doctor in new[]{true,false})
+    for(int path=0;path<=2;path++)
+     for(int i=0;i<ZSRChronicle.MemoryCount(doctor,1000);i++){
+      var memory=ZSRChronicle.Conversation(doctor,i,1000,path);
+      Check(memory.Title.ToUpperInvariant()); Check(memory.Voice); Check(memory.Reply);
+     }
+   Check(ZSRStory.Epilogue);
+   Assert(missing.Count==0,"Untranslated "+code+": "+string.Join(" | ",missing.Take(4)));
+  }
+  game.State=ZSRState.Playing;game.Elapsed=3f;Draw();
+  var tick=Method("UpdateHUD").CreateDelegate<Action<ZSRGame>>(ui);
+  tick(game);
+  int loads=Resources.LanguageLoads;
+  Text.Writes=0;game.AcidReads=0;
+  long before=GC.GetAllocatedBytesForCurrentThread();
+  for(int frame=0;frame<120;frame++)tick(game);
+  long bytes=GC.GetAllocatedBytesForCurrentThread()-before;
+  Assert(game.AcidReads==120 && Text.Writes==0 && loads==Resources.LanguageLoads && bytes==0,
+      $"Localized steady HUD: {game.AcidReads} scans, {Text.Writes} writes, {bytes} bytes");
+  game.BossAlive=true;
+  game.Strike=new ZSRBossStrike(true,4.2f);game.StrikeSeconds=.43f;
+  game.Hero.PositionX=4.2f;tick(game);
+  Assert(HasText(ZSRLocale.Text("ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО")),"Translated strike");
+  game.StrikeSeconds=0; game.Hero.PositionX=0; game.AcidThreat=true; tick(game);
+  string title="БОСС  •  "+Expedition.BossNames[game.Run.BossKind(game.Level)].ToUpperInvariant();
+  Assert(HasText(ZSRLocale.Text(title)) && HasText(ZSRLocale.Text("ТОКСИН — СМЕНИ ПОЛОСУ")),
+      "Localized boss title must survive a strike ending during an acid warning");
+  game.AcidThreat=false;game.BossAlive=false;
+  game.GoMenu();Draw();Tap("DE");Tap("Авто");
+  Assert(ZSRLocale.Automatic && ZSRLocale.Code=="ru" && game.ClearedLevel==150,"Auto and progress");
+  PlayerPrefs.SetString("zsr_language_v1","bad");
+  Application.systemLanguage=SystemLanguage.Spanish;
+  game.State=ZSRState.Playing;Invoke("OnApplicationFocus",true);Invoke("LateUpdate");
+  Assert(ZSRLocale.Code=="ru","Do not switch sign languages mid-run");
+  game.GoMenu();Invoke("LateUpdate");
+  Assert(ZSRLocale.Code=="es","Apply new region after returning to menu");
+  ZSRLocale.Select("de");Resources.Missing="Languages/es";ZSRLocale.Select("es");
+  Assert(ZSRLocale.Code=="en","Missing translation fallback");
+  Resources.Missing=null;Application.systemLanguage=SystemLanguage.Russian;ZSRLocale.Select("");
+  Console.WriteLine($"LANGUAGES PASS: 6 choices, region and override, missing table, deferred switch, {sources.Count} UI strings, 1000 levels across 3 paths per language.");
+  Console.WriteLine("LOCALIZED HUD PASS: 120 steady frames, 120 threat checks, no text writes, resource reads or managed allocations in UpdateHUD.");
  }
 
  static void CheckRadio()

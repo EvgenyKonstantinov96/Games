@@ -9,7 +9,19 @@ namespace ZombieSurvivalRun
         Material veilMaterial, signMaterial, accentMaterial;
         Mesh veilMesh, signMesh;
         Transform passage, sign;
-        TextMesh price;
+        TextMesh price, fallback;
+        string gateCode, gateLabel;
+        float lastVisibility, lastOpacity, lastAlignment, lastScale;
+        // A pooled gate may have been created before a language change.
+        internal void RefreshLanguage()
+        {
+            if (gateCode==ZSRLocale.Code) return;
+            gateCode=ZSRLocale.Code;
+            if (signMaterial!=null)
+                signMaterial.SetTexture("_BaseMap", Resources.Load<Texture2D>(ZSRLocale.GateAtlas)
+                    ?? Resources.Load<Texture2D>("ProductionArt/TrackGateLabels"));
+            if (fallback!=null) fallback.text=ZSRLocale.Text(gateLabel);
+        }
 
         static readonly int Drive = Shader.PropertyToID("_Drive");
         static readonly int Visibility = Shader.PropertyToID("_Visibility");
@@ -20,6 +32,7 @@ namespace ZombieSurvivalRun
         {
             var view = parent.gameObject.AddComponent<ZSRVeilGateView>();
             view.Construct(parent, kind);
+            view.ResetPassage();
             return view;
         }
 
@@ -51,6 +64,8 @@ namespace ZombieSurvivalRun
         void Construct(Transform parent, BonusKind kind)
         {
             var appearance = Appearance(kind);
+            gateCode=ZSRLocale.Code;
+            gateLabel=appearance.label;
             passage = ZSRVisuals.Pivot("Gate presentation", parent, Vector3.zero);
             sign = ZSRVisuals.Pivot("Gate label", passage, new Vector3(0f, 2.65f, -.26f));
             if (kind == BonusKind.Triple)
@@ -89,7 +104,7 @@ namespace ZombieSurvivalRun
             veilMesh = PlacePanel("Translucent bonus veil", passage, new Vector3(0f, 1.26f, -.015f),
                 new Vector2(2.38f, 2.28f), veilMaterial, new Rect(0f, 0f, 1f, 1f), reflection != null);
 
-            var labels = Resources.Load<Texture2D>("ProductionArt/TrackGateLabels");
+            var labels = Resources.Load<Texture2D>(ZSRLocale.GateAtlas);
             if (labels == null)
             {
                 BuildFallbackSign(sign, appearance.label);
@@ -116,6 +131,8 @@ namespace ZombieSurvivalRun
         internal void ResetPassage()
         {
             resolved = selected = false;
+            lastVisibility=lastOpacity=lastScale=1f;
+            lastAlignment=-1f;
             passageStart = 0f;
             contactU = .5f;
             passage.localPosition = Vector3.zero;
@@ -154,11 +171,21 @@ namespace ZombieSurvivalRun
             {
                 float approach = Mathf.InverseLerp(20f,9f,distance);
                 float aligned = approach * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1.48f,.86f,Mathf.Abs(runnerOffset)));
-                sign.localScale = Vector3.one * (Mathf.SmoothStep(.54f, 1f, Mathf.InverseLerp(3f, 14f, distance)) + .045f*aligned*Mathf.InverseLerp(7f,11f,distance));
-                if (price != null) price.color=new Color(1f,.88f,.72f,labelOpacity);
-                if (signMaterial != null)
+                float scale = Mathf.SmoothStep(.54f, 1f, Mathf.InverseLerp(3f, 14f, distance)) + .045f*aligned*Mathf.InverseLerp(7f,11f,distance);
+                if (scale != lastScale)
                 {
-                    signMaterial.SetFloat(Visibility, labelOpacity);
+                    lastScale=scale;
+                    sign.localScale=Vector3.one*scale;
+                }
+                if (labelOpacity != lastOpacity)
+                {
+                    lastOpacity=labelOpacity;
+                    if (price != null) price.color=new Color(1f,.88f,.72f,labelOpacity);
+                    if (signMaterial != null) signMaterial.SetFloat(Visibility, labelOpacity);
+                }
+                if (aligned != lastAlignment && signMaterial != null)
+                {
+                    lastAlignment=aligned;
                     signMaterial.SetVector(Drive, new Vector4(0f,.5f,aligned,0f));
                 }
             }
@@ -169,16 +196,21 @@ namespace ZombieSurvivalRun
                              Mathf.Clamp01((1.72f - Mathf.Abs(runnerOffset)) / .45f);
             if (resolved) pressure = selected ? 1f : 0f;
             float release = selected ? Mathf.Clamp01((elapsed - passageStart) / .32f) : 0f;
-            veilMaterial.SetFloat(Visibility, resolved && !selected ? .25f : 1f);
+            float visibility=resolved && !selected ? .25f : 1f;
+            if (visibility!=lastVisibility)
+            {
+                lastVisibility=visibility;
+                veilMaterial.SetFloat(Visibility,visibility);
+            }
             veilMaterial.SetVector(Drive, new Vector4(Mathf.Repeat(elapsed * .18f, 1f), contact, pressure, release));
         }
 
-        static void BuildFallbackSign(Transform parent, string label)
+        void BuildFallbackSign(Transform parent, string label)
         {
             ZSRVisuals.Box("Bonus sign backing", parent, new Vector3(0f, 0f, .04f),
                 new Vector3(2.22f, .92f, .07f), ZSRVisuals.Gunmetal);
-            ZSRVisuals.WorldText(label, parent, new Vector3(0f, 0f, -.01f), .62f, Color.white)
-                .fontStyle = FontStyle.Bold;
+            fallback=ZSRVisuals.WorldText(ZSRLocale.Text(label),parent,new Vector3(0f,0f,-.01f),.52f,Color.white);
+            fallback.fontStyle=FontStyle.Bold;
         }
 
         internal static (Vector3[] vertices, Vector2[] texcoords, int[] triangles) PanelData(

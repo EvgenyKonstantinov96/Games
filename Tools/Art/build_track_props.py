@@ -160,7 +160,7 @@ def build_atlas():
     surface_atlas.save(ART / "TrackPropAtlas_surface.png", optimize=True)
 
 
-def build_gate_labels():
+def build_gate_labels(language=None):
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
     cards = (
         ("×2", "#ff9a60"), ("ТЕМП", "#71e7ff"), ("ЩИТ", "#88a8ff"),
@@ -169,6 +169,19 @@ def build_gate_labels():
         ("ICE","#44eeff"), ("EXP","#ffc244"), ("VAMP","#f86a88"), ("RICO","#d9aaff"),
         ("GOLD","#ffee55"), ("SLOW","#65eedd"),
     )
+    if language:
+        # Keep the same UV grid as the Russian sign material, including the
+        # permanent abbreviations on the ten special gates.
+        names = {
+            'en': ('RATE','SHIELD','MAGNET','DRONE'),
+            'es': ('RITMO','ESCUDO','IMÁN','DRON'),
+            'fr': ('CADENCE','BOUCLIER','AIMANT','DRONE'),
+            'pt': ('RITMO','ESCUDO','ÍMÃ','DRONE'),
+            'de': ('RATE','SCHILD','MAGNET','DROHNE')
+        }
+        cards = list(cards)
+        for slot, title in zip((1,2,4,5), names[language]):
+            cards[slot] = (title, cards[slot][1])
     atlas = Image.new("RGBA", (512, 1024))
     for index, (word, accent) in enumerate(cards):
         card = Image.new("RGBA", (256, 128))
@@ -211,7 +224,14 @@ def build_gate_labels():
         box = d.textbbox((0,0),word,font=font)
         d.text((128-(box[0]+box[2])/2,72-(box[1]+box[3])/2), word, font=font, fill="#f0f5f4")
         atlas.alpha_composite(card, (index % 2 * 256, index // 2 * 128))
+    if language:
+        path = ROOT/'Assets/Resources/Languages'/f'Gates_{language}.png'
+        path.parent.mkdir(parents=True,exist_ok=True)
+        atlas.save(path, optimize=True)
+        return
     atlas.save(ART / "TrackGateLabels.png", optimize=True)
+    for code in ('en', 'es', 'fr', 'pt', 'de'):
+        build_gate_labels(code)
 
 
 class Prop:

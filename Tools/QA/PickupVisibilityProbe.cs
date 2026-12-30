@@ -36,21 +36,30 @@ namespace UnityEngine
         public static Quaternion identity => default;
         public static Quaternion Euler(float x, float y, float z) => new() { yaw = y };
     }
+    public sealed class Texture2D {}
+    public static class Resources
+    {
+        public static string Last;
+        public static int Loads;
+        public static T Load<T>(string path) where T:new(){ Last=path; Loads++; return new T(); }
+    }
     public sealed class Material
     {
+        public int Writes;
         public float Opacity = 1f;
         public readonly object mainTexture = new();
         public object Emission;
         public void SetTexture(string name, object texture)
         {
             if (name == "_EmissionMap") Emission = texture;
+            if (name == "_BaseMap") Writes++;
         }
         public void SetFloat(string name, float value) { }
-        public void SetFloat(int name, float value) => Opacity = value;
+        public void SetFloat(int name, float value) { Writes++; Opacity = value; }
         public void SetColor(string name, Color value) { }
         public bool HasProperty(string name) => true;
         public void EnableKeyword(string name) { }
-        public void SetVector(int name, Vector4 value) { }
+        public void SetVector(int name, Vector4 value) { Writes++; }
     }
     public sealed class MeshRenderer
     {
@@ -89,11 +98,21 @@ namespace ZombieSurvivalRun
         }
     }
 
+    static class ZSRLocale
+    {
+        public static string Code="ru";
+        public static string GateAtlas=>"Languages/Gates_"+Code;
+        public static string Text(string word)=>Code+"/"+word;
+    }
     public sealed partial class ZSRVeilGateView
     {
         const int Visibility = 1, Drive = 2;
         bool resolved, selected;
         float passageStart, contactU;
+        float lastVisibility,lastOpacity,lastAlignment,lastScale;
+        string gateCode="ru", gateLabel="ЩИТ";
+        internal sealed class FallbackLabel { public string text; }
+        internal FallbackLabel fallback = new();
         internal readonly Transform passage = new(), sign = new();
         internal sealed class PriceLabel { public Color color; }
         internal PriceLabel price = new();
@@ -180,6 +199,14 @@ namespace ZombieSurvivalRun
                 view.ResetPassage();
                 view.Tick(1f, 22f, 0f);
                 Require(view.sign.gameObject.activeSelf && view.sign.localScale == Vector3.one, "Full-size label at first approach");
+                if (fullShader)
+                {
+                    int sign=view.signMaterial.Writes, veil=view.veilMaterial.Writes;
+                    for (int i=0;i<120;i++) view.Tick(1f+i/60f,22f,0f);
+                    Require(view.signMaterial.Writes==sign && view.veilMaterial.Writes==veil+120,
+                        "Only veil scroll should update during distant approach");
+                    if (selected) Console.WriteLine("GATE WRITES PASS: 120 far frames, 0 sign writes and 120 animated veil writes.");
+                }
                 view.Tick(1f, 14f, 2.5f);
                 Require(view.sign.localScale == Vector3.one,"Distant lateral gate is not emphasized");
                 view.Tick(1f, 14f, 0f);
@@ -261,6 +288,13 @@ namespace ZombieSurvivalRun
 
         public static void Main()
         {
+            var pooled=new ZSRVeilGateView();
+            ZSRLocale.Code="fr";
+            pooled.RefreshLanguage();pooled.RefreshLanguage();
+            Require(Resources.Loads==1 && Resources.Last=="Languages/Gates_fr" && pooled.signMaterial.Writes==1 &&
+                pooled.fallback.text=="fr/ЩИТ", "Pooled sign must update exactly once on language change");
+            ZSRLocale.Code="ru";
+            Console.WriteLine("GATE LOCALE PASS: one refresh on language change, no repeat for the same language.");
             CheckPanels();
             CheckGateView();
             foreach (int hz in new[] { 20, 30, 60, 120 })

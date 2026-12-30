@@ -59,7 +59,7 @@ namespace ZombieSurvivalRun
                 mutationLabel.fontStyle=FontStyle.Bold;
             }
             insignia.localPosition=Vector3.up*(Kind==ZombieType.Brute?2.95f:2.12f);
-            mutationLabel.text=Expedition.Strains[(int)next].ToUpperInvariant();
+            mutationLabel.text=ZSRLocale.Text(Expedition.Strains[(int)next].ToUpperInvariant());
             mutationLabel.color=Tints[(int)next];
         }
 

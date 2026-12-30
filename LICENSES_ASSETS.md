@@ -84,3 +84,8 @@ The close-range Armored harness and shoulder shells, the torn Runner jacket, the
 - `Assets/Resources/UI/bestiary.png` содержит портреты для бестиария. Используются ячейки 1–6 и 8–17.
 - `Assets/Resources/UI/bosses.png` содержит четыре оригинальных портрета сюжетных боссов.
 - Все три атласа созданы для Zombie Survival Run с помощью OpenAI Image Generation. Сторонние игровые ассеты и фотографии людей для них не загружались. Предпросмотры в `docs/audit/guide` и `docs/audit/trails` также используют уже включённые в проект изображения и шрифты.
+
+## Перевод интерфейса и кампании
+
+- В `Assets/Resources/Languages/*.txt` лежат переводы текстов из исходников игры. Для черновиков использовались локальные модели [Argos Translate](https://github.com/argosopentech/argospm-index) через CTranslate2. Версии ru→en 1.9, en→es 1.0, en→pt 1.9, en→fr 1.9, en→de 1.3. Модели и программы перевода в игру не включены. Названия глав, районов, основные кнопки и предупреждения отредактированы вручную. Полной языковой вычитки ещё не было.
+- Пять атласов `Gates_*.png` нарисованы генератором `Tools/Art/build_track_props.py` на основе существующей сетки ворот и шрифта DejaVu Sans Condensed Bold. [Лицензия шрифта DejaVu](https://dejavu-fonts.github.io/License.html).

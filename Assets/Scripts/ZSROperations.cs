@@ -300,7 +300,8 @@ namespace ZombieSurvivalRun
                     Button((i==0?"Макс":"Ева")+"   •   "+(!available?"Нужно 10 побед":g.Read("skin"+i)==1?"Полевой":"Стандартный"),
                         24,372+i*58,342,49,Cyan,()=>g.Setting("skin"+n,1-g.Read("skin"+n)),14,available);
                 }
-                Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление",24,485,342,174,14,TextMuted);
+                Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление",24,479,342,132,14,TextMuted);
+                Button(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name,24,615,342,48,Cyan,()=>choosingLanguage=true,14);
                 bool muted=g.Read("muteVoice")==1;
                 Button(muted?"ГОЛОСА  •  ВЫКЛ.":"ГОЛОСА  •  ВКЛ.",24,674,342,48,Cyan,
                     ()=>g.Setting("muteVoice",muted?0:1),14);
@@ -356,7 +357,7 @@ namespace ZombieSurvivalRun
         // Below the notice and optional strike countdown, never over them.
         float RadioTop(bool boss) => bonusTop + (boss ? 92f : 52f);
 
-        void UpdateFieldKit(ZSRGame g)
+        void UpdateFieldKit(ZSRGame g, bool boss, bool acidThreat)
         {
             bool live=g.IsRunning && g.Hero.Health>0;
             var r=g.Run;
@@ -370,7 +371,7 @@ namespace ZombieSurvivalRun
                 if(code!=lastStocks[i])
                 {
                     lastStocks[i]=code;
-                    stocks[i].text=active?(-code-2)+"с":value.ToString();
+                    stocks[i].text=ZSRLocale.Text(active?(-code-2)+"с":value.ToString());
                 }
                 SetEnabled(itemButtons[i],live && value>0 && !active && (tool==2 || !g.Hero.IsUsingItem) && (tool!=0 || g.Hero.Health<g.Hero.MaxHealth));
             }
@@ -379,7 +380,7 @@ namespace ZombieSurvivalRun
             if(skillShown!=(r.charge,timer))
             {
                 skillShown=(r.charge,timer);
-                skillText.text=(g.SelectedHero==0?"ЯРОСТЬ":"ФОКУС")+" "+(timer>0?timer+"с":r.charge+"%");
+                skillText.text=ZSRLocale.Text((g.SelectedHero==0?"ЯРОСТЬ":"ФОКУС")+" "+(timer>0?timer+"с":r.charge+"%"));
                 skillCharge.Set(r.charge*.01f);
             }
             bool timed=r.route is Route.Daily or Route.Rescue or Route.Hunt or Route.LastMag or Route.Survival or Route.Night;
@@ -387,27 +388,27 @@ namespace ZombieSurvivalRun
             if(pursuitShown!=(r.streak,gap,clock))
             {
                 pursuitShown=(r.streak,gap,clock);
-                streakText.text="ОРДА  "+gap+" м    •    СЕРИЯ  "+r.streak+(timed?"    •    "+clock+" с":"");
+                streakText.text=ZSRLocale.Text("ОРДА  "+gap+" м    •    СЕРИЯ  "+r.streak+(timed?"    •    "+clock+" с":""));
                 streakText.color=gap<=8?Orange:Color.white;
             }
             int message=r.radioTime>0 && live && (uint)r.radio < Expedition.Radio.Length ? r.radio:-1;
             // This caption uses no event index or voice slot. Keep it off
             // warning frames, and never advance it on a separate UI clock.
             string signal = live && r.Campaign && g.Elapsed >= 2.7f && g.Elapsed < 6.7f &&
-                message < 0 && r.eventKind < 0 && !g.BossAlive && !g.AcidThreat &&
+                message < 0 && r.eventKind < 0 && !boss && !acidThreat &&
                 g.CurrentNoticePriority == ZSRNoticePriority.Status && g.CurrentNotice.Length == 0
                 ? ZSRStory.Partner(g.Level, r.finalRoute) : null;
             if (signal != null) message = Expedition.Radio.Length;
-            if (message >= 0 && radioHasBossRow != g.BossAlive)
+            if (message >= 0 && radioHasBossRow != boss)
             {
-                radioHasBossRow = g.BossAlive;
+                radioHasBossRow = boss;
                 radioPanel.anchoredPosition = new Vector2(24, -RadioTop(radioHasBossRow));
             }
             if(message!=previousRadio)
             {
                 previousRadio=message;
                 radioPanel.gameObject.SetActive(message>=0);
-                if(message>=0)radioText.text=signal ?? Expedition.Radio[message];
+                if(message>=0)radioText.text=ZSRLocale.Text(signal ?? Expedition.Radio[message]);
             }
             // Only refresh what fits. A live lane warning always wins over buffs.
             bool distance=r.eventKind is >=0 and <=2 && r.eventDepth>0 && r.eventTime>0;
@@ -453,28 +454,28 @@ namespace ZombieSurvivalRun
                 string side=r.eventX<0?"СЛЕВА":"СПРАВА";
                 string action=r.eventKind<=2?"ОПАСНО":r.eventKind==6?"РЫВОК":r.eventKind==9?"РИСК":"СПАСЕНИЕ";
                 if(distance)action=r.eventKind switch {0=>"ОБВАЛ",1=>"КРУШЕНИЕ",_=>"ВЗРЫВ"};
-                powerText.text=action+" "+side+"   "+ticks+(distance?" м":" с");
+                powerText.text=ZSRLocale.Text(action+" "+side+"   "+ticks+(distance?" м":" с"));
             }
             else if(offer!=0)
-                powerText.text="← "+r.LinkOffer(r.leftOffer,g.Hero.Health)+"    "+link+" с    "+
-                    r.LinkOffer(r.rightOffer,g.Hero.Health)+" →";
+                powerText.text=ZSRLocale.Text("← "+r.LinkOffer(r.leftOffer,g.Hero.Health)+"    "+link+" с    "+
+                    r.LinkOffer(r.rightOffer,g.Hero.Health)+" →");
             else if(linkSeconds>0 || first!=0)
             {
                 static string Timer(int key)=>Expedition.Gates[key%16]+" "+(key/16)+"с";
-                powerText.text=linkSeconds>0
+                powerText.text=ZSRLocale.Text(linkSeconds>0
                     ? r.LinkCaption+"   "+linkSeconds+" с"+(first==0?"":"    "+Timer(first))+(count>1?"   +"+(count-1):"")
-                    : Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):"");
+                    : Timer(first)+(second==0?"":"    "+Timer(second))+(count>2?"   +"+(count-2):""));
             }
             else if(link>0)
-                powerText.text="ДРУГОЙ БОНУС  +"+ExpeditionRun.LinkCoins+" МОНЕТ   "+link+" с";
+                powerText.text=ZSRLocale.Text("ДРУГОЙ БОНУС  +"+ExpeditionRun.LinkCoins+" МОНЕТ   "+link+" с");
             else if(r.route==Route.Daily)
-                powerText.text = r.DailyKind switch
+                powerText.text = ZSRLocale.Text(r.DailyKind switch
                 {
                     0 => "УНИЧТОЖЕНО  " + info + " / " + r.DailyTarget,
                     1 => "ВЫЖИТЬ В ТЕМНОТЕ",
                     _ => "ЛУЧШАЯ СЕРИЯ  " + info + " / " + r.DailyTarget
-                };
-            else powerText.text=g.Goal;
+                });
+            else powerText.text=ZSRLocale.Text(g.Goal);
         }
         void ModeResults(ZSRGame g,bool victory)
         {

@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
+    sources=['ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     base=(ROOT/'Assets/Scripts/ZSRBase.cs').read_text()
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'

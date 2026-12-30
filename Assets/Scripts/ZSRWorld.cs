@@ -336,7 +336,11 @@ namespace ZombieSurvivalRun
             previousHeroX = game != null && game.Hero != null ? game.Hero.PositionX : 0f;
             resolved = false;
             if (view == null) view = ZSRVeilGateView.Build(transform, kind);
-            else view.ResetPassage();
+            else
+            {
+                view.RefreshLanguage();
+                view.ResetPassage();
+            }
         }
 
         void LateUpdate()

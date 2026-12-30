@@ -158,6 +158,8 @@ def field_gallery():
 
 if args.guide:
     SCALE = 1
+    for path in sorted(args.layout.glob("locale-*.json")):
+        render(path.stem).save(path.with_suffix(".png"))
     for name in ['field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
                  'operations-5','gates-basic','operations-3', 'guide-locked','guide-partial','guide-bosses',
                  'trail-resume','trail-choice','trail-victory','story-chapter','signal','field-link','field-offer','ending-1','ending-2',

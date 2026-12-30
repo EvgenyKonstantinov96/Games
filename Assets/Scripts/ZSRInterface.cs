@@ -81,8 +81,18 @@ namespace ZombieSurvivalRun
         int lastEarned, lastHealth;
         (int ammo, int magazine, bool reloading)? shownAmmo;
 
+        bool choosingLanguage, refreshRegion;
+        string lastAlertSource;
+
+        void OnApplicationFocus(bool focused)
+        {
+            // Keep an active run in one language, including pooled signs.
+            if (focused && root!=null && ZSRLocale.Automatic) refreshRegion=true;
+        }
+
         void Awake()
         {
+            ZSRLocale.Refresh();
             artMax = Resources.Load<Texture2D>("UI/hero_max") ?? Resources.Load<Texture2D>("Artwork/max");
             artEva = Resources.Load<Texture2D>("UI/hero_eva") ?? Resources.Load<Texture2D>("Artwork/eva");
             survivorsArt = Resources.Load<Texture2D>("UI/survivors_cover");
@@ -155,7 +165,8 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance; if (g == null || root == null) return;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                if (g.State == ZSRState.Modes && selectedMode != Route.Campaign)
+                if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
+                else if (g.State == ZSRState.Modes && selectedMode != Route.Campaign)
                 {
                     selectedMode = Route.Campaign;
                     Invalidate();
@@ -168,6 +179,11 @@ namespace ZombieSurvivalRun
         void LateUpdate()
         {
             var g = ZSRGame.Instance; if (g == null || root == null) return;
+            if (refreshRegion && !IsBattle(g.State))
+            {
+                refreshRegion=false;
+                if (ZSRLocale.Automatic && ZSRLocale.Refresh()) Invalidate();
+            }
             if ((g.State == ZSRState.Modes || (g.State == ZSRState.Journal && journalSection == JournalSection.Tasks))
                 && displayedDay != Expedition.Day) Invalidate();
             var viewport = root.rect;
@@ -257,14 +273,19 @@ namespace ZombieSurvivalRun
             var t = Rect("TEXT: " + s, parent == null ? content : parent, x, y, w, h);
             var label = t.gameObject.AddComponent<Text>();
             label.font = font;
-            label.text = s;
+            label.text = ZSRLocale.Text(s);
             label.fontSize = size;
             label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             label.color = color;
             label.alignment = align;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
-            label.resizeTextForBestFit = false;
+            if (ZSRLocale.Code!="ru" && size>10)
+            {
+                label.resizeTextMinSize = Mathf.Max(9, size * 7 / 10);
+                label.resizeTextMaxSize = size;
+                label.resizeTextForBestFit = true;
+            }
             label.raycastTarget = false;
             return label;
         }
@@ -460,6 +481,7 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance;
             if (g == null || root == null || root.rect.width < 1f || root.rect.height < 1f) return;
             bool inBattle = IsBattle(g.State);
+            if (g.State!=lastState) choosingLanguage=false;
             if (g.State != ZSRState.Modes) selectedMode = Route.Campaign;
             bool motionEnabled = !inBattle && lastState != g.State;
             if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal) inspectedWeapon = g.Weapon;
@@ -535,6 +557,12 @@ namespace ZombieSurvivalRun
                     EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
                 return;
             }
+            if (choosingLanguage)
+            {
+                LanguagePanel();
+                if (EventSystem.current!=null) EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+                return;
+            }
             switch (g.State)
             {
                 case ZSRState.Menu: Menu(g); break;
@@ -576,6 +604,30 @@ namespace ZombieSurvivalRun
             _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
         };
 
+        void LanguagePanel()
+        {
+            HudFrame("Languages",16,139,358,566,HudRim);
+            HudCaption("ЯЗЫК",32,156,326,49,22,TextAnchor.MiddleCenter,content);
+            Button("Авто",32,220,326,62,
+                ZSRLocale.Automatic ? Orange : Cyan,()=>ChooseLanguage(""),16);
+            for (int i=0; i<ZSRLocale.Codes.Length; i++)
+            {
+                string code=ZSRLocale.Codes[i];
+                bool active=!ZSRLocale.Automatic && code==ZSRLocale.Code;
+                // The language names are always written in their native alphabet.
+                Button(ZSRLocale.Names[i],32+167*(i%2),297+84*(i/2),159,72,
+                    active ? Orange : Cyan,()=>ChooseLanguage(code),16);
+            }
+            Label(ZSRLocale.Text("Авто")+"  •  "+ZSRLocale.AutoName,40,552,310,30,16,Gold);
+            Button("ЗАКРЫТЬ",32,612,326,65,Cyan,()=>choosingLanguage=false,16);
+        }
+
+        void ChooseLanguage(string code)
+        {
+            ZSRLocale.Select(code);
+            choosingLanguage=false;
+        }
+
         void Menu(ZSRGame g)
         {
             var style = ZSRCampaignStyle.For(g.Chapter);
@@ -598,6 +650,7 @@ namespace ZombieSurvivalRun
                 Label(TestNotice, 5, 70, 380, 24, 13, Gold);
             }
 #endif
+            Button(ZSRLocale.Code.ToUpperInvariant(),326,79,54,44,Cyan,()=>choosingLanguage=true,14);
             var heroes = ButtonSurface("СМЕНИТЬ", 17, 418, 120, 45, Cyan, g.GoHeroes);
             Icon(Symbol.Heroes, 13, 10, 25, Color.white, heroes.transform);
             HudCaption(heroName, 47, 5, 68, 34, 15, TextAnchor.MiddleLeft, heroes.transform);
@@ -617,7 +670,7 @@ namespace ZombieSurvivalRun
             string title = g.Level == 1 ? "СИГНАЛ ДЛЯ ДВОИХ" :
                 g.IsBossLevel ? Expedition.BossNames[Expedition.StoryBoss(g.Level)].ToUpperInvariant() :
                 ZSRChronicle.Title(g.Level).ToUpperInvariant();
-            HudCaption(title, 139, 502, 230, 34, title.Length >= 16 ? 17 : 19, TextAnchor.MiddleLeft, content);
+            HudCaption(title, 139, 502, 230, 34, ZSRLocale.Text(title).Length >= 16 ? 17 : 19, TextAnchor.MiddleLeft, content);
             Block("campaign track", 140, 539, 224, 2, PanelLight);
             if (g.ClearedLevel > 0) Block("campaign progress", 140, 539, Mathf.Max(2f, 224f * g.ClearedLevel / ZSRGame.MaxLevels), 2, style.Accent);
             Label("Уровень " + g.Level + " / " + ZSRGame.MaxLevels + (g.Level <= g.ClearedLevel ? "  •  Повтор" : ""),
@@ -803,7 +856,7 @@ namespace ZombieSurvivalRun
                 Block("bonus card", 15, y, 360, 76, Color.Lerp(Panel, art.tint, .12f));
                 Block("bonus mark background", 25, y + 8, 80, 60, Color.Lerp(Panel, art.tint, .20f));
                 Accent(25, y + 8, 80, art.tint);
-                Label(art.label, 27, y + 12, 76, 50, art.label.Length > 3 ? 11 : 25, art.tint);
+                Label(art.label, 27, y + 12, 76, 50, ZSRLocale.Text(art.label).Length > 3 ? 11 : 25, art.tint);
                 Label(kind == BonusKind.Heal ? "Лечение" : art.title, 118, y + 8, 195, 25, 16, Color.white, TextAnchor.MiddleLeft);
                 string detail = GateDescription(g, kind);
                 Label(detail, 118, y + 35, 242, 38, 13, Color.white, TextAnchor.MiddleLeft, false);
@@ -1010,6 +1063,7 @@ namespace ZombieSurvivalRun
             shownAmmo = null;
             shownBoss = null;
             shownAlert = null;
+            lastAlertSource = "";
             shownFlash = null;
             damageLeft = Block("left damage feedback", 0, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             damageRight = Block("right damage feedback", 383, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
@@ -1062,7 +1116,7 @@ namespace ZombieSurvivalRun
             }
             bossBackdrop = Block("boss hp backdrop panel", 32, bossTop, 326, 37, new Color(.075f,.036f,.052f,.93f));
             shownBossKind = g.Run.BossKind(g.Level);
-            bossTitle = "БОСС  •  " + Expedition.BossNames[shownBossKind].ToUpperInvariant();
+            bossTitle = ZSRLocale.Text("БОСС  •  " + Expedition.BossNames[shownBossKind].ToUpperInvariant());
             bossCaption = ButtonCaption(bossTitle, 7, 0, 312, 21, 13, Gold, TextAnchor.MiddleCenter, bossBackdrop);
             shownStrike = null;
             strikeTimer = Bar("boss strike countdown", 8, 21, 310, 2, Gold, bossBackdrop);
@@ -1148,8 +1202,8 @@ namespace ZombieSurvivalRun
                     low != (shownAmmo.Value.ammo * 5 <= shownAmmo.Value.magazine))
                     hudAmmo.color = g.IsReloading ? Cyan : low ? Gold : Color.white;
                 shownAmmo = ammo;
-                hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" :
-                    g.Run.Limited && g.Ammo == 0 ? "ПУСТО" : g.Ammo + " / " + g.Magazine;
+                hudAmmo.text = g.IsReloading ? ZSRLocale.Text("ПЕРЕЗАРЯДКА") :
+                    g.Run.Limited && g.Ammo == 0 ? ZSRLocale.Text("ПУСТО") : g.Ammo + " / " + g.Magazine;
             }
             if (g.IsReloading) reloadFill.Set(g.ReloadProgress);
 
@@ -1160,7 +1214,8 @@ namespace ZombieSurvivalRun
                 bossBackdrop.gameObject.SetActive(boss);
             }
             if (boss) UpdateBoss(g);
-            UpdateAlert(g, boss);
+            bool acidThreat = g.AcidThreat;
+            UpdateAlert(g, boss, acidThreat);
             UpdatePace(g);
 
             int active = 0;
@@ -1178,7 +1233,7 @@ namespace ZombieSurvivalRun
                         bonusPlates[i].gameObject.SetActive(seconds > 0);
                         reflow = true;
                     }
-                    if (seconds > 0) hudBonuses[i].text = ZSRVeilGateView.Appearance(TimedBonuses[i]).label + " " + seconds;
+                    if (seconds > 0) hudBonuses[i].text = ZSRLocale.Text(ZSRVeilGateView.Appearance(TimedBonuses[i]).label) + " " + seconds;
                 }
                 if (seconds <= 0) continue;
                 // Whole UI points keep the canvas clean between visible changes.
@@ -1187,7 +1242,7 @@ namespace ZombieSurvivalRun
                 if (reflow) bonusPlates[i].anchoredPosition = new Vector2(9 + active * 75, -bonusTop);
                 active++;
             }
-            UpdateFieldKit(g);
+            UpdateFieldKit(g, boss, acidThreat);
             progressFill.Set(Mathf.RoundToInt(progressSteps * (g.Run.route==Route.Endless ? (g.Run.distance%1000f)/1000f : g.Progress)) / progressSteps);
             float health = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
             if (health >= shownHealth) shownHealth = health;
@@ -1217,7 +1272,7 @@ namespace ZombieSurvivalRun
             if (shownBossKind != kind)
             {
                 shownBossKind = kind;
-                bossTitle = "БОСС  •  " + Expedition.BossNames[kind].ToUpperInvariant();
+                bossTitle = ZSRLocale.Text("БОСС  •  " + Expedition.BossNames[kind].ToUpperInvariant());
                 if (shownStrike == null) bossCaption.text = bossTitle;
             }
             // The strike owns the boss row. Acid and damage notices remain
@@ -1238,21 +1293,21 @@ namespace ZombieSurvivalRun
             if (shownStrike == (strike.Aimed, side)) return;
             shownStrike = (strike.Aimed, side);
             bossCaption.color = side == 0 ? Green : Gold;
-            bossCaption.text = strike.Aimed
+            bossCaption.text = ZSRLocale.Text(strike.Aimed
                 ? (side == 0 ? "ПРИЦЕЛЬНЫЙ УДАР  •  ВНЕ ЗОНЫ" : side < 0 ? "ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО" : "ПРИЦЕЛЬНЫЙ УДАР  •  ВПРАВО →")
-                : (side == 0 ? "ШИРОКИЙ УДАР  •  ВНЕ ЗОНЫ" : side < 0 ? "ШИРОКИЙ УДАР  •  ← ВЛЕВО" : "ШИРОКИЙ УДАР  •  ВПРАВО →");
+                : (side == 0 ? "ШИРОКИЙ УДАР  •  ВНЕ ЗОНЫ" : side < 0 ? "ШИРОКИЙ УДАР  •  ← ВЛЕВО" : "ШИРОКИЙ УДАР  •  ВПРАВО →"));
         }
 
-        void UpdateAlert(ZSRGame g, bool boss)
+        void UpdateAlert(ZSRGame g, bool boss, bool toxic)
         {
-            bool toxic = g.AcidThreat;
             string message = toxic ? "ТОКСИН — СМЕНИ ПОЛОСУ" : g.CurrentNotice;
-            if (hudMessage.text != message)
+            if (lastAlertSource != message)
             {
+                lastAlertSource = message;
                 bool wasVisible = !string.IsNullOrEmpty(hudMessage.text);
                 bool visible = !string.IsNullOrEmpty(message);
                 if (visible != wasVisible) noticeBackdrop.gameObject.SetActive(visible);
-                hudMessage.text = message;
+                hudMessage.text = ZSRLocale.Text(message);
             }
             bool acid = g.LastDamageKind == ZSRDamageKind.Acid;
             // The flash is shorter than a notice. Keep the actual alert type
@@ -1294,12 +1349,12 @@ namespace ZombieSurvivalRun
             {
                 lastPace = g.Pace;
                 lastPaceSeconds = rechargeSeconds;
-                hudPace.text = g.Pace switch
+                hudPace.text = ZSRLocale.Text(g.Pace switch
                 {
                     ZSRPace.Surge => SurgeLabel,
                     ZSRPace.Walk => "↓ ЛЁГКИЙ БЕГ",
                     _ => rechargeSeconds > 0 ? "МАНЁВР ЧЕРЕЗ " + rechargeSeconds + " С" : "↑ РЫВОК     ↓ ЗАМЕДЛЕНИЕ"
-                };
+                });
                 hudPace.color = g.Pace == ZSRPace.Surge ? Gold : Cyan;
             }
             // Drain while active. Refill only during the remaining cooldown.
