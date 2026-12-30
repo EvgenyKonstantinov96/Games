@@ -611,10 +611,12 @@ namespace ZombieSurvivalRun
             Block("bonus link", 2, 59, 104, 23, Dark, bonuses.transform);
             Icon(Symbol.Gate, 11, 62, 16, Cyan, bonuses.transform);
             ButtonCaption("БОНУСЫ", 29, 59, 68, 22, 11, Color.white, TextAnchor.MiddleCenter, bonuses.transform);
-            string district = g.Level <= 15 ? style.Title.ToUpperInvariant() : "РАЙОН " + (g.Plan.Sector + 1) + " / " + ZSRLevelPlan.SectorCount;
-            Label(district + (g.IsBossLevel ? "  •  БОСС" : ""), 140, 481, 228, 21, 11, TextMuted, TextAnchor.MiddleLeft);
+            string district = g.Level <= 15 ? style.Title.ToUpperInvariant() : g.Plan.District.ToUpperInvariant();
+            Label(district + (g.IsBossLevel ? "  •  БОСС" : ""), 139, 481, 230, 21, 11, TextMuted, TextAnchor.MiddleLeft);
             // Reserve room for both words of the longer district and mission names.
-            string title = g.LevelTitle;
+            string title = g.Level == 1 ? "СИГНАЛ ДЛЯ ДВОИХ" :
+                g.IsBossLevel ? Expedition.BossNames[Expedition.StoryBoss(g.Level)].ToUpperInvariant() :
+                ZSRChronicle.Title(g.Level).ToUpperInvariant();
             HudCaption(title, 139, 502, 230, 34, title.Length >= 16 ? 17 : 19, TextAnchor.MiddleLeft, content);
             Block("campaign track", 140, 539, 224, 2, PanelLight);
             if (g.ClearedLevel > 0) Block("campaign progress", 140, 539, Mathf.Max(2f, 224f * g.ClearedLevel / ZSRGame.MaxLevels), 2, style.Accent);
@@ -1325,7 +1327,13 @@ namespace ZombieSurvivalRun
         {
             BlockStretch("dialogue base", Dark, content);
             // Keep the title clear of the crop on both speaker portraits.
-            Image(g.DialogueIndex == 0 ? survivorsArt : artEva ?? survivorsArt, 0, 63, W, 390);
+            if (g.Level > 15 && g.DialogueIndex == 1)
+            {
+                StoryArt(Expedition.Arc(g.Level), 0, 63, W, 372);
+                Block("episode caption", 0, 385, W, 47, HudGlass);
+                Label(Expedition.Chapters[Expedition.Arc(g.Level)].ToUpperInvariant(), 24, 391, 342, 30, 14, Gold);
+            }
+            else Image(g.DialogueIndex == 0 ? survivorsArt : artEva ?? survivorsArt, 0, 63, W, 390);
             Image(titleArt, 11, 5, 187, 52, false);
             Block("level tag panel", 206, 18, 169, 35, HudGlass);
             Label("УРОВЕНЬ " + g.Level + " / " + ZSRGame.MaxLevels, 26, 24, 337, 26, 13,
@@ -1406,8 +1414,13 @@ namespace ZombieSurvivalRun
                 CrewPortrait(Resources.Load<Texture2D>("UI/crew"),medic,true,36,top+99,60);
                 Label(g.StoryBeat.After,106,top+93,250,72,14,Color.white,TextAnchor.MiddleLeft,false);
             }
-            else if (victory && (lastLevel || g.HasStoryBeat))
-                Label(lastLevel ? g.Ending : g.StoryBeat.After, 37, top + 97, 316, 65, 14,
+            else if (victory && lastLevel)
+            {
+                StoryArt(11, 37, top + 96, 78, 70);
+                Label(g.Ending, 124, top + 92, 233, 78, 13, Color.white, TextAnchor.MiddleLeft, false);
+            }
+            else if (victory && g.HasStoryBeat)
+                Label(g.StoryBeat.After, 37, top + 97, 316, 65, 14,
                     Color.white, TextAnchor.MiddleCenter, false);
             else if (!victory && previous > 0 && g.WeaponLevel < ZSRGame.MaxUpgradeLevel &&
                      g.UnlockedLevel >= ZSRLevelPlan.WeaponRankLevel(g.WeaponUnlockLevel(g.Weapon), g.WeaponLevel + 1) &&

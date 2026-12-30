@@ -172,6 +172,13 @@ static class Program
    Assert(HasText(ZSRStory.Epilogue) && HasText("КАМПАНИЯ ПРОЙДЕНА") && Find("ПОВТОРИТЬ").interactable,
           "A cleared finale and its replay must show the epilogue");
   }
+  for(int branch=1;branch<=2;branch++)
+  {
+   game.records["choice"]=branch;Draw();
+   Assert(HasText(ZSRChronicle.Ending(branch)) && !HasText(ZSRChronicle.Ending(3-branch)),"Only chosen ending");
+   Dump(Path.Combine(Output,"ending-"+branch+".json"));
+  }
+  game.records.Remove("choice");
   // Use the real replay payout for the demonstration instead of a placeholder.
   int priorPayout=game.Payout, priorCoins=game.Coins;
   game.Payout=game.Plan.Payout(game.Earned,true,false,1f)+game.Extra;
@@ -441,6 +448,11 @@ static class Program
    for(int speaker=0;speaker<2;speaker++){
     game.DialogueIndex=speaker;Draw();dialoguePages++;
     Assert(HasText(beat.Line(speaker)), "Complete dialogue line");
+    if(level>15 && speaker==1)
+    {
+     Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/chronicle"),"Story illustration");
+     Dump(Path.Combine(Output,"brief-"+level+".json"));
+    }
     if(level==990 && speaker==1)
      Assert(Find("ПИТАТЬ МАЯК").interactable && Find("ПИТАТЬ МЕДБЛОК").interactable,"Final branching choice");
     Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path==
@@ -715,6 +727,7 @@ static class Program
   Tap("‹"); Assert(HasText(ZSRChronicle.After(141,0)),"Previous five entries");
   Tap("К ПОСЛЕДНЕЙ"); Tap("ГЛАВЫ");
   Assert(HasText("Записи главы   50 / 100") && !HasText(Expedition.Journal[2]),"Readable partial chapter without spoilers");
+  Dump(Path.Combine(Output,"story-chapter.json"));
   Tap("›");Assert(!Find("ЧИТАТЬ").interactable && HasText("Первая запись откроется после уровня 201."),"Future chapter stays locked");
   Tap("‹");Tap("ЧИТАТЬ");
   Assert(HasText(ZSRChronicle.After(101,0)),"Read chapter from start");
@@ -778,6 +791,15 @@ static class Program
   game.CurrentNotice="";game.DamageFlash=0;game.AcidThreat=false;game.BossAlive=false;
   game.DroneSeconds=0;game.DamageSeconds=game.RapidSeconds=0;
   game.IsReloading=false;game.Pace=ZSRPace.Run;game.PaceRecharge=0;game.StrikeSeconds=0;
+  game.Run=new ExpeditionRun(); game.Level=467;game.Elapsed=3;game.CurrentNotice="";
+  game.State=ZSRState.Playing;game.BossAlive=false;game.AcidThreat=false;
+  Draw();Invoke("UpdateHUD",game);
+  Assert(HasText(ZSRStory.Partner(467,0)),"Story caption missing");
+  Dump(Path.Combine(Output,"signal.json"));
+  game.Run.radio=0;game.Run.radioTime=2;Invoke("UpdateHUD",game);
+  Assert(HasText(Expedition.Radio[0]) && !HasText(ZSRStory.Partner(467,0)),"Radio must preempt captions");
+  game.Run=new ExpeditionRun{route=Route.Night};Invoke("UpdateHUD",game);
+  Assert(!HasText(ZSRStory.Partner(467,0)),"No side-mode captions");
   game.Earned=462;game.Elapsed=24;game.Progress=1f/3;
   game.Run=new ExpeditionRun{charge=72,gap=19,streak=4,route=Route.Rescue,radioTime=2,radio=5,
    eventKind=5,eventTime=.7f,eventX=2.45f,rescued=1};

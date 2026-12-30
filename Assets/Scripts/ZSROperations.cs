@@ -391,6 +391,13 @@ namespace ZombieSurvivalRun
                 streakText.color=gap<=8?Orange:Color.white;
             }
             int message=r.radioTime>0 && live && (uint)r.radio < Expedition.Radio.Length ? r.radio:-1;
+            // This caption uses no event index or voice slot. Keep it off
+            // warning frames, and never advance it on a separate UI clock.
+            string signal = live && r.Campaign && g.Elapsed >= 2.7f && g.Elapsed < 6.7f &&
+                message < 0 && r.eventKind < 0 && !g.BossAlive && !g.AcidThreat &&
+                g.CurrentNoticePriority == ZSRNoticePriority.Status && g.CurrentNotice.Length == 0
+                ? ZSRStory.Partner(g.Level, r.finalRoute) : null;
+            if (signal != null) message = Expedition.Radio.Length;
             if (message >= 0 && radioHasBossRow != g.BossAlive)
             {
                 radioHasBossRow = g.BossAlive;
@@ -400,7 +407,7 @@ namespace ZombieSurvivalRun
             {
                 previousRadio=message;
                 radioPanel.gameObject.SetActive(message>=0);
-                if(message>=0)radioText.text=Expedition.Radio[message];
+                if(message>=0)radioText.text=signal ?? Expedition.Radio[message];
             }
             // Only refresh what fits. A live lane warning always wins over buffs.
             bool distance=r.eventKind is >=0 and <=2 && r.eventDepth>0 && r.eventTime>0;

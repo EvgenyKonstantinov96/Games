@@ -13,7 +13,13 @@ namespace ZombieSurvivalRun
         bool basicGates;
         Route selectedMode;
         bool chooseHorde;
-        Texture2D routeAtlas, specimenAtlas, bossAtlas;
+        Texture2D routeAtlas, specimenAtlas, bossAtlas, storyAtlas;
+
+        void StoryArt(int chapter, float x, float y, float width, float height, float focus = .45f)
+        {
+            if (storyAtlas == null) storyAtlas = Resources.Load<Texture2D>("UI/chronicle");
+            AtlasTile(storyAtlas, chapter, 4, 3, x, y, width, height, content, focus);
+        }
 
         // A single shared texture for each screen. Inset the UVs past the
         // compressed edge blocks and crop inside one cell, even after downscaling.
@@ -401,9 +407,10 @@ namespace ZombieSurvivalRun
             int n = Math.Clamp(bookPage, 0, count - 1);
             int start = n == 0 ? 1 : Expedition.ArcEnd(n - 1) + 1;
             bool unlocked = g.Read("note" + n) > 0 || g.ClearedLevel >= Expedition.ArcEnd(n);
-            Image(ChapterSky(new ZSRLevelPlan(start).Environment), 21, 221, 348, 168, true, alpha:.8f);
-            Block("chapter title", 21, 327, 348, 62, HudGlass);
-            HudCaption(Expedition.Chapters[n].ToUpperInvariant(), 25, 333, 340, 50, 19, TextAnchor.MiddleCenter, content);
+            if (g.ClearedLevel >= start) StoryArt(n, 21, 221, 348, 168, .35f);
+            else Image(ChapterSky(new ZSRLevelPlan(start).Environment), 21, 221, 348, 168, true, alpha:.6f);
+            Block("chapter title", 21, 344, 348, 45, HudGlass);
+            HudCaption(Expedition.Chapters[n].ToUpperInvariant(), 25, 344, 340, 45, 19, TextAnchor.MiddleCenter, content);
             int finish = Expedition.ArcEnd(n);
             int found = Math.Clamp(g.ClearedLevel - start + 1, 0, finish - start + 1);
             Label("Записи главы   " + found + " / " + (finish - start + 1),
@@ -411,7 +418,9 @@ namespace ZombieSurvivalRun
             string hint = found > 0
                 ? "Можно читать уже найденные записи. Итог главы откроется после уровня " + finish + "."
                 : "Первая запись откроется после уровня " + start + ".";
-            Label(unlocked ? Expedition.Journal[n] : hint, 37, 456, 316, 122, 16, Color.white);
+            string summary = unlocked ? Expedition.Journal[n] : hint;
+            if (unlocked && n == count - 1) summary = g.Ending;
+            Label(summary, 37, 456, 316, 122, 16, Color.white);
             Button("‹", 23, 586, 90, 54, Cyan, () => bookPage = n - 1, 24, n > 0);
             Label((n + 1) + " / " + count, 120, 586, 150, 54, 16, TextMuted);
             Button("›", 277, 586, 90, 54, Cyan, () => bookPage = n + 1, 24, n + 1 < count);

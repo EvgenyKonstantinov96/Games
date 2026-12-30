@@ -167,6 +167,7 @@ namespace ZombieSurvivalRun
             Run=new ExpeditionRun {route=pending, day=Expedition.Day, mods=ModMask, gateRank=GateRank, droneRank=ItemLevel(ItemType.Drone)};
             pending=Route.Campaign;
             LoadTrail(Run);
+            if (Run.Campaign && Level > 990) Run.finalRoute = Read("choice");
             Run.horde = pendingHorde && Run.CanChooseHorde;
             pendingHorde = false;
             for(int i=0;i<8;i++)Run.rooms[i]=Math.Clamp(Read("room"+i),0,3);

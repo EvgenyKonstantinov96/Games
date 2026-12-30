@@ -216,7 +216,7 @@ namespace ZombieSurvivalRun
             return eventDepth > 0 ? -1f : Math.Clamp(before / Math.Max(.000001f, dt*speed), 0f, 1f);
         }
 
-        internal int storyChoice;
+        internal int storyChoice, finalRoute;
         internal int eventKind=-1,radio=-1;
         internal readonly float[] powers=new float[10];
         internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];
@@ -268,6 +268,11 @@ namespace ZombieSurvivalRun
         }
         internal int EventCode(int level)
         {
+            if (Campaign && events == 0)
+            {
+                int incident = ZSRStory.Incident(level, finalRoute);
+                if (incident >= 0) return incident;
+            }
             if (route == Route.Rescue) return 5;
             if (route == Route.LastMag) return events % 2 == 0 ? 6 : (stage + events) % 3;
             if (route == Route.Night) return ((stage + events) % 4) switch { 0 => 3, 1 => 2, 2 => 6, _ => 0 };

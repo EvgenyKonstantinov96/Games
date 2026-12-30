@@ -483,6 +483,21 @@ static class ArsenalProbe
         Pick(2); choiceGame.Win();
         Require(firstEnding!=beacon && beacon!=choiceGame.Ending && choiceGame.Read("choice")==2,
             "Two choices plus legacy epilogue");
+        for(int i=1;i<=2;i++)
+        {
+            PlayerPrefs.SetInt("zsr41_choice",i);
+            for(int level=991;level<=1000;level++)
+            {
+                var stage=new ZSRGame{State=ZSRState.Modes,Plan=new(level)};
+                stage.Launch(Route.Campaign);
+                Require(stage.Run.EventCode(level)==ZSRStory.Incident(level,i),"Saved route selects the first incident");
+                stage.Run.events=1;
+                Require(stage.Run.EventCode(level)==(level+9)%10,"Ordinary event schedule returns");
+                stage.Launch(Route.Rescue);
+                Require(stage.Run.finalRoute==0 && stage.Run.EventCode(level)==5,"No campaign choice in rescue");
+            }
+        }
+        Console.WriteLine("BRANCH PASS: both saved choices across 991-1000, ordinary schedule resumes, side mode excluded.");
         Console.WriteLine("CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt");
         g.State=ZSRState.Base;
         g.Launch(Route.Survival);g.Eliminated=150;g.Run.dodges=50;g.Win();
