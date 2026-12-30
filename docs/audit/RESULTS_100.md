@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Забег, режимы, меню и прокачка до 1000-го уровня](CAMPAIGN_LOOP_RU.md) · [30 изолированных проверок](CAMPAIGN_LOOP_CHECKS.txt). Код `137c85e`. Play Mode и проверка на Android остаются BLOCKED.
+
 [Обвалы, взрывы и связки ворот](BLAST_RU.md) · [проверки](BLAST_CHECKS.txt). Код `8486235`. Play Mode и проверка на Android заблокированы. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Перенос ноги, рывок и замедление](PACE_RU.md) · [проверки](PACE_CHECKS.txt). Код `f8584f2` и `81d44d2`. Play Mode и Android требуют проверки. **2 PASS, 98 BLOCKED, 0 FAIL**.
