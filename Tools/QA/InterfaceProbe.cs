@@ -544,6 +544,9 @@ static class Program
   Assert(new[]{"1968 м","★  42 уб.","★  2 / 3","★  28 уб.","★  41 с","★  4 / 5","ГОТОВО"}.All(HasText),"Mode record units and daily completion");
   Dump(Path.Combine(Output,"operations-7.json"));
   game.records.Clear();
+  typeof(ZSRInterface).GetField("displayedDay",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(ui,Expedition.Day-1);
+  Invoke("LateUpdate");
+  Assert(!HasText("ГОТОВО") && HasText("60 с"),"Open gallery refreshes after UTC date change");
   Console.WriteLine("MODES PASS: visible labels, 8 unique illustrations, fresh and completed daily, 6 scored routes with units.");
   for(int mode=0;mode<=7;mode++)
   {
@@ -668,7 +671,10 @@ static class Program
   Assert(HasText("ПУТЕВЫЕ ЗАПИСКИ") && HasText(ZSRChronicle.After(150,0)) && !Find("›").interactable,"Latest cleared page");
   Dump(Path.Combine(Output,"notes.json"));
   Tap("‹"); Assert(HasText(ZSRChronicle.After(141,0)),"Previous five entries");
-  Tap("К ПОСЛЕДНЕЙ"); Tap("ГЛАВЫ"); Tap("ЧИТАТЬ");
+  Tap("К ПОСЛЕДНЕЙ"); Tap("ГЛАВЫ");
+  Assert(HasText("Записи главы   50 / 100") && !HasText(Expedition.Journal[2]),"Readable partial chapter without spoilers");
+  Tap("›");Assert(!Find("ЧИТАТЬ").interactable && HasText("Первая запись откроется после уровня 201."),"Future chapter stays locked");
+  Tap("‹");Tap("ЧИТАТЬ");
   Assert(HasText(ZSRChronicle.After(101,0)),"Read chapter from start");
   Tap("К ПОСЛЕДНЕЙ"); game.ClearedLevel=149; Draw();
   Assert(HasText(ZSRChronicle.After(149,0)) && !HasText(ZSRChronicle.After(150,0)),"Uncleared entries hidden");
@@ -676,6 +682,9 @@ static class Program
   Assert(HasText(ZSRChronicle.After(1000,0)) && !Find("›").interactable,"Last entry from migrated save");
   game.ClearedLevel=0; Draw(); Assert(!Find("ЧИТАТЬ").interactable,"No records before first victory");
   game.ClearedLevel=150;Tap("←");Assert(game.State==ZSRState.Base,"Radio returns to room");
+  File.WriteAllLines(Path.Combine(Output,"chronicle-entries.jsonl"),Enumerable.Range(1,1000)
+   .SelectMany(level=>Enumerable.Range(0,level>990?3:1).Select(choice=>JsonSerializer.Serialize(new{level,choice,
+     title=ZSRChronicle.Title(level).ToUpperInvariant(),entry=ZSRChronicle.After(level,choice)}))));
   Console.WriteLine("NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch");
   Tap("МЕДПУНКТ");Assert(game.State==ZSRState.Items,"Medical supplies");
   game.SelectedHero=0;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("КОМНАТА МАКСА");

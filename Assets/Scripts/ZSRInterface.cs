@@ -162,6 +162,8 @@ namespace ZombieSurvivalRun
         void LateUpdate()
         {
             var g = ZSRGame.Instance; if (g == null || root == null) return;
+            if ((g.State == ZSRState.Modes || (g.State == ZSRState.Journal && journalSection == JournalSection.Tasks))
+                && displayedDay != Expedition.Day) Invalidate();
             var viewport = root.rect;
             if (refresh || lastState != g.State || (g.State != ZSRState.Playing && lastCoins != g.Coins) || lastLevel != g.Level || lastHero != g.SelectedHero || lastWeapon != (int)g.Weapon || Mathf.Abs(viewport.height - lastHeight) > 1.5f || Mathf.Abs(viewport.width - lastWidth) > 1.5f || Screen.safeArea != lastSafeArea)
                 Draw(); // DrawHUD already paints the first state of a rebuilt view.

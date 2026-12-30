@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun
         enum JournalSection { Bestiary, Chronicle, Gates, Tasks }
         JournalSection journalSection;
         ZSRState journalOrigin;
-        int specimen, bookPage;
+        int specimen, bookPage, displayedDay;
         bool basicGates;
         const int Types = 7;
         Texture2D routeAtlas, specimenAtlas;
@@ -53,7 +53,7 @@ namespace ZombieSurvivalRun
         {
             BaseHeader(g, "РЕЖИМЫ", "УРОВЕНЬ  " + g.Level + " / " + ZSRGame.MaxLevels, g.GoMenu);
             if (routeAtlas == null) routeAtlas = Resources.Load<Texture2D>("UI/routes");
-            int day = Expedition.Day;
+            int day = displayedDay = Expedition.Day;
             for (int i = 0; i < Expedition.Routes.Length; i++)
             {
                 var route = (Route)i;
@@ -269,10 +269,14 @@ namespace ZombieSurvivalRun
             Image(ChapterSky(new ZSRLevelPlan(start).Environment), 21, 221, 348, 168, true, alpha:.8f);
             Block("chapter title", 21, 327, 348, 62, HudGlass);
             HudCaption(Expedition.Chapters[n].ToUpperInvariant(), 25, 333, 340, 50, 19, TextAnchor.MiddleCenter, content);
-            Label(unlocked ? "Запись найдена" : "Откроется после ур. " + Expedition.ArcEnd(n),
+            int finish = Expedition.ArcEnd(n);
+            int found = Math.Clamp(g.ClearedLevel - start + 1, 0, finish - start + 1);
+            Label("Записи главы   " + found + " / " + (finish - start + 1),
                 25, 414, 340, 29, 15, Gold);
-            Label(unlocked ? Expedition.Journal[n] : "Текущая глава\n" + Expedition.Chapters[Expedition.Arc(g.Level)],
-                37, 456, 316, 122, 16, Color.white);
+            string hint = found > 0
+                ? "Можно читать уже найденные записи. Итог главы откроется после уровня " + finish + "."
+                : "Первая запись откроется после уровня " + start + ".";
+            Label(unlocked ? Expedition.Journal[n] : hint, 37, 456, 316, 122, 16, Color.white);
             Button("‹", 23, 586, 90, 54, Cyan, () => bookPage = n - 1, 24, n > 0);
             Label((n + 1) + " / " + count, 120, 586, 150, 54, 16, TextMuted);
             Button("›", 277, 586, 90, 54, Cyan, () => bookPage = n + 1, 24, n + 1 < count);
@@ -309,7 +313,7 @@ namespace ZombieSurvivalRun
         {
             HudFrame("missions", 12, 152, 366, 586, HudRim);
             HudCaption("ЗАДАЧИ И ДОСТИЖЕНИЯ", 25, 164, 340, 35, 18, TextAnchor.MiddleLeft, content);
-            int day = Expedition.Day;
+            int day = displayedDay = Expedition.Day;
             int prize = Expedition.DailyPrize(day, g.Read("daily"));
             int kills = g.Read("weekPeriod") == day / 7 ? g.Read("week") : 0;
             int dodge = g.Read("seasonPeriod") == day / 90 ? g.Read("season") : 0;
