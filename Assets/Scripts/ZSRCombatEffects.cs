@@ -456,6 +456,13 @@ namespace ZombieSurvivalRun
             Burst(at, new Color(.26f, .20f, .18f, .52f), 10, .48f, 2.3f, .70f);
         }
 
+        internal void BlastRound(Vector3 at)
+        {
+            // Share the impact pool even during sustained rapid fire.
+            Burst(at, new Color(1f, .81f, .36f, .96f), 3, .26f, 1.55f, .115f);
+            Burst(at, new Color(1f, .36f, .09f, .80f), 5, .068f, 4.2f, .28f);
+        }
+
         internal void Crumble(Vector3 at)
         {
             // Dust lifts from the sheared edges, not the empty centre.

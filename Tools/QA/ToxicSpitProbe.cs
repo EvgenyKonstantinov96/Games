@@ -202,6 +202,8 @@ namespace ZombieSurvivalRun
         public readonly List<Vector3> ShotEnds = new();
         public void Streak(Vector3 start, Vector3 end, Color color, float width, Transform muzzle=null) => ShotEnds.Add(end);
         public void Hit(Vector3 at,bool armor){}
+        public int RoundBursts;
+        public void BlastRound(Vector3 at) => RoundBursts++;
         public void Crumble(Vector3 at) { }
         public int Blasts;
         public void Discharge(Vector3 at,Vector3 target,bool shotgun,bool suppressed){}
@@ -263,7 +265,7 @@ namespace ZombieSurvivalRun
         public ZSRDamageKind LastDamageKind;
         readonly AudioSource audioSource = new();
         readonly AudioClip biteAudio = new(), clawAudio = new(), acidAudio = new(), hitAudio = new(), spitAudio = new();
-        float hitRecovery, shieldTimer = 0f;
+        float hitRecovery, droneTimer, shieldTimer = 0f;
         float reloadDuration, shootTimer, rapidTimer = 0f, reloadTimer;
         string notice = "";
         float noticeTimer;
@@ -389,6 +391,20 @@ static class ToxicSpitProbe
                 game.Ammo == profile.Magazine - 2, $"Second round uses the weapon cadence after reload {weapon} {hero} {rapid} {hz} Hz, t={(frames + next)*dt}, expected {expected}, ammo {game.Ammo}");
         }
         Console.WriteLine($"WEAPON CLOCK PASS {hz} Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.");
+    }
+
+    static void CheckSustainedFire(int hz)
+    {
+        var g = new ZSRGame(4){Weapon=WeaponType.Minigun, Ammo=80};
+        g.SetLoadout(1,true);
+        g.Spawn(ZombieType.Armored, 52f);
+        g.AddCover(Vector3.forward*3f, 2f, 3f);
+        g.TrackedTarget = g.First;
+        for(int i=0;i<=hz;i++) { g.BeginFrame(1f/hz); g.EndFrame(); }
+        int expected=1+(int)(1f/(ZSRWeaponProfile.For(WeaponType.Minigun).ShotInterval(1)*ZSRGame.RapidFireInterval));
+        Require(80-g.Ammo==expected && g.combatEffects.ShotEnds.Count<=hz+1,
+            $"Sustained rotary gun at {hz}Hz, {80-g.Ammo} vs {expected}");
+        Console.WriteLine($"SUSTAINED PASS {hz} Hz: {expected} scheduled rounds in the first second, bounded presentation.");
     }
 
     static void CheckNotices(int hz)
@@ -555,7 +571,10 @@ static class ToxicSpitProbe
         for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Active == 6 && fx.Allocated == 6 && fx.Zones.Count == 6, "Projectile pool holds six visible shots");
         for (int i = 0; i < hz; i++) { game.BeginFrame(1f / hz); game.EndFrame(); }
-        Require(fx.Active == 0 && game.Hero.Health == 200 - 6 * 8, "Only six projectiles cause damage");
+        Require(fx.Active == 0 && game.Hero.Health == 192 && game.Run.hits == 1,
+            "Six overlapping projectiles resolve but share the early hit recovery window");
+        game.HurtPlayer(8);
+        Require(game.Hero.Health == 184 && game.Run.hits == 2, "Recovery must end before a separate hit");
         fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Allocated == 6 && fx.Active == 1 && fx.Zones.Count == 6 && fx.Zones[0].Zone.x == 0f, "Reuse disabled line with no extra allocation");
         var hidden = new ZSRCombatEffects();
@@ -782,6 +801,53 @@ static class ToxicSpitProbe
             for (int j=0; j<i; j++) Compare(x-actors[j].x, z-actors[j].z, r+actors[j].r);
         }
         Console.WriteLine($"CROWD REJECTION PASS: {pairs} comparisons, {outside} outside the contact rectangle, identical push throughout.");
+    }
+
+    static void SpecialCombat()
+    {
+        var g = new ZSRGame(24);
+        g.Spawn(ZombieType.Armored, 8);
+        var target = g.First;
+        g.Spawn(ZombieType.Armored, 8);
+        var near = g.Last;
+        g.Spawn(ZombieType.Armored, 8);
+        var far = g.Last;
+        near.transform.position = target.transform.position + Vector3.forward*(1.9f*g.DepthRatio);
+        far.transform.position = target.transform.position + Vector3.forward*(2.5f*g.DepthRatio);
+        float hp=near.HitPoints;
+        g.Run.powers[(int)Power.Blast]=1;
+        g.HitEffects(target,target.AimPoint,20);
+        Require(g.combatEffects.RoundBursts==1 && far.HitPoints==hp && near.HitPoints==hp-10,
+            "Explosive round inside/outside depth-scaled radius");
+        g.Run.route=Route.Hunt;
+        g.Spawn(ZombieType.Boss,30);
+        g.RewardKill(g.Last);
+        Require(g.Run.bosses==1 && g.Run.nextEvent==g.Elapsed+3.25f, "Hunt rests after the actual kill");
+        foreach(int id in new[]{4,6,7,8,10})
+        {
+            var toolGame=new ZSRGame(24);
+            toolGame.Run.slots[0]=id;toolGame.Run.charges[0]=2;
+            toolGame.UseSlot(0);toolGame.Hero.IsUsingItem=false;toolGame.UseSlot(0);
+            Require(toolGame.Stock(0)==1,"No wasted charge refreshing tool "+id);
+        }
+        Console.WriteLine("SPECIAL COMBAT PASS: depth-aware explosive rounds, boss respite, five tool guards.");
+    }
+
+    static void LastMagazine()
+    {
+        var g = new ZSRGame(4);
+        g.Run.route = Route.LastMag;
+        g.Spawn(ZombieType.Armored, 25f);
+        Require(g.Acquire(0) == null && g.Acquire(0, false) == g.First, "Conserve rounds without restricting grenades");
+        g = new ZSRGame(4);
+        g.Run.route = Route.LastMag;
+        g.Spawn(ZombieType.Armored, 9f);
+        Require(g.Acquire(2) == null && g.Acquire(0) == g.First, "Track threats on the running line");
+        g.AddCover(Vector3.forward * 3f, 1f, 2f);
+        Require(g.Acquire(0) == null, "Hold a limited shot at cover");
+        g.Run.route = Route.Campaign;
+        Require(g.Acquire(0) == g.First, "Restore ordinary cover firing");
+        Console.WriteLine("LAST MAGAZINE PASS: range, line, cover, grenade and campaign isolation.");
     }
 
     static void CoverAndCrowd()
@@ -1167,10 +1233,13 @@ static class ToxicSpitProbe
         CheckWaveCulling();
         CheckDangerZones();
         CheckAcidCrossings();
+        LastMagazine();
+        SpecialCombat();
         CoverAndCrowd();
         foreach (int hz in new[] { 20, 30, 60, 120 })
         {
             CheckWeaponClock(hz);
+            CheckSustainedFire(hz);
             CheckNotices(hz);
             var first = Attack(hz, 5, false, false);
             Attack(hz, 5, true, false);

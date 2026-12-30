@@ -474,7 +474,18 @@ static class Program
   }
   game.UnlockedLevel=game.Level=151; game.ClearedLevel=150;
   game.Coins=20758; game.SelectedHero=1; game.Weapon=WeaponType.Rifle;
-  game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));Tap("УБЕЖИЩЕ");
+  game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));
+  Tap("БОНУСЫ");
+  Assert(game.State==ZSRState.Bonuses && HasText("ВОРОТА   0 / 10"),"Gate research shortcut");
+  Dump(Path.Combine(Output,"research.json"));
+  var research = Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ"));
+  Assert(research.interactable,"Gate investment");
+  research.onClick.Invoke();Draw();
+  Assert(game.GateRank==1 && game.Coins==20758-Expedition.GateCost(0) && HasText("ВОРОТА   1 / 10"),"Gate wallet refresh");
+  game.Level=15;game.State=ZSRState.Briefing;game.DialogueIndex=0;Draw();
+  Tap("К ЗАБЕГУ");Assert(game.State==ZSRState.Playing,"Replay can skip dialogue");
+  game.Level=151; game.Coins=20758; game.GateRank=0;
+  game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
   Assert(game.State==ZSRState.Base,"Home opens the shelter");
   game.ClearedLevel=24;Draw();
   var apartment=Active(host.transform).Single(o=>o.name=="Apartment");

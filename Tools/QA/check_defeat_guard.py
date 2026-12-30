@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as temp:
         ''.join(block(source, signature) for signature in ('public void UseMedkit()', 'void HealHero(', 'public void ApplyBonus(', 'void TickBonuses(',
             'public void StartDrone()', 'public void UseDrone()', 'public void ThrowGrenade()', 'public void TogglePause()'))+
         source[source.index('internal const int GateHealAmount'):source.index(';',source.index('internal const int GateHealAmount'))+1]+
+        source[source.index('internal float BonusDuration('):source.index('float BaseBonusDuration(')]+
         source[source.index('internal float BonusRemaining('):source.index('};',source.index('internal float BonusRemaining('))+2]+
         medical_member+'}}')
     exe.with_suffix('.runtimeconfig.json').write_text(json.dumps({'runtimeOptions':{

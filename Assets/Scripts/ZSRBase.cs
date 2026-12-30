@@ -42,14 +42,26 @@ namespace ZombieSurvivalRun
             for(int j=0;j<3;j++) Write("slot"+j,slots[j]);
             progressStore.Save();
         }
+        internal int GateRank => Math.Clamp(Read("gateRank"), 0, Expedition.GateMax);
+        internal void UpgradeGates()
+        {
+            if (State != ZSRState.Bonuses) return;
+            int rank = GateRank;
+            if (rank >= Expedition.GateMax || UnlockedLevel < Expedition.NextGateLevel(rank)) return;
+            int cost = Expedition.GateCost(rank);
+            if (Coins < cost) return;
+            Coins -= cost;
+            Write("gateRank", rank + 1);
+            WriteWallet();
+        }
         internal int ModMask=>Read("mods"+(int)Weapon)&255;
         internal int Price(int i,bool weapon)
         {
             if((uint)i>=8) return 0;
-            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i)
+            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i,WeaponUnlockLevel(Weapon))
                 ? 0 : Expedition.ModulePrice(i,ClearedLevel);
-            int rank=Read("room"+i);
-            return rank>=3 || UnlockedLevel<1+rank*20 ? 0 : (rank+1)*(1400+200*i);
+            int rank=Math.Clamp(Read("room"+i),0,3);
+            return rank>=3 || UnlockedLevel<Expedition.RoomLevel(i,rank+1) ? 0 : (rank+1)*(1400+200*i);
         }
         internal void Buy(int i,bool weapon)
         {
@@ -58,7 +70,7 @@ namespace ZombieSurvivalRun
             if(cost<=0 || Coins<cost)return;
             Coins-=cost;
             if(weapon) Write("mods"+(int)Weapon,ModMask|(1<<i));
-            else Write("room"+i,Read("room"+i)+1);
+            else Write("room"+i,Math.Clamp(Read("room"+i),0,3)+1);
             WriteWallet();
         }
         void WriteWallet()
@@ -85,7 +97,7 @@ namespace ZombieSurvivalRun
 
         void PrepareExpedition()
         {
-            Run=new ExpeditionRun {route=pending, day=Expedition.Day, mods=ModMask};
+            Run=new ExpeditionRun {route=pending, day=Expedition.Day, mods=ModMask, gateRank=GateRank, droneRank=ItemLevel(ItemType.Drone)};
             pending=Route.Campaign;
             for(int i=0;i<8;i++)Run.rooms[i]=Math.Clamp(Read("room"+i),0,3);
             Run.gap=Run.MaxGap;
@@ -96,7 +108,7 @@ namespace ZombieSurvivalRun
             }
             if(Run.route==Route.Daily && Run.day%3==1) Run.night=61;
             if(Run.route==Route.Rescue) Run.nextEvent=8;
-            if(Run.route==Route.Hunt)Run.nextEvent=999;
+            if(Run.route==Route.Hunt)Run.nextEvent=2;
         }
 
         internal string Goal => Run.route switch
@@ -126,10 +138,24 @@ namespace ZombieSurvivalRun
             StarsThisRun=0;
             int day=Run.day, week=day/7, season=day/90;
             int distance=(int)Run.distance;
-            int score=Run.route==Route.Endless ? distance : Eliminated;
-            string record="record"+(int)Run.route;
-            if(score>Read(record)) Record(record,score);
-            RunResult=Run.route==Route.Endless ? distance+" м   •   Рекорд "+Read(record)+" м" : Goal;
+            int score = Run.route switch
+            {
+                Route.Endless => distance, Route.Hunt => Run.bosses, Route.Rescue => Run.rescued,
+                Route.LastMag => (int)(Progress * Expedition.Duration(Route.LastMag, 0)),
+                _ => Eliminated
+            };
+            string record = Expedition.RecordKey(Run.route);
+            int best = Read(record);
+            if (score > best) Write(record, best = score);
+            RunResult = Run.route switch
+            {
+                Route.Endless => distance + " м   •   Рекорд " + best + " м",
+                Route.LastMag => score + " с   •   Рекорд " + best + " с",
+                Route.Rescue => "Спасено " + score + " из 5   •   Цель 3",
+                Route.Hunt => "Побеждено боссов   " + score + " / 3",
+                Route.Night or Route.Survival => "Убито " + score + "   •   Рекорд " + best,
+                _ => Goal
+            };
             Record("combo",Run.best);
             Record("distance",distance);
             Write("kills",Read("kills")+Eliminated);

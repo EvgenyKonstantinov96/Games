@@ -202,7 +202,7 @@ namespace ZombieSurvivalRun
             HudFrame("Specification",12,501,366,154,HudRim);
             HudCaption(Expedition.Mods[id].ToUpperInvariant(),26,511,260,34,20,TextAnchor.MiddleLeft,content);
             Label(ModuleBenefit(g,id,fitted),26,549,337,40,16,Color.white,TextAnchor.MiddleLeft,false);
-            string hint=fitted?"Уже на оружии":cost==0?"Станет доступно на ур. "+Expedition.ModuleLevel(id):
+            string hint=fitted?"Уже на оружии":cost==0?"Станет доступно на ур. "+Expedition.ModuleLevel(id,g.WeaponUnlockLevel(g.Weapon)):
                 g.Coins<cost?"Не хватает "+Money(cost-g.Coins)+" мон.":
                 g.ClearedLevel>=Expedition.MechanicAt?"Семён уже вычел 10% из цены":"Установка только на выбранное оружие";
             Label(hint,26,596,337,40,14,TextMuted,TextAnchor.MiddleLeft,false);
@@ -272,7 +272,7 @@ namespace ZombieSurvivalRun
             if(baseTab==0){Shelter(g);return;}
             if(baseTab==3){Workshop(g);return;}
             string section=baseTab==9?"ПОСТРОЙКИ":baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
-            BaseHeader(g,"ШТАБ",section,()=>{if(baseTab==8 || baseTab==1)g.GoMenu();else baseTab=0;});
+            BaseHeader(g,baseTab==1?"РЕЖИМЫ":"ШТАБ",baseTab==1?"УРОВЕНЬ "+g.Level:section,()=>{if(baseTab==8 || baseTab==1)g.GoMenu();else baseTab=0;});
             for(int i=0;i<Tabs.Length;i++)
             {
                 int n=i;
@@ -285,11 +285,21 @@ namespace ZombieSurvivalRun
                 {
                     int n=i,y=225+i*63;
                     var row=ButtonSurface(Expedition.Routes[n],19,y,352,57,i==0?Orange:Cyan,()=>g.Launch((Route)n));
-                    ButtonCaption(Expedition.Routes[n],12,1,229,26,15,Color.white,TextAnchor.MiddleLeft,row.transform);
-                    int best=g.Read("record"+n);
-                    string record=best==0?"—":n==1?best+" м":"Убито  "+best;
-                    Label(n==7 && g.Read("daily")==Expedition.Day?"Выполнено":record,235,2,106,23,11,Gold,TextAnchor.MiddleRight,parent:row.transform);
-                    Label(n==7?ZSRGame.DailyGoal(Expedition.Day):Expedition.Rules[n],12,25,332,27,12,TextMuted,TextAnchor.MiddleLeft,false,row.transform);
+                    var mode = (Route)n;
+                    ButtonCaption(Expedition.Routes[n],14,4,216,25,15,Color.white,TextAnchor.MiddleLeft,row.transform);
+                    int best = g.Read(Expedition.RecordKey(mode));
+                    string info = mode switch
+                    {
+                        Route.Campaign => g.ClearedLevel + " / " + ZSRGame.MaxLevels,
+                        Route.Daily => g.Read("daily") == Expedition.Day ? "Выполнено" : "Сегодня",
+                        Route.Rescue => "Спасено  " + best,
+                        Route.Hunt => "Боссы  " + best + " / 3",
+                        Route.LastMag => best + " / 45 с",
+                        Route.Endless => best + " м",
+                        _ => "Убито  " + best
+                    };
+                    Label(info,231,5,106,23,11,Gold,TextAnchor.MiddleRight,parent:row.transform);
+                    Label(n==7?ZSRGame.DailyGoal(Expedition.Day):Expedition.Rules[n],14,26,328,25,12,TextMuted,TextAnchor.MiddleLeft,false,row.transform);
                 }
             }
             else if(baseTab==9)
@@ -302,7 +312,7 @@ namespace ZombieSurvivalRun
                     Label(Expedition.Rooms[i],30,y+1,206,25,14,Color.white,TextAnchor.MiddleLeft);
                     Label(Expedition.Perks[i],30,y+24,222,25,11,TextMuted,TextAnchor.MiddleLeft,false);
                     for(int j=0;j<3;j++)Block("rank",205+j*11,y+9,8,11,j<rank?Gold:Dark);
-                    string caption=rank>=3?"ГОТОВО":price==0?"УР. "+(1+20*rank):Money(price)+" мон.";
+                    string caption=rank>=3?"ГОТОВО":price==0?"УР. "+Expedition.RoomLevel(i,rank+1):Money(price)+" мон.";
                     Button(caption,253,y+4,112,46,Cyan,()=>g.Buy(n,false),12,price>0 && price<=g.Coins);
                 }
             }
@@ -458,14 +468,15 @@ namespace ZombieSurvivalRun
             {
                 int tool=r.slots[i];
                 int value=g.Stock(i);
-                bool drone=tool==2 && g.DroneSeconds>0;
-                int code=drone?-2-Mathf.CeilToInt(g.DroneSeconds):value;
+                float seconds = r.ToolRemaining(tool, g.DroneSeconds, g.BonusRemaining(BonusKind.Shield));
+                bool active = seconds > 0f;
+                int code = active ? -2 - Mathf.CeilToInt(seconds) : value;
                 if(code!=lastStocks[i])
                 {
                     lastStocks[i]=code;
-                    stocks[i].text=drone?(-code-2)+"с":value.ToString();
+                    stocks[i].text=active?(-code-2)+"с":value.ToString();
                 }
-                SetEnabled(itemButtons[i],live && value>0 && !drone && (tool==2 || !g.Hero.IsUsingItem) && (tool!=0 || g.Hero.Health<g.Hero.MaxHealth));
+                SetEnabled(itemButtons[i],live && value>0 && !active && (tool==2 || !g.Hero.IsUsingItem) && (tool!=0 || g.Hero.Health<g.Hero.MaxHealth));
             }
             SetEnabled(skillButton,live && r.charge==100 && r.special<=0);
             int timer=Mathf.CeilToInt(r.special),gap=Mathf.CeilToInt(r.gap);
@@ -475,7 +486,7 @@ namespace ZombieSurvivalRun
                 skillText.text=(g.SelectedHero==0?"ЯРОСТЬ":"ФОКУС")+" "+(timer>0?timer+"с":r.charge+"%");
                 skillCharge.Set(r.charge*.01f);
             }
-            bool timed=r.route is Route.Daily or Route.Rescue or Route.Hunt or Route.LastMag or Route.Survival;
+            bool timed=r.route is Route.Daily or Route.Rescue or Route.Hunt or Route.LastMag or Route.Survival or Route.Night;
             int clock=timed?Mathf.CeilToInt(Mathf.Max(0,g.LevelLength-g.Elapsed)):-1;
             if(pursuitShown!=(r.streak,gap,clock))
             {
@@ -547,7 +558,8 @@ namespace ZombieSurvivalRun
             Label(g.RunResult,25,y+120,340,50,16,Color.white);
             Label("Монеты  +"+Money(g.Payout)+"    •    Серия  "+g.Run.best,25,y+180,340,40,15,Gold);
             Button("ПОВТОРИТЬ",34,y+241,322,62,Orange,g.Retry);
-            Button("В МЕНЮ",34,y+320,322,56,Cyan,g.GoMenu);
+            Button("РЕЖИМЫ",34,y+320,155,56,Cyan,()=>{g.GoMenu();baseTab=1;g.EnterBase();},15);
+            Button("В МЕНЮ",201,y+320,155,56,Cyan,g.GoMenu,15);
         }
     }
 }

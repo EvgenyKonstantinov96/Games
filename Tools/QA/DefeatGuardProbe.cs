@@ -55,7 +55,8 @@ namespace ZombieSurvivalRun
         ZSRSupportDrone drone;
         float droneTimer, droneShotTimer;
         float doubleTimer, rapidTimer, shieldTimer, magnetTimer;
-        float BonusDuration(BonusKind kind) => kind == BonusKind.RapidFire ? 11f : 12f;
+        int GateRank => Run.gateRank;
+        float BaseBonusDuration(BonusKind kind) => kind == BonusKind.RapidFire ? 11f : 12f;
         void CancelGesture() => canceledGestures++;
         readonly HeroState Hero=new();
         readonly Effects combatEffects=new();
@@ -67,6 +68,13 @@ namespace ZombieSurvivalRun
 
         public static void Check()
         {
+            var upgraded = new MedicalGame();
+            upgraded.Run.gateRank=10;
+            upgraded.Hero.Health=1;
+            upgraded.ApplyBonus(BonusKind.Heal);
+            Need(upgraded.Hero.Health==66, "Researched healing");
+            upgraded.ApplyBonus(BonusKind.RapidFire);
+            Need(upgraded.rapidTimer==13.5f && upgraded.BonusDuration(BonusKind.Turret)==12f, "Gate extension must exclude drone");
             var chain = new MedicalGame();
             chain.ApplyBonus(BonusKind.Shield);
             chain.ApplyBonus(BonusKind.Shield);

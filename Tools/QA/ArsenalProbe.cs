@@ -142,6 +142,107 @@ static class ArsenalProbe
         Console.WriteLine($"RANK PASS: {checks} upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.");
     }
 
+    static void CheckInvestment()
+    {
+        PlayerPrefs.Reset();
+        var g = new ZSRGame { State=ZSRState.Bonuses };
+        int gateBudget=0;
+        for(int rank=0; rank<Expedition.GateMax; rank++)
+        {
+            int unlock=Expedition.NextGateLevel(rank), cost=Expedition.GateCost(rank);
+            g.UnlockedLevel=unlock-1; g.Coins=cost;
+            g.UpgradeGates();
+            Require(g.GateRank==rank && g.Coins==cost,"Locked gate upgrade");
+            g.UnlockedLevel=unlock; g.Coins--;
+            g.UpgradeGates();
+            Require(g.GateRank==rank && g.Coins==cost-1,"Gate shortfall");
+            g.Coins++;
+            g.UpgradeGates();
+            Require(new ZSRGame().GateRank==rank+1 && g.Coins==0 && PlayerPrefs.Saves==rank+1,"Gate persistence");
+            gateBudget+=cost;
+        }
+        g.Coins=999999; g.UpgradeGates();
+        Require(g.Coins==999999 && g.GateRank==10,"Gate cap");
+        g.EnterBase();g.Launch(Route.Campaign);
+        Require(g.Run.gateRank==10,"Gate load into expedition");
+        PlayerPrefs.Reset();
+        PlayerPrefs.SetInt("zsr41_room7",3);
+        PlayerPrefs.SetInt("zsr41_mods0",255);
+        PlayerPrefs.SetInt("zsr40_item_level_0",8);
+        g=new ZSRGame{State=ZSRState.Base,UnlockedLevel=90};
+        g.Launch(Route.Campaign);
+        Require(g.Run.mods==255 && g.Run.rooms[7]==3 && g.ItemLevel(ItemType.Medkit)==8,"Keep legacy investments");
+        PlayerPrefs.Reset();
+        int equipment=0, items=0, rooms=0, grants=0, primary=0, levelsWithUnlock=0;
+        var events=new System.Collections.Generic.HashSet<int>();
+        foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
+        {
+            g=new ZSRGame{State=ZSRState.Base,Weapon=gun};
+            int unlock=g.WeaponUnlockLevel(gun);
+            equipment+=g.WeaponPrice(gun);
+            for (int n=1;n<20;n++)
+            {
+                int level=ZSRLevelPlan.WeaponRankLevel(unlock,n+1);
+                events.Add(level);
+                equipment+=ZSRLevelPlan.WeaponRankCost(n);
+                if(gun==WeaponType.Rifle)primary+=ZSRLevelPlan.WeaponRankCost(n);
+            }
+            for(int i=0;i<8;i++)
+            {
+                int at=Expedition.ModuleLevel(i,unlock);
+                events.Add(at);
+                g.UnlockedLevel=at-1;
+                Require(g.Price(i,true)==0,"Premature module");
+                g.UnlockedLevel=at; g.ClearedLevel=at-1;
+                int price=g.Price(i,true);
+                Require(price>0,"Blocked valid module");
+                equipment+=price;g.Buy(i,true);
+            }
+        }
+        g=new ZSRGame{State=ZSRState.Base};
+        for(int i=0;i<8;i++)
+        for(int rank=1;rank<=3;rank++)
+        {
+            int at=Expedition.RoomLevel(i,rank);
+            events.Add(at);
+            g.UnlockedLevel=at-1;
+            Require(g.Price(i,false)==0,"Premature room");
+            g.UnlockedLevel++;
+            rooms+=g.Price(i,false);g.Buy(i,false);
+            Require(g.Read("room"+i)==rank,"Room progression");
+        }
+        for(int i=0;i<Expedition.GateMax;i++)events.Add(Expedition.NextGateLevel(i));
+        foreach(ItemType item in Enum.GetValues(typeof(ItemType)))
+        {
+            g=new ZSRGame{State=ZSRState.Items};
+            for(int rank=2;rank<=ZSRGame.MaximumItemRank(item);rank++)
+            {
+                int at=ZSRLevelPlan.UnlockForRank(rank,item==ItemType.Medkit);
+                events.Add(at);
+                int price=g.ItemUpgradeCost(item);
+                g.Coins=price; g.UnlockedLevel=at-1;
+                g.UpgradeItem(item);
+                Require(g.Coins==price && g.ItemLevel(item)==rank-1,"Premature item");
+                g.UnlockedLevel++;
+                g.UpgradeItem(item);
+                Require(g.Coins==0 && g.ItemLevel(item)==rank,"Item investment");
+                items+=price;
+            }
+        }
+        int last=1, longest=0;
+        for (int level=1; level<=1000; level++)
+        {
+            grants+=new ZSRLevelPlan(level).VictoryGrant(true);
+            if(!events.Contains(level))continue;
+            longest=Math.Max(longest,level-last);
+            last=level;
+            levelsWithUnlock++;
+        }
+        Require(last==1000 && longest<=65 && primary+gateBudget<grants && equipment+items+gateBudget+rooms>grants,
+            "Reachable focused path and a longer completion path");
+        Console.WriteLine($"CAMPAIGN COST PASS: 1000 levels, {levelsWithUnlock} investment milestones, longest gap {longest}. First grants {grants}, rifle ranks {primary}, all weapons with modules {equipment}, items {items}, rooms {rooms}, gates {gateBudget}, total {equipment+items+rooms+gateBudget}. Prices at first availability.");
+    }
+
     static void CheckWorkshop()
     {
         foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
@@ -179,7 +280,7 @@ static class ArsenalProbe
         var locked=new ZSRGame{State=ZSRState.Base};
         for(int i=1;i<8;i++)
         {
-            locked.UnlockedLevel=i*12;
+            locked.UnlockedLevel=Expedition.ModuleLevel(i)-1;
             locked.Buy(i,true);
             Require(locked.Price(i,true)==0 && locked.ModMask==0 && PlayerPrefs.Saves==0,"Early module");
             locked.UnlockedLevel++;
@@ -231,7 +332,13 @@ static class ArsenalProbe
         {
             g.State=ZSRState.Base;g.Launch((Route)n);
             Require((int)g.Run.route==n && g.Run.streak==0,"Fresh mode");
-            g.Run.best=12;g.Eliminated=20;g.Win();
+            g.Run.best=12;g.Eliminated=20;
+            g.Run.rescued=4;g.Run.bosses=3;g.Run.distance=120.8f;
+            PlayerPrefs.SetInt("zsr41_record"+n,17);
+            g.Win();
+            int score=g.Read(Expedition.RecordKey((Route)n));
+            Require(score==((Route)n switch {Route.Hunt=>3,Route.Rescue=>4,Route.LastMag=>45,Route.Endless=>120,_=>20}),
+                "Route record must use objective and preserve legacy units");
             Require(g.Read("stars")==0 && g.ClearedLevel==0 && g.UnlockedLevel==1,"Modes isolated from campaign");
         }
         Require(g.Extra==700,"First daily");
@@ -270,6 +377,7 @@ static class ArsenalProbe
     }
     static void Main()
     {
+        CheckInvestment();
         CheckWorkshop();
         CheckExpedition();
         CheckRankBoundaries();

@@ -562,15 +562,18 @@ namespace ZombieSurvivalRun
                 if (approachMarker != null) approachMarker.enabled = false;
                 if(game.CanSmash(ArtKind))
                 {
-                    game.SpawnImpact(position+Vector3.up*.4f,true);
+                    game.SmashRubble(position);
                     game.RecycleObstacle(this);
                     return;
                 }
                 game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
                 game.SpawnImpact(transform.position + Vector3.up * Mathf.Min(solidRoofY, 1f), true);
             }
-            if(!damaged && previousDepth>0 && position.z<=0 &&
-                Mathf.Abs(game.Hero.PositionX-position.x)<approachHalfWidth+.72f)game.NearMiss(position.x);
+            if (!damaged && previousDepth > 0f && position.z <= 0f)
+            {
+                float at = Mathf.Lerp(game.Hero.PreviousX, game.Hero.PositionX, previousDepth / (previousDepth - position.z));
+                if (Mathf.Abs(at - position.x) < approachHalfWidth + .72f) game.NearMiss(position.x);
+            }
             if (position.z < -7f - backReach) game.RecycleObstacle(this);
         }
     }

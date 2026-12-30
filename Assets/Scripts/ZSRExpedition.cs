@@ -10,7 +10,19 @@ namespace ZombieSurvivalRun
         // Shared by campaign, workshop, inventory and live runs. Replays never stack.
         internal const int MedicAt = 25, MechanicAt = 115;
         internal static int KitBonus(int cleared) => cleared >= MedicAt ? 10 : 0;
-        internal static int ModuleLevel(int index) => 1 + index * 12;
+        static readonly int[] ModuleLevels = { 1, 13, 35, 115, 225, 370, 575, 825 };
+        internal static int ModuleLevel(int index, int weaponUnlock = 1) =>
+            Math.Max(ModuleLevels[index], weaponUnlock + index * (Math.Max(0, weaponUnlock - 25) / 11));
+        internal static int RoomLevel(int index, int rank) => rank switch
+        {
+            1 => 1 + index * 3, 2 => 65 + 22 * index, _ => 310 + 58 * index
+        };
+        static readonly int[] GateLevels = { 15, 60, 130, 220, 330, 450, 575, 710, 850, 975 };
+        internal static int GateMax => GateLevels.Length;
+        internal static int NextGateLevel(int rank) => GateLevels[rank];
+        internal static int GateCost(int rank) => 1300 + rank * (1500 + rank * 700);
+        internal static float GateSeconds(int rank) => rank * .25f;
+        internal static int ExtraHealing(int rank) => rank * 2;
         internal static int ModulePrice(int index, int cleared) =>
             (1600 + 950 * index) * (cleared >= MechanicAt ? 9 : 10) / 10;
 
@@ -22,10 +34,13 @@ namespace ZombieSurvivalRun
             "Быстрее бег и перезарядка на 6 с","Прикрывает выбранную полосу 10 с","Поглощает урон 9 с",
             "Взрыв у ближайшей цели","Спутник с импульсной пушкой на 16 с","Три удара по ширине дороги","Молния по пяти целям" };
         internal static readonly string[] Routes = { "Кампания","Бесконечный бег","Выживание","Охота на боссов","Ночной кошмар","Последний магазин","Эвакуация","Испытание дня" };
+        // Old records counted kills even in modes with non-combat objectives.
+        internal static string RecordKey(Route route) =>
+            (route is Route.Rescue or Route.Hunt or Route.LastMag ? "objective" : "record") + (int)route;
         internal static readonly string[] Rules = {
             "Открывайте уровни и собирайте звёзды","Дистанция до гибели. Волны всё чаще",
-            "90 секунд усиленных волн","Три босса за 150 секунд","Туман, фонарь и ночные особи",
-            "Один магазин. Выживайте 45 секунд","Войдите в 3 зоны спасения из 5","Задача меняется в полночь UTC" };
+            "90 с. Орда наступает всё чаще","Три босса за 150 секунд","Туман, фонарь и ночные особи",
+            "45 с. Огонь только вблизи и по курсу","Войдите в 3 зоны спасения из 5","Задача меняется в полночь UTC" };
         internal static readonly string[] Strains = { "Обычный","Крикун","Прыгун","Взрывной","Охотник","Паразит","Защитник","Ночной","Регенератор","Таран","Инкубатор" };
         internal static readonly string[] Tactics = { "Следите за дистанцией","Призывает двух бегунов","Прыгает в отмеченную полосу",
             "Взрывается рядом. Убивайте издали","Упреждает смещение героя","При ранении замедляет бег",
@@ -92,7 +107,13 @@ namespace ZombieSurvivalRun
     internal sealed class ExpeditionRun
     {
         internal Route route;
-        internal int streak, best, charge, hits, dodges, kits, rescued, bosses, mods, shot, day, events;
+        internal int droneRank;
+        internal float ToolRemaining(int tool, float droneSeconds, float shieldSeconds) => tool switch
+        {
+            2 => droneSeconds, 4 => fire, 6 => haste, 7 => turret, 8 => shieldSeconds,
+            10 => robot, _ => 0f
+        };
+        internal int gateRank, streak, best, charge, hits, dodges, kits, rescued, bosses, mods, shot, day, events;
         internal float gap, distance, special, dodgeLock, focus, haste, parasite, speed=1, turret, robot,
             supportFire, fire, fireTick, turretX, fireX, alarm, radioTime, eventTime, eventX, lastCut, nextEvent=13, lastDir, night;
         internal float eventDepth, eventStart;

@@ -135,10 +135,13 @@ namespace ZombieSurvivalRun
                 }
                 var z=pursuing[i];
                 if(z==null)continue;
-                if(z.gameObject.activeSelf!=close)z.gameObject.SetActive(close);
-                if(!close)continue;
-                z.transform.position=new Vector3(Mathf.Clamp(Hero.PositionX+(i==0?-1.35f:i==1?1.35f:-.64f),-4.6f,4.6f),0,-1.58f-Run.gap*.23f-i*.24f);
-                z.Tick(true,1.25f);
+                bool visible = z.gameObject.activeSelf;
+                if (visible != close) z.gameObject.SetActive(close);
+                if (!close) continue;
+                float offset = i == 0 ? -1.35f : i == 1 ? 1.35f : -.64f;
+                var point = new Vector3(Mathf.Clamp(Hero.PositionX + offset, -4.6f, 4.6f), 0, -1.58f - Run.gap * .23f - i * .24f);
+                z.transform.position = visible ? Vector3.Lerp(z.transform.position, point, 1f - Mathf.Exp(-9f * dt)) : point;
+                z.Tick(true, Mathf.Clamp(1.25f * PaceScale, .75f, 1.75f));
             }
             if(packs.Count>0)
             {
@@ -147,7 +150,7 @@ namespace ZombieSurvivalRun
             }
             if(Run.route==Route.Hunt)
             {
-                if(!BossAlive && Run.bosses<3 && Elapsed>2+Run.bosses*6) SpawnEnemy(ZombieType.Boss,0,30);
+                if(!BossAlive && Run.bosses<3 && Elapsed>=Run.nextEvent) SpawnEnemy(ZombieType.Boss,0,30);
                 return;
             }
             if(Run.eventKind>=0 || Elapsed<Run.nextEvent || Elapsed>LevelLength-6)return;
@@ -167,7 +170,7 @@ namespace ZombieSurvivalRun
             if(k==3)CallPack(Run.eventX,ZombieType.Runner);
             else if(k==4)SpawnObstacle();
             else if(k==7)Run.gap=Mathf.Min(Run.gap,8);
-            else if(k==8)Run.night=8;
+            else if(k==8)Run.night=Mathf.Max(Run.night,8f);
             else
             {
                 if(k==9)Run.eventX=2.45f;
@@ -290,7 +293,7 @@ namespace ZombieSurvivalRun
         };
         float WaveScale()=>Run.route switch
         {
-            Route.Survival=>.63f, Route.Endless=>Mathf.Max(.38f,1-Elapsed*.002f),
+            Route.Survival=>Mathf.Lerp(.82f,.48f,Elapsed/90f), Route.Endless=>Mathf.Max(.38f,1-Elapsed*.002f),
             Route.Hunt=>3, Route.LastMag=>1.5f,_=>1
         };
     }

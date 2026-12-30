@@ -125,7 +125,9 @@ namespace ZombieSurvivalRun {
    internal int muteVoice;
    internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:key=="mods"+(int)Weapon?ModMask:fallback;
    internal int Slot(int i)=>i;
-   internal int Price(int i,bool weapon)=>weapon ? ((ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i) ? 0 : Expedition.ModulePrice(i,ClearedLevel)) : 1400+200*i;
+   public int GateRank;
+   public void UpgradeGates(){if(GateRank<Expedition.GateMax && UnlockedLevel>=Expedition.NextGateLevel(GateRank) && Coins>=Expedition.GateCost(GateRank)) Coins-=Expedition.GateCost(GateRank++);}
+   internal int Price(int i,bool weapon)=>weapon ? ((ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i,WeaponUnlockLevel(Weapon)) ? 0 : Expedition.ModulePrice(i,ClearedLevel)) : 1400+200*i;
    internal int ModMask;
    internal string Ending=>ZSRStory.Epilogue;
    internal void Buy(int i,bool weapon){}
@@ -154,11 +156,12 @@ namespace ZombieSurvivalRun {
    internal ZSRStory.Beat StoryBeat { get { ZSRStory.TryGet(Level,out var beat); return beat; } }
    internal ZSRNoticePriority CurrentNoticePriority; public int DialogueIndex; public float DamageFlash,DamageOffsetX;public ZSRDamageKind LastDamageKind;
    internal ZSRStory.Beat Briefing { get {ZSRStory.TryBriefing(Level,out var b);return b;} }
+   public void SkipReplayDialogue(){if(Replaying && Level!=990) State=ZSRState.Playing;}
    public void AdvanceDialogue(){if(DialogueIndex++==1)State=ZSRState.Playing;}
    public int ReplayLevel { get {int candidate=Math.Min(ClearedLevel, Level-1);return candidate>1&&new ZSRLevelPlan(candidate).IsBoss?candidate-1:candidate;} }
    public int CampaignUpgradeCap=>ZSRLevelPlan.UpgradeCap(UnlockedLevel);
    public static int MaximumItemRank(ItemType item)=>item==ItemType.Medkit?8:20;
-   public int ItemUpgradeCap(ItemType item)=>Math.Min(CampaignUpgradeCap,MaximumItemRank(item));
+   public int ItemUpgradeCap(ItemType item)=>ZSRLevelPlan.UpgradeCap(UnlockedLevel,item==ItemType.Medkit);
    public (int speaker,string line) Radio=(0,null); internal ZSRPace Pace; public float PaceRecharge;
    readonly Dictionary<WeaponType,int> weaponLevels=new();
    readonly HashSet<WeaponType> ownedWeapons=new(){WeaponType.Pistol,WeaponType.Rifle};

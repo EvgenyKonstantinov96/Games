@@ -189,25 +189,39 @@ namespace ZombieSurvivalRun
             return (Math.Max(unlocked, Math.Min(Count, cleared + 1)), cleared);
         }
 
-        internal static int UpgradeCap(int unlocked) => Math.Clamp(5 + (unlocked + 20) / 60, 5, MaximumRank);
-        internal static int UnlockForRank(int rank) => rank <= 5 ? 1 : (rank - 5) * 60 - 20;
+        internal static int UpgradeCap(int unlocked, bool medical = false)
+        {
+            int cap = medical ? MedicalRank : MaximumRank;
+            int rank = 1;
+            while (rank < cap && unlocked >= UnlockForRank(rank + 1, medical)) rank++;
+            return rank;
+        }
+        internal static int UnlockForRank(int rank, bool medical = false) => rank switch
+        {
+            1 => 1, 2 => 2, 3 => 5, 4 => 10, 5 => 15,
+            6 when medical => 120, 7 when medical => 390, 8 when medical => 760,
+            _ => 40 + (rank - 6) * 65
+        };
         internal static int UpgradeCost(int baseCost, int rank)
         {
             if (rank < 5) return baseCost * rank;
             return baseCost * (rank + (rank - 4) * 3);
         }
 
-        // Item ranks keep their original curve. Weapon milestones use the
-        // furthest unlocked level, so replaying an earlier mission never relocks gear.
+        // Unlocks use the campaign high-water mark, including on replays.
         internal static int WeaponRankLevel(int weaponUnlock, int rank)
         {
-            int milestone = rank switch
-            {
-                1 => 1, 2 => 2, 3 => 5, 4 => 10, 5 => 15,
-                _ => 40 + (rank - 6) * 65
-            };
-            // Avoid instantly buying every veteran rank on a new heavy weapon.
+            int milestone = UnlockForRank(rank);
             int familiarisation = weaponUnlock + Math.Max(0, rank - 5) * 10;
+            // Spread veteran ranks of late weapons across the remaining campaign.
+            if (rank > 6 && weaponUnlock >= 500)
+            {
+                int start = weaponUnlock + 10;
+                int finish = Count;
+                familiarisation = start + (rank - 6) * (finish - start) / (MaximumRank - 6);
+            }
+            else if (rank > 16 && weaponUnlock >= 150)
+                familiarisation = milestone + (rank - 16) * 9;
             return Math.Max(milestone, familiarisation);
         }
 

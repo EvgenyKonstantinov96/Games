@@ -605,8 +605,14 @@ namespace ZombieSurvivalRun
                 if (player.Health < before) AfterContact(game);
                 // Let the authored strike finish before the actor leaves the road.
             }
-            if(!contacted && previous.z>0 && p.z<=0 && Mathf.Abs(dx)<halfWidth+.38f && Mathf.Abs(dx)>halfWidth)
-                game.NearMiss(p.x);
+            if (Kind != ZombieType.Boss && !contacted && previous.z > 0f && p.z <= 0f)
+            {
+                // Both bodies move. Evaluate the dodge on the same sweep as the strike.
+                float crossing = previous.z / (previous.z - p.z);
+                float at = Mathf.Lerp(previous.x, p.x, crossing);
+                float gap = Mathf.Abs(Mathf.Lerp(player.PreviousX, player.PositionX, crossing) - at);
+                if (gap > halfWidth && gap < halfWidth + .38f) game.NearMiss(at);
+            }
             // Enemies that missed the player must leave the active list and return to the pool.
             // Without this, after a few waves the 44-enemy cap stopped all subsequent spawns.
             if (Kind != ZombieType.Boss && p.z < -2.2f)

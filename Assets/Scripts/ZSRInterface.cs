@@ -559,7 +559,7 @@ namespace ZombieSurvivalRun
             if (survivorsArt == null && heroCovers[selected] == null)
                 heroCovers[selected] = Resources.Load<Texture2D>("UI/campaign_cover_" + (selected == 0 ? "max" : "eva"));
             var cover = survivorsArt ?? heroCovers[selected] ?? (selected == 0 ? artMax : artEva);
-            Image(cover, 0, 70, W, 421);
+            Image(cover, 0, 70, W, 409);
             if (titleArt != null) Image(titleArt, 10, 5, 202, 61, false);
             else HudCaption("ZOMBIE SURVIVAL RUN", 10, 9, 200, 46, 17, TextAnchor.MiddleLeft, content);
             Wallet(g.Coins, 210, 14);
@@ -573,8 +573,13 @@ namespace ZombieSurvivalRun
                 Label(TestNotice, 5, 70, 380, 24, 13, Gold);
             }
 #endif
-            Button("УБЕЖИЩЕ",15,410,171,50,Cyan,()=>{baseTab=0;g.EnterBase();},15);
-            Button("РЕЖИМЫ",204,410,171,50,Cyan,()=>{baseTab=1;g.EnterBase();},15);
+            var heroes = ButtonSurface("СМЕНИТЬ", 17, 418, 120, 45, Cyan, g.GoHeroes);
+            Icon(Symbol.Heroes, 13, 10, 25, Color.white, heroes.transform);
+            HudCaption(heroName, 47, 5, 68, 34, 15, TextAnchor.MiddleLeft, heroes.transform);
+            var gear = ButtonSurface("СНАРЯЖЕНИЕ", 176, 418, 197, 45, Cyan, g.GoArsenal);
+            Icon(Symbol.Arsenal, 12, 8, 29, Color.white, gear.transform);
+            HudCaption(WeaponNames[(int)g.Weapon], 46, 5, 89, 34, 14, TextAnchor.MiddleLeft, gear.transform);
+            Label("РАНГ " + g.WeaponLevel, 135, 6, 51, 32, 11, Gold, TextAnchor.MiddleRight, parent: gear.transform);
             HudFrame("mission", 12, 473, 366, 102, HudRim);
             var bonuses = ButtonSurface("БОНУСЫ", 20, 482, 108, 84, Cyan, g.GoBonuses);
             Image(ChapterSky(g.Chapter), 2, 2, 104, 80, true, bonuses.transform);
@@ -586,21 +591,20 @@ namespace ZombieSurvivalRun
             // Reserve room for both words of the longer district and mission names.
             string title = g.LevelTitle;
             HudCaption(title, 139, 502, 230, 34, title.Length >= 16 ? 17 : 19, TextAnchor.MiddleLeft, content);
-            Block("chapter stripe", 140, 539, 224, 1, style.Accent);
+            Block("campaign track", 140, 539, 224, 2, PanelLight);
+            if (g.ClearedLevel > 0) Block("campaign progress", 140, 539, Mathf.Max(2f, 224f * g.ClearedLevel / ZSRGame.MaxLevels), 2, style.Accent);
             Label("Уровень " + g.Level + " / " + ZSRGame.MaxLevels + (g.Level <= g.ClearedLevel ? "  •  Повтор" : ""),
                 140, 542, 225, 25, 13, Color.white, TextAnchor.MiddleLeft, false);
             bool continuing = g.ClearedLevel > 0 && g.Level == g.ClearedLevel + 1;
             var play = ButtonSurface(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 18, 587, 354, 71, Orange, () => g.StartLevel(g.Level));
             HudCaption(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 7, 4, 340, 60, 26, TextAnchor.MiddleCenter, play.transform);
             firstButton = play;
-            var heroes = ButtonSurface("СМЕНИТЬ", 17, 670, 173, 61, Cyan, g.GoHeroes);
-            Icon(Symbol.Heroes, 17, 14, 31, Color.white, heroes.transform);
-            HudCaption("ГЕРОИ", 59, 5, 106, 29, 17, TextAnchor.MiddleLeft, heroes.transform);
-            Label(heroName, 60, 33, 98, 18, 11, Gold, TextAnchor.MiddleLeft, parent: heroes.transform);
-            var gear = ButtonSurface("СНАРЯЖЕНИЕ", 200, 670, 173, 61, Cyan, g.GoArsenal);
-            Icon(Symbol.Arsenal, 14, 14, 31, Color.white, gear.transform);
-            HudCaption("АРСЕНАЛ", 54, 5, 112, 29, 17, TextAnchor.MiddleLeft, gear.transform);
-            Label(WeaponNames[(int)g.Weapon] + "  •  " + g.WeaponLevel, 55, 33, 110, 18, 11, Gold, TextAnchor.MiddleLeft, parent: gear.transform);
+            var shelter = ButtonSurface("УБЕЖИЩЕ", 17, 670, 173, 59, Cyan, () => { baseTab = 0; g.EnterBase(); });
+            Icon(Symbol.Home, 15, 16, 27, Color.white, shelter.transform);
+            HudCaption("УБЕЖИЩЕ", 51, 8, 117, 41, 16, TextAnchor.MiddleLeft, shelter.transform);
+            var modes = ButtonSurface("РЕЖИМЫ", 200, 670, 173, 59, Cyan, () => { baseTab = 1; g.EnterBase(); });
+            Icon(Symbol.Map, 22, 16, 27, Color.white, modes.transform);
+            HudCaption("РЕЖИМЫ", 59, 8, 108, 41, 16, TextAnchor.MiddleLeft, modes.transform);
         }
 
         void Heroes(ZSRGame g)
@@ -755,31 +759,42 @@ namespace ZombieSurvivalRun
         void Bonuses(ZSRGame g)
         {
             TitleBar("БОНУСЫ В ЗАБЕГЕ", g);
-            Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.", 18, 102, 354, 27, 13, Cyan, TextAnchor.MiddleLeft, false);
+            int rank = g.GateRank;
+            bool max = rank == Expedition.GateMax;
+            int price = max ? 0 : Expedition.GateCost(rank);
+            int unlock = max ? 0 : Expedition.NextGateLevel(rank);
+            bool ready = !max && g.UnlockedLevel >= unlock;
+            HudFrame("gate research", 14, 96, 362, 78, HudRim);
+            HudCaption("ВОРОТА   " + rank + " / " + Expedition.GateMax, 26, 102, 188, 26, 16, TextAnchor.MiddleLeft, content);
+            Label(max ? "Все улучшения открыты" : "Шаг   +0,25 с   •   +2 HP", 26, 128, 185, 21, 12, Cyan, TextAnchor.MiddleLeft);
+            Label("Баланс   " + Money(g.Coins), 26, 148, 185, 19, 11, Gold, TextAnchor.MiddleLeft);
+            string quote = max ? "МАКСИМУМ" : !ready ? "С УРОВНЯ " + unlock :
+                g.Coins < price ? "ЕЩЁ  ● " + Money(price - g.Coins) : "УЛУЧШИТЬ  ● " + Money(price);
+            Button(quote, 204, 110, 161, 50, Orange, g.UpgradeGates, 13, ready && g.Coins >= price);
             for (int i = 0; i < 6; i++)
             {
                 var kind = (BonusKind)i;
                 var art = ZSRVeilGateView.Appearance(kind);
-                float y = 132 + i * 90;
-                Block("bonus card", 15, y, 360, 85, Color.Lerp(Panel, art.tint, .12f));
-                Block("bonus mark background", 25, y + 10, 80, 63, Color.Lerp(Panel, art.tint, .20f));
-                Accent(25, y + 10, 80, art.tint);
-                Label(art.label, 27, y + 16, 76, 50, art.label.Length > 3 ? 11 : 25, art.tint);
+                float y = 182 + i * 80;
+                Block("bonus card", 15, y, 360, 76, Color.Lerp(Panel, art.tint, .12f));
+                Block("bonus mark background", 25, y + 8, 80, 60, Color.Lerp(Panel, art.tint, .20f));
+                Accent(25, y + 8, 80, art.tint);
+                Label(art.label, 27, y + 12, 76, 50, art.label.Length > 3 ? 11 : 25, art.tint);
                 Label(kind == BonusKind.Heal ? "Лечение" : art.title, 118, y + 8, 195, 25, 16, Color.white, TextAnchor.MiddleLeft);
                 string detail = kind switch
                 {
                     BonusKind.DoubleDamage => "Удваивает урон выстрелов",
                     BonusKind.RapidFire => "+" + Mathf.RoundToInt((1f / ZSRGame.RapidFireInterval - 1f) * 100f) + "% к темпу стрельбы",
                     BonusKind.Shield => "Поглощает весь входящий урон",
-                    BonusKind.Heal => "До +" + ZSRGame.GateHealAmount + " HP. При полном HP даёт аптечку.",
+                    BonusKind.Heal => "До +" + (ZSRGame.GateHealAmount + Expedition.ExtraHealing(rank)) + " HP. При полном HP — запас или заряд.",
                     BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
                     _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
                 };
                 Label(detail, 118, y + 35, 242, 38, 13, Color.white, TextAnchor.MiddleLeft, false);
-                Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.#", Russian) + " с",
+                Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.##", Russian) + " с",
                     313, y + 8, 52, 24, 12, art.tint);
             }
-            Label("×2 и ТЕМП работают вместе. Повтор обновляет время.", 17, 668, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
+            Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.", 17, 668, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
             Button("ЕЩЁ 10 ВИДОВ ВОРОТ",20,700,350,45,Cyan,()=>{baseTab=8;g.EnterBase();},14);
         }
 
@@ -815,7 +830,7 @@ namespace ZombieSurvivalRun
                 if (item != ItemType.Armor)
                     Label("На старте: " + StatChange(ZSRGame.ItemStartCount(item, level), ZSRGame.ItemStartCount(item, next)),
                         x + 8, y + 178, 157, 23, 12, TextMuted);
-                string upgrade = level == next ? "МАКСИМУМ" : !rankUnlocked ? RankUnlock(next) :
+                string upgrade = level == next ? "МАКСИМУМ" : !rankUnlocked ? RankUnlock(next, item == ItemType.Medkit) :
                     g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ЕЩЁ  ● " + Money(cost - g.Coins);
                 Button(upgrade, x + 8, y + 205, 157, 44, tint, () => g.UpgradeItem(item), 11,
                     level < next && rankUnlocked && g.Coins >= cost);
@@ -837,7 +852,7 @@ namespace ZombieSurvivalRun
         };
 
         static string Money(int amount) => amount.ToString("N0", Russian);
-        static string RankUnlock(int rank) => "РАНГ " + rank + " С УР. " + ZSRLevelPlan.UnlockForRank(rank);
+        static string RankUnlock(int rank, bool medical) => "РАНГ " + rank + " С УР. " + ZSRLevelPlan.UnlockForRank(rank, medical);
 
         void Levels(ZSRGame g)
         {
@@ -1117,7 +1132,8 @@ namespace ZombieSurvivalRun
                     low != (shownAmmo.Value.ammo * 5 <= shownAmmo.Value.magazine))
                     hudAmmo.color = g.IsReloading ? Cyan : low ? Gold : Color.white;
                 shownAmmo = ammo;
-                hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" : g.Ammo + " / " + g.Magazine;
+                hudAmmo.text = g.IsReloading ? "ПЕРЕЗАРЯДКА" :
+                    g.Run.Limited && g.Ammo == 0 ? "ПУСТО" : g.Ammo + " / " + g.Magazine;
             }
             if (g.IsReloading) reloadFill.Set(g.ReloadProgress);
 
@@ -1314,7 +1330,9 @@ namespace ZombieSurvivalRun
             }
             else Button(speaker == 0 ? "ДАЛЕЕ  ›" : "НАЧАТЬ ЗАБЕГ", 24, top + 274, 342, 62,
                 Orange, g.AdvanceDialogue, 18);
-            Button("В МЕНЮ", 24, top + 344, 342, 47, Cyan, g.GoMenu, 14);
+            bool skip = g.Replaying && g.Level != 990 && speaker == 0;
+            Button("В МЕНЮ", 24, top + 344, skip ? 164 : 342, 47, Cyan, g.GoMenu, 14);
+            if (skip) Button("К ЗАБЕГУ", 202, top + 344, 164, 47, Cyan, g.SkipReplayDialogue, 14);
             if (firstButton != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
         }

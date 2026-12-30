@@ -138,7 +138,10 @@ namespace ZombieSurvivalRun
             _ => "УДАР БОССА"
         };
         public bool IsShielded => shieldTimer > 0;
-        internal float BonusDuration(BonusKind kind) => kind switch
+        internal float BonusDuration(BonusKind kind) => BaseBonusDuration(kind) +
+            (kind is BonusKind.DoubleDamage or BonusKind.RapidFire or BonusKind.Shield or BonusKind.Magnet
+                ? Expedition.GateSeconds(IsRunning ? Run.gateRank : GateRank) : 0f);
+        float BaseBonusDuration(BonusKind kind) => kind switch
         {
             BonusKind.DoubleDamage => 10f + Chapter,
             BonusKind.RapidFire => 11f,
@@ -200,8 +203,8 @@ namespace ZombieSurvivalRun
         internal int WeaponLevelFor(WeaponType weapon) =>
             Mathf.Clamp(progressStore.GetInt("zsr40_weapon_level_" + (int)weapon, 1), 1, MaxUpgradeLevel);
         internal int CampaignUpgradeCap => ZSRLevelPlan.UpgradeCap(UnlockedLevel);
-        internal int ItemUpgradeCap(ItemType item) => item == ItemType.Medkit
-            ? Mathf.Min(CampaignUpgradeCap, ZSRLevelPlan.MedicalRank) : CampaignUpgradeCap;
+        internal int ItemUpgradeCap(ItemType item) =>
+            ZSRLevelPlan.UpgradeCap(UnlockedLevel, item == ItemType.Medkit);
         internal int WeaponUpgradeCost(WeaponType weapon) => ZSRLevelPlan.WeaponRankCost(WeaponLevelFor(weapon));
 
         public static readonly string[] LevelNames =
@@ -674,6 +677,13 @@ namespace ZombieSurvivalRun
             FrameRunCamera(0f);
         }
 
+        internal void SkipReplayDialogue()
+        {
+            if (State != ZSRState.Briefing || !Replaying || Level == 990 || DialogueIndex != 0) return;
+            DialogueIndex = 1;
+            AdvanceDialogue();
+        }
+
         public void AdvanceDialogue()
         {
             if (State != ZSRState.Briefing) return;
@@ -681,7 +691,7 @@ namespace ZombieSurvivalRun
             CancelGesture();
             State = ZSRState.Playing;
             if (chapterAir != null) chapterAir.Play();
-            Notify(LevelTitle, 2.5f);
+            Notify(Goal, 2.5f);
         }
 
         void ClearRun()
@@ -744,19 +754,19 @@ namespace ZombieSurvivalRun
             DamageFlash = Mathf.Max(0f, DamageFlash - dt);
             noticeTimer = Mathf.Max(0, noticeTimer - dt);
 
-            if (coinTimer <= 0) { SpawnCoins(); coinTimer = 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
+            if (coinTimer <= 0) { SpawnCoins(); coinTimer += 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
             if (gateTimer <= 0 && Elapsed < LevelLength - 13f)
             {
                 SpawnGates();
                 gateTimer += GateInterval(gateIndex, Chapter);
             }
-            if (carTimer <= 0 && Elapsed < LevelLength - 10f) { SpawnObstacle(); carTimer = Plan.HazardDelay(obstacleIndex); }
+            if (carTimer <= 0 && Elapsed < LevelLength - 10f) { SpawnObstacle(); carTimer += Plan.HazardDelay(obstacleIndex); }
             if (Elapsed < LevelLength - (IsBossLevel ? 18f : 5f))
             {
                 if (waveTimer <= 0)
                 {
                     SpawnWave();
-                    waveTimer = Plan.WaveDelay(Elapsed)*WaveScale();
+                    waveTimer += Plan.WaveDelay(Elapsed)*WaveScale();
                 }
                 else if (waveTimer <= .55f && dt <= 1f / 24f)
                     PrepareWaveSlot();
@@ -1004,6 +1014,8 @@ namespace ZombieSurvivalRun
                 var aim = droneTarget ? z.AimPoint : default;
                 if ((droneTarget ? aim.z : z.DistanceZ) < minDepth) continue;
                 float dist = Mathf.Abs((droneTarget ? aim.x : z.X) - lateralCenter);
+                // Last magazine conserves rounds for threats near the runner's path.
+                if (gun && Run.Limited && (z.DistanceZ > 13.5f || dist > 1.65f)) continue;
                 if (dist > 7.3f || (droneTarget && !turret.CanReach(aim))) continue;
                 // Hold a near tie through a lateral step, but always let a clear
                 // shot beat a blocked one. Grenade and drone targeting stay independent.
@@ -1017,7 +1029,7 @@ namespace ZombieSurvivalRun
                 score = candidate;
                 best = z;
             }
-            if (gun) gunTarget = best != null ? best : behindCover;
+            if (gun) gunTarget = best != null || Run.Limited ? best : behindCover;
             return gun ? gunTarget : best;
         }
 
@@ -1052,9 +1064,13 @@ namespace ZombieSurvivalRun
             if (shootTimer > clockTolerance) return;
             if (Ammo<=0 || target == null || Hero.IsUsingItem) { shootTimer = 0f; return; }
             Shoot(target);
+            // At 20 Hz the fastest boosted gun can cross two shot instants.
+            // Account for both rounds but present a single flash and sound.
+            if (shootTimer <= clockTolerance && !reloading && Ammo > 0 && target.Alive && Hero.Health > 0)
+                Shoot(target, false);
         }
 
-        void Shoot(ZSRZombie target)
+        void Shoot(ZSRZombie target, bool present = true)
         {
             var profile = ZSRWeaponProfile.For(Weapon);
             float rate = profile.ShotInterval(SelectedHero);
@@ -1063,24 +1079,27 @@ namespace ZombieSurvivalRun
             // building a backlog during reloads, item use, or a pause.
             shootTimer = Mathf.Max(-FrameStep, shootTimer) + rate;
             Vector3 aim = target.AimPoint;
-            Hero.Fire(aim);
+            if (present) Hero.Fire(aim);
             Vector3 muzzle = Hero.Muzzle;
             // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
-            audioSource.PlayOneShot(NextWeaponReport(Weapon), Run.Has(2) ? .18f : Weapon switch
+            if (present) audioSource.PlayOneShot(NextWeaponReport(Weapon), Run.Has(2) ? .18f : Weapon switch
             {
                 WeaponType.Pistol => .58f, WeaponType.Rifle => .50f,
                 WeaponType.Shotgun => .70f, _ => .26f
             });
-            combatEffects.Discharge(muzzle,aim,Weapon==WeaponType.Shotgun,Run.Has(2));
+            if (present) combatEffects.Discharge(muzzle,aim,Weapon==WeaponType.Shotgun,Run.Has(2));
             if(!FreeAmmo)Ammo--;
             int damage = profile.Damage(runWeaponRank) * (doubleTimer > 0f ? 2 : 1);
             damage=ModifiedDamage(target,damage);
             var hit = target.ShotSurface(muzzle);
             bool blocked = TryShotBlock(muzzle, hit, out var end);
-            if (blocked) SpawnImpact(end, true, end - muzzle);
+            if (blocked)
+            {
+                if (present) SpawnImpact(end, true, end - muzzle);
+            }
             else { target.TakeHit(damage, muzzle, end); HitEffects(target,end,damage); }
             var tracerColor = Run.Active(Power.Fire)?Color.red:Run.Active(Power.Ice)?Color.cyan:profile.Tracer;
-            combatEffects.Streak(muzzle, end, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
+            if (present) combatEffects.Streak(muzzle, end, tracerColor, profile.TracerWidth, Hero.MuzzleAnchor);
             if (Weapon == WeaponType.Shotgun)
             {
                 Vector3 ray = (aim - muzzle).normalized;
@@ -1199,7 +1218,9 @@ namespace ZombieSurvivalRun
 
         void SpawnEnemy(ZombieType type, float x, float z)
         {
-            int limit = IsBossLevel && !bossSpawned && type != ZombieType.Boss ? EnemyLimit - 1 : EnemyLimit;
+            bool waitingForBoss = (IsBossLevel && !bossSpawned) ||
+                (Run.route == Route.Hunt && Run.bosses < 3 && !BossAlive);
+            int limit = waitingForBoss && type != ZombieType.Boss ? EnemyLimit - 1 : EnemyLimit;
             if (enemies.Count >= limit) return;
             var queue = InactiveInfected(type);
             var enemy = queue.Count > 0 ? queue.Dequeue() : CreateInfected(type);
@@ -1447,7 +1468,7 @@ namespace ZombieSurvivalRun
                     else
                     {
                         int hp=Hero.Health;
-                        HealHero(GateHealAmount, false);
+                        HealHero(GateHealAmount + Expedition.ExtraHealing(Run.gateRank), false);
                         if (linked) Notify("+" + (Hero.Health-hp) + " HP  •  +" + ExpeditionRun.LinkCoins + " МОНЕТ", 1.65f);
                     }
                     return;
@@ -1590,8 +1611,8 @@ namespace ZombieSurvivalRun
             drone.Tick(Hero.PositionX, aim, dt);
             droneShotTimer -= dt;
             if (droneShotTimer > 0f || target == null || !drone.IsOnTarget(aim)) return;
-            int itemLevel = ItemLevel(ItemType.Drone);
-            droneShotTimer = Mathf.Max(.35f, .90f - itemLevel * .1f);
+            int itemLevel = Run.droneRank;
+            droneShotTimer = Mathf.Max(-dt, droneShotTimer) + Mathf.Max(.35f, .90f - itemLevel * .1f);
             Vector3 origin = drone.Muzzle;
             drone.Fire();
             bool blocked = TryShotBlock(origin, target.ShotSurface(origin), out var end);
@@ -1620,7 +1641,7 @@ namespace ZombieSurvivalRun
             }
             float reduction = 1f - ArmorReduction(ItemLevel(ItemType.Armor));
             int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * Plan.IncomingDamage * reduction));
-            hitRecovery = Level > 15 ? .26f : 0f;
+            hitRecovery = Level > 15 ? .26f : .18f;
             finalDamage = Mathf.Min(Hero.Health, finalDamage);
             Hero.Health -= finalDamage;
             Run.Hit();
@@ -1636,6 +1657,13 @@ namespace ZombieSurvivalRun
                 audioSource.PlayOneShot(kind == ZSRDamageKind.Collapse ? hitAudio : sound != null ? sound : hitAudio, .86f);
             combatEffects.PlayerHit(Hero.VisualFeet, sourceX, kind == ZSRDamageKind.Acid);
             PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);
+        }
+
+        internal void SmashRubble(Vector3 at)
+        {
+            combatEffects.Crumble(at);
+            combatEffects.Hit(at + Vector3.up * .32f, true, Vector3.forward);
+            audioSource.PlayOneShot(boomAudio, .26f);
         }
 
         public void SpawnImpact(Vector3 position, bool armor, Vector3 incoming = default)

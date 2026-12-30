@@ -10,7 +10,8 @@ namespace ZombieSurvivalRun
         {
             if(!IsRunning || Hero.Health<=0 || (uint)i>=3 || Stock(i)<=0)return;
             int tool=Run.slots[i];
-            if(tool!=2 && Hero.IsUsingItem)return;
+            if (tool != 2 && Hero.IsUsingItem) return;
+            if (Run.ToolRemaining(tool, droneTimer, shieldTimer) > 0f) return;
             Vector3 at=Hero.VisualFeet;
             var target=tool is 9 or 12 ? FindTarget() : null;
             switch(tool)
@@ -146,9 +147,11 @@ namespace ZombieSurvivalRun
             if(Run.Active(Power.Fire))target.Ignite(damage);
             if(Run.Active(Power.Blast))
             {
-                combatEffects.Hit(hit,false);
-                foreach(var z in enemies)
-                    if(z!=target && z.Alive && (z.AimPoint-hit).sqrMagnitude<5)z.TakeHit(damage/2,hit);
+                combatEffects.BlastRound(hit);
+                float depth = DepthRatio;
+                foreach (var z in enemies)
+                    if (z != target && z.Alive && ExplosionDistance(z.AimPoint, hit, depth) < 2.24f)
+                        z.TakeHit(damage / 2, hit);
             }
             if(Run.Active(Power.Bounce))
             {
@@ -186,7 +189,7 @@ namespace ZombieSurvivalRun
                 Run.fireTick-=dt;
                 if(Run.fireTick<=0)
                 {
-                    Run.fireTick=.32f;
+                    Run.fireTick+=.32f;
                     for(int i=1;i<=4;i++)combatEffects.Hit(new Vector3(Run.fireX,.15f,i*2.7f),true);
                     foreach(var z in enemies) if(z.Alive && Mathf.Abs(z.X-Run.fireX)<1.6f && z.DistanceZ<13 && z.DistanceZ>0)
                         z.Ignite(110);
@@ -196,7 +199,7 @@ namespace ZombieSurvivalRun
             Run.robot=Mathf.Max(0,Run.robot-dt);
             if((Run.turret>0 || Run.robot>0) && (Run.supportFire-=dt)<=0)
             {
-                Run.supportFire=.32f;
+                Run.supportFire+=.32f;
                 if(Run.turret>0) SupportShot(Run.turretX,false);
                 if(Run.robot>0) SupportShot(RobotPosition().x,true);
             }
@@ -226,14 +229,23 @@ namespace ZombieSurvivalRun
         {
             if(Hero.Health<=0)return;
             Run.streak++;
+            bool personalBest = Run.streak > Run.best;
             Run.best=Mathf.Max(Run.streak,Run.best);
             Run.Gain(6);
             if(Run.Active(Power.Drain))Hero.Health=Mathf.Min(Hero.MaxHealth,Hero.Health+3);
             int n=Run.streak;
             if(n==50){doubleTimer=Mathf.Max(7,doubleTimer);rapidTimer=Mathf.Max(7,rapidTimer);}
-            if(n==100)Earned+=1000;
+            if(n==100 && personalBest)Earned+=1000;
             if(n is 5 or 10 or 20 or 35 or 50 or 100)Notify("СЕРИЯ  "+n,1);
-            if(z.Kind==ZombieType.Boss)Run.bosses++;
+            if (z.Kind == ZombieType.Boss)
+            {
+                Run.bosses++;
+                if (Run.route == Route.Hunt && Run.bosses < 3)
+                {
+                    Run.nextEvent = Elapsed + 3.25f;
+                    Notify("БОСС ПОВЕРЖЕН  •  " + Run.bosses + " / 3", 1.6f);
+                }
+            }
             int value=z.Kind switch {ZombieType.Boss=>1200,ZombieType.Brute=>115,ZombieType.Armored=>44,_=>20};
             Earned+=Expedition.Reward(n,value,Run.Active(Power.Gold));
             if(z.strain==Strain.Exploder)z.DetonateStrain();

@@ -115,7 +115,11 @@ namespace ZombieSurvivalRun
             {
                 rush=Mathf.Max(0,rush-dt);
                 heroX=rushLane;
-                if(rush<.8f)return 2.3f;
+                if (rush < .8f)
+                {
+                    float drive = Mathf.Min((.8f - rush) / .16f, rush / .14f);
+                    return Mathf.SmoothStep(1f, 2.3f, drive);
+                }
             }
             return strain==Strain.Shade && g.Run.Dark ? 1.8f:1;
         }
