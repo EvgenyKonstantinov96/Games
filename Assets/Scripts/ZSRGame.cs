@@ -202,7 +202,6 @@ namespace ZombieSurvivalRun
         public int UpgradeCost => WeaponUpgradeCost(Weapon);
         internal int WeaponLevelFor(WeaponType weapon) =>
             Mathf.Clamp(progressStore.GetInt("zsr40_weapon_level_" + (int)weapon, 1), 1, MaxUpgradeLevel);
-        internal int CampaignUpgradeCap => ZSRLevelPlan.UpgradeCap(UnlockedLevel);
         internal int ItemUpgradeCap(ItemType item) =>
             ZSRLevelPlan.UpgradeCap(UnlockedLevel, item == ItemType.Medkit);
         internal int WeaponUpgradeCost(WeaponType weapon) => ZSRLevelPlan.WeaponRankCost(WeaponLevelFor(weapon));
@@ -745,14 +744,16 @@ namespace ZombieSurvivalRun
             foreach (var chunk in road) chunk.Tick(dt * PavementSpeed);
             combatEffects.SetClock(dt, Time.deltaTime);
             roadLight?.Steps.Advance(dt, dt * PavementSpeed);
-            UpdateField(dt);
-            if(Hero.Health<=0)return;
-
-            waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
+            // All contact sources see the same recovery window, including
+            // the pursuing horde. Never age a new hit twice on its first frame.
             TickBonuses(dt);
             hitRecovery = Mathf.Max(0, hitRecovery - dt);
             DamageFlash = Mathf.Max(0f, DamageFlash - dt);
             noticeTimer = Mathf.Max(0, noticeTimer - dt);
+            UpdateField(dt);
+            if (Hero.Health <= 0) return;
+
+            waveTimer -= dt; coinTimer -= dt; gateTimer -= dt; carTimer -= dt;
 
             if (coinTimer <= 0) { SpawnCoins(); coinTimer += 2.4f + Plan.Roll(6, coinIndex) * 1.9f; }
             if (gateTimer <= 0 && Elapsed < LevelLength - 13f)
@@ -1029,7 +1030,7 @@ namespace ZombieSurvivalRun
                 score = candidate;
                 best = z;
             }
-            if (gun) gunTarget = best != null || Run.Limited ? best : behindCover;
+            if (gun) gunTarget = best == null && !Run.Limited ? behindCover : best;
             return gun ? gunTarget : best;
         }
 

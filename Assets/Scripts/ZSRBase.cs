@@ -113,9 +113,12 @@ namespace ZombieSurvivalRun
 
         internal string Goal => Run.route switch
         {
-            Route.Daily=>DailyGoal(Run.day), Route.Rescue=>"Спасено "+Run.rescued+" / 3",
+            Route.Daily=>DailyGoal(Run.day),
+            Route.Rescue=>Run.rescued < 3 ? "Спасено "+Run.rescued+" / 3" : "Цель выполнена  •  "+Run.rescued+" / 5",
             Route.Hunt=>"Боссы "+Run.bosses+" / 3", Route.Endless=>(int)Run.distance+" м",
-            Route.Campaign=>Expedition.Tasks[Expedition.Task(Level)], _=>Expedition.Routes[(int)Run.route]
+            Route.LastMag=>Ammo > 0 ? "Экономь патроны  •  45 с" : "Уклоняйся до финиша",
+            Route.Night=>"Держись в свете фонаря", Route.Survival=>"Выдержи натиск орды",
+            _=>Expedition.Tasks[Expedition.Task(Level)]
         };
         internal static string DailyGoal(int day)=>(day%3) switch
         {
@@ -146,7 +149,11 @@ namespace ZombieSurvivalRun
             };
             string record = Expedition.RecordKey(Run.route);
             int best = Read(record);
-            if (score > best) Write(record, best = score);
+            if (score > best)
+            {
+                best = score;
+                Write(record, best);
+            }
             RunResult = Run.route switch
             {
                 Route.Endless => distance + " м   •   Рекорд " + best + " м",

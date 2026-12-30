@@ -28,7 +28,7 @@ def extract():
             "} } namespace ZombieSurvivalRun { " +
             block(game, "public enum ZSRState") + " partial class ZSRGame { " +
             "\n".join(block(game, member) for member in
-                      ("public void StartLevel(", "public void AdvanceDialogue()", "public void GoMenu()",
+                      ("public void StartLevel(", "public void AdvanceDialogue()", "internal void SkipReplayDialogue()", "public void GoMenu()",
                        "public void GoArsenal()")) + "} }")
 
 

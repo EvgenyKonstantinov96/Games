@@ -523,6 +523,7 @@ namespace ZombieSurvivalRun
             int info=ticks>0 || count>0 ? 0 : r.route switch
             {
                 Route.Endless=>(int)r.distance, Route.Hunt=>r.bosses, Route.Rescue=>r.rescued,
+                Route.LastMag=>g.Ammo == 0 ? 1 : 0,
                 Route.Daily=>(r.day%3) switch {0=>g.Eliminated,2=>r.best,_=>0}, _=>0
             };
             // The slim meter survives when a route warning takes text priority.

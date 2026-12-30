@@ -475,6 +475,17 @@ static class Program
   game.UnlockedLevel=game.Level=151; game.ClearedLevel=150;
   game.Coins=20758; game.SelectedHero=1; game.Weapon=WeaponType.Rifle;
   game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));
+  Tap("РЕЖИМЫ");
+  for(int mode=1;mode<=7;mode++)
+  {
+   Tap(Expedition.Routes[mode]);
+   Assert(game.State==ZSRState.Playing && game.Run.route==(Route)mode,"Start selected mode");
+   game.State=ZSRState.Defeat;Draw();
+   Tap("РЕЖИМЫ");
+   Assert(game.State==ZSRState.Base && Find("Кампания").interactable,"Return to modes after result");
+  }
+  game.Run=new ExpeditionRun(); game.GoMenu(); Draw();
+  Console.WriteLine("MODE NAVIGATION PASS: all seven side routes and result shortcuts.");
   Tap("БОНУСЫ");
   Assert(game.State==ZSRState.Bonuses && HasText("ВОРОТА   0 / 10"),"Gate research shortcut");
   Dump(Path.Combine(Output,"research.json"));

@@ -275,6 +275,17 @@ namespace ZombieSurvivalRun
                 game.GoMenu();
                 Assert(game.Level == 1, "explicit mission overridden after leaving results");
             }
+            foreach (int level in new[] { 1, 15, 65, 990 })
+            foreach (bool replay in new[] { false, true })
+            {
+                var game = new ZSRGame { ClearedLevel = replay ? level : level - 1 };
+                game.StartLevel(level);
+                game.SkipReplayDialogue();
+                bool skip = replay && level != 990;
+                Assert(game.IsRunning == skip && game.Elapsed == 0f && game.Cancellations == (skip ? 2 : 1),
+                    "Preserve first view and final choice, reset input when skipping");
+            }
+            Console.WriteLine("BRIEFING PASS: 8 first/replay skip attempts, including the mandatory choice.");
             Console.WriteLine("CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.");
             for (int level = 1; level <= 1000; level++)
             {

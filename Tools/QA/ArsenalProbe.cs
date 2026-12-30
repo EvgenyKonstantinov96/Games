@@ -31,7 +31,7 @@ namespace ZombieSurvivalRun
 {
     public sealed partial class ZSRGame
     {
-        public int Eliminated,DialogueIndex;
+        public int Eliminated,DialogueIndex,Ammo;
         void AdvanceDialogue(){}
         void StartLevel(int level)=>PrepareExpedition();
 
