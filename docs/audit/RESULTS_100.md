@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Сигнал для двоих, физика обрыва и парные ворота](SIGNAL_RU.md) · [Проверки](SIGNAL_CHECKS.txt). Код `43c21ec`. Для проверки в Play Mode и на Android нужна лицензия Unity. **2 PASS, 98 BLOCKED, 0 FAIL**.
+
 [Серии забегов и сюжетный бестиарий](TRAILS_RU.md) · [Проверки](TRAILS_CHECKS.txt). Код `0fae3bf`. Play Mode и Android остаются заблокированы. **2 PASS, 98 BLOCKED, 0 FAIL**.
 
 [Галерея режимов и полевой журнал](FIELD_GUIDE_RU.md) · [Проверки](FIELD_GUIDE_CHECKS.txt). Код `ab7600f` и `7562072`. Проверка в Play Mode и на Android остаётся заблокированной. **2 PASS, 98 BLOCKED, 0 FAIL**.
