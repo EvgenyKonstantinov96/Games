@@ -147,6 +147,19 @@ namespace ZombieSurvivalRun
                 {
                     shape.Drop(mesh,frame/60f);
                     Require(mesh.v.Count==count);
+                    int slabs=0;
+                    for(int i=0;i<count;i++)
+                    {
+                        if (start[i].y!=0 || mesh.colors[i].g!=0 || mesh.colors[i].b!=0) continue;
+                        // Lengths of all top edges, diagonals and one vertical side.
+                        for (int j=i;j<i+4;j++)
+                        for (int k=j+1;k<i+4;k++)
+                            Require(Near((start[j]-start[k]).magnitude,(mesh.v[j]-mesh.v[k]).magnitude));
+                        Require(Near((mesh.v[i+4]-mesh.v[i+7]).magnitude,.21f));
+                        slabs++;
+                        i+=19;
+                    }
+                    Require(slabs==32);
                     for(int i=0;i<count;i++)
                     {
                         var p=mesh.v[i];
@@ -157,7 +170,7 @@ namespace ZombieSurvivalRun
                 }
                 Require(lips==64);
             }
-            Console.WriteLine("RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 slabs, monotone descent and bounds.");
+            Console.WriteLine("RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 rigid slabs, 61 phases, monotone descent and bounds.");
         }
         static void CheckBurns()
         {
@@ -184,6 +197,21 @@ namespace ZombieSurvivalRun
                 }
                 Require(mesh.n==0);
             }
+            foreach (int hz in new[]{20,30,60,120})
+            {
+                bool bounce=false, settled=false;
+                float lastX=0f;
+                for(int i=0;i<=hz*2;i++)
+                {
+                    if(!ZSRRoadBatch.Fragment(new Vector3(4,3,-2),i/(float)hz,out var p,out var v))
+                    { settled=true;continue; }
+                    Require(!settled && p.y>=-.00001f && p.x>=lastX && Near(p.z,-.5f*p.x));
+                    if(v.x<4f && v.y>0f) bounce=true;
+                    lastX=p.x;
+                }
+                Require(bounce && settled);
+            }
+            Console.WriteLine("DEBRIS PASS: one rebound, ground clearance and rest at 20/30/60/120 Hz.");
             long before=GC.GetAllocatedBytesForCurrentThread();
             for(int i=0;i<2048;i++)
             {

@@ -117,7 +117,7 @@ namespace ZombieSurvivalRun
         const float HalfWidth=1.25f, HalfDeck=4.85f, HalfChunk=23f, Period=23f;
         const int Rows=16;
         const float Step=2f*HalfLength/Rows;
-        readonly List<Vector3> pos=new(1536), fallen=new(1536);
+        readonly List<Vector3> pos=new(1536);
         readonly List<Vector2> uv=new(1536);
         readonly List<Color> tint=new(1536);
         readonly List<int> indices=new(2304);
@@ -125,8 +125,15 @@ namespace ZombieSurvivalRun
         readonly List<Vector2> lane=new(160);
         readonly List<int> faces=new(240);
         float crossingX, centerZ;
-        readonly List<float> delay=new(1536);
-        float release;
+        // Four top vertices plus four closed sides per slab. The wall,
+        // exposed steel and floor stay fixed while the deck breaks away.
+        const int SlabSize = 20;
+        struct Slab
+        {
+            public int first;
+            public float pivot, delay, angle, sink;
+        }
+        readonly Slab[] slabs = new Slab[Rows * 2];
 
         static float Rough(int k) => ((k*137+59)*(k*53+7)%251)/251f;
         static float Edge(int i,int side)
@@ -188,19 +195,18 @@ namespace ZombieSurvivalRun
             list.Add(k);list.Add(k+2);list.Add(k+3);
         }
 
-        void Vertex(Vector3 p,Vector3 end,float light,float aggregate,float rust)
+        void Vertex(Vector3 p,float light,float aggregate,float rust)
         {
             uv.Add(UV(crossingX+p.x,centerZ+p.z));
-            delay.Add(release);
-            pos.Add(p); fallen.Add(end); tint.Add(new Color(light,aggregate,rust,1));
+            pos.Add(p); tint.Add(new Color(light,aggregate,rust,1));
         }
 
         void Wall(Vector3 a,Vector3 b)
         {
             int k=pos.Count;
-            Vertex(a,a,.93f,1,0); Vertex(b,b,.90f,1,0);
-            Vertex(b+Vector3.down*1.35f,b+Vector3.down*1.35f,.04f,1,0);
-            Vertex(a+Vector3.down*1.35f,a+Vector3.down*1.35f,.04f,1,0);
+            Vertex(a,.93f,1,0); Vertex(b,.90f,1,0);
+            Vertex(b+Vector3.down*1.35f,.04f,1,0);
+            Vertex(a+Vector3.down*1.35f,.04f,1,0);
             Face(indices,k);
         }
 
@@ -213,8 +219,8 @@ namespace ZombieSurvivalRun
             {
                 int k=pos.Count;
                 float light=j==3?.94f:.46f;
-                Vertex(start+u,start+u,light,0,1);Vertex(end+u,end+u,light,0,1);
-                Vertex(end+v,end+v,light,0,1);Vertex(start+v,start+v,light,0,1);
+                Vertex(start+u,light,0,1);Vertex(end+u,light,0,1);
+                Vertex(end+v,light,0,1);Vertex(start+v,light,0,1);
                 Face(indices,k);
                 (u,v)=(v,-u);
             }
@@ -223,18 +229,20 @@ namespace ZombieSurvivalRun
         internal void Build(float x,float local)
         {
             crossingX=x;centerZ=local;
-            pos.Clear();fallen.Clear();uv.Clear();tint.Clear();indices.Clear();delay.Clear();
+            pos.Clear();uv.Clear();tint.Clear();indices.Clear();
             // The dark bottom occludes scenery below the bridge.
             int k=pos.Count;
             for(int i=0;i<4;i++)
             {
                 var p=Point(i<2?-1.31f:1.31f,i==0||i==3?0:Rows,-1.34f);
-                Vertex(p,p,.02f,1,0);
+                Vertex(p,.02f,1,0);
             }
             Face(indices,k);
             BuildSide(-1);BuildSide(1);
             Wall(Point(Edge(0,-1),0),Point(Edge(0,1),0));
             Wall(Point(Edge(Rows,1),Rows),Point(Edge(Rows,-1),Rows));
+            animated.Clear();
+            animated.AddRange(pos);
         }
 
         void BuildSide(int side)
@@ -252,36 +260,33 @@ namespace ZombieSurvivalRun
                     Rod(anchor,kink);
                     Rod(kink,kink+new Vector3(-side*(.10f+r*.22f),-.15f*r,.11f*(r-.5f)));
                 }
-                // Independent fragments sag towards the centre and separate
-                // along their seams. Keep their broken faces closed.
-                // A crack races toward the runner. Every vertex on one
-                // fragment shares its detachment time, including the sides.
-                release=.24f*(Rows-i-1)/(Rows-1)+.14f*r;
+                // Use the outermost corner as a hinge. The narrow end
+                // pieces have to detach further to clear the runner's path.
+                var c=Point(Split(i+1),i+1);
+                var d=Point(Split(i),i);
                 int k=pos.Count;
-                float sink=r*.54f;
-                SlabVertex(a,.09f+sink,r);
-                SlabVertex(b,.11f+sink,r);
-                SlabVertex(Point(Split(i+1),i+1),.98f+sink,r,side);
-                SlabVertex(Point(Split(i),i),1.05f+sink,r,side);
+                float pivot=side*Mathf.Max(Mathf.Abs(a.x),Mathf.Abs(b.x));
+                float angle=.84f+.32f*r;
+                float width=Mathf.Min(Mathf.Abs(c.x-pivot),Mathf.Abs(d.x-pivot));
+                slabs[i+(side>0?Rows:0)] = new Slab {
+                    first=k, pivot=pivot, angle=side*angle,
+                    delay=.24f*(Rows-i-1)/(Rows-1)+.14f*r,
+                    sink=Mathf.Max(.34f+.12f*r,1.01f-width*Mathf.Sin(angle))
+                };
+                Vertex(a,.96f,0,0); Vertex(b,.96f,0,0);
+                Vertex(c,.96f,0,0); Vertex(d,.96f,0,0);
                 Face(indices,k);
                 for(int j=0;j<4;j++)
                 {
                     int m=k+j,n=k+((j+1)%4),v=pos.Count;
                     var down=Vector3.down*.21f;
-                    Vertex(pos[m],fallen[m],.72f,1,0);
-                    Vertex(pos[n],fallen[n],.72f,1,0);
-                    Vertex(pos[n]+down,fallen[n]+down,.16f,1,0);
-                    Vertex(pos[m]+down,fallen[m]+down,.16f,1,0);
+                    Vertex(pos[m],.72f,1,0);
+                    Vertex(pos[n],.72f,1,0);
+                    Vertex(pos[n]+down,.16f,1,0);
+                    Vertex(pos[m]+down,.16f,1,0);
                     Face(indices,v);
                 }
-                release=0f;
             }
-        }
-
-        void SlabVertex(Vector3 p,float drop,float r,int lip=0)
-        {
-            var end=p+new Vector3(lip*(.26f+r*.18f)-p.x*.11f,-drop,(r-.5f)*.17f);
-            Vertex(p,end,.96f,0,0);
         }
 
         internal void Upload(Mesh mesh)
@@ -294,11 +299,18 @@ namespace ZombieSurvivalRun
         readonly List<Vector3> animated=new(1536);
         internal void Drop(Mesh mesh,float amount)
         {
-            animated.Clear();
-            for(int i=0;i<pos.Count;i++)
+            foreach (var slab in slabs)
             {
-                float t=Mathf.Clamp01((amount-delay[i])/(1f-delay[i]));
-                animated.Add(Vector3.Lerp(pos[i],fallen[i],t*t));
+                float t=Mathf.Clamp01((amount-slab.delay)/(1f-slab.delay));
+                float fall=t*t;
+                float cos=Mathf.Cos(slab.angle*fall), sin=Mathf.Sin(slab.angle*fall);
+                float drop=slab.sink*fall;
+                for(int i=slab.first;i<slab.first+SlabSize;i++)
+                {
+                    Vector3 p=pos[i];
+                    float x=p.x-slab.pivot;
+                    animated[i]=new Vector3(slab.pivot+x*cos-p.y*sin, p.y*cos+x*sin-drop, p.z);
+                }
             }
             mesh.SetVertices(animated);
         }

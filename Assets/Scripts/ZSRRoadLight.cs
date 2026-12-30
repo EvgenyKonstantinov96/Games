@@ -331,6 +331,28 @@ namespace ZombieSurvivalRun
             burnCursor=(index+1)%burns.Length;
         }
 
+        // Analytic flight and a single dissipative impact. Use time since
+        // detonation so low frame rates cannot skip the ground collision.
+        internal static bool Fragment(Vector3 velocity, float age, out Vector3 offset, out Vector3 tangent)
+        {
+            const float gravity=15f, height=.18f;
+            float contactSpeed=Mathf.Sqrt(velocity.y*velocity.y+2f*gravity*height);
+            float contact=(velocity.y+contactSpeed)/gravity;
+            float time=age;
+            offset=Vector3.up*height;
+            tangent=velocity;
+            if (age>=contact)
+            {
+                time=age-contact;
+                offset=new Vector3(velocity.x*contact,0f,velocity.z*contact);
+                tangent=new Vector3(velocity.x*.52f,contactSpeed*.28f,velocity.z*.52f);
+                if (time>=2f*tangent.y/gravity) return false;
+            }
+            offset+=tangent*time-Vector3.up*(.5f*gravity*time*time);
+            tangent.y-=gravity*time;
+            return true;
+        }
+
         internal void DrawBlasts(bool economy)
         {
             // Complete the ground flash and scar before spending any spare
@@ -363,12 +385,14 @@ namespace ZombieSurvivalRun
                 for(int j=0;j<lobes;j++)
                 {
                     float sign=j%2==0?1f:-1f;
+                    float roll=(j+b.seed)*1.71f+sign*age*1.8f;
+                    var axis=new Vector3(Mathf.Cos(roll),Mathf.Sin(roll),0f);
                     Vector3 drift=new Vector3(sign*(j<2?.37f:.76f)*size+.37f*age,
-                        (j<2?.32f:-.25f)*size,.12f*sign);
-                    Quad(rise+drift, Vector3.right*size,Vector3.up*size*1.11f,
+                        (j<2?.32f:-.25f)*size,.12f*sign)+axis*(.21f*size);
+                    Quad(rise+drift,axis*size,new Vector3(-axis.y,axis.x,0f)*(size*1.11f),
                         new Color(.16f,.14f,.155f),.88f*(1f-phase)*fade,5,phase);
                 }
-                if(age>.62f)continue;
+                if(age>1.2f)continue;
                 int count=economy?5:12;
                 for (int j=0;j<count;j++)
                 {
@@ -376,15 +400,16 @@ namespace ZombieSurvivalRun
                     float h=2.45f+((j*7+b.seed)%11)*.35f;
                     float speed=2.55f+((j*3+1)%7)*.51f;
                     Vector3 v=new Vector3(Mathf.Cos(angle)*speed,h,Mathf.Sin(angle)*speed*b.ratio);
-                    Vector3 head=b.center+v*age+Vector3.up*(.18f-9f*age*age);
-                    if(head.y<0f)continue;
-                    // Project a short segment of the actual ballistic path.
-                    Vector3 tail=(v-Vector3.up*(18f*age))*.023f;
+                    if(!Fragment(v,age,out var offset,out var velocity))continue;
+                    Vector3 head=b.center+offset;
+                    Vector3 tail=velocity*.023f;
+                    // During rebound the visible streak must end at the deck.
+                    if(tail.y>0f) tail*=Mathf.Min(1f,offset.y/(2f*tail.y));
                     var width=new Vector3(tail.y,-tail.x,0f).normalized*(j%3==0?.034f:.017f);
                     if(j%3==0)
                         Quad(head,width,tail*.44f,new Color(.17f,.12f,.09f),fade*.94f,0);
                     else
-                        Quad(head-tail,width,tail,new Color(1f,.62f,.16f),fade*(1f-age/.62f),2);
+                        Quad(head-tail,width,tail,new Color(1f,.62f,.16f),fade*(1f-age/1.2f),2);
                 }
             }
         }

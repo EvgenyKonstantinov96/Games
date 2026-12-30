@@ -1556,7 +1556,8 @@ namespace ZombieSurvivalRun
                 float distance = ExplosionDistance(zombie.AimPoint, damageCenter, depthRatio);
                 if (distance > radius) continue;
                 float falloff = 1f - .52f * (distance / radius);
-                zombie.TakeHit(Mathf.Max(1, Mathf.RoundToInt(grenadeDamage * falloff)), damageCenter);
+                zombie.TakeBlast(Mathf.Max(1, Mathf.RoundToInt(grenadeDamage * falloff)), damageCenter,
+                    1f - .85f * distance / radius);
                 hits++;
             }
             Notify("ГРАНАТА • " + hits + " ЦЕЛЕЙ", 1.6f);

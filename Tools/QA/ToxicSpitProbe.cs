@@ -241,6 +241,7 @@ namespace ZombieSurvivalRun
         readonly MonoBehaviour lamp=new();
         bool blackout;
         void HealHero(int amount,bool kit)=>Hero.Health=Math.Min(Hero.MaxHealth,Hero.Health+amount);
+        internal void TestBlast(Vector3 p) => Blast(p,4f,100);
         internal void StepField(float dt)=>UpdateField(dt);
         internal void SetTime(float t)=>Elapsed=t;
         internal void Supply(bool surge)
@@ -1184,6 +1185,18 @@ static class ToxicSpitProbe
 
     static void CheckField()
     {
+        foreach (float x in new[] { 0f, 2f, 4f, 4.01f })
+        {
+            var field = new ZSRGame(1000);
+            field.Spawn(ZombieType.Brute, 24, x);
+            var target = field.First;
+            float hp = target.HitPoints;
+            field.TestBlast(new Vector3(0,0,target.transform.position.z));
+            int expected = x == 0 ? 100 : x == 2 ? Mathf.RoundToInt(72.5f) : x == 4 ? 45 : 0;
+            Require(hp - target.HitPoints == expected, $"blast falloff at {x} got {hp-target.HitPoints}");
+        }
+        Console.WriteLine("BLAST RADIUS PASS: centre, midpoint, edge, outside.");
+
         foreach (int hz in new[] { 24, 30, 60, 120 })
         foreach (ZombieType kind in Enum.GetValues(typeof(ZombieType)))
         {

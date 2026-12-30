@@ -12,11 +12,11 @@ namespace ZombieSurvivalRun
         float acceleration, lateralLimit, impulseScale, turnLimit;
         float sideSpeed, facingSpeed, bank, pitch, roll, slideZ, hitRecovery;
         float fallTurn, fallAge, fallHeading;
-        Vector2 impulse;
+        Vector2 impulse, blast;
 
         internal float Yaw { get; private set; }
-        internal float Pitch => pitch;
-        internal float Roll => roll + bank;
+        internal float Pitch => Mathf.Clamp(pitch, -13f, 13f);
+        internal float Roll => Mathf.Clamp(roll + bank, -16f, 16f);
         internal float SideSpeed => sideSpeed;
 
         // The authored attack peaks at 63% of the Brute's 18 frames,
@@ -79,6 +79,7 @@ namespace ZombieSurvivalRun
         {
             if (outward * sideSpeed > 0f) sideSpeed = 0f;
             if (outward * impulse.x > 0f) impulse.x = 0f;
+            if (outward * blast.x > 0f) blast.x = 0f;
         }
 
         internal void Reset(ZombieType type)
@@ -97,11 +98,21 @@ namespace ZombieSurvivalRun
             };
         }
 
-        internal bool Hit(Vector2 away, int damage, float health)
+        internal bool Hit(Vector2 away, int damage, float health, float pressure = 0f)
         {
             if (away.sqrMagnitude < .0001f) away = Vector2.up;
-            float strength = (.85f + 2.2f * Mathf.Clamp01(damage / Mathf.Max(1f, health))) * impulseScale;
-            impulse = Vector2.ClampMagnitude(impulse + away.normalized * strength, 3.2f * impulseScale);
+            // Blast velocity is in scene metres/sec, including after a lethal hit.
+            // Keep it independent of the smaller, course-scaled bullet response.
+            if (pressure > 0f)
+            {
+                float kick = (2.8f + 3.8f * pressure) * impulseScale;
+                blast = Vector2.ClampMagnitude(blast + away.normalized * kick, 6.6f * impulseScale);
+            }
+            else
+            {
+                float strength = (.85f + 2.2f * Mathf.Clamp01(damage / Mathf.Max(1f, health))) * impulseScale;
+                impulse = Vector2.ClampMagnitude(impulse + away.normalized * strength, 3.2f * impulseScale);
+            }
             // Fast weapons still transfer impulse every time. Allow the current
             // authored flinch to play through instead of restarting at frame one.
             if (hitRecovery > 0f) return false;
@@ -126,7 +137,7 @@ namespace ZombieSurvivalRun
             return (dx > 0f ? 1f : -1f) * overlap * depthWeight * 1.15f;
         }
 
-        internal Vector2 Pursue(float dx, float groundStride, float courseApproach, float dt, float crowd = 0f)
+        internal Vector2 Pursue(float dx, float groundStride, float courseApproach, float dt, float crowd = 0f, float depthRatio = 1f)
         {
             if (dt <= 0f) return Vector2.zero;
             float target = Mathf.Clamp(Mathf.Clamp(dx, -1f, 1f) + Mathf.Clamp(crowd, -1.15f, 1.15f),
@@ -145,9 +156,20 @@ namespace ZombieSurvivalRun
             bank = 4f * (sideSpeed - facingSpeed);
             Yaw = Mathf.Clamp(Mathf.Atan2(facingSpeed, Mathf.Max(.6f, groundStride)) * Mathf.Rad2Deg,
                 -turnLimit, turnLimit);
-            var push = AdvanceImpulse(dt);
+            var push = AdvanceImpulse(dt, depthRatio);
             if (kind == ZombieType.Boss) return new Vector2(sideTravel, -2.5f * dt);
             return new Vector2(sideTravel + push.x, push.y - courseApproach * dt);
+        }
+
+        internal Vector2 FrozenStep(float pavement, float depthRatio, float dt)
+        {
+            if (dt <= 0f) return Vector2.zero;
+            // Stop the stride but resolve impacts now, never bank them until thaw.
+            sideSpeed = 0f;
+            bank *= Mathf.Exp(-PoseResponse * dt);
+            Vector2 push = AdvanceImpulse(dt, depthRatio);
+            return kind == ZombieType.Boss ? Vector2.zero :
+                new Vector2(push.x, push.y - pavement * dt / depthRatio);
         }
 
         internal void Fall(float strideSpeed, float longitudinalImpulseScale = 1f)
@@ -157,7 +179,7 @@ namespace ZombieSurvivalRun
             // and existing momentum. Stop rotating before the shoulder lands.
             fallHeading = Yaw;
             fallAge = 0f;
-            fallTurn = Mathf.Clamp(impulse.x * 10f + sideSpeed * 4f, -24f, 24f);
+            fallTurn = Mathf.Clamp((impulse.x + blast.x) * 10f + sideSpeed * 4f, -24f, 24f);
             impulse.y *= longitudinalImpulseScale;
         }
 
@@ -176,19 +198,22 @@ namespace ZombieSurvivalRun
             return motion + AdvanceImpulse(dt);
         }
 
-        Vector2 AdvanceImpulse(float dt)
+        Vector2 AdvanceImpulse(float dt, float depthRatio = 1f)
         {
             hitRecovery = Mathf.Max(0f, hitRecovery - dt);
             // Most actors have not yet been hit. Avoid both exponentials
             // without clipping any non-zero impulse or residual pose.
-            if (impulse.x == 0f && impulse.y == 0f && pitch == 0f && roll == 0f) return Vector2.zero;
+            if (impulse.x == 0f && impulse.y == 0f && blast.x == 0f && blast.y == 0f && pitch == 0f && roll == 0f) return Vector2.zero;
             float retained = Mathf.Exp(-Drag * dt);
             float poseDecay = Mathf.Exp(-PoseResponse * dt);
             float transfer = PoseResponse / (PoseResponse - Drag) * (retained - poseDecay);
-            pitch = pitch * poseDecay - impulse.y * 5f * transfer;
-            roll = roll * poseDecay + impulse.x * 6f * transfer;
-            Vector2 travel = impulse * ((1f - retained) / Drag);
+            var force = impulse + blast;
+            pitch = pitch * poseDecay - force.y * 5f * transfer;
+            roll = roll * poseDecay + force.x * 6f * transfer;
+            float seconds = (1f - retained) / Drag;
+            var travel = new Vector2(impulse.x + blast.x, impulse.y + blast.y / depthRatio) * seconds;
             impulse *= retained;
+            blast *= retained;
             return travel;
         }
     }

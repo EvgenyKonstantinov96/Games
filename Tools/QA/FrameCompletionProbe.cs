@@ -96,6 +96,7 @@ namespace ZombieSurvivalRun
         public Vector3 AimPoint => transform.position + Vector3.up;
         public float DistanceZ => 0f; public Vector3 TravelVelocity => Vector3.zero;
         public bool Alive = true; public int Hits;
+        public void TakeBlast(int damage,Vector3 at,float pressure) => TakeHit(damage,at);
         public void TakeHit(int damage,Vector3 at) { Hits++; Alive = false; }
     }
     class Music { public void Mix(int state,float time) {} }

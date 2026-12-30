@@ -433,13 +433,18 @@ namespace ZombieSurvivalRun
 
         public void TakeHit(int damage, Vector3 source) => TakeHit(damage, source, AimPoint);
 
-        internal void TakeHit(int damage, Vector3 source, Vector3 impact)
+        internal void TakeBlast(int damage, Vector3 center, float pressure)
+        {
+            TakeHit(damage, center, AimPoint, Mathf.Clamp01(pressure));
+        }
+
+        internal void TakeHit(int damage, Vector3 source, Vector3 impact, float pressure = 0f)
         {
             if (!Alive || damage <= 0) return;
             hitPoints -= ZSRGame.Instance.Protect(this,damage);
             stagger = Mathf.Min(1f, stagger + .40f);
             Vector3 direction = transform.position - source;
-            bool flinch = motion.Hit(new Vector2(direction.x, direction.z), damage, maxHitPoints);
+            bool flinch = motion.Hit(new Vector2(direction.x, direction.z), damage, maxHitPoints, pressure);
             ZSRGame.Instance.SpawnImpact(impact, Kind == ZombieType.Armored, impact - source);
             if (hitPoints > 0 && flinch)
             {
@@ -481,7 +486,9 @@ namespace ZombieSurvivalRun
                 float t = 1 - Mathf.Clamp01(deathTime / .95f);
                 if (rigged == null && production == null) body.localEulerAngles = new Vector3(t * 75, 0, t * 54);
                 Vector2 slide = motion.Slide(ZSRGame.Instance.PavementSpeed, dt);
-                transform.position += new Vector3(slide.x, 0, slide.y);
+                Vector3 landing = transform.position + new Vector3(slide.x, 0, slide.y);
+                landing.x = Mathf.Clamp(landing.x, -4.45f, 4.45f);
+                transform.position = landing;
                 FaceTravel();
                 if (deathTime <= 0) ZSRGame.Instance.RecycleZombie(this);
                 return;
@@ -498,8 +505,8 @@ namespace ZombieSurvivalRun
             // A stunned enemy stands on the asphalt. Course units are different
             // for every enemy type. An anchored boss holds the standoff instead.
             Vector2 travel = factor <= 0f
-                ? new Vector2(0, Kind == ZombieType.Boss ? 0 : -game.PavementSpeed * dt / depthMap.Ratio)
-                : motion.Pursue(aimX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering);
+                ? motion.FrozenStep(game.PavementSpeed, depthMap.Ratio, dt)
+                : motion.Pursue(aimX - previous.x, physicalPursuit, courseApproach, dt, CrowdSteering, depthMap.Ratio);
             courseZ += travel.y;
             if (Kind == ZombieType.Boss) courseZ = Mathf.Max(12f, courseZ);
             float requestedX = previous.x + travel.x;

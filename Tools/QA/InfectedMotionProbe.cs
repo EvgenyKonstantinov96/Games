@@ -141,6 +141,39 @@ static class InfectedMotionProbe
             }
         }
         Console.WriteLine("RAIL AND ARM PASS: both sides, seven classes, 8/32/64/140 ms shoulder sweep vs two half steps.");
+        foreach (int hz in new[] {20, 30, 60, 120})
+        foreach (float ratio in new[] {.3f, .75f})
+        foreach (float sign in new[] {-1f, 1f})
+        foreach (ZombieType type in new[] { ZombieType.Runner, ZombieType.Brute })
+        {
+            var actor = new ZSRInfectedMotion();
+            actor.Reset(type);
+            var ray = new Vector2(.6f * sign, .8f);
+            actor.Hit(ray, 100, 500, 1f);
+            var frozen = actor;
+            var fallen = actor;
+            fallen.Fall(0, ratio);
+            var moving = Vector2.zero;
+            var stopped = Vector2.zero;
+            var slide = Vector2.zero;
+            float dt = 1f / hz;
+            for (int i=0; i<hz; i++)
+            {
+                moving += actor.Pursue(0, 0, 0, dt, 0, ratio);
+                stopped += frozen.FrozenStep(0, ratio, dt);
+                slide += fallen.Slide(0,dt);
+                Check(Math.Abs(actor.Pitch) <= 13 && Math.Abs(actor.Roll) <= 16, "unsafe blast pose");
+            }
+            Check((moving - stopped).magnitude < .0001f, "stored impulse on thaw");
+            moving.y *= ratio;
+            float scale = type == ZombieType.Runner ? 1.08f : .42f;
+            var expected = ray * (scale * 6.6f * (1f - Mathf.Exp(-7f)) / 7f);
+            Check((moving - expected).magnitude < .0001f && (slide - expected).magnitude < .0001f,
+                "physical blast distance changed with state or frame rate");
+            actor.Reset(type);
+            Check(actor.FrozenStep(0,ratio,dt).sqrMagnitude == 0f, "stale pooled blast");
+        }
+        Console.WriteLine("BLAST PASS: pursuit, death, freeze and reuse at 20/30/60/120 Hz, two depth scales and masses.");
         float worst = 0f;
         foreach (ZombieType type in Enum.GetValues(typeof(ZombieType)))
         {

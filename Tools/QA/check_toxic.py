@@ -66,7 +66,7 @@ def extract():
         zombie[zombie.index("public ZombieType Kind"):zombie.index("public void Construct")],
         *[block(zombie, member) for member in (
             "internal void Activate", "void Fall()", "void FaceTravel()", "void Update()", "void TickBossStrike(",
-            "internal Vector3 ShotSurface(", "internal void TakeHit(")],
+            "internal Vector3 ShotSurface(", "internal void TakeBlast(", "internal void TakeHit(")],
         "}",
         "static class ZSRRoadChunk {", expression(world, "internal const float RailX"), "}",
         "sealed partial class ZSRCombatEffects {",

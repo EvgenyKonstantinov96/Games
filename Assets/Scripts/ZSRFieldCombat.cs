@@ -83,8 +83,16 @@ namespace ZombieSurvivalRun
         {
             combatEffects.Explode(at,radius,DepthRatio);
             audioSource.PlayOneShot(boomAudio,.51f);
-            foreach(var z in enemies)
-                if(z.Alive && ExplosionDistance(z.transform.position,at,DepthRatio)<=radius) z.TakeHit(damage,at);
+            float depth = DepthRatio;
+            foreach (var z in enemies)
+            {
+                if (!z.Alive) continue;
+                float reach = ExplosionDistance(z.transform.position, at, depth) / radius;
+                if (reach > 1f) continue;
+                float falloff = reach * reach * (3f - 2f * reach);
+                z.TakeBlast(Mathf.Max(1, Mathf.RoundToInt(damage * (1f - .55f * falloff))),
+                    at, 1f - .85f * falloff);
+            }
         }
 
         internal void Skill()
@@ -151,7 +159,7 @@ namespace ZombieSurvivalRun
                 float depth = DepthRatio;
                 foreach (var z in enemies)
                     if (z != target && z.Alive && ExplosionDistance(z.AimPoint, hit, depth) < 2.24f)
-                        z.TakeHit(damage / 2, hit);
+                        z.TakeBlast(damage / 2, hit, .24f);
             }
             if(Run.Active(Power.Bounce))
             {
