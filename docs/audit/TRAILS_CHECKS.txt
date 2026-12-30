@@ -1,0 +1,192 @@
+Zombie Survival Run | 0fae3bff8299c60f0395e437f1172664ecc5cb23
+Side modes and story encounters. Changes over 05b0475.
+Initial input probes at 0fae3bf failed to compile: CS0103 SaveSightings missing in isolated InputGame.
+Rerun after observer fix, only Tools/QA/GestureProbe.cs changed: 37f22fa239305ebf80bcdb3588b5f841feadf377
+Selected output. Stand-in warnings omitted. No Play Mode, Android player, GPU or physical input certification.
+Unity Editor startup in this environment: No valid Unity Editor license found. Please activate your license.
+
+--- Roslyn / Unity 6000.3.28f1 ---
+Git HEAD 0fae3bff8299c60f0395e437f1172664ecc5cb23
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 /tmp/zsr-priorities-api-package-inputs.sha256
+Source counts 46 runtime, 20 editor
+Source digest before 9955c7325306df6ecc8413000ef0ecb92e67084799afa1a9bf142c1ce6773feb
+TARGET Android managed runtime
+Assembly-CSharp 46 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 543744 8e49fbd066090c3ae4d59222cb461bd8421c5cbc1aa2d1325f44d0eaaf9e4644 /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 46 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 545792 d6ee23f2b5e2bf7e1183e40cfd12816c69e4d3985fb332ef082425b5d8c3a9bb /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 129024 6a3cd7f8d938331b90d8b43127c769dca6c90081d249d6228e65a0911d8593f0 /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after 9955c7325306df6ecc8413000ef0ecb92e67084799afa1a9bf142c1ce6773feb identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+--- check_interface.py --output <layout> ---
+BOSS HUD PASS: edge exits, time bar, safe lane, concurrent damage and recovery.
+BONUS HUD PASS: three clocks, subsecond fill and independent expiry.
+PACE HUD PASS: full start, half-duration on both actions, half recharge.
+HUD ALERT PASS: ↑ РЫВОК +40%, recovery jog, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.
+REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.
+ART PASS: uncropped title, section and equipped weapon, continuous health meter and six fixed damage-side cases.
+HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.
+CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.
+ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+JOURNAL PASS: 20 story portraits, empty, partial, complete, concealed identity and texture, first level, tab memory, gates, return paths.
+MODES PASS: visible labels, 8 unique illustrations, fresh and completed daily, 6 scored routes with units.
+MODE NAVIGATION PASS: all seven side routes and result shortcuts.
+APARTMENT: 593 solid parts; 28,800 floor-clearance and motion samples across four rooms.
+EXCHANGES PASS: 24/25/114/115/150/1000, portraits, locked access, previous/next, old saves and return to apartment.
+NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch
+REVIEW TAGS PASS: transition suppressed, menu, rescue and boss observed. No native image capture.
+FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+--- check_arsenal.py ---
+FIELD RECORDS PASS: no mixed save leakage, loss, pause, replay, reload, mutation isolation, first map retained.
+OPTIONAL WAVES PASS: 5 routes, all exclusions, loss, win, reset.
+TRAIL SAVE PASS: 37 stages across 6 tours, defeat and reload per step, medals, rewards, daily replay and rollover, campaign unchanged.
+CAMPAIGN COST PASS: 1000 levels, 90 investment milestones, longest gap 65. First grants 4297300, rifle ranks 552100, all weapons with modules 2560660, items 2216200, rooms 100800, gates 280000, total 5157660. Prices at first availability.
+WORKSHOP ECONOMY PASS: 64 purchases across 4 weapons before/after level 115, duplicates, insufficient funds, new instance, other weapons, 7 level locks, run masks.
+CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt
+EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.
+RANK PASS: 76 upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.
+PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+
+--- check_toxic.py ---
+FIELD TEMPO PASS: 144 free-lane dodges across 6 campaign levels with mid-approach walk/surge and uneven frames.
+FIELD CONTACT PASS: 192 left/right crossings, entry/exit at 25/75% through the frame at 20–120 Hz. Pause, one resolution, pooled surface and width.
+FROST PASS: grounded actors and stationary boss at 24/30/60/120 Hz with haste.
+FIELD PASS: 10 tools, 10 gates, skill timers, last magazine, rescue/hunt, guard, nest, siren, freeze and recycling.
+WARMUP PASS: 180 waves, at most one new rig per preparation, no live targets before spawn, none constructed on prepared spawn frame.
+CROWD REJECTION PASS: 95000 comparisons, 85399 outside the contact rectangle, identical push throughout.
+WAVE CULLING PASS: 240 mixed frames, 44 actors, 142800/207557 pair checks, identical steering.
+DANGER PASS: clipped strip, concurrent sweeps, charge, reuse, fallback, cancelled wind-up.
+ACID CROSSING PASS: 16 entries and exits inside the impact frame at 20–120 Hz, fatal damage clamp and cause.
+LAST MAGAZINE PASS: range, line, cover, grenade and campaign isolation.
+TRAIL COMBAT PASS: 4 bosses, 7 side exclusions, 2 km, truck, 3 fronts, 6 rescue and 15 daily targets.
+SPECIAL COMBAT PASS: depth-aware explosive rounds, boss respite, five tool guards.
+DRONE COVER PASS: low muzzle picks exposed flank, high muzzle sees over cover, gun lock independent.
+TARGET PASS: tracking across a tie, grenade isolation, cover, lane change, retirement.
+COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, shotgun tracers match nearest flank hits and skip inactive actors, 24 movement updates separate a stacked pair symmetrically.
+WEAPON CLOCK PASS 20 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+SUSTAINED PASS 20 Hz: 24 scheduled rounds in the first second, bounded presentation.
+HUD NOTICE PASS 20 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 20 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 20 Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.
+MELEE PASS 20 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 20 Hz: wind-up 0.450s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+WEAPON CLOCK PASS 30 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+SUSTAINED PASS 30 Hz: 24 scheduled rounds in the first second, bounded presentation.
+HUD NOTICE PASS 30 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 30 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 30 Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.
+MELEE PASS 30 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 30 Hz: wind-up 0.433s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+WEAPON CLOCK PASS 60 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+SUSTAINED PASS 60 Hz: 24 scheduled rounds in the first second, bounded presentation.
+HUD NOTICE PASS 60 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 60 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 60 Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.
+MELEE PASS 60 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+WEAPON CLOCK PASS 120 Hz: four weapons, two heroes, standard/rapid, acquisition, item, reload and follow-up.
+SUSTAINED PASS 120 Hz: 24 scheduled rounds in the first second, bounded presentation.
+HUD NOTICE PASS 120 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 120 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 120 Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.
+MELEE PASS 120 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+--- check_campaign.py ---
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.125 scale/s.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.250s at run/surge and 0.400s at walk.
+HERO PASS: jog 10.85–12.4, run 35–40 and surge 49–56 km/h across 1000 levels. Walk weight 0.324–0.432. Both heroes: 216.1–252.1 run steps/min, up to 264.0 surge, bounded heading and bank.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+GATE PAIRS PASS: 96000 offers with existing bonuses over 1000 levels.
+FILM PASS: 9850 six-wave blocks, 72000 bonus contexts and recorded level 24 choices.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+COMPANIONS PASS: 2002 progression states, 17 conversations and 6 ending variants
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.900s for gates, 2.020s for hazards.
+CAMPAIGN PASS: 1000 distinct openings, 246345 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 4.55 s at level 165. Math model at 57% firing uptime.
+PRESSURE: 16=1.15×, 65=1.10×, 250=1.30×, 500=1.37×, 750=1.55×, 999=1.62× enemy HP/s vs. best unlocked sustained single-target DPS.
+TRAFFIC PASS: 7240 obstacle windows, 1795 moves, 1.300 s minimum clearance at sprint speed.
+RAIL AND ARM PASS: both sides, seven classes, 8/32/64/140 ms shoulder sweep vs two half steps.
+7 infected x 4 time steps (20/30/60/120 Hz). Max pursuit deviation 0.0001 m.
+Verified turn and lean within .001 degrees across rates, bounded impulses, flinch recovery, reset and ground lock.
+Verified opposing shoulder swing, crawler exclusion and directional falls settled before ground contact.
+
+--- check_review.py ---
+BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+BRIEFING PASS: 8 first/replay skip attempts, including the mandatory choice.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+--- check_gestures.py ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause and sighting flush scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- check_gestures.py --editor ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause and sighting flush scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- check_defeat_guard.py ---
+GATE LINK PASS: repeat, pair, expiry, defeat, 40960 power offers including LastMag and low HP.
+GATE PASS: both power orders, independent expiry, refresh bounds, five clocks, heal, full HP, pause and defeat.
+DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.
+DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+
+--- check_frame_completion.py ---
+CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.
+SHIELD PASS: one visible-model anchor per frame through reversal and release.
+SURGE CAMERA PASS: +3.6 degrees, gradual entry, horizon held, recovery.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FOLLOW PASS: 8060 monotone steps, both signs, camera and hero, 20–240 Hz.
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 11202px/s², offset 0.2583m.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+--- check_run_pool.py ---
+RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.
+
+--- check_combat_space.py ---
+FIELD SPACING PASS: 4000 danger and gate/wreck permutations over all levels, first free placement versus interval oracle.
+COMBAT SPACE PASS: 1,000 level ratios, target-oriented shotgun spread, crossed actor maps, muzzle half-space, 3,000 randomized combined traffic layouts in both orders against an independent interval oracle, and 26,016 ellipse-boundary samples with rank 0–20 endpoint checks. Unity managed Vector3/Mathf, no scene execution.
+
+--- Tools/Art/preview_interface.py <layout> --guide and additional font measurements ---
+Layout files: 42 nonempty strings: 1247 unsupported glyphs: 0 oversize words: 0
+routes (1122, 1402) 9d9d11f118073c8f46b5d1eff66b4112ec773b4cc21b4bee937f7c70b387e420
+bestiary (1122, 1402) c4a217bb466882b35b0ce3266aee58189bed7fcd0fe65472531c18820150a606
+bosses (1254, 1254) cd3d47ca4e39be3b496400a7b10b15dd629f1b58b2f1c85892219e78ed4e9a74
+Chronicle offline text check | levels 1..1000 and 20 alternate entries | total 1020 | max title width 207.1 /342 | max wrapped lines 3 | overflow candidates 0
