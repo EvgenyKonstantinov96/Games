@@ -103,7 +103,11 @@ namespace ZombieSurvivalRun
             Hero.Advance(step, this);
         }
         internal void Pause() => TogglePause();
+        // Observe persistence requests. The store itself is exercised by ArsenalProbe.
+        internal int Flushes { get; private set; }
+        void SaveSightings(bool flush) { if (flush) Flushes++; }
         internal void Background() => OnApplicationPause(true);
+        internal void Foreground() => OnApplicationPause(false);
         internal void LoseFocus() => OnApplicationFocus(false);
     }
 }
@@ -408,6 +412,14 @@ static class GestureProbe
                 var g=new InputGame();Point(touch,false,x,y);Point(touch,true,x,y);g.Step();
                 if(interruption==1)g.Background();else if(interruption==2)g.LoseFocus();else g.Pause();
 #if UNITY_EDITOR
+                int expectedFlushes = interruption == 1 ? 1 : 0;
+#else
+                int expectedFlushes = interruption == 0 ? 0 : 1;
+#endif
+                Need(g.Flushes==expectedFlushes,"Background story sightings must flush");
+                g.Foreground();
+                Need(g.Flushes==expectedFlushes,"Resume must not flush again");
+#if UNITY_EDITOR
                 if(interruption==2)
                 {
                     Need(g.Running&&g.Velocity==0,"Editor focus changes cancel steering without persistent game pause");
@@ -550,7 +562,7 @@ static class GestureProbe
             }
         }
         UnityEngine.InputSystem.Keyboard.current=null;
-        Console.WriteLine($"GESTURE PASS: {scenarios} actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added {releaseCases} keyboard/touch/mouse hold/release replays and {transitionCases} keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.");
+        Console.WriteLine($"GESTURE PASS: {scenarios} actual HandleInput/CancelGesture/TogglePause/application-pause and sighting flush scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added {releaseCases} keyboard/touch/mouse hold/release replays and {transitionCases} keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.");
         Console.WriteLine($"KEYBOARD RESPONSE PASS: {shortPresses} presses of50/100/150/250ms, {priorityCases} keyboard-over-pointer cases, {paceCases} coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.");
     }
 }
