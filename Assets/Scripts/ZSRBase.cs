@@ -10,10 +10,18 @@ namespace ZombieSurvivalRun
         internal int Read(string key,int fallback=0) => progressStore.GetInt("zsr41_"+key,fallback);
         void Write(string key,int value) => progressStore.SetInt("zsr41_"+key,value);
         void Record(string key,int value) => Write(key,Math.Max(value,Read(key)));
-        internal void EnterBase() { if(State is ZSRState.Menu or ZSRState.Bonuses or ZSRState.Arsenal) State=ZSRState.Base; }
+        internal void EnterBase() { if(State is ZSRState.Menu or ZSRState.Bonuses or ZSRState.Arsenal or ZSRState.Journal) State=ZSRState.Base; }
+        internal void OpenModes()
+        {
+            if (State == ZSRState.Menu) State = ZSRState.Modes;
+        }
+        internal void OpenJournal()
+        {
+            if (State is ZSRState.Menu or ZSRState.Base or ZSRState.Bonuses) State = ZSRState.Journal;
+        }
         internal void Launch(Route route)
         {
-            if(State!=ZSRState.Base || (uint)route>7) return;
+            if (State is not (ZSRState.Base or ZSRState.Modes) || (uint)route >= Expedition.Routes.Length) return;
             pending=route;
             StartLevel(Level);
         }
@@ -167,7 +175,11 @@ namespace ZombieSurvivalRun
             Record("distance",distance);
             Write("kills",Read("kills")+Eliminated);
             Write("dodges",Read("dodges")+Run.dodges);
-            for(int i=1;i<=10;i++) if(Run.seen[i]) Write("strain"+i,1);
+            // Only active spawns count. Older profiles retain their individual strain flags.
+            int known = Read("encounters");
+            if ((Run.encounters & ~known) != 0) Write("encounters", known | Run.encounters);
+            for (int i = 1; i < Run.seen.Length; i++)
+                if (Run.seen[i] && Read("strain" + i) == 0) Write("strain" + i, 1);
             if(victory)
             {
                 Write("wins",Read("wins")+1);
@@ -185,8 +197,7 @@ namespace ZombieSurvivalRun
                 }
                 if(Run.route==Route.Daily && Read("daily")<day)
                 {
-                    int catchup=Read("daily")==0?0:Math.Clamp(day-Read("daily")-1,0,2);
-                    extra+=600+catchup*200;
+                    extra += Expedition.DailyPrize(day, Read("daily"));
                     Write("daily",day);
                 }
             }

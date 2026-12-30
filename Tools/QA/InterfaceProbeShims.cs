@@ -103,7 +103,7 @@ namespace UnityEngine.InputSystem { public class Keyboard{public static Keyboard
 namespace UnityEngine.InputSystem.UI {public class InputSystemUIInputModule:UnityEngine.Component{} }
 namespace ZombieSurvivalRun {
  using UnityEngine;
- public enum ZSRState{Menu,Heroes,Arsenal,Bonuses,Items,Levels,Playing,Paused,Victory,Defeat,Briefing,Base}
+ public enum ZSRState{Menu,Heroes,Arsenal,Bonuses,Items,Levels,Playing,Paused,Victory,Defeat,Briefing,Base,Modes,Journal}
  internal enum ZSRNoticePriority{Status,Damage,Threat}
  public enum ZSRDamageKind{Bite,Claw,Acid,Collision,Slam}
  public enum ZombieType{Walker,Runner,Armored,Brute,Toxic,Crawler,Boss}
@@ -122,8 +122,12 @@ namespace ZombieSurvivalRun {
    internal float LevelLength=>Expedition.Duration(Run.route,Plan.Duration);
    internal ExpeditionRun Run=new();
    internal void EnterBase()=>State=ZSRState.Base;
+   internal void OpenModes()=>State=ZSRState.Modes;
+   internal void OpenJournal()=>State=ZSRState.Journal;
    internal int muteVoice;
-   internal int Read(string key,int fallback=0)=>key=="muteVoice"?muteVoice:key=="mods"+(int)Weapon?ModMask:fallback;
+   internal int sightings,foundStrain;
+   internal readonly System.Collections.Generic.Dictionary<string,int> records = new();
+   internal int Read(string key,int fallback=0)=>records.TryGetValue(key,out int value)?value:key=="encounters"?sightings:key=="strain"+foundStrain?1:key=="muteVoice"?muteVoice:key=="mods"+(int)Weapon?ModMask:fallback;
    internal int Slot(int i)=>i;
    public int GateRank;
    public void UpgradeGates(){if(GateRank<Expedition.GateMax && UnlockedLevel>=Expedition.NextGateLevel(GateRank) && Coins>=Expedition.GateCost(GateRank)) Coins-=Expedition.GateCost(GateRank++);}
@@ -190,8 +194,5 @@ namespace ZombieSurvivalRun {
    public void CycleMusic()=>MusicLabel="МУЗЫКА ВЫКЛ";
    public void UseMedkit(){MedkitCalls++;}public void ThrowGrenade(){GrenadeCalls++;}public void UseDrone(){DroneCalls++;}
  }
- public static class ZSRVeilGateView {
-  public static (int slot,string label,string texture,Color tint,string title) Appearance(BonusKind kind)=> kind switch {
-  BonusKind.DoubleDamage=>(0,"×2","damage",new Color(1f,.54f,.24f),"Двойной урон"),BonusKind.RapidFire=>(1,"ТЕМП","rapid",new Color(.34f,.83f,1f),"Ускорение стрельбы"),BonusKind.Shield=>(2,"ЩИТ","shield",new Color(.47f,.64f,1f),"Энергощит"),BonusKind.Heal=>(3,"HP","heal",new Color(.37f,.94f,.59f),"Восстановление здоровья"),BonusKind.Magnet=>(4,"МАГНИТ","magnet",new Color(1f,.79f,.29f),"Магнит монет"),_=>(5,"ДРОН","drone",new Color(.78f,.58f,1f),"Воздушная поддержка")};
- }
+
 }

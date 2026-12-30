@@ -412,7 +412,7 @@ static class Program
   Console.WriteLine("REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.");
   foreach(var (w,h,notch) in new[]{(390,844,25),(1080,2400,85),(1080,2640,104)}){
    Screen.width=w;Screen.height=h;Screen.safeArea=new(0,notch,w,h-notch*2);
-   foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing,ZSRState.Base}){
+   foreach(var state in new[]{ZSRState.Menu,ZSRState.Heroes,ZSRState.Arsenal,ZSRState.Items,ZSRState.Bonuses,ZSRState.Levels,ZSRState.Playing,ZSRState.Defeat,ZSRState.Briefing,ZSRState.Base,ZSRState.Modes,ZSRState.Journal}){
     game.State=state;Draw();
     var content=(RectTransform)Current().transform;
     var canvas=(RectTransform)host.transform.children.First();
@@ -475,14 +475,84 @@ static class Program
   game.UnlockedLevel=game.Level=151; game.ClearedLevel=150;
   game.Coins=20758; game.SelectedHero=1; game.Weapon=WeaponType.Rifle;
   game.GoMenu();Draw();Dump(Path.Combine(Output,"field-home.json"));
+  void Atlas(string path,int quantity)
+  {
+   var tiles=Active(host.transform).Select(o=>o.GetComponent<RawImage>()).Where(i=>i?.texture?.path==path).ToList();
+   Assert(tiles.Count==quantity && tiles.All(i=>!i.raycastTarget),"Tile count and input "+path);
+   foreach(var tile in tiles)
+   {
+    var uv=tile.uvRect;
+    var box=((RectTransform)tile.transform).sizeDelta;
+    Assert(uv.x>0 && uv.y>0 && uv.x+uv.width<1 && uv.y+uv.height<1,"Atlas bounds");
+    Assert(Math.Abs(uv.width*tile.texture.width*box.y/(uv.height*tile.texture.height*box.x)-1)<.001f,"Undistorted art");
+   }
+   Assert(tiles.Skip(path=="UI/routes"?0:1).Select(i=>(i.uvRect.x,i.uvRect.y)).Distinct().Count()==(path=="UI/routes"?8:quantity-1),"Distinct artwork");
+  }
+  Tap("ЖУРНАЛ");
+  Assert(game.State==ZSRState.Journal && HasText("Встречено   0 / 17"),"Journal starts with field reports");
+  game.sightings=1|(1<<(int)ZombieType.Toxic); game.foundStrain=4; Draw();
+  Assert(HasText("Встречено   3 / 17"),"Old strain flag alongside new sightings");
+  Atlas("UI/bestiary",8);
+  string[] types={"Бродяга","Бегун","Токсичный","Бронированный","Громила","Ползун","Босс"};
+  for(int i=0;i<types.Length;i++)
+  {
+   Tap(types[i]);
+   Assert(HasText(types[i].ToUpperInvariant()) && HasText(i==0||i==2?"Встречен":"Разведданные"),"Type detail "+i);
+   Dump(Path.Combine(Output,"type-"+i+".json"));
+  }
+  Tap("Мутации");Atlas("UI/bestiary",11);
+  for(int i=1;i<Expedition.Strains.Length;i++)
+  {
+   Tap(Expedition.Strains[i]);
+   Assert(HasText(Expedition.Tactics[i]+".") && HasText(i==4?"Встречен":"Разведданные"),"Mutation detail "+i);
+   Dump(Path.Combine(Output,"strain-"+i+".json"));
+  }
+  game.records["daily"]=Expedition.Day-3;
+  game.records["room7"]=3;
+  Tap("Задачи");Assert(HasText("+1000"),"Missed days increase daily offer");
+  Tap("Хроника");Tap("Ворота");
+  Assert(Expedition.Gates.All(HasText) && HasText("12 с") && HasText("17 с"),"Special gates with max lab");
+  Tap("Базовые");
+  Assert(new[]{"×2","ТЕМП","ЩИТ","HP","МАГНИТ","ДРОН"}.All(HasText) && game.State==ZSRState.Journal,"Basic gates inside journal");
+  Dump(Path.Combine(Output,"gates-basic.json"));
+  Tap("Особые");Assert(HasText("CRIT"),"Switch back to special gates");
+  game.records.Clear();
+  Tap("Бестиарий");Assert(HasText("ИНКУБАТОР"),"Retain selected page");
+  Tap("←");Assert(game.State==ZSRState.Menu && game.Coins==20758,"No journal charges");
+  Tap("БОНУСЫ");Tap("ЕЩЁ 10 ВИДОВ ВОРОТ");Assert(game.State==ZSRState.Journal && HasText("CRIT"),"Gate shortcut");
+  UnityEngine.InputSystem.Keyboard.current=new();
+  UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame=true;Invoke("Update");Draw();
+  UnityEngine.InputSystem.Keyboard.current=null;
+  Assert(game.State==ZSRState.Bonuses,"Back goes to source");
+  game.GoMenu();Draw();
+  Console.WriteLine("JOURNAL PASS: 17 portraits and entries, actual UV windows, discovery flags, section memory, gates, return paths.");
   Tap("РЕЖИМЫ");
-  for(int mode=1;mode<=7;mode++)
+  Assert(game.State==ZSRState.Modes && !HasText("ШТАБ") && !HasText("Убежище"),"Dedicated modes");
+  Atlas("UI/routes",8);
+  void CheckModeLabels()
+  {
+   var labels=Active(host.transform).Select(o=>o.GetComponent<Text>()).Where(t=>t!=null);
+   Assert(labels.All(t=>t.color.a>.5f),"No invisible mode labels");
+  }
+  CheckModeLabels();
+  Assert(HasText("∞") && HasText("90 с") && HasText("150 / 1000"),"Fresh mode badges");
+  Dump(Path.Combine(Output,"modes-fresh.json"));
+  int[] scores={0,1968,42,2,28,41,4};
+  for(int m=1;m<scores.Length;m++) game.records[Expedition.RecordKey((Route)m)]=scores[m];
+  game.records["daily"]=Expedition.Day;
+  Draw(); CheckModeLabels();
+  Assert(new[]{"1968 м","★  42 уб.","★  2 / 3","★  28 уб.","★  41 с","★  4 / 5","ГОТОВО"}.All(HasText),"Mode record units and daily completion");
+  Dump(Path.Combine(Output,"operations-7.json"));
+  game.records.Clear();
+  Console.WriteLine("MODES PASS: visible labels, 8 unique illustrations, fresh and completed daily, 6 scored routes with units.");
+  for(int mode=0;mode<=7;mode++)
   {
    Tap(Expedition.Routes[mode]);
    Assert(game.State==ZSRState.Playing && game.Run.route==(Route)mode,"Start selected mode");
+   if(mode==0){game.GoMenu();Draw();Tap("РЕЖИМЫ");continue;}
    game.State=ZSRState.Defeat;Draw();
    Tap("РЕЖИМЫ");
-   Assert(game.State==ZSRState.Base && Find("Кампания").interactable,"Return to modes after result");
+   Assert(game.State==ZSRState.Modes && Find("Кампания").interactable,"Return to modes after result");
   }
   game.Run=new ExpeditionRun(); game.GoMenu(); Draw();
   Console.WriteLine("MODE NAVIGATION PASS: all seven side routes and result shortcuts.");
@@ -605,12 +675,12 @@ static class Program
   game.ClearedLevel=1000; Draw(); Tap("К ПОСЛЕДНЕЙ");
   Assert(HasText(ZSRChronicle.After(1000,0)) && !Find("›").interactable,"Last entry from migrated save");
   game.ClearedLevel=0; Draw(); Assert(!Find("ЧИТАТЬ").interactable,"No records before first victory");
-  game.ClearedLevel=150;Tap("Убежище");
+  game.ClearedLevel=150;Tap("←");Assert(game.State==ZSRState.Base,"Radio returns to room");
   Console.WriteLine("NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch");
   Tap("МЕДПУНКТ");Assert(game.State==ZSRState.Items,"Medical supplies");
   game.SelectedHero=0;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("КОМНАТА МАКСА");
   Assert(game.State==ZSRState.Heroes,"Resident selection");
-  game.SelectedHero=1;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("Ещё");Tap("Убежище");
+  game.SelectedHero=1;game.GoMenu();Draw();Tap("УБЕЖИЩЕ");Tap("Комнаты");Tap("←");
   Tap("В ЗАБЕГ");
   Assert(game.State==ZSRState.Playing && game.Run.route==Route.Campaign,"Direct launch without construction");
   game.GoArsenal();Draw();
@@ -619,27 +689,23 @@ static class Program
   Tap("←");
   Assert(game.State==ZSRState.Arsenal,"Back to arsenal");
   game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
-  int operationPage=0;
-  foreach(string tab in new[]{"Набор","Оружие","Журнал","Задачи","Мутанты","БОНУСНЫЕ ВОРОТА","Опции","Режимы","Убежище"})
+  void SaveOperation(int id)=>Dump(Path.Combine(Output,"operations-"+id+".json"));
+  SaveOperation(8);Tap("Набор");SaveOperation(0);
+  game.ModMask=3;Tap("Оружие");Tap("Глушитель");SaveOperation(1);
+  Assert(HasText("ПРИМЕРКА") && HasText("Семён уже вычел 10% из цены"),"Workshop preview");
+  foreach(WeaponType gun in Enum.GetValues<WeaponType>())
   {
-   if(tab=="Оружие") game.ModMask=3;
-   Tap(tab);
-   if(tab=="Оружие") Tap("Глушитель");
-   Dump(Path.Combine(Output,"operations-"+(operationPage++)+".json"));
-   if(tab=="Оружие")
-   {
-    Assert(HasText("ПРИМЕРКА") && HasText("Семён уже вычел 10% из цены"),"Workshop preview");
-    foreach(WeaponType gun in Enum.GetValues<WeaponType>())
-    {
-     game.Weapon=gun;game.ModMask=255;Draw();
-     var layers=Active(host.transform).Where(o=>o.name=="Workbench layer").ToList();
-     Assert(layers.Count==9 && layers.All(o=>!o.GetComponent<RawImage>().raycastTarget),"All layers visible and pass input");
-     Dump(Path.Combine(Output,"bench-"+gun+".json"));
-    }
-    game.Weapon=WeaponType.Rifle;
-    Tap("←");Tap("Ещё");game.ModMask=0;
-   }
+   game.Weapon=gun;game.ModMask=255;Draw();
+   var layers=Active(host.transform).Where(o=>o.name=="Workbench layer").ToList();
+   Assert(layers.Count==9 && layers.All(o=>!o.GetComponent<RawImage>().raycastTarget),"All layers visible and pass input");
+   Dump(Path.Combine(Output,"bench-"+gun+".json"));
   }
+  game.Weapon=WeaponType.Rifle;game.ModMask=0;
+  Tap("←");Tap("Комнаты");Tap("Опции");SaveOperation(6);
+  Tap("Журнал");Tap("Хроника");Tap("ГЛАВЫ");SaveOperation(2);
+  Tap("Задачи");SaveOperation(3);Tap("Бестиарий");Tap("Токсичный");SaveOperation(4);
+  Tap("Ворота");SaveOperation(5);Tap("←");
+  Assert(Find("Опции").interactable,"Return to shelter tools");
   Tap("Набор");
   for(int id=3;id<=12;id++)
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Tool art "+id);
@@ -707,8 +773,8 @@ static class Program
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
   CheckRadio();
-  Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, 8 tabs, gate reference.");
-  Console.WriteLine("UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+  Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");
+  Console.WriteLine("UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
  }
 
  static void CheckRadio()

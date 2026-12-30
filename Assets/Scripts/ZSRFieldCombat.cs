@@ -118,7 +118,7 @@ namespace ZombieSurvivalRun
                 Hero.Health-=15;
                 DamageFlash=.35f;
             }
-            Run.powers[index]=(index==0?6:11)+Run.rooms[7]*2;
+            Run.powers[index] = Expedition.PowerSeconds(index, Run.rooms[7]);
             if(index==1 && !Run.Limited && reloading){Ammo=Magazine;reloading=false;shootTimer=0;}
             bool linked = Run.LinkGate(6 + index, canStartLink);
             if (linked) Earned += ExpeditionRun.LinkCoins;

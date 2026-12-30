@@ -544,9 +544,13 @@ static class ToxicSpitProbe
     {
         var game = new ZSRGame(5);
         for (int i = 0; i < 46; i++) game.Spawn(ZombieType.Walker, 40f);
+        Require(game.Run.encounters==(1<<(int)ZombieType.Walker),"Only live walkers recorded");
+        game.Spawn(ZombieType.Brute,40f);
+        Require(game.Run.encounters==(1<<(int)ZombieType.Walker),"Rejected spawn must not count");
         Require(game.Live == 43, "Hold one slot for the boss");
         game.Spawn(ZombieType.Boss, 43f);
         Require(game.Live == 44 && game.Boss != null, "Boss occupies the reserved slot");
+        Require((game.Run.encounters&(1<<(int)ZombieType.Boss))!=0,"Active boss recorded");
         var reused = game.First;
         game.RecycleZombie(reused);
         Require(!reused.gameObject.active && game.Live == 43, "Return entity to its kind pool");

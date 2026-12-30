@@ -142,6 +142,30 @@ static class ArsenalProbe
         Console.WriteLine($"RANK PASS: {checks} upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.");
     }
 
+    static void CheckFieldJournal()
+    {
+        PlayerPrefs.Reset();
+        var g = new ZSRGame { State=ZSRState.Menu };
+        Require(Expedition.DailyPrize(100,0)==600 && Expedition.DailyPrize(100,98)==800 &&
+            Expedition.DailyPrize(100,94)==1000 && Expedition.DailyPrize(100,100)==0,"Daily reward estimates");
+        g.OpenJournal(); g.Launch(Route.Hunt);
+        Require(g.State==ZSRState.Journal && PlayerPrefs.Saves==0, "Opening journal must not start a run");
+        g.State=ZSRState.Menu; g.OpenModes();
+        Require(g.State==ZSRState.Modes, "Dedicated state for mode selection");
+        g.Launch(Route.Hunt);
+        Require(g.Run.route==Route.Hunt && g.Run.encounters==0, "Hunt from gallery");
+        g.Run.encounters=1<<(int)ZombieType.Brute; g.Run.seen[(int)Strain.Hunter]=true;
+        g.Lose();
+        g=new ZSRGame { State=ZSRState.Base };
+        g.Launch(Route.Campaign);
+        g.Run.encounters=1<<(int)ZombieType.Toxic;
+        g.Win();
+        Require(g.Read("encounters")==((1<<(int)ZombieType.Brute)|(1<<(int)ZombieType.Toxic)) &&
+            g.Read("strain4")==1, "Sightings survive both results and profile reload");
+        PlayerPrefs.Reset();
+        Console.WriteLine("FIELD RECORDS PASS: journal isolation, hunt launch, sighting union on defeat, reload and victory.");
+    }
+
     static void CheckInvestment()
     {
         PlayerPrefs.Reset();
@@ -377,6 +401,7 @@ static class ArsenalProbe
     }
     static void Main()
     {
+        CheckFieldJournal();
         CheckInvestment();
         CheckWorkshop();
         CheckExpedition();

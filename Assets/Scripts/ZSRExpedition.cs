@@ -23,6 +23,13 @@ namespace ZombieSurvivalRun
         internal static int GateCost(int rank) => 1300 + rank * (1500 + rank * 700);
         internal static float GateSeconds(int rank) => rank * .25f;
         internal static int ExtraHealing(int rank) => rank * 2;
+        internal static int DailyPrize(int day, int previous)
+        {
+            if (previous >= day) return 0;
+            int missed = previous <= 0 ? 0 : Math.Clamp(day - previous - 1, 0, 2);
+            return 600 + missed * 200;
+        }
+        internal static int PowerSeconds(int index, int lab) => (index == (int)Power.Triple ? 6 : 11) + lab * 2;
         internal static int ModulePrice(int index, int cleared) =>
             (1600 + 950 * index) * (cleared >= MechanicAt ? 9 : 10) / 10;
 
@@ -38,9 +45,9 @@ namespace ZombieSurvivalRun
         internal static string RecordKey(Route route) =>
             (route is Route.Rescue or Route.Hunt or Route.LastMag ? "objective" : "record") + (int)route;
         internal static readonly string[] Rules = {
-            "Открывайте уровни и собирайте звёзды","Дистанция до гибели. Волны всё чаще",
-            "90 с. Орда наступает всё чаще","Три босса за 150 секунд","Туман, фонарь и ночные особи",
-            "45 с. Огонь только вблизи и по курсу","Войдите в 3 зоны спасения из 5","Задача меняется в полночь UTC" };
+            "Собирай звёзды", "Побей рекорд дистанции", "Отбей волны орды",
+            "Уничтожь трёх боссов", "Держись в луче фонаря", "Без перезарядки",
+            "Спаси 3 группы из 5", "Новая цель каждый день" };
         internal static readonly string[] Strains = { "Обычный","Крикун","Прыгун","Взрывной","Охотник","Паразит","Защитник","Ночной","Регенератор","Таран","Инкубатор" };
         internal static readonly string[] Tactics = { "Следите за дистанцией","Призывает двух бегунов","Прыгает в отмеченную полосу",
             "Взрывается рядом. Убивайте издали","Упреждает смещение героя","При ранении замедляет бег",
@@ -153,6 +160,7 @@ namespace ZombieSurvivalRun
         internal int eventKind=-1,radio=-1;
         internal readonly float[] powers=new float[10];
         internal readonly int[] slots={0,1,2}, charges=new int[3], rooms=new int[8];
+        internal int encounters;
         internal readonly bool[] seen=new bool[11];
         internal bool Has(int mod)=>(mods & (1<<mod))!=0;
         internal int ChoosePower(int preferred, int health)

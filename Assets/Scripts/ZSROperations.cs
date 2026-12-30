@@ -7,10 +7,9 @@ namespace ZombieSurvivalRun
     public sealed partial class ZSRInterface
     {
         const int ConversationTab = 10;
-        int baseTab,slotIndex,bookPage;
+        int baseTab,slotIndex;
         bool talkingToMedic;
         int memoryIndex;
-        static readonly string[] Tabs={"Убежище","Режимы","Набор","Оружие","Журнал","Задачи","Мутанты","Опции"};
         static readonly string[] Quality={"Авто","Экономия","Высокое"};
         readonly Text[] stocks=new Text[3];
         readonly int[] lastStocks=new int[3];
@@ -96,7 +95,7 @@ namespace ZombieSurvivalRun
             Room("МЕДПУНКТ",2,g.GoItems);
             Room("МАСТЕРСКАЯ",3,()=>OpenWorkshop(false));
             Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",0,g.GoHeroes);
-            Room("РАЦИЯ  •  ЖУРНАЛ",1,()=>{baseTab=4;bookPage=g.ClearedLevel>0?LogPage(g.ClearedLevel):0;});
+            Room("РАЦИЯ  •  ЖУРНАЛ",1,() => OpenJournal(g, JournalSection.Chronicle));
             var portraits=Resources.Load<Texture2D>("UI/crew");
             void Resident(int y, bool here, bool doctor, int at, string name, string skill)
             {
@@ -122,7 +121,7 @@ namespace ZombieSurvivalRun
             Button("В ЗАБЕГ",13,614,364,60,Orange,()=>g.Launch(Route.Campaign),23);
             Button("Набор",13,685,115,52,Cyan,()=>baseTab=2,15);
             Button("Оружие",137,685,116,52,Cyan,()=>OpenWorkshop(false),15);
-            Button("Ещё",262,685,115,52,Cyan,()=>baseTab=9,15);
+            Button("Комнаты",262,685,115,52,Cyan,()=>baseTab=9,15);
         }
 
         // Nine transparent cells per weapon. Preview the actual combination
@@ -210,34 +209,6 @@ namespace ZombieSurvivalRun
                 13,670,364,66,Orange,()=>g.Buy(id,true),19,cost>0 && cost<=g.Coins);
         }
 
-        const int NotesPerPage = 5;
-        static int LogPage(int level) => Expedition.Chapters.Length + (level - 1) / NotesPerPage;
-
-        void FieldLog(ZSRGame g)
-        {
-            int cleared = Math.Min(g.ClearedLevel, ZSRLevelPlan.Count);
-            int page = Math.Min(bookPage, LogPage(cleared));
-            int first = (page - Expedition.Chapters.Length) * NotesPerPage + 1;
-            int last = Math.Min(first + NotesPerPage - 1, cleared);
-            int choice = g.Read("choice");
-
-            Label("ПУТЕВЫЕ ЗАПИСКИ", 28, 223, 334, 23, 12, TextMuted);
-            Label(ZSRChronicle.Title(first).ToUpperInvariant(), 24, 246, 342, 32, 19, Color.white);
-            for (int level = first; level <= last; level++)
-            {
-                int y = 282 + (level - first) * 64;
-                if ((level - first) % 2 == 0) Block("Entry", 20, y, 350, 64, PanelLight);
-                Label(level.ToString(), 22, y, 45, 64, 13, Gold);
-                Label(ZSRChronicle.After(level, choice), 71, y, 292, 64, 14, Color.white,
-                    TextAnchor.MiddleLeft, false);
-            }
-            Button("‹", 23, 611, 88, 48, Cyan, () => bookPage = page - 1, 24, first > 1);
-            Label(first + "–" + last + " / " + cleared, 111, 611, 168, 48, 14, TextMuted);
-            Button("›", 279, 611, 88, 48, Cyan, () => bookPage = page + 1, 24, last < cleared);
-            Button("ГЛАВЫ", 23, 671, 146, 48, Cyan, () => bookPage = Expedition.Arc(first), 14);
-            Button("К ПОСЛЕДНЕЙ", 177, 671, 190, 48, Cyan, () => bookPage = LogPage(cleared), 14, last < cleared);
-        }
-
         void Memories(ZSRGame g, int count)
         {
             bool doctor=talkingToMedic;
@@ -271,40 +242,16 @@ namespace ZombieSurvivalRun
             }
             if(baseTab==0){Shelter(g);return;}
             if(baseTab==3){Workshop(g);return;}
-            string section=baseTab==9?"ПОСТРОЙКИ":baseTab==8?"БОНУСНЫЕ ВОРОТА":Tabs[baseTab].ToUpperInvariant();
-            BaseHeader(g,baseTab==1?"РЕЖИМЫ":"ШТАБ",baseTab==1?"УРОВЕНЬ "+g.Level:section,()=>{if(baseTab==8 || baseTab==1)g.GoMenu();else baseTab=0;});
-            for(int i=0;i<Tabs.Length;i++)
-            {
-                int n=i;
-                Button(Tabs[i],12+92*(i%4),101+52*(i/4),89,47,i==baseTab?Orange:Cyan,()=>{if(n==3)OpenWorkshop(false);else baseTab=n;bookPage=0;},12);
-            }
+            BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",()=>baseTab=0);
+            Button("Комнаты",13,97,116,49,baseTab==9?Orange:Cyan,()=>baseTab=9,14);
+            Button("Набор",137,97,116,49,baseTab==2?Orange:Cyan,()=>baseTab=2,14);
+            Button("Опции",261,97,116,49,baseTab==7?Orange:Cyan,()=>baseTab=7,14);
+            Button("Журнал",13,154,178,48,Cyan,()=>OpenJournal(g, JournalSection.Bestiary),14);
+            Button("Оружие",199,154,178,48,Cyan,()=>OpenWorkshop(false),14);
             HudFrame("Operations",10,214,370,527,HudRim);
-            if(baseTab==1)
+            if(baseTab==9)
             {
-                for(int i=0;i<8;i++)
-                {
-                    int n=i,y=225+i*63;
-                    var row=ButtonSurface(Expedition.Routes[n],19,y,352,57,i==0?Orange:Cyan,()=>g.Launch((Route)n));
-                    var mode = (Route)n;
-                    ButtonCaption(Expedition.Routes[n],14,4,216,25,15,Color.white,TextAnchor.MiddleLeft,row.transform);
-                    int best = g.Read(Expedition.RecordKey(mode));
-                    string info = mode switch
-                    {
-                        Route.Campaign => g.ClearedLevel + " / " + ZSRGame.MaxLevels,
-                        Route.Daily => g.Read("daily") == Expedition.Day ? "Выполнено" : "Сегодня",
-                        Route.Rescue => "Спасено  " + best,
-                        Route.Hunt => "Боссы  " + best + " / 3",
-                        Route.LastMag => best + " / 45 с",
-                        Route.Endless => best + " м",
-                        _ => "Убито  " + best
-                    };
-                    Label(info,231,5,106,23,11,Gold,TextAnchor.MiddleRight,parent:row.transform);
-                    Label(n==7?ZSRGame.DailyGoal(Expedition.Day):Expedition.Rules[n],14,26,328,25,12,TextMuted,TextAnchor.MiddleLeft,false,row.transform);
-                }
-            }
-            else if(baseTab==9)
-            {
-                Label("Убежище   •   Постройки",22,222,347,34,16,Gold);
+                Label("Улучшения комнат",22,222,347,34,16,Gold);
                 for(int i=0;i<8;i++)
                 {
                     int n=i,y=263+i*58,price=g.Price(i,false),rank=g.Read("room"+i);
@@ -337,57 +284,6 @@ namespace ZombieSurvivalRun
                 }
                 Label(Expedition.ToolTips[chosen],23,654,344,34,13,Gold);
                 Button("НАЧАТЬ ЗАБЕГ",20,689,350,45,Orange,()=>g.Launch(Route.Campaign),14);
-            }
-            else if (baseTab == 4 && bookPage >= Expedition.Chapters.Length && g.ClearedLevel > 0)
-                FieldLog(g);
-            else if(baseTab==4 || baseTab==6)
-            {
-                bool book=baseTab==4;
-                int count=book?Expedition.Chapters.Length:10;
-                int n=Math.Clamp(bookPage,0,count-1);
-                int arc=Expedition.Arc(g.Level);
-                Image(ChapterSky(g.Chapter),21,229,348,162,true,alpha:.67f);
-                Label(book?"ПУТЕВЫЕ ЗАПИСКИ":"СПРАВОЧНИК УГРОЗ",28,235,334,30,13,Color.white);
-                Label(book?Expedition.Chapters[n]:Expedition.Strains[n+1],27,303,336,58,22,Color.white);
-                bool unlocked=book?g.Read("note"+n)>0 || g.ClearedLevel>=Expedition.ArcEnd(n):g.Read("strain"+(n+1))>0;
-                Label(book?(unlocked?"Запись найдена":"Откроется после ур. "+Expedition.ArcEnd(n)):unlocked?"Встречен":"Разведданные",25,414,340,29,15,Gold);
-                Label(book?(unlocked?Expedition.Journal[n]:"Текущая глава\n"+Expedition.Chapters[arc]):Expedition.Tactics[n+1],37,460,316,110,17,Color.white);
-                Button("‹",23,586,90,54,Cyan,()=>bookPage=n-1,24,n>0);
-                Label((n+1)+" / "+count,120,586,150,54,16,TextMuted);
-                Button("›",277,586,90,54,Cyan,()=>bookPage=n+1,24,n+1<count);
-                if (book)
-                {
-                    int start = n == 0 ? 1 : Expedition.ArcEnd(n - 1) + 1;
-                    Button("ТЕКУЩАЯ ГЛАВА", 23, 670, 177, 48, Cyan, () => bookPage = arc, 13);
-                    Button("ЧИТАТЬ", 208, 670, 159, 48, Orange, () => bookPage = LogPage(start), 14,
-                        g.ClearedLevel >= start);
-                }
-                else Button("БОНУСНЫЕ ВОРОТА",23,670,344,48,Cyan,()=>baseTab=8,14);
-            }
-            else if(baseTab==5)
-            {
-                int day=Expedition.Day;
-                int kills=g.Read("weekPeriod")==day/7?g.Read("week"):0;
-                int dodge=g.Read("seasonPeriod")==day/90?g.Read("season"):0;
-                string[] tasks={ZSRGame.DailyGoal(day),"Неделя   •   Убить 150 заражённых","Сезон   •   50 уклонений","Макс   •   10 побед","Ева   •   10 побед","Без единого удара","Лучшая серия","Звёзды кампании"};
-                string[] value={g.Read("daily")==day?"Готово":"+600",kills+" / 150",dodge+" / 50",g.Read("hero0")+" / 10",g.Read("hero1")+" / 10",g.Read("clean")>0?"Есть":"+100",g.Read("combo").ToString(),g.Read("stars")+" / 3000"};
-                for(int i=0;i<8;i++)
-                {
-                    int y=231+i*51;
-                    Block("challenge card",20,y,350,46,PanelLight);
-                    Label(tasks[i],28,y,246,46,13,Color.white,TextAnchor.MiddleLeft);
-                    Label(value[i],270,y,89,46,12,Gold,TextAnchor.MiddleRight);
-                }
-                Label("За неделю +1200, за сезон +3500 монет.\n10 побед героем открывают его полевой окрас.",24,646,342,70,13,Cyan);
-            }
-            else if(baseTab==8)
-            {
-                for(int i=0;i<10;i++)
-                {
-                    Label(Expedition.Gates[i],24,227+i*46,83,44,14,Gold);
-                    Label(Expedition.GateTips[i],111,227+i*46,250,44,14,Color.white,TextAnchor.MiddleLeft);
-                }
-                Button("БАЗОВЫЕ ВОРОТА",24,690,342,46,Cyan,g.GoBonuses,14);
             }
             else
             {
@@ -559,7 +455,7 @@ namespace ZombieSurvivalRun
             Label(g.RunResult,25,y+120,340,50,16,Color.white);
             Label("Монеты  +"+Money(g.Payout)+"    •    Серия  "+g.Run.best,25,y+180,340,40,15,Gold);
             Button("ПОВТОРИТЬ",34,y+241,322,62,Orange,g.Retry);
-            Button("РЕЖИМЫ",34,y+320,155,56,Cyan,()=>{g.GoMenu();baseTab=1;g.EnterBase();},15);
+            Button("РЕЖИМЫ",34,y+320,155,56,Cyan,()=>{g.GoMenu();g.OpenModes();},15);
             Button("В МЕНЮ",201,y+320,155,56,Cyan,g.GoMenu,15);
         }
     }

@@ -1,5 +1,6 @@
 """Reconstruct exported C# UI coordinates with Pillow. These are not Unity screenshots."""
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,7 @@ import argparse
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('layout',type=Path,help='Directory exported by check_interface.py --output')
 parser.add_argument('--field',type=Path,help='Directory with Blender rescue.png, breach.png and boss.png for the expedition gallery')
+parser.add_argument('--guide',action='store_true',help='Render standalone 390x844 menu and dossier previews')
 args=parser.parse_args()
 ROOT=Path(__file__).resolve().parents[2]/'Assets/Resources'
 SCALE = 2
@@ -37,6 +39,12 @@ def sliced(src, width, height):
             cell = src.crop((x_src[x],y_src[y],x_src[x+1],y_src[y+1])).resize(size,Image.Resampling.BILINEAR)
             dest.paste(cell,(x_dst[x],y_dst[y]))
     return dest
+
+
+@lru_cache(maxsize=6)
+def texture(src_path):
+    with Image.open(src_path) as src:
+        return src.convert('RGBA')
 
 
 def render(name, scene=None):
@@ -94,7 +102,7 @@ def render(name, scene=None):
                 src_path=ROOT/(item['path']+'.png')
             if not src_path.exists():
                 src_path=src_path.with_suffix('.jpg')
-            src = Image.open(src_path).convert('RGBA')
+            src = texture(src_path)
             if item['kind']=='raw':
                 u,v,du,dv=item['uv']
                 src=src.crop((round(u*src.width),round((1-v-dv)*src.height),round((u+du)*src.width),round((1-v)*src.height)))
@@ -113,9 +121,9 @@ def render(name, scene=None):
 
 def field_gallery():
     groups = [
-        ('headquarters','Штаб и маршруты', ['field-home','operations-8','operations-7']),
+        ('headquarters','Убежище и режимы', ['field-home','operations-8','operations-7']),
         ('equipment','Подготовка к забегу', ['operations-0','operations-1','operations-5']),
-        ('records','История и испытания', ['operations-2','operations-4','operations-3']),
+        ('records','Полевой журнал', ['operations-2','operations-4','operations-3']),
         ('radio','Диалоги и настройка рации', ['intro-max','intro-eva','operations-6']),
         ('run','Эвакуация, провал и охота на боссов', ['field-rescue','field-breach','field-boss']),
         ('loft','Убежище на 17-м этаже и мастерская', ['loft-locked','operations-8','operations-1']),
@@ -147,6 +155,14 @@ def field_gallery():
         draw.text((1242,960),'Демонстрационные данные  •  Вне Unity',font=font(17),anchor='rm',fill='#efb568')
         sheet.save(args.field/(file+'.jpg'),quality=94,optimize=True,subsampling=0)
 
+
+if args.guide:
+    SCALE = 1
+    for name in ['field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
+                 'operations-5','gates-basic','operations-3', *[f'type-{i}' for i in range(7)],
+                 *[f'strain-{i}' for i in range(1,11)]]:
+        render(name).save(args.layout/(name+'.png'))
+    raise SystemExit(0)
 
 if args.field:
     field_gallery()

@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace ZombieSurvivalRun
 {
-    public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing, Base }
+    public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing, Base, Modes, Journal }
     public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam, Collapse, Explosion }
     public enum ItemType { Medkit, Grenade, Drone, Armor }
     internal enum ZSRNoticePriority { Status, Damage, Threat }
@@ -1228,6 +1228,7 @@ namespace ZombieSurvivalRun
             enemy.Activate(x, z, Plan);
             enemy.Mutate(Strain.Normal);
             enemies.Add(enemy);
+            Run.encounters |= 1 << (int)type;
             if (type == ZombieType.Boss) boss = enemy;
         }
 

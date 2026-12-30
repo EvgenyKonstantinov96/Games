@@ -22,10 +22,11 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
+    sources=['ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
-    pace_compile.write_text('using UnityEngine; namespace ZombieSurvivalRun { ' +
+    pace_compile.write_text('using UnityEngine; namespace ZombieSurvivalRun { static class ZSRVeilGateView {' +
+        block((ROOT/'Assets/Scripts/ZSRVeilGateView.cs').read_text(),'internal static (int slot, string label, string texture, Color tint, string title) Appearance(') + '}' +
         block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
         block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',

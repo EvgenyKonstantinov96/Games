@@ -154,7 +154,8 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance; if (g == null || root == null) return;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
+                if (g.State == ZSRState.Journal) { CloseJournal(g); Invalidate(); }
+                else if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
             }
         }
 
@@ -181,7 +182,9 @@ namespace ZombieSurvivalRun
         (int section, int detail) ReviewPage(ZSRGame g) => g.State switch
         {
             ZSRState.Base => (baseTab, baseTab == ConversationTab
-                ? (talkingToMedic ? 1 : -1) * (memoryIndex + 1) : baseTab is 4 or 6 ? bookPage : 0),
+                ? (talkingToMedic ? 1 : -1) * (memoryIndex + 1) : 0),
+            ZSRState.Journal => ((int)journalSection, journalSection == JournalSection.Bestiary ? specimen :
+                journalSection == JournalSection.Chronicle ? bookPage : journalSection == JournalSection.Gates && basicGates ? 1 : 0),
             ZSRState.Briefing => (g.DialogueIndex, 0),
             ZSRState.Arsenal => ((int)inspectedWeapon, 0),
             ZSRState.Levels => (levelPage, 0),
@@ -526,6 +529,8 @@ namespace ZombieSurvivalRun
             {
                 case ZSRState.Menu: Menu(g); break;
                 case ZSRState.Base: Operations(g); break;
+                case ZSRState.Modes: ModeGallery(g); break;
+                case ZSRState.Journal: FieldGuide(g); break;
                 case ZSRState.Heroes: Heroes(g); break;
                 case ZSRState.Arsenal: Arsenal(g); break;
                 case ZSRState.Items: Items(g); break;
@@ -550,6 +555,16 @@ namespace ZombieSurvivalRun
             if (chapterSkies[chapter] == null) chapterSkies[chapter] = Resources.Load<Texture2D>(ZSRCampaignStyle.For(chapter).SkyResource);
             return chapterSkies[chapter];
         }
+
+        static string GateDescription(ZSRGame g, BonusKind kind) => kind switch
+        {
+            BonusKind.DoubleDamage => "Удваивает урон выстрелов",
+            BonusKind.RapidFire => "+" + Mathf.RoundToInt((1f / ZSRGame.RapidFireInterval - 1f) * 100f) + "% к темпу стрельбы",
+            BonusKind.Shield => "Поглощает весь входящий урон",
+            BonusKind.Heal => "До +" + (ZSRGame.GateHealAmount + Expedition.ExtraHealing(g.GateRank)) + " HP. При полном HP — запас или заряд.",
+            BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
+            _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
+        };
 
         void Menu(ZSRGame g)
         {
@@ -599,12 +614,9 @@ namespace ZombieSurvivalRun
             var play = ButtonSurface(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 18, 587, 354, 71, Orange, () => g.StartLevel(g.Level));
             HudCaption(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 7, 4, 340, 60, 26, TextAnchor.MiddleCenter, play.transform);
             firstButton = play;
-            var shelter = ButtonSurface("УБЕЖИЩЕ", 17, 670, 173, 59, Cyan, () => { baseTab = 0; g.EnterBase(); });
-            Icon(Symbol.Home, 15, 16, 27, Color.white, shelter.transform);
-            HudCaption("УБЕЖИЩЕ", 51, 8, 117, 41, 16, TextAnchor.MiddleLeft, shelter.transform);
-            var modes = ButtonSurface("РЕЖИМЫ", 200, 670, 173, 59, Cyan, () => { baseTab = 1; g.EnterBase(); });
-            Icon(Symbol.Map, 22, 16, 27, Color.white, modes.transform);
-            HudCaption("РЕЖИМЫ", 59, 8, 108, 41, 16, TextAnchor.MiddleLeft, modes.transform);
+            Button("УБЕЖИЩЕ", 16, 670, 116, 59, Cyan, () => { baseTab = 0; g.EnterBase(); }, 14);
+            Button("РЕЖИМЫ", 137, 670, 116, 59, Cyan, g.OpenModes, 14);
+            Button("ЖУРНАЛ", 258, 670, 116, 59, Cyan, () => OpenJournal(g, JournalSection.Bestiary), 14);
         }
 
         void Heroes(ZSRGame g)
@@ -781,21 +793,13 @@ namespace ZombieSurvivalRun
                 Accent(25, y + 8, 80, art.tint);
                 Label(art.label, 27, y + 12, 76, 50, art.label.Length > 3 ? 11 : 25, art.tint);
                 Label(kind == BonusKind.Heal ? "Лечение" : art.title, 118, y + 8, 195, 25, 16, Color.white, TextAnchor.MiddleLeft);
-                string detail = kind switch
-                {
-                    BonusKind.DoubleDamage => "Удваивает урон выстрелов",
-                    BonusKind.RapidFire => "+" + Mathf.RoundToInt((1f / ZSRGame.RapidFireInterval - 1f) * 100f) + "% к темпу стрельбы",
-                    BonusKind.Shield => "Поглощает весь входящий урон",
-                    BonusKind.Heal => "До +" + (ZSRGame.GateHealAmount + Expedition.ExtraHealing(rank)) + " HP. При полном HP — запас или заряд.",
-                    BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
-                    _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
-                };
+                string detail = GateDescription(g, kind);
                 Label(detail, 118, y + 35, 242, 38, 13, Color.white, TextAnchor.MiddleLeft, false);
                 Label(kind == BonusKind.Heal ? "" : g.BonusDuration(kind).ToString("0.##", Russian) + " с",
                     313, y + 8, 52, 24, 12, art.tint);
             }
             Label("Разные ворота за 11,5 с дают +25 монет и +12 заряда.", 17, 668, 356, 30, 12, TextMuted, TextAnchor.MiddleCenter, false);
-            Button("ЕЩЁ 10 ВИДОВ ВОРОТ",20,700,350,45,Cyan,()=>{baseTab=8;g.EnterBase();},14);
+            Button("ЕЩЁ 10 ВИДОВ ВОРОТ",20,700,350,45,Cyan,() => OpenJournal(g, JournalSection.Gates),14);
         }
 
         void Items(ZSRGame g)
