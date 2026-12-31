@@ -140,9 +140,9 @@ namespace ZombieSurvivalRun
         internal float ReloadScale=>Expedition.ReloadScale(SelectedHero,Run.mods)*(Run.streak>=20?.84f:1)*(Run.haste>0?.68f:1);
         internal int ModifiedDamage(ZSRZombie z,int raw)
         {
-            float crit=(SelectedHero==1?.075f:0)+(Run.Has(0)?.06f:0)+(Run.Has(7)?.04f:0);
+            float crit=(SelectedHero==1?.075f:0)+Expedition.Bonus(Run.mods,0)+Expedition.Bonus(Run.mods,7);
             bool critical=Run.Active(Power.Critical) || Plan.Roll(19,++Run.shot)<crit;
-            float scale=Expedition.DamageScale(Run.rooms[0],Run.mods)*(Run.Has(5) && z.Kind==ZombieType.Armored?1.12f:1);
+            float scale=Expedition.DamageScale(Run.rooms[0],Run.mods)*(z.Kind==ZombieType.Armored?1f+Expedition.Bonus(Run.mods,5):1f);
             if(Run.linkEffect==LinkEffect.Volley) scale*=1.15f;
             if(Rage) scale*=1.35f;
             if(critical)scale*=1.7f;

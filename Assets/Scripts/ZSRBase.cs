@@ -8,6 +8,13 @@ namespace ZombieSurvivalRun
         internal ExpeditionRun Run { get; private set; } = new();
         Route pending;
         bool pendingHorde;
+        // A legacy profile can opt in from home. New profiles follow the milestones.
+        internal int Lessons => Read("lessons",ClearedLevel==0 ? 0 : -1);
+        internal void SaveLessons(int flags)
+        {
+            Write("lessons",flags);
+            progressStore.Save();
+        }
         internal int Read(string key,int fallback=0) => progressStore.GetInt("zsr41_"+key,fallback);
         void Write(string key,int value) => progressStore.SetInt("zsr41_"+key,value);
         void Record(string key,int value) => Write(key,Math.Max(value,Read(key)));
@@ -64,23 +71,41 @@ namespace ZombieSurvivalRun
             Write("gateRank", rank + 1);
             WriteWallet();
         }
-        internal int ModMask=>Read("mods"+(int)Weapon)&255;
+        internal int Modules(WeaponType gun) => Expedition.NormalizeModules(Read("mods"+(int)gun));
+        internal int ModMask => Modules(Weapon);
+        // Bind a quote to the viewed weapon and tier. An old UI callback cannot
+        // buy the next tier or charge another weapon after navigation.
+        internal int ModuleQuote(WeaponType gun,int id,int rank)
+        {
+            if ((uint)gun>=4 || (uint)id>=8 || rank<1 || rank>3 || !WeaponOwned(gun) ||
+                UnlockedLevel<Expedition.ModuleAt(id,WeaponUnlockLevel(gun),rank) ||
+                Expedition.Tier(Modules(gun),id)!=rank-1) return 0;
+            return Expedition.ModuleCost(id,ClearedLevel,rank);
+        }
+        internal void FitModule(WeaponType gun,int id,int rank)
+        {
+            if(State!=ZSRState.Base)return;
+            int cost=ModuleQuote(gun,id,rank);
+            if(cost==0 || Coins<cost)return;
+            Write("mods"+(int)gun,Modules(gun) | (1 << (id+8*(rank-1))));
+            Coins-=cost;
+            WriteWallet();
+        }
         internal int Price(int i,bool weapon)
         {
             if((uint)i>=8) return 0;
-            if(weapon) return (ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i,WeaponUnlockLevel(Weapon))
-                ? 0 : Expedition.ModulePrice(i,ClearedLevel);
+            if(weapon) return ModuleQuote(Weapon,i,1);
             int rank=Math.Clamp(Read("room"+i),0,3);
             return rank>=3 || UnlockedLevel<Expedition.RoomLevel(i,rank+1) ? 0 : (rank+1)*(1400+200*i);
         }
         internal void Buy(int i,bool weapon)
         {
             if(State!=ZSRState.Base || (uint)i>=8) return;
-            int cost=Price(i,weapon);
+            if(weapon){ FitModule(Weapon,i,1); return; }
+            int cost=Price(i,false);
             if(cost<=0 || Coins<cost)return;
             Coins-=cost;
-            if(weapon) Write("mods"+(int)Weapon,ModMask|(1<<i));
-            else Write("room"+i,Math.Clamp(Read("room"+i),0,3)+1);
+            Write("room"+i,Math.Clamp(Read("room"+i),0,3)+1);
             WriteWallet();
         }
         void WriteWallet()

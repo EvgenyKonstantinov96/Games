@@ -56,6 +56,9 @@ namespace ZombieSurvivalRun
             // reaching and return the gaze to neutral before changing sides.
             float Turn(float time) => sign*90f*(Ease((time+turn)/turn)-Ease((time-travel)/turn));
             float yaw=Turn(step);
+            // Smooth weight transfer around the plant. Keep the same travelled
+            // distance for clip timing, add a small curve away from the desk.
+            if(detailed)z-=.12f*MathF.Sin(d*MathF.PI)*walk;
             float look=(Turn(step+.16f)-yaw)*.68f;
             float work=Ease(t/.5f)*Ease((hold-t-.16f)/.55f);
             // The same 34-frame walk as the campaign. Do not slide the boots by

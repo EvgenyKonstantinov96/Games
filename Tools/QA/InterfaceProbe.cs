@@ -861,10 +861,80 @@ static class Program
   game.State=ZSRState.Levels;game.Run=new ExpeditionRun();game.Level=151;
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
+  CheckLessons();
   CheckLanguages();
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");
   Console.WriteLine("UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.");
+ }
+
+ static void CheckLessons()
+ {
+  game.Run=new ExpeditionRun(); game.GoMenu();
+  game.ClearedLevel=0; game.Level=game.UnlockedLevel=1; game.Weapon=WeaponType.Pistol;
+  game.Coins=0; game.ModMask=0; game.BossAlive=game.AcidThreat=false;
+  game.CurrentNoticePriority=ZSRNoticePriority.Status;game.CurrentNotice="";
+  game.Hero.PositionX=0;game.Hero.Health=game.Hero.MaxHealth;game.Run.gap=game.Run.MaxGap;
+  game.DamageFlash=0;game.SelectedHero=0;game.Eliminated=11;game.Ammo=game.Magazine=12;
+  game.records["lessons"]=0;
+  Draw();Dump(Path.Combine(Output,"intro-home.json"));
+  Tap("К УРОВНЮ");Assert(game.Level==1 && game.Lessons==1,"First level");
+  // The shim has no game scene. Start at the first page of the real UI.
+  game.State=ZSRState.Briefing;game.DialogueIndex=0;
+  Draw();Tap("ДАЛЕЕ  ›");Tap("УПРАВЛЕНИЕ");
+  Assert(game.State==ZSRState.Briefing && game.DialogueIndex==1,"No timer behind controls");
+  Dump(Path.Combine(Output,"intro-controls.json"));
+  game.Elapsed=.25f;Tap("НАЧАТЬ ЗАБЕГ");
+  Assert(game.Lessons==3 && game.IsRunning,"Combined flags saved");
+  Invoke("UpdateHUD",game);
+  bool Coaching()=>Active(host.transform).Any(o=>o.name=="Field lesson panel");
+  Assert(Coaching(),"First run hint missing");
+  game.Hero.PositionX=.65f;game.Elapsed=2.2f;Invoke("UpdateHUD",game);
+  Assert(HasText("Держись напротив цели. Герой стреляет сам."),"Steering acknowledgement");
+  game.Run.radio=0;game.Run.radioTime=1;Invoke("UpdateHUD",game); Assert(!Coaching(),"Radio and coach overlap");
+  game.Run.radioTime=0;game.Elapsed=7.1f;game.AcidThreat=true;Invoke("UpdateHUD",game);
+  Assert(!Coaching(),"Threat wins over coach");
+  game.AcidThreat=false;game.Elapsed=10;Invoke("UpdateHUD",game);Assert(Coaching(),"Return after danger");
+  game.Elapsed=12;Invoke("UpdateHUD",game);Assert(!Coaching(),"Finite lesson");
+  game.Earned=160;game.Coins=game.Payout=423;
+  game.State=ZSRState.Victory;game.ClearedLevel=1;game.UnlockedLevel=2;
+  Draw();Dump(Path.Combine(Output,"intro-victory.json"));
+  var nodes=Active(host.transform).ToList();
+  int overlay=nodes.FindIndex(o=>o.name=="pause scrim");
+  Assert(overlay>=0 && nodes.IndexOf(Find("ПОКАЗАТЬ").gameObject)>overlay,"Coach behind modal scrim");
+  Tap("ПОКАЗАТЬ");Assert(game.State==ZSRState.Heroes,"Hero cue");Tap("ЕВА");
+  game.Coins=0;game.GoMenu();Draw();
+  Assert(game.Lessons==7 && !HasText("ПОКАЗАТЬ"),"No spending suggestion without coins");
+  game.Coins=20758;game.ClearedLevel=24;game.Level=game.UnlockedLevel=25;Draw();
+  Tap("ПОКАЗАТЬ");Assert(game.State==ZSRState.Arsenal,"Free rifle cue");
+  game.GoMenu();Draw();Tap("?");Tap("БЕЗ ПОДСКАЗОК");
+  Assert(game.Lessons<0 && !HasText("ПОКАЗАТЬ"),"Opt out");
+  Tap("?");Tap("ПОДСКАЗКИ СНАЧАЛА");Assert(game.Lessons==0,"Opt in");
+  game.records.Remove("lessons");game.ClearedLevel=150;game.Level=game.UnlockedLevel=151;
+  game.Weapon=WeaponType.Rifle;game.SelectedHero=1;Draw();
+  Assert(!HasText("ПОКАЗАТЬ"),"Legacy profile");
+  Tap("УБЕЖИЩЕ");
+  GameObject View()=>Active(host.transform).Single(o=>o.name=="Apartment");
+  var initial=View();
+  Tap("Комнаты");
+  foreach(string label in Expedition.Rooms){Tap(label);Assert(ReferenceEquals(initial,View()),"Room camera reset");}
+  Dump(Path.Combine(Output,"intro-map.json"));
+  game.ModMask=255;game.ClearedLevel=649;game.UnlockedLevel=650;Tap("Оружие");Tap("Магазин");
+  Dump(Path.Combine(Output,"intro-workshop.json"));
+  int before=game.Coins;
+  var install=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УЛУЧШИТЬ  ● "));
+  install.onClick.Invoke();install.onClick.Invoke();Draw();
+  Assert(Expedition.Tier(game.Modules(WeaponType.Rifle),1)==2 && game.Coins==before-4590,"One exact upgrade");
+  game.records.Remove("mods"+(int)WeaponType.Rifle);
+  game.ModMask=0;game.Weapon=WeaponType.Pistol;game.GoArsenal();Draw();
+  Tap("АВТОМАТ");Tap("МОДУЛИ  0/8");Tap("Прицел");
+  var attach=Buttons().Single(b=>b.gameObject.name.StartsWith("BUTTON: УСТАНОВИТЬ"));
+  attach.onClick.Invoke();Draw();
+  Assert(game.Modules(WeaponType.Rifle)==1 && game.ModMask==0 && game.Weapon==WeaponType.Pistol,"Inspection changed active weapon");
+  Tap("←");Assert(HasText("МОДУЛИ  1/8") && game.State==ZSRState.Arsenal,"Inspection lost after workshop");
+  game.records.Remove("mods"+(int)WeaponType.Rifle);
+  game.Coins=20758;game.Weapon=WeaponType.Rifle;game.GoMenu();Draw();
+  Console.WriteLine("GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, victory, hero, budget, rifle, opt out/in, veteran, eight station taps reuse apartment.");
  }
 
  static void CheckLanguages()

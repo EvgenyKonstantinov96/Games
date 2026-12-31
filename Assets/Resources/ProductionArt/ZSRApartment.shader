@@ -75,6 +75,10 @@ Shader "ZSR/Apartment"
                 // No paths cross a dividing wall. Only one shadow can reach this pixel.
                 float2 resident=uv.y>_Rooms.z ? (uv.x<.5?_P2.xy:_P3.xy) : (uv.x<.5?_P0.xy:_P1.xy);
                 float occlusion=Shade(floorXZ-resident);
+                // CRT spill stays on the radio desk, independent of the resident.
+                float2 screen=(uv-float2(.795,.436))*float2(12,21);
+                float spill=saturate(1.0-dot(screen,screen));
+                room+=float3(.025,.17,.13)*spill*spill*(.73+.27*sin(_Time.y*3.1));
                 #ifdef UNITY_COLORSPACE_GAMMA
                     occlusion*=.67;
                 #endif

@@ -14,6 +14,36 @@ namespace ZombieSurvivalRun
         static readonly int[] ModuleLevels = { 1, 13, 35, 115, 225, 370, 575, 825 };
         internal static int ModuleLevel(int index, int weaponUnlock = 1) =>
             Math.Max(ModuleLevels[index], weaponUnlock + index * (Math.Max(0, weaponUnlock - 25) / 11));
+        // A byte per tier, one bit per attachment. Existing saves use byte zero.
+        internal static int NormalizeModules(int bits)
+        {
+            if (bits < 0) return 0;
+            int first=bits&255, second=(bits>>8)&first, third=(bits>>16)&second;
+            return first | (second<<8) | (third<<16);
+        }
+        internal static int Tier(int bits,int id)
+        {
+            int mask=1<<id;
+            return (bits&mask)==0 ? 0 : (bits&(mask<<8))==0 ? 1 : (bits&(mask<<16))==0 ? 2 : 3;
+        }
+        internal static int ModuleAt(int id,int unlock,int rank)
+        {
+            int first=ModuleLevel(id,unlock);
+            // Even the last laser on the minigun has two distinct milestones.
+            return rank==1 ? first : first+(1000-first)*(rank==2?32:78)/100;
+        }
+        internal static int ModuleCost(int id,int cleared,int rank) =>
+            ModulePrice(id,cleared)*(rank==1?1:rank==2?2:4);
+        internal static int ModulePercent(int id,int rank)
+        {
+            if(rank==0)return 0;
+            int step=rank-1;
+            return id switch {
+                0=>6+step*2, 1=>25+step*10, 3=>46+step*7, 4=>8+step*3,
+                5=>12+step*6, 6=>12+step*4, 7=>4+step, _=>0
+            };
+        }
+        internal static float Bonus(int mods,int id) => ModulePercent(id,Tier(mods,id))*.01f;
         internal static int RoomLevel(int index, int rank) => rank switch
         {
             1 => 1 + index * 3, 2 => 65 + 22 * index, _ => 310 + 58 * index
@@ -121,10 +151,10 @@ namespace ZombieSurvivalRun
         };
         internal static readonly string[] Tasks = { "Не получить урон","Уничтожить 10 врагов","Идеальное уклонение","Серия из 8 убийств","Не тратить аптечки" };
         internal static float DamageScale(int arsenal,int mods) =>
-            (1+Math.Clamp(arsenal,0,3)*.03f)*((mods&16)!=0?1.08f:1f);
+            (1+Math.Clamp(arsenal,0,3)*.03f)*(1f+Bonus(mods,4));
         internal static float ReloadScale(int hero,int mods) =>
-            (hero==1?.90f:1f)*((mods&64)!=0?.88f:1f);
-        internal static int Magazine(int initial,int mods) => initial+((mods&2)!=0?(initial+3)/4:0);
+            (hero==1?.90f:1f)*(1f-Bonus(mods,6));
+        internal static int Magazine(int initial,int mods) => initial+(initial*ModulePercent(1,Tier(mods,1))+99)/100;
         internal static int Task(int level) => (level - 1) % Tasks.Length;
         internal static int Stars(int level, int hp, int max, int hits, int kills, int dodges, int best, int kits)
         {
@@ -393,7 +423,7 @@ namespace ZombieSurvivalRun
             speed+=Math.Clamp(target-speed,-dt*2,dt*2);
             // The horde still reacts to hits and scripted encounters.
             // Suppress only the loss from deliberate braking, up to expiry.
-            float drift=(pace-1)*11+(Has(2)?.45f:.2f);
+            float drift=(pace-1)*11+(.2f+.25f*Expedition.Tier(mods,2));
             gap=Math.Clamp(gap+(drift<0f?dt-protectedTime:dt)*drift,0,MaxGap);
             alarm=Math.Max(0,alarm-dt);
             radioTime=Math.Max(0,radioTime-dt);

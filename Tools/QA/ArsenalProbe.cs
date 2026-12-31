@@ -295,6 +295,7 @@ static class ArsenalProbe
         var events=new System.Collections.Generic.HashSet<int>();
         foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
         {
+            PlayerPrefs.SetInt("zsr40_weapon_owned_"+(int)gun,1);
             g=new ZSRGame{State=ZSRState.Base,Weapon=gun};
             int unlock=g.WeaponUnlockLevel(gun);
             equipment+=g.WeaponPrice(gun);
@@ -315,6 +316,12 @@ static class ArsenalProbe
                 int price=g.Price(i,true);
                 Require(price>0,"Blocked valid module");
                 equipment+=price;g.Buy(i,true);
+                for(int rank=2;rank<=3;rank++)
+                {
+                    int next=Expedition.ModuleAt(i,unlock,rank);
+                    events.Add(next);
+                    equipment+=Expedition.ModuleCost(i,next-1,rank);
+                }
             }
         }
         g=new ZSRGame{State=ZSRState.Base};
@@ -361,12 +368,60 @@ static class ArsenalProbe
         Console.WriteLine($"CAMPAIGN COST PASS: 1000 levels, {levelsWithUnlock} investment milestones, longest gap {longest}. First grants {grants}, rifle ranks {primary}, all weapons with modules {equipment}, items {items}, rooms {rooms}, gates {gateBudget}, total {equipment+items+rooms+gateBudget}. Prices at first availability.");
     }
 
+    static void CheckTiers()
+    {
+        PlayerPrefs.Reset();
+        var newSave=new ZSRGame();
+        Require(newSave.Lessons==0 && new ZSRGame{ClearedLevel=5}.Lessons==-1,"Legacy profiles opt in");
+        newSave.SaveLessons(7);
+        Require(new ZSRGame{ClearedLevel=1}.Lessons==7,"Lesson progress after restart");
+        newSave.SaveLessons(-1);
+        Require(new ZSRGame().Lessons==-1,"Opt-out after restart");
+        Require(Expedition.NormalizeModules(0xff00)==0 && Expedition.NormalizeModules(0xff00ff)==255,"Orphan ranks");
+        foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
+        {
+            PlayerPrefs.Reset();
+            var game=new ZSRGame{State=ZSRState.Base,Weapon=gun,UnlockedLevel=1000,ClearedLevel=115};
+            if(game.WeaponPrice(gun)>0) Require(game.ModuleQuote(gun,0,1)==0,"Unowned gun");
+            PlayerPrefs.SetInt("zsr40_weapon_owned_"+(int)gun,1);
+            for(int i=0;i<8;i++)
+            {
+                int last=0;
+                for(int rank=1;rank<=3;rank++)
+                {
+                    int at=Expedition.ModuleAt(i,game.WeaponUnlockLevel(gun),rank);
+                    Require(at>last && at<=1000,"Distinct reachable milestones");
+                    last=at;
+                    game.UnlockedLevel=at-1;
+                    Require(game.ModuleQuote(gun,i,rank)==0,"Early rank");
+                    game.UnlockedLevel++;
+                    int cost=game.ModuleQuote(gun,i,rank);
+                    Require(cost==Expedition.ModulePrice(i,115)*(1<<(rank-1)),"Tier cost");
+                    game.Coins=cost-1;
+                    game.FitModule(gun,i,rank);
+                    Require(game.Coins==cost-1 && Expedition.Tier(game.ModMask,i)==rank-1,"Shortfall");
+                    game.Coins=cost*2;
+                    game.FitModule(gun,i,rank);game.FitModule(gun,i,rank);
+                    var loaded=new ZSRGame{Weapon=gun};
+                    Require(game.Coins==cost && Expedition.Tier(loaded.ModMask,i)==rank,"Double tap and persistence");
+                    Require(loaded.Modules((WeaponType)(((int)gun+1)%4))==0,"Cross-weapon leak");
+                }
+            }
+            game.Launch(Route.Campaign);
+            Require(game.Run.mods==0xffffff && Expedition.Magazine(30,game.Run.mods)==44 &&
+                Expedition.DamageScale(0,game.Run.mods)>1.13f && Expedition.ReloadScale(0,game.Run.mods)<.81f,"Run kit");
+        }
+        PlayerPrefs.Reset();
+        Console.WriteLine("MODULE TIERS PASS: 4 weapons x 8 modules x 3 ranks, ownership, deadlines, wallet, double taps, save, run.");
+    }
+
     static void CheckWorkshop()
     {
         foreach(WeaponType gun in Enum.GetValues(typeof(WeaponType)))
         foreach(int cleared in new[]{114,115})
         {
             PlayerPrefs.Reset();
+            PlayerPrefs.SetInt("zsr40_weapon_owned_"+(int)gun,1);
             var game=new ZSRGame{State=ZSRState.Arsenal,Weapon=gun,UnlockedLevel=1000,ClearedLevel=cleared};
             int budget=game.Coins;
             game.Buy(0,true);
@@ -514,6 +569,7 @@ static class ArsenalProbe
         CheckTrails();
         CheckInvestment();
         CheckWorkshop();
+        CheckTiers();
         CheckExpedition();
         CheckRankBoundaries();
         CheckTestSession();

@@ -261,14 +261,19 @@ namespace ZombieSurvivalRun
                 // Reach over the bench, scan the radio, mix medicine or turn a tool.
                 // Reapply only after sampling the graph. Arm segments retain their lengths.
                 float beat=Mathf.Sin(t*(2.5f+.63f*room)+room);
+                float breathe=Mathf.Sin(t*1.72f+room);
+                float transfer=Mathf.Sin(pose.Stride*Mathf.PI*2)*pose.Walk;
+                float inspect=.5f+.5f*Mathf.Sin(t*(1.07f+.13f*room)+room);
                 float work=pose.Work;
                 bool firstStation = pose.X < (detailed ? ZSRApartmentPlan.CentreX(room) : (room%2==0 ? -2.69f : 2.69f));
                 // The worker is turned away in transit. Only reach for objects at
                 // the occupied desk, fading the gesture to zero before turning.
                 float glance = room == 1 && firstStation ? 14f : -7f;
-                spine.rotation=Quaternion.AngleAxis(.30f*pose.Look,root.up)*
+                spine.rotation=Quaternion.AngleAxis(.30f*pose.Look+work*4f*beat,root.up)*
+                    Quaternion.AngleAxis(-2.2f*transfer+1.6f*breathe*work,root.forward)*
                     Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
-                head.rotation=Quaternion.AngleAxis(glance*work+.70f*pose.Look+4f*Mathf.Sin(t*1.35f+room),root.up)*head.rotation;
+                head.rotation=Quaternion.AngleAxis(glance*work+.70f*pose.Look+3f*breathe,root.up)*
+                    Quaternion.AngleAxis(work*(5f+6f*inspect),root.right)*head.rotation;
                 for(int i=0;i<2;i++)
                 {
                     float sign=i==0?-1f:1f;
@@ -282,6 +287,11 @@ namespace ZombieSurvivalRun
                         if(room==3 && firstStation) task.z+=.13f*beat;
                         if(room==3 && !firstStation) task.y+=.19f*(1+beat);
                     }
+                    // The free hand stabilises what the working hand is using.
+                    else if(room==0) task=new Vector3(-.14f,.95f+.04f*inspect,.44f);
+                    else if(room==1) task=new Vector3(-.22f+.08f*beat,.92f,.51f);
+                    else if(room==2) task=new Vector3(-.09f,1.02f+.10f*inspect,.40f);
+                    else task=new Vector3(-.10f,.94f,.49f+.025f*beat);
                     var target=root.TransformPoint(Vector3.Lerp(rest,task,work));
                     var a=upper[i];var b=lower[i];var c=hands[i];
                     Vector3 pole=a.position+root.TransformVector(new Vector3(.34f*sign,-.33f,-.23f));

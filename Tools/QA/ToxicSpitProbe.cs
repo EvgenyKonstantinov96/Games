@@ -1155,7 +1155,7 @@ static class ToxicSpitProbe
             g.BeginFrame(1f/hz);g.EndFrame();
             var zones=g.combatEffects.Zones;
             Require(zones.Count==1 && zones[0].enabled && Math.Abs(zones[0].Zone.z-2.5f)<.00001f &&
-                zones[0].Zone.y==(kind<=2?2:3),"Zone surface width and approach sign");
+                zones[0].Zone.y==(kind==0?4:kind==9?5:kind<=2?2:3),"Zone surface width and approach sign");
             var before=(r.eventTime,zones[0].transform.position);
             g.TogglePause();g.BeginFrame(1f/hz);g.EndFrame();
             Require(before==(r.eventTime,zones[0].transform.position),"Zone moved during pause");

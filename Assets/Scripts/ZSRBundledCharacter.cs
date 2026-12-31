@@ -416,7 +416,7 @@ namespace ZombieSurvivalRun
                 var renderer=part.GetComponent<MeshRenderer>();
                 if (renderer!=null) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            if (run.Has(3)) kick*=ZSRWorkshop.Brake;
+            if (run.Has(3)) kick*=1f-Expedition.Bonus(run.mods,3);
             tip.z+=mounts.Extension(run.mods);
         }
 

@@ -7,11 +7,12 @@ namespace ZombieSurvivalRun
     {
         static readonly string[] Warnings = {
             "ОБВАЛ • СМЕНИ ПОЛОСУ","ВЕРТОЛЁТ ПАДАЕТ","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
-            "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА РИСК • +300"
+            "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА +300 • ОРДА БЛИЖЕ"
         };
         Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign;
         ZSRBreach breach;
         readonly ZSRProductionArt[] pursuing=new ZSRProductionArt[3];
+        readonly ZSRPursuit[] chase=new ZSRPursuit[3];
         readonly bool[] attempted=new bool[3];
         Light lamp;
         float fogBase,keyBase;
@@ -78,6 +79,7 @@ namespace ZombieSurvivalRun
             sentry.gameObject.SetActive(false);
             bot.gameObject.SetActive(false);
             lamp.gameObject.SetActive(false);
+            System.Array.Clear(chase,0,chase.Length);
             foreach(var z in pursuing)if(z!=null)z.gameObject.SetActive(false);
             SetNight(Run.Dark);
         }
@@ -120,10 +122,10 @@ namespace ZombieSurvivalRun
             if(bot.gameObject.activeSelf!=(Run.robot>0))bot.gameObject.SetActive(Run.robot>0);
             if(Run.turret>0)sentry.position=new Vector3(Run.turretX,.85f,.25f);
 
+            bool created=false;
             for(int i=0;i<pursuing.Length;i++)
             {
-                bool close=Run.gap<14-i*2;
-                if(close && !attempted[i])
+                if(!created && !attempted[i] && Run.gap<ZSRPursuit.Enter(i)+2)
                 {
                     attempted[i]=true;
                     pursuing[i]=ZSRProductionArt.CreateZombie(fieldRoot,ZombieType.Runner);
@@ -132,17 +134,14 @@ namespace ZombieSurvivalRun
                         pursuing[i].PlayRun(.24f*i);
                         pursuing[i].gameObject.SetActive(false);
                     }
-                    break;
+                    created=true;
                 }
                 var z=pursuing[i];
-                if(z==null)continue;
-                bool visible = z.gameObject.activeSelf;
-                if (visible != close) z.gameObject.SetActive(close);
-                if (!close) continue;
-                float offset = i == 0 ? -1.35f : i == 1 ? 1.35f : -.64f;
-                var point = new Vector3(Mathf.Clamp(Hero.PositionX + offset, -4.6f, 4.6f), 0, -1.58f - Run.gap * .23f - i * .24f);
-                z.transform.position = visible ? Vector3.Lerp(z.transform.position, point, 1f - Mathf.Exp(-9f * dt)) : point;
-                z.Tick(true, Mathf.Clamp(1.25f * PaceScale, .75f, 1.75f));
+                if(z==null) continue;
+                bool visible=chase[i].Step(i,Run.gap,Hero.PositionX,Elapsed,dt,out var at,out float yaw);
+                if(visible) z.transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));
+                if(z.gameObject.activeSelf!=visible) z.gameObject.SetActive(visible);
+                if(visible) z.Tick(true,Mathf.Clamp((1.21f+.045f*i)*PaceScale,.75f,1.75f));
             }
             if(packs.Count>0)
             {

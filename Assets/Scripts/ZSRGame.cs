@@ -1084,7 +1084,7 @@ namespace ZombieSurvivalRun
             if (present) Hero.Fire(aim);
             Vector3 muzzle = Hero.Muzzle;
             // Recorded reports retain their attack; the fast rotary gun needs more overlap headroom.
-            if (present) audioSource.PlayOneShot(NextWeaponReport(Weapon), Run.Has(2) ? .18f : Weapon switch
+            if (present) audioSource.PlayOneShot(NextWeaponReport(Weapon), Run.Has(2) ? .21f-.03f*Expedition.Tier(Run.mods,2) : Weapon switch
             {
                 WeaponType.Pistol => .58f, WeaponType.Rifle => .50f,
                 WeaponType.Shotgun => .70f, _ => .26f

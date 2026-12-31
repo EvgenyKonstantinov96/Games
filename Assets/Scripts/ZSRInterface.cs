@@ -165,7 +165,9 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance; if (g == null || root == null) return;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
+                if (handbook) { handbook=false; Invalidate(); }
+                else if (showControls) { showControls=false; Invalidate(); }
+                else if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
                 else if (g.State == ZSRState.Modes && selectedMode != Route.Campaign)
                 {
                     selectedMode = Route.Campaign;
@@ -481,10 +483,12 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance;
             if (g == null || root == null || root.rect.width < 1f || root.rect.height < 1f) return;
             bool inBattle = IsBattle(g.State);
-            if (g.State!=lastState) choosingLanguage=false;
+            if (g.State!=lastState) { choosingLanguage=false; showControls=false; handbook=false; }
             if (g.State != ZSRState.Modes) selectedMode = Route.Campaign;
             bool motionEnabled = !inBattle && lastState != g.State;
-            if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal) inspectedWeapon = g.Weapon;
+            if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal &&
+                !(lastState==ZSRState.Base && workshopFromArsenal && baseTab==3)) inspectedWeapon = g.Weapon;
+            if (inspectRifle && g.State==ZSRState.Arsenal){ inspectedWeapon=WeaponType.Rifle; inspectRifle=false; }
             if (g.State == ZSRState.Levels && lastState != ZSRState.Levels)
                 levelPage = (g.Level - 1) / ZSRLevelPlan.SectorSize;
             bool viewportChanged = Mathf.Abs(root.rect.width - lastWidth) > 1.5f ||
@@ -501,6 +505,13 @@ namespace ZombieSurvivalRun
             lastHeight = root.rect.height; lastWidth = root.rect.width; lastState = g.State;
             lastCoins = g.Coins; lastLevel = g.Level; lastHero = g.SelectedHero; lastWeapon = (int)g.Weapon;
             refresh = false;
+            // Preserve the live apartment, animation graph and camera while switching
+            // between the floor plan and room details. Both use the same viewport.
+            if (apartmentView!=null && g.State==ZSRState.Base && (baseTab==0 || baseTab==9)
+                && !choosingLanguage && !handbook && apartmentCleared==g.ClearedLevel
+                && apartmentHero==g.SelectedHero && apartmentQuality==g.Read("quality"))
+                apartmentView.SetParent(root,false);
+            else apartmentView=null;
             if (content != null) Retire(content);
             int nextWallpaper = inBattle ? -1 : g.State == ZSRState.Menu ? g.Chapter : 3;
             if (wallpaper != nextWallpaper || (nextWallpaper >= 0 && viewportChanged))
@@ -537,7 +548,8 @@ namespace ZombieSurvivalRun
             bossBackdrop = noticeBackdrop = null; noticeAccent = healthInk = null;
             if (g.State == ZSRState.Briefing)
             {
-                Dialogue(g);
+                if (showControls) ControlsLesson(g);
+                else Dialogue(g);
                 return;
             }
             if (inBattle)
@@ -557,6 +569,7 @@ namespace ZombieSurvivalRun
                     EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
                 return;
             }
+            if (handbook) { ControlsLesson(g); return; }
             if (choosingLanguage)
             {
                 LanguagePanel();
@@ -576,6 +589,7 @@ namespace ZombieSurvivalRun
                 case ZSRState.Levels: Levels(g); break;
             }
             Navigation(g);
+            if(g.State==ZSRState.Menu) HomeLesson(g);
             if ((motionEnabled || focusPosition.HasValue) && EventSystem.current != null && firstButton != null)
                 EventSystem.current.SetSelectedGameObject((previousControl ?? firstButton).gameObject);
         }
@@ -676,7 +690,8 @@ namespace ZombieSurvivalRun
             Label("Уровень " + g.Level + " / " + ZSRGame.MaxLevels + (g.Level <= g.ClearedLevel ? "  •  Повтор" : ""),
                 140, 542, 225, 25, 13, Color.white, TextAnchor.MiddleLeft, false);
             bool continuing = g.ClearedLevel > 0 && g.Level == g.ClearedLevel + 1;
-            var play = ButtonSurface(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 18, 587, 354, 71, Orange, () => g.StartLevel(g.Level));
+            var play = ButtonSurface(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 18, 587, 354, 71, Orange,
+                () => { if(g.Level==1) Complete(g,Launch); g.StartLevel(g.Level); });
             HudCaption(continuing ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ", 7, 4, 340, 60, 26, TextAnchor.MiddleCenter, play.transform);
             firstButton = play;
             Button("УБЕЖИЩЕ", 16, 670, 116, 59, Cyan, () => { baseTab = 0; g.EnterBase(); }, 14);
@@ -692,7 +707,7 @@ namespace ZombieSurvivalRun
                 int chosen = index;
                 bool active = g.SelectedHero == chosen;
                 string name = chosen == 0 ? "МАКС" : "ЕВА";
-                var portrait = ButtonSurface(name, 15 + index * 184, 110, 176, 337, Cyan, () => g.SelectHero(chosen),
+                var portrait = ButtonSurface(name, 15 + index * 184, 110, 176, 337, Cyan, () => { g.SelectHero(chosen); Complete(g,HeroLesson); },
                     skinTint: active ? new Color(.29f,.21f,.14f) : new Color(.10f,.15f,.20f));
                 Image(chosen == 0 ? artMax : artEva, 7, 8, 162, 232, true, portrait.transform);
                 ButtonCaption(name, 12, 247, 152, 30, 21, Color.white, TextAnchor.MiddleLeft, portrait.transform);
@@ -756,7 +771,7 @@ namespace ZombieSurvivalRun
             HudCaption("РАНГ " + level + " / " + ZSRGame.MaxUpgradeLevel, 216, 85, 148, 35, 16, TextAnchor.MiddleRight, content);
             string badge = !unlocked ? "ЗАКРЫТО ДО УР. " + data.UnlockLevel : equipped ? "В ЗАБЕГЕ" :
                 owned ? "В ИНВЕНТАРЕ" : g.Coins < price ? "НЕ ХВАТАЕТ МОНЕТ" : "ДОСТУПНО К ПОКУПКЕ";
-            int mods=g.Read("mods"+(int)weapon)&255;
+            int mods=g.Modules(weapon);
             if (mods!=0) FittedWeapon(weapon,mods,-1,131);
             else Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
                 16, 123, 358, 155, false);
@@ -764,9 +779,10 @@ namespace ZombieSurvivalRun
             ButtonCaption(badge, 25, 279, 203, 23, 13, Gold, TextAnchor.MiddleLeft, content);
             if (owned && !unlocked)
                 Label("РАНГ СОХРАНЁН", 227, 279, 138, 23, 12, TextMuted, TextAnchor.MiddleRight);
-            Label(data.Role, 25, 301, equipped ? 212 : 340, 24, equipped ? 11 : 13, Color.white, TextAnchor.MiddleLeft, false);
-            if (equipped)
-                Button("МОДУЛИ  " + Expedition.BitCount(g.ModMask) + "/8", 241, 280, 129, 45, Cyan,
+            bool canFit=owned && unlocked;
+            Label(data.Role, 25, 301, canFit ? 212 : 340, 24, canFit ? 11 : 13, Color.white, TextAnchor.MiddleLeft, false);
+            if (canFit)
+                Button("МОДУЛИ  " + Expedition.BitCount(mods) + "/8", 241, 280, 129, 45, Cyan,
                     () => { OpenWorkshop(true); g.EnterBase(); }, 13);
             for (int i = 0; i < WeaponNames.Length; i++)
             {
@@ -797,12 +813,12 @@ namespace ZombieSurvivalRun
                 g.Coins >= price ? "КУПИТЬ И ВЗЯТЬ  ● " + Money(price) : "НЕ ХВАТАЕТ  ● " + Money(price - g.Coins);
             bool twoActions = !equipped && owned && unlocked;
             if (!equipped)
-                Button(action, 16, 534, 358, twoActions ? 48 : 63, Orange, () => g.SelectWeapon(weapon), 17, canEquip);
+                Button(action, 16, 534, 358, twoActions ? 48 : 63, Orange, () => { g.SelectWeapon(weapon); if(g.Weapon==WeaponType.Rifle) Complete(g,Rifle); }, 17, canEquip);
             string upgrade = max ? "МАКСИМАЛЬНЫЙ РАНГ" : !rankUnlocked ? "РАНГ " + (level + 1) + " С УР. " + unlockAt :
                 g.Coins >= cost ? "УЛУЧШИТЬ  ● " + Money(cost) : "ДО УЛУЧШЕНИЯ  ● " + Money(cost - g.Coins);
             if (owned && unlocked)
                 Button(upgrade, 16, twoActions ? 588 : 534, 358, twoActions ? 48 : 63, twoActions ? Cyan : Orange,
-                    () => g.UpgradeWeapon(weapon), twoActions ? 16 : 19, !max && rankUnlocked && g.Coins >= cost);
+                    () => { g.UpgradeWeapon(weapon); if(g.WeaponLevelFor(weapon)>level) Complete(g,Rank); }, twoActions ? 16 : 19, !max && rankUnlocked && g.Coins >= cost);
             for (int i = 0; i < itemArts.Length; i++)
             {
                 var item = (ItemType)i;
@@ -1064,6 +1080,7 @@ namespace ZombieSurvivalRun
             shownBoss = null;
             shownAlert = null;
             lastAlertSource = "";
+            CreateCoach(g);
             shownFlash = null;
             damageLeft = Block("left damage feedback", 0, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
             damageRight = Block("right damage feedback", 383, 112, 7, 605, Color.clear).GetComponent<UnityEngine.UI.Image>();
@@ -1243,6 +1260,7 @@ namespace ZombieSurvivalRun
                 active++;
             }
             UpdateFieldKit(g, boss, acidThreat);
+            if(coach!=null) UpdateCoach(g,boss || acidThreat);
             progressFill.Set(Mathf.RoundToInt(progressSteps * (g.Run.route==Route.Endless ? (g.Run.distance%1000f)/1000f : g.Progress)) / progressSteps);
             float health = g.Hero.Health / (float)Mathf.Max(1, g.Hero.MaxHealth);
             if (health >= shownHealth) shownHealth = health;
@@ -1412,8 +1430,12 @@ namespace ZombieSurvivalRun
                 Button("ПИТАТЬ МАЯК",24,top+274,166,62,Orange,()=>g.Choose(1),13);
                 Button("ПИТАТЬ МЕДБЛОК",200,top+274,166,62,Cyan,()=>g.Choose(2),13);
             }
-            else Button(speaker == 0 ? "ДАЛЕЕ  ›" : "НАЧАТЬ ЗАБЕГ", 24, top + 274, 342, 62,
-                Orange, g.AdvanceDialogue, 18);
+            else Button(speaker == 0 ? "ДАЛЕЕ  ›" :
+                g.Level==1 && ActiveLesson(g,Controls) ? "УПРАВЛЕНИЕ" : "НАЧАТЬ ЗАБЕГ", 24, top + 274, 342, 62,
+                Orange, ()=> {
+                    if (speaker==1 && g.Level==1 && ActiveLesson(g,Controls)) showControls=true;
+                    else g.AdvanceDialogue();
+                }, 18);
             bool skip = g.Replaying && g.Level != 990 && speaker == 0;
             Button("В МЕНЮ", 24, top + 344, skip ? 164 : 342, 47, Cyan, g.GoMenu, 14);
             if (skip) Button("К ЗАБЕГУ", 202, top + 344, 164, 47, Cyan, g.SkipReplayDialogue, 14);
@@ -1500,6 +1522,8 @@ namespace ZombieSurvivalRun
                 Button("ЗАРАБОТАТЬ МОНЕТЫ  •  УР. " + replay, 39, top + 301, 312, 49, Cyan,
                     () => g.StartLevel(replay), 13);
             Button("В МЕНЮ", 39, top + (offerReplay ? 359 : 301), 312, 49, Cyan, g.GoMenu, 16);
+            // Above the modal's raycast scrim, after Play so keyboard focus stays there.
+            if (victory) RewardLesson(g);
         }
     }
 }

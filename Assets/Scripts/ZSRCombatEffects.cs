@@ -445,7 +445,10 @@ namespace ZombieSurvivalRun
             bool avoid=kind<=2;
             Color tint=avoid ? new Color(1f,.18f,.05f) : kind==5 ? new Color(.16f,1f,.48f) :
                 kind==6 ? new Color(.18f,.8f,1f) : new Color(1f,.65f,.14f);
-            routeZone.Show(at+Vector3.up*.048f,halfWidth,1.90f,charge,false,tint,avoid?2:3);
+            // Broken shoulder markings leave the hole uncovered. The risk lane
+            // has its own rear-facing trail and claw marks, distinct from rescue.
+            int guide=kind==0 ? 4 : kind==9 ? 5 : avoid ? 2 : 3;
+            routeZone.Show(at+Vector3.up*.048f,halfWidth,1.90f,charge,false,tint,guide);
         }
         internal void HideRoute()=>routeZone?.Hide();
 

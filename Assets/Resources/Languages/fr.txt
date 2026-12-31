@@ -2875,3 +2875,37 @@ ui	ГРУППОВОЙ УРОН, МЕДЛЕННАЯ ПЕРЕЗАРЯДКА	DOMMAG
 ui	ОГНЕВАЯ ПОДДЕРЖКА, ДОЛГАЯ ПЕРЕЗАРЯДКА	INCENDIE DE COUVERTURE, RECHARGE LONGUE
 ui	ЯЗЫК	LANGUE
 story	Баржи вышли в море. Ева вернула детям бумажную рыбу. Макс трижды стукнул по борту. С каждой баржи ответили.	Les barges ont pris la mer. Eva a rendu le poisson en papier aux enfants. Max a frappé trois coups sur la coque. Chaque barge a répondu.
+ui	•  за ранг	• par rang
+ui	Отрыв от орды  +	Avance +
+ui	м/с	m/s
+ui	Критический шанс	Chance de critique
+ui	Снижение отдачи	Réduction du recul
+ui	Урон по броне	Dégâts sur armure
+ui	Сокращение перезарядки	Gain au rechargement
+ui	Здесь начинается путь. Нажми «Играть» и пройди первый уровень.	Tout commence ici. Appuie sur Jouer et termine le premier niveau.
+ui	Выбери героя. У Макса больше здоровья, Ева стреляет быстрее.	Choisis ton héros. Max a plus de vie, Eva tire plus vite.
+ui	Монет хватает на новый ранг. В арсенале сравни урон до и после улучшения.	Tu peux gagner un rang. Compare les dégâts dans l'arsenal avant l'achat.
+ui	Аптечка вернёт здоровье. Граната заденет группу, а дрон прикроет тебя.	La trousse soigne, la grenade touche un groupe et le drone te couvre.
+ui	Загляни в убежище. Включи план комнат и нажми на метку, чтобы увидеть её бонус.	Visite l'abri. Ouvre Pièces et touche un poste pour voir son bonus.
+ui	Примерь модуль. У каждого оружия свои детали и три ступени улучшения.	Essaie un module. Chaque arme a ses propres pièces à trois rangs.
+ui	Выбери ворота на дороге. В меню бонусов уже можно усилить их действие.	Choisis un portail sur la route. Tu peux améliorer ses effets.
+ui	Автомат доступен бесплатно. Выбери его и нажми «Взять в забег».	Le fusil est gratuit. Sélectionne-le et équipe-le.
+ui	Лида в медпункте. Теперь каждая аптечка восстанавливает на 10 HP больше.	Lida est à l'infirmerie. Chaque trousse rend 10 HP de plus.
+ui	Семён в мастерской. Установка и улучшение модулей теперь дешевле на 10%.	Semion est à l'atelier. Pose et amélioration des pièces coûtent 10 % de moins.
+ui	БЕЗ ПОДСКАЗОК	SANS AIDE
+ui	К УРОВНЮ	JOUER
+ui	ПРОПУСТИТЬ	PASSER
+ui	ПОКАЗАТЬ	VOIR
+ui	ПЕРВЫЙ ЗАБЕГ	PREMIÈRE COURSE
+ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Glisse sur le côté ou maintiens A / D. Relâche pour arrêter le pas de côté.
+ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Vers le haut ou W pour sprinter. En bas ou S pour ralentir. Surveille la jauge.
+ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Le tir est automatique. Choisis un portail et évite les marques rouges.
+ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Élimine et esquive pour charger ton talent. Touche son icône ou Q. Objets sur 1, 2, 3.
+ui	ПОДСКАЗКИ СНАЧАЛА	REVOIR LES CONSEILS
+ui	Сместись в сторону пальцем или клавишами A / D	Décale-toi avec le doigt ou A / D
+ui	Держись напротив цели. Герой стреляет сам.	Place-toi face à la cible. Le tir est automatique.
+ui	Выбери ворота. ×2 — урон, HP — здоровье.	Choisis un portail. ×2 pour les dégâts, HP pour la vie.
+ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Vers le haut ou W pour sprinter. En bas ou S pour ralentir.
+ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Blessé ? Touche la trousse ou 1. Elle reste intacte si ta vie est pleine.
+ui	УПРАВЛЕНИЕ	COMMANDES
+ui	СПРАВА +300 • ОРДА БЛИЖЕ	À DROITE +300 • HORDE PROCHE

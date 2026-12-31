@@ -122,6 +122,36 @@ namespace ZombieSurvivalRun
             opening.Dispose();
             Console.WriteLine("DECK RESTORE PASS: 200 single and double cuts, one crumble trigger, mask freeze, restart and post-contact restoration.");
         }
+        static void CheckPursuit()
+        {
+            foreach(int hz in new[]{20,30,60,120})
+            foreach(float edge in new[]{-4.3f,4.3f})
+            {
+                var chase=new ZSRPursuit[3];
+                float dt=1f/hz;
+                for(int f=0;f<=hz*4;f++)
+                {
+                    float clock=f*dt;
+                    float gap=f>=hz*3?21:f>=hz*2?0:6;
+                    float x=edge*Mathf.Cos(clock*3f);
+                    var last=Vector3.zero;
+                    for(int i=0;i<3;i++)
+                    {
+                        bool shown=chase[i].Step(i,gap,x,clock,dt,out var p,out float yaw);
+                        Require(shown==chase[i].Step(i,30,-x,clock,0,out var paused,out float angle));
+                        Require(paused.Equals(p) && angle==yaw && Math.Abs(yaw)<=23);
+                        Require(Math.Abs(p.x)<=4.6f && p.z<-.96f);
+                        if(f==0) Require(p.z<-5);
+                        if(f<hz*3) Require(shown);
+                        if(f==hz*4) Require(!shown);
+                        if(i>0) Require(Math.Abs(p.x-last.x)>.95f);
+                        last=p;
+                    }
+                }
+            }
+            Console.WriteLine("PURSUIT PASS: entry from below frame, lateral separation, pause, retreat at 20/30/60/120 Hz.");
+        }
+
         static void CheckRupture()
         {
             var mesh=new Mesh();
@@ -163,6 +193,11 @@ namespace ZombieSurvivalRun
                     for(int i=0;i<count;i++)
                     {
                         var p=mesh.v[i];
+                        if(start[i].y>0)
+                        {
+                            Require(p.Equals(start[i]) && Math.Abs(p.x)<2.2f && Math.Abs(p.z)<2.2f);
+                            continue;
+                        }
                         Require(p.y<=previous[i].y+.00001f && p.y>=-2.08f && Math.Abs(p.x)<=1.5f && Math.Abs(p.z)<=2.2f);
                         previous[i]=p;
                         if(frame==60 && start[i].y==0 && p.y<=-.97f && mesh.colors[i].g==0)lips++;
@@ -252,6 +287,7 @@ namespace ZombieSurvivalRun
         static void Main()
         {
             CheckRupture();
+            CheckPursuit();
             CheckRestoration();
             CheckBurns();
             var batch = new ZSRRoadBatch();

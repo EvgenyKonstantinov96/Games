@@ -149,6 +149,11 @@ namespace ZombieSurvivalRun {
    public void UpgradeGates(){if(GateRank<Expedition.GateMax && UnlockedLevel>=Expedition.NextGateLevel(GateRank) && Coins>=Expedition.GateCost(GateRank)) Coins-=Expedition.GateCost(GateRank++);}
    internal int Price(int i,bool weapon)=>weapon ? ((ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i,WeaponUnlockLevel(Weapon)) ? 0 : Expedition.ModulePrice(i,ClearedLevel)) : 1400+200*i;
    internal int ModMask;
+   internal int Lessons=>Read("lessons",-1);
+   internal void SaveLessons(int flags)=>records["lessons"]=flags;
+   internal int Modules(WeaponType gun)=>Read("mods"+(int)gun);
+   void Write(string key,int value)=>records[key]=value;
+   void WriteWallet(){}
    internal string Ending=>ZSRChronicle.Ending(Read("choice"));
    internal void Buy(int i,bool weapon){}
    internal void Equip(int i,int n){}

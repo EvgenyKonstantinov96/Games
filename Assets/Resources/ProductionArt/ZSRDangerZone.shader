@@ -47,6 +47,36 @@ Shader "ZSR/Danger Zone"
                 float corner = 1.0 - smoothstep(.12, .17 + aa, max(edge.x, edge.y));
                 float motion;
                 float guide;
+                if (_Zone.y > 4.5)
+                {
+                    // Three tapered scratches and a sequence of chevrons travelling to -Z.
+                    float y = p.y * 1.48;
+                    float claw = (p.x - .21*y + .07*y*y) * 4.4;
+                    float band = clamp(floor(claw+.5), -1.0, 1.0);
+                    float lengthMask = saturate(1.0 - abs(y+.14*band) - .16*abs(band));
+                    float scratch = abs(claw-band);
+                    float lineAA = max(.005, fwidth(claw));
+                    float marks = (1.0-smoothstep(.22*lengthMask,.22*lengthMask+lineAA,scratch))
+                                * saturate(lengthMask*8.0);
+                    float trail = abs(frac((p.y - .38*abs(p.x))*2.35 + charge*3.0)-.5);
+                    float arrows = (1.0-smoothstep(.07,.07+fwidth(p.y)*2.5,trail))*smoothstep(.41,.6,abs(p.x));
+                    float trim = max(border,corner);
+                    float3 fire = lerp(float3(.65,.044,.014), (float3)_Ink.rgb, max(trim,arrows));
+                    fire = lerp(fire,float3(1,.87,.49),marks);
+                    float opacity = .09 + .12*charge + .22*glint + .45*arrows + .66*trim + .84*marks;
+                    return (half4)float4(fire,saturate(opacity));
+                }
+                if (_Zone.y > 3.5)
+                {
+                    float dashes = abs(frac(input.uv.y*9.0 + edge.x*2.7)-.5);
+                    float paint = (1.0-smoothstep(.06,.09+aa,edge.x)) *
+                        (1.0-smoothstep(.23,.29+fwidth(input.uv.y)*4.0,dashes));
+                    float shaft = edge.x - abs(frac(input.uv.y*3.0)-.5)*.49;
+                    float arrow = abs(shaft - (.07+.12*(1.0-charge)));
+                    float escape = 1.0-smoothstep(.03,.03+max(.002,fwidth(shaft)),arrow);
+                    float opacity = max(max(paint,corner),escape*(1.0-.65*charge));
+                    return (half4)float4(1,.31+.34*paint,.06,opacity*.88);
+                }
                 if (_Zone.y > 1.5)
                 {
                     // Paired arrows travel out of danger or into a reward.

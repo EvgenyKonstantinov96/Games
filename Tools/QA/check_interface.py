@@ -22,11 +22,12 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
+    sources=['ZSRTutorial','ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     base=(ROOT/'Assets/Scripts/ZSRBase.cs').read_text()
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
     pace_compile.write_text('using System; using UnityEngine; namespace ZombieSurvivalRun { partial class ZSRGame {' +
+        block(base,'internal int ModuleQuote(') + block(base,'internal void FitModule(') +
         block(base,'internal void LoadTrail(') + block(base,'internal string Goal =>') + ';}' +
         block((ROOT/'Assets/Scripts/ZSRWorld.cs').read_text(), 'public enum BonusKind') + 'static class ZSRVeilGateView {' +
         block((ROOT/'Assets/Scripts/ZSRVeilGateView.cs').read_text(),'internal static (int slot, string label, string texture, Color tint, string title) Appearance(') + '}' +

@@ -2875,3 +2875,37 @@ ui	ГРУППОВОЙ УРОН, МЕДЛЕННАЯ ПЕРЕЗАРЯДКА	CROWD 
 ui	ОГНЕВАЯ ПОДДЕРЖКА, ДОЛГАЯ ПЕРЕЗАРЯДКА	COVER FIRE, LONG RELOAD
 ui	ЯЗЫК	LANGUAGE
 story	Баржи вышли в море. Ева вернула детям бумажную рыбу. Макс трижды стукнул по борту. С каждой баржи ответили.	The barges went to sea. Eva returned the paper fish to the children. Max hit the ship three times. Every barge answered.
+ui	•  за ранг	• per rank
+ui	Отрыв от орды  +	Horde gap +
+ui	м/с	m/s
+ui	Критический шанс	Critical chance
+ui	Снижение отдачи	Recoil reduction
+ui	Урон по броне	Armor damage
+ui	Сокращение перезарядки	Reload time saved
+ui	Здесь начинается путь. Нажми «Играть» и пройди первый уровень.	Your journey starts here. Tap Play and finish your first level.
+ui	Выбери героя. У Макса больше здоровья, Ева стреляет быстрее.	Pick a survivor. Max has more health. Eva shoots faster.
+ui	Монет хватает на новый ранг. В арсенале сравни урон до и после улучшения.	You can afford a new rank. Compare damage in the Arsenal before upgrading.
+ui	Аптечка вернёт здоровье. Граната заденет группу, а дрон прикроет тебя.	A medkit restores health. A grenade hits a group. A drone covers you.
+ui	Загляни в убежище. Включи план комнат и нажми на метку, чтобы увидеть её бонус.	Visit the shelter. Open Rooms and tap a station to see its bonus.
+ui	Примерь модуль. У каждого оружия свои детали и три ступени улучшения.	Try a module. Each weapon has its own parts with three upgrade tiers.
+ui	Выбери ворота на дороге. В меню бонусов уже можно усилить их действие.	Choose a gate on the road. You can now upgrade gates in Boosts.
+ui	Автомат доступен бесплатно. Выбери его и нажми «Взять в забег».	The rifle is free. Select it, then tap Equip.
+ui	Лида в медпункте. Теперь каждая аптечка восстанавливает на 10 HP больше.	Lida is in the clinic. Each medkit now restores 10 extra HP.
+ui	Семён в мастерской. Установка и улучшение модулей теперь дешевле на 10%.	Semyon is at the workbench. Fitting and upgrading parts costs 10% less.
+ui	БЕЗ ПОДСКАЗОК	HINTS OFF
+ui	К УРОВНЮ	PLAY NOW
+ui	ПРОПУСТИТЬ	SKIP
+ui	ПОКАЗАТЬ	SHOW ME
+ui	ПЕРВЫЙ ЗАБЕГ	FIRST RUN
+ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Drag sideways and hold, or hold A / D. Release to stop moving sideways.
+ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Swipe up or press W to dash. Down or S slows you down. Watch the cooldown bar.
+ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Fire is automatic. Pick a gate and dodge red warnings.
+ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Kills and dodges charge your skill. Tap it or press Q. Items use 1, 2, 3.
+ui	ПОДСКАЗКИ СНАЧАЛА	RESTART HINTS
+ui	Сместись в сторону пальцем или клавишами A / D	Move sideways with a drag or A / D
+ui	Держись напротив цели. Герой стреляет сам.	Line up with your target. You fire automatically.
+ui	Выбери ворота. ×2 — урон, HP — здоровье.	Pick a gate. ×2 for damage, HP for health.
+ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Swipe up or press W to dash. Down or S to slow down.
+ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Hurt? Tap the medkit or 1. It stays unused at full HP.
+ui	УПРАВЛЕНИЕ	CONTROLS
+ui	СПРАВА +300 • ОРДА БЛИЖЕ	RIGHT +300 • HORDE CLOSING

@@ -45,7 +45,7 @@ def main():
                 ("UnityEngine.CoreModule.dll", "UnityEngine.SharedInternalsModule.dll")]
         subprocess.run([dotnet, data/"DotNetSdkRoslyn/csc.dll", "-nologo", "-noconfig", "-nostdlib",
                         f"-out:{dll}", *[f"-r:{d}" for d in shared.glob("*.dll")],
-                        *[f"-r:{d}" for d in libs], cs, SCRIPTS/"ZSRPickupContact.cs",
+                        *[f"-r:{d}" for d in libs], cs, SCRIPTS/"ZSRPickupContact.cs", SCRIPTS/"ZSRPursuit.cs",
                         ROOT/"Tools/QA/RoadLightProbe.cs"], check=True)
         subprocess.run([dotnet, dll], check=True)
 
