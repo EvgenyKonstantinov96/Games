@@ -117,10 +117,10 @@ namespace ZombieSurvivalRun
         const float HalfWidth=1.25f, HalfDeck=4.85f, HalfChunk=23f, Period=23f;
         const int Rows=16;
         const float Step=2f*HalfLength/Rows;
-        readonly List<Vector3> pos=new(2048);
-        readonly List<Vector2> uv=new(2048);
-        readonly List<Color> tint=new(2048);
-        readonly List<int> indices=new(3072);
+        readonly List<Vector3> pos=new(2560);
+        readonly List<Vector2> uv=new(2560);
+        readonly List<Color> tint=new(2560);
+        readonly List<int> indices=new(3840);
         readonly List<Vector3> pavement=new(160);
         readonly List<Vector2> lane=new(160);
         readonly List<int> faces=new(240);
@@ -140,7 +140,7 @@ namespace ZombieSurvivalRun
         {
             float taper=Mathf.Clamp01((Mathf.Abs(i-8)-5)*.33333f);
             float chip=Rough(i+(side<0?5:33));
-            return side * (i==8 ? HalfWidth : HalfWidth-.27f*chip-.68f*taper*taper);
+            return side * (i==8 ? HalfWidth : HalfWidth-.34f*chip-.65f*taper*taper);
         }
 
         // Two banks share the same wandering seam, even across a chunk join.
@@ -243,17 +243,43 @@ namespace ZombieSurvivalRun
                   b-Vector3.forward*end,a-Vector3.forward*w,.06f,.025f);
         }
 
-        void Branch(Vector3 a,int side,float r)
+        void Branch(Vector3 a,int side,int row)
         {
-            // The deck is 25 mm above the breach origin.
-            a.y=.031f;
-            float dir=r<.5f?-1:1;
-            var fork=a+new Vector3(side*.22f,0,dir*.14f);
-            var elbow=fork+new Vector3(side*(.10f+r*.17f),0,-dir*.06f);
-            Fissure(a,fork,.034f,.022f);
-            Fissure(fork,elbow,.022f,.016f);
-            Fissure(elbow,elbow+new Vector3(.31f*side,0,.24f*dir),.016f,.001f);
-            Fissure(fork,fork+new Vector3(.12f*side,0,.24f*dir),.014f,.001f);
+            // The deck and broken road share the same plane. Trace the split
+            // just above the wet asphalt, thinning from the rim to a hairline.
+            a.y=.004f;
+            int k=row+(side<0?148:206);
+            float length=.24f+.61f*Rough(k);
+            float bend=Rough(k+2)-.5f;
+            float drift=(Rough(k+7)-.5f)*.7f;
+            var fork=a+new Vector3(side*length*.35f,0,bend*.32f);
+            var elbow=fork+new Vector3(side*length*.23f,0,drift*.55f-bend*.24f);
+            var turn=elbow+new Vector3(side*length*.27f,0,bend*.24f+drift*.45f);
+            Fissure(a,fork,.022f,.015f);
+            Fissure(fork,elbow,.015f,.010f);
+            Fissure(elbow,turn,.010f,.006f);
+            Fissure(turn,turn+new Vector3(.15f*length*side,0,drift*.2f),.006f,.0004f);
+            if(Rough(k+5)>.39f)
+                Fissure(fork,fork+new Vector3(length*.26f*side,0,-drift*.75f),.010f,.0005f);
+        }
+
+        // A skewed, chipped wedge resting against the lip. Part of the same
+        // dynamic mesh as the wall, so this adds no renderer or physics body.
+        void Shard(Vector3 at,int side,int key,float size)
+        {
+            var a=at+new Vector3(side*size,-.004f,-size*.44f);
+            var b=at+new Vector3(-side*size*.48f,-.004f,-size*.89f);
+            var c=at+new Vector3(-side*size*.54f,-.004f,size*.53f);
+            var d=at+new Vector3(side*size*.76f,-.004f,size*.8f);
+            float h=size*(.35f+.72f*Rough(key));
+            var u=at+new Vector3(side*size*.38f,h*.63f,-size*.49f);
+            var v=at+new Vector3(side*size*.12f,h,size*.39f);
+            float light=.49f+.42f*Rough(key+11);
+            Strip(a,b,c,d,.15f,.15f);
+            Strip(u,v,c,b,light,.17f);
+            Strip(v,u,a,d,.73f*light,.12f);
+            Strip(b,a,u,u,.2f,light);
+            Strip(d,c,v,v,.24f,light);
         }
 
         void Rod(Vector3 start,Vector3 end)
@@ -299,13 +325,21 @@ namespace ZombieSurvivalRun
                 var b=Point(Edge(i+1,side),i+1);
                 Wall(a,b);
                 float r=Rough(i+(side>0?47:78));
-                if(i>1 && i<15 && (i+(side>0?1:0))%3==0) Branch(a,side,r);
-                if(i%3==1)
+                int key=i+(side<0?88:132);
+                if(i>=2 && i<=14 && Rough(key)>.63f) Branch(a,side,i);
+                if(i>0 && i<15 && Rough(key+28)>.42f)
                 {
-                    var anchor=a+Vector3.down*.14f;
-                    var kink=anchor+new Vector3(-side*.19f,-.015f,.02f);
+                    float size=.035f+.084f*Rough(key+13);
+                    Shard(a+new Vector3(side*(size*.6f+.035f),0,.06f),side,key,size);
+                    if(r>.43f)
+                        Shard(a+new Vector3(side*(size+.16f),0,.163f),side,key+5,size*.52f);
+                }
+                if(i>0 && i<15 && Rough(key+9)>.73f)
+                {
+                    var anchor=a+Vector3.down*(.11f+.13f*r);
+                    var kink=anchor+new Vector3(-side*(.11f+.12f*r),-.035f,.09f*(r-.5f));
                     Rod(anchor,kink);
-                    Rod(kink,kink+new Vector3(-side*(.10f+r*.22f),-.15f*r,.11f*(r-.5f)));
+                    Rod(kink,kink+new Vector3(-side*(.10f+r*.17f),-.26f*r,.29f*(r-.5f)));
                 }
                 // Use the outermost corner as a hinge. The narrow end
                 // pieces have to detach further to clear the runner's path.
@@ -313,12 +347,15 @@ namespace ZombieSurvivalRun
                 var d=Seam(i);
                 int k=pos.Count;
                 float pivot=side*Mathf.Max(Mathf.Abs(a.x),Mathf.Abs(b.x));
-                float angle=.84f+.32f*r;
+                // Let whole sections detach. A few wedges remain wedged under
+                // the jagged rim instead of 32 parallel teeth all at one depth.
+                bool caught=side<0 ? i is 4 or 5 or 6 or 12 : i is 2 or 9 or 10;
+                float angle=caught ? .94f+.23f*r : .10f+.12f*r;
                 float width=Mathf.Min(Mathf.Abs(c.x-pivot),Mathf.Abs(d.x-pivot));
                 slabs[i+(side>0?Rows:0)] = new Slab {
                     first=k, pivot=pivot, angle=side*angle,
-                    delay=.28f*(Rows-i-1)/(Rows-1)+.095f*Rough(i/3+20)+.055f*r,
-                    sink=Mathf.Max(.34f+.12f*r,1.01f-width*Mathf.Sin(angle))
+                    delay=.24f*(Rows-i-1)/(Rows-1)+.20f*Rough(i/3+20)+.095f*r,
+                    sink=caught ? Mathf.Max(.37f+.13f*r,1.01f-width*Mathf.Sin(angle)) : 1.39f+.079f*r
                 };
                 Vertex(a,.96f,0,0); Vertex(b,.96f,0,0);
                 Vertex(c,.96f,0,0); Vertex(d,.96f,0,0);
@@ -343,7 +380,7 @@ namespace ZombieSurvivalRun
             mesh.bounds=new Bounds(Vector3.down*.88f,new Vector3(4.5f,2.4f,4.4f));
         }
 
-        readonly List<Vector3> animated=new(2048);
+        readonly List<Vector3> animated=new(2560);
         internal void Drop(Mesh mesh,float amount)
         {
             foreach (var slab in slabs)

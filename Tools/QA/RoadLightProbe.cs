@@ -169,7 +169,7 @@ namespace ZombieSurvivalRun
                 }
                 shape.Build(x,23);
                 shape.Upload(mesh);
-                int count=mesh.v.Count, lips=0;
+                int count=mesh.v.Count, lips=0, detached=0;
                 var start=mesh.v.ToArray();
                 var previous=mesh.v.ToArray();
                 Require(count>900);
@@ -186,6 +186,12 @@ namespace ZombieSurvivalRun
                         for (int k=j+1;k<i+4;k++)
                             Require(Near((start[j]-start[k]).magnitude,(mesh.v[j]-mesh.v[k]).magnitude));
                         Require(Near((mesh.v[i+4]-mesh.v[i+7]).magnitude,.21f));
+                        if(frame==60)
+                        {
+                            Require(mesh.v[i+2].y<=-.97f && mesh.v[i+3].y<=-.97f);
+                            lips+=2;
+                            if(mesh.v[i].y < -1.34f && mesh.v[i+1].y < -1.34f) detached++;
+                        }
                         slabs++;
                         i+=19;
                     }
@@ -193,19 +199,18 @@ namespace ZombieSurvivalRun
                     for(int i=0;i<count;i++)
                     {
                         var p=mesh.v[i];
-                        if(start[i].y>0)
+                        if(start[i].y>0 || start[i].y==-.004f)
                         {
                             Require(p.Equals(start[i]) && Math.Abs(p.x)<2.2f && Math.Abs(p.z)<2.2f);
                             continue;
                         }
                         Require(p.y<=previous[i].y+.00001f && p.y>=-2.08f && Math.Abs(p.x)<=1.5f && Math.Abs(p.z)<=2.2f);
                         previous[i]=p;
-                        if(frame==60 && start[i].y==0 && p.y<=-.97f && mesh.colors[i].g==0)lips++;
                     }
                 }
-                Require(lips==64);
+                Require(lips==64 && detached==25 && count<=2560);
             }
-            Console.WriteLine("RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 rigid slabs, 61 phases, monotone descent and bounds.");
+            Console.WriteLine("RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 rigid slabs, 25 detached and 7 caught, 61 phases, monotone descent and bounds.");
         }
         static void CheckBurns()
         {
