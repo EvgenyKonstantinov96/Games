@@ -705,6 +705,14 @@ static class Program
    parts.Clear();
    ZSRApartmentPlan.Keepsakes(Part,level);
    Assert(parts.Count>=10 && parts.Count<=40,"Furnished mesh budget");
+   foreach(var piece in parts)
+   {
+    float u=.5f+piece[0]/ZSRApartmentPlan.Width;
+    float v=.5f+piece[2]*ZSRApartmentPlan.FloorScale+
+      (piece[1]+piece[4]*.5f)*MathF.Cos(ZSRApartmentPlan.Pitch*MathF.PI/180f)/ZSRApartmentPlan.Height;
+    Assert(u>.06f && u<.95f && v>.05f && v<.92f,"Keepsake outside interior");
+    Assert(piece[3]<.42f && piece[4]<.32f && piece[5]<.6f,"Oversized souvenir");
+   }
    File.WriteAllText(Path.Combine(Output,"overview-"+level+".json"),JsonSerializer.Serialize(new{
     occupants,parts,ZSRApartmentPlan.Width,ZSRApartmentPlan.Height,ZSRApartmentPlan.Pitch,ZSRApartmentPlan.Partition,ZSRApartmentPlan.Divider,
     ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight}));

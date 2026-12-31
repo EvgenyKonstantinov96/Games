@@ -227,7 +227,7 @@ namespace ZombieSurvivalRun
                 bool here=ZSRApartmentPlan.Present(doctor?2:3,g.ClearedLevel);
                 Block("survivor",x,620,186,62,LoftGlass);
                 CrewPortrait(portraits,doctor,here,x+5,626,50);
-                ButtonCaption(name,x+61,622,60,21,13,here?Parchment:TextMuted,TextAnchor.MiddleLeft,content);
+                ButtonCaption(name,x+61,622,54,21,13,here?Parchment:TextMuted,TextAnchor.MiddleLeft,content);
                 Label(here?skill:"После победы на ур. "+at,x+61,643,121,36,11,here?Parchment:TextMuted,TextAnchor.MiddleLeft,false);
                 if(!here)return;
                 int count=ZSRChronicle.MemoryCount(doctor,g.ClearedLevel);
@@ -238,7 +238,9 @@ namespace ZombieSurvivalRun
                     baseTab=ConversationTab;
                 });
                 talk.targetGraphic.color=Color.clear;
-                ButtonCaption("БЕСЕДЫ  "+count+"  ›",115,2,67,21,10,Gold,TextAnchor.MiddleRight,talk.transform);
+                // Long translations can use two lines without touching the perk.
+                ButtonCaption("БЕСЕДЫ  "+count+"  ›",115,0,68,24,ZSRLocale.Code=="ru"?10:9,
+                    Gold,TextAnchor.MiddleRight,talk.transform);
             }
             Resident(6,true,Expedition.MedicAt,"ЛИДА","Аптечка лечит на 10 HP больше");
             Resident(198,false,Expedition.MechanicAt,"СЕМЁН","Скидка 10% на модули оружия");

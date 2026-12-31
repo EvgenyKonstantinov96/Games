@@ -242,18 +242,18 @@ namespace ZombieSurvivalRun
         {
             const int iron=0x293443, slate=0x495667, brass=0xe79648, paper=0xe7d2ab,
                 cold=0x78d6ed, lamp=0xffdb87, red=0xc64639, cream=0xc2cec5;
-            float dx=0,dy=0,dz=0;
-            void Place(float x,float y,float z,float u,float v)
+            float dx=0,dz=0,scale=1;
+            void Place(float x,float y,float z,float u,float v,float size=1)
             {
                 if(!detailed)return;
-                dx=(u-.5f)*Width-x;
+                scale=size;
+                dx=(u-.5f)*Width-x*scale;
                 // Place a keepsake at the requested screen UV but keep its true
                 // depth. Otherwise the foreground actor can disappear behind it.
-                dy=0;
-                dz=FloorZ(v)-z-y/MathF.Tan(Pitch*MathF.PI/180f);
+                dz=FloorZ(v)-scale*(z+y/MathF.Tan(Pitch*MathF.PI/180f));
             }
             void box(float x,float y,float z,float w,float h,float depth,int rgb,float yaw=0)
-                => add(x+dx,y+dy,z+dz,w,h,depth,rgb,yaw);
+                => add(x*scale+dx,y*scale,z*scale+dz,w*scale,h*scale,depth*scale,rgb,yaw);
             Place(-2.54f,.43f,-4.18f,.477f,.276f);
             for(int i=0;i<10;i++)
             {
@@ -293,14 +293,16 @@ namespace ZombieSurvivalRun
             }
             if(cleared>=625)
             {
-                Place(-3.48f,0f,0.68f,.363f,.729f);
+                // Tuck a miniature cooler among the medicine bottles.
+                Place(-3.48f,0f,0.68f,.221f,.835f,.41f);
                 box(-3.48f,0,.68f,.64f,.70f,.68f,cream);
                 box(-3.48f,.70f,.68f,.66f,.09f,.7f,0x358a97);
                 for(int i=0;i<3;i++)box(-3.65f+i*.17f,.79f,.68f,.09f,.16f,.09f,cold);
             }
             if(cleared>=800)
             {
-                Place(4.79f,0f,-2.14f,.776f,.248f);
+                // The fridge top is clear. Leave the counter and sink unobstructed.
+                Place(4.79f,0f,-2.14f,.651f,.392f,.36f);
                 box(4.79f,0,-2.14f,.70f,.81f,1.49f,iron);
                 box(4.79f,.81f,-2.14f,.68f,.065f,1.47f,slate);
                 for(int i=0;i<2;i++)
@@ -311,7 +313,7 @@ namespace ZombieSurvivalRun
             }
             if(cleared>=900)
             {
-                Place(1f,0.49f,-4.45f,.572f,.121f);
+                Place(1f,0.49f,-4.45f,.578f,.115f,.55f);
                 // The red and white marker of the last safe mooring, in miniature.
                 for(int i=0;i<5;i++) box(1,.49f+.14f*i,-4.45f,.56f-i*.08f,.14f,.56f-i*.08f,i%2==0?red:cream);
                 box(1,1.19f,-4.45f,.15f,.18f,.15f,lamp);
