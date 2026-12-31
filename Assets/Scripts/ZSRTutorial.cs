@@ -120,10 +120,10 @@ namespace ZombieSurvivalRun
             int id=NextLesson(g);
             if(id<=Launch || !ActiveLesson(g,id))return;
             // Keep the payout, diary, replay and next level controls untouched.
-            HudFrame("New lesson",19,35,352,110,HudRim);
-            Label(LessonText(id),30,37,330,56,14,Color.white);
-            Button("ПРОПУСТИТЬ",29,94,152,44,Cyan,()=>Complete(g,id),12);
-            Button("ПОКАЗАТЬ",188,94,173,44,Cyan,()=>VisitLesson(g,id),13);
+            HudFrame("New lesson",19,15,352,110,HudRim);
+            Label(LessonText(id),30,17,330,56,14,Color.white);
+            Button("ПРОПУСТИТЬ",29,74,152,44,Cyan,()=>Complete(g,id),12);
+            Button("ПОКАЗАТЬ",188,74,173,44,Cyan,()=>VisitLesson(g,id),13);
         }
 
         void ControlsLesson(ZSRGame g)

@@ -2909,3 +2909,16 @@ ui	Попробуй рывок вверх или W. Вниз или S — зам
 ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Verletzt? Tippe auf das Medikit oder 1. Bei vollen HP bleibt es erhalten.
 ui	УПРАВЛЕНИЕ	STEUERUNG
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	RECHTS +300 • HORDE NAHT
+ui	ПОДАРОК	GESCHENK
+ui	ЗАПАСЫ НА НЕДЕЛЮ	WOCHENVORRAT
+ui	Пропуск дня сохраняет прогресс	Dein Fortschritt bleibt bei Pausen erhalten
+ui	Сегодня получено	Heute abgeholt
+ui	Просмотр не завершён	Werbung abgebrochen
+ui	Награда за просмотр	Werbung ansehen und Prämie holen
+ui	Реклама пока недоступна	Werbung nicht verfügbar
+ui	РЕКЛАМА	WERBUNG
+ui	ВЫ РАНЕНЫ	VERWUNDET
+ui	60% HP, полный магазин и щит на 3 с	60% HP, volles Magazin und 3 s Schild
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	MIT WERBUNG WEITER
+ui	ЗАВЕРШИТЬ ЗАБЕГ	LAUF BEENDEN
+ui	ПОЛУЧЕНО	ERHALTEN

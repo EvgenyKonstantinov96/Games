@@ -18,12 +18,12 @@ namespace UnityEngine
  }
  public class MonoBehaviour:Component {}
  public class GameObject:Object {
-   public string name; public Transform transform; public bool activeSelf=true; public readonly List<Component> components=new();
+   public string name; public Transform transform; public bool activeInHierarchy=>activeSelf;public bool activeSelf=true; public readonly List<Component> components=new();
    public GameObject(string name,params Type[] types) {this.name=name;transform=types.Contains(typeof(RectTransform))?new RectTransform():new Transform(); transform.gameObject=this;components.Add(transform); foreach(var type in types.Where(t=>t!=typeof(RectTransform))) Add(type);}
    Component Add(Type t) {var c=(Component)Activator.CreateInstance(t);c.gameObject=this;components.Add(c);return c;}
    public T AddComponent<T>() where T:Component,new()=>(T)Add(typeof(T)); public T GetComponent<T>() where T:class=>components.OfType<T>().FirstOrDefault(); public void SetActive(bool value){HudWrites.Visibility++;activeSelf=value;}
  }
- public class Transform:Component { public Transform parent; public List<Transform> children=new(); public Vector3 localScale=Vector3.one; public void SetParent(Transform p,bool stays) {parent?.children.Remove(this);parent=p;parent.children.Add(this);} }
+ public class Transform:Component { public Vector3 position; public Transform parent; public List<Transform> children=new(); public Vector3 localScale=Vector3.one; public void SetParent(Transform p,bool stays) {parent?.children.Remove(this);parent=p;parent.children.Add(this);} }
  public class RectTransform:Transform {
   public Vector2 anchorMin,anchorMax,offsetMin,offsetMax,pivot;
   Vector2 position,size;
@@ -33,13 +33,13 @@ namespace UnityEngine
   public Rect rect=>Stretch?(parent is RectTransform rt?rt.rect:new Rect(0,0,390f*Screen.width/Screen.height*844f/390f,844f)):new Rect(0,0,sizeDelta.x,sizeDelta.y);
  }
  public struct Vector2 {public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} public static Vector2 zero=>new(0,0);public static Vector2 one=>new(1,1);public static Vector2 down=>new(0,-1);public static Vector2 operator *(Vector2 a,float b)=>new(a.x*b,a.y*b);public static Vector2 operator -(Vector2 a,Vector2 b)=>new(a.x-b.x,a.y-b.y);public static Vector2 operator +(Vector2 a,Vector2 b)=>new(a.x+b.x,a.y+b.y);}
- public struct Vector3 {public float x,y,z; public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;} public static Vector3 one=>new(1,1,1);public static Vector3 forward=>new(0,0,1); public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);}
+ public struct Vector3 {public float sqrMagnitude=>x*x+y*y+z*z; public static Vector3 operator -(Vector3 a,Vector3 b)=>a+b*(-1);public float x,y,z; public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;} public static Vector3 one=>new(1,1,1);public static Vector3 forward=>new(0,0,1); public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);}
  public struct Vector4 {public Vector4(float a,float b,float c,float d) {}}
  public record struct Rect(float x,float y,float width,float height) { public float xMin=>x; public float yMax=>y+height; }
  public struct Color {public float r,g,b,a; public Color(float r,float g,float b,float a=1){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color clear=>new(0,0,0,0); public static Color white=>new(1,1,1); public static Color Lerp(Color a,Color b,float t)=>new(a.r+(b.r-a.r)*t,a.g+(b.g-a.g)*t,a.b+(b.b-a.b)*t,a.a+(b.a-a.a)*t);}
  public static class Mathf {public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t);public static float Clamp01(float a)=>Math.Clamp(a,0,1); public static float MoveTowards(float a,float b,float d)=>Math.Abs(a-b)<=d?b:a+Math.Sign(b-a)*d; public static int Min(int a,int b)=>Math.Min(a,b); public static float Abs(float v)=>Math.Abs(v); public static int Clamp(int value,int a,int b)=>Math.Clamp(value,a,b); public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b); public static float Min(float a,float b)=>Math.Min(a,b);public static int RoundToInt(float a)=>(int)Math.Round(a);public static int CeilToInt(float a)=>(int)Math.Ceiling(a);}
  public static class Screen {public static int width=390,height=844;public static Rect safeArea=new(0,0,390,844);}
- public static class Time {public static float unscaledDeltaTime=1f/60;}
+ public static class Time {public static float realtimeSinceStartup;public static float unscaledDeltaTime=1f/60;}
  public class Texture2D:Object {public string path;public int width,height;}
  public class Font:Object {public string path; public static Font CreateDynamicFontFromOSFont(string[] names,int size)=>new();}
  public enum FontStyle {Normal,Bold,BoldAndItalic} public enum TextAnchor{MiddleCenter,MiddleLeft,MiddleRight,UpperLeft,UpperCenter,UpperRight} public enum HorizontalWrapMode{Wrap} public enum VerticalWrapMode{Truncate}
@@ -47,7 +47,7 @@ namespace UnityEngine
  public class Sprite:Object {public Texture2D Texture;public static Sprite Create(Texture2D t,Rect r, Vector2 pivot,float ppu,uint ext,SpriteMeshType mesh,Vector4 border)=>new(){Texture=t};}
  public class Canvas:Component {public RenderMode renderMode;public int sortingOrder;}
  public class CanvasGroup:Component {public float alpha=1;public bool blocksRaycasts=true,interactable=true;}
- public static class Debug { public static void LogWarning(string message)=>throw new Exception(message); }
+ public static class Debug {public static bool isDebugBuild=true; public static void LogWarning(string message)=>throw new Exception(message); }
  public sealed class AudioClip:Object {public string path;}
  public sealed class AudioSource:Component
  {
@@ -61,7 +61,7 @@ namespace UnityEngine
     public void UnPause(){paused=false;}
  }
  public enum SystemLanguage { Russian, Spanish, French, Portuguese, German, English, Unknown }
- public static class Application { public static SystemLanguage systemLanguage=SystemLanguage.Russian; }
+ public static class Application {public static bool isFocused=true; public static SystemLanguage systemLanguage=SystemLanguage.Russian; }
  public static class PlayerPrefs {
     static readonly Dictionary<string,string> saved=new();
     public static string GetString(string key,string fallback)=>saved.TryGetValue(key,out var s)?s:fallback;
@@ -124,7 +124,7 @@ namespace ZombieSurvivalRun {
  public enum ZSRDamageKind{Bite,Claw,Acid,Collision,Slam}
  public enum ZombieType{Walker,Runner,Armored,Brute,Toxic,Crawler,Boss}
  public enum WeaponType{Pistol,Rifle,Shotgun,Minigun} public enum ItemType{Medkit,Grenade,Drone,Armor}
- public class HeroModel{public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
+ public class HeroModel{public Transform transform=new();public int Health=112,MaxHealth=112;public float PositionX=0;public bool IsUsingItem;}
  // The managed UI test observes the request. No native renderer runs here.
  public class ZSRApartment:MonoBehaviour {
    public int Selected,Cleared;

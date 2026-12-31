@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('--unity-data',type=Path,required=True)
 parser.add_argument('--output',type=Path,help='Optional output directory for layout JSON previews')
+parser.add_argument('--ads',action='store_true',help='Exercise Android ad paths with simulated SDK callbacks')
 args=parser.parse_args()
 data=args.unity_data.resolve()
 runtime=data/'NetCoreRuntime'
@@ -33,10 +34,12 @@ with tempfile.TemporaryDirectory() as folder:
         block((ROOT/'Assets/Scripts/ZSRVeilGateView.cs').read_text(),'internal static (int slot, string label, string texture, Color tint, string title) Appearance(') + '}' +
         block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
         block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')
+    if args.ads:
+        sources.extend(['ZSRAdvertising','ZSRAdScreens','ZSRAdPolicy'])
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
-        '-define:UNITY_EDITOR','-langversion:10.0',f'-out:{assembly}',
+        '-define:UNITY_EDITOR'+(',ZSR_AD_TEST' if args.ads else ''),'-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],
-        pace_compile,ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
+        pace_compile,*([ROOT/'Tools/QA/AdProbe.cs'] if args.ads else []),ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
         *[ROOT/'Assets/Scripts'/(name+'.cs') for name in sources]],check=True)
     env=dict(os.environ,ZSR_QA_OUTPUT=str(output),ZSR_QA_RESOURCES=str(ROOT/'Assets/Resources'))
     subprocess.run([runtime/'dotnet',assembly],env=env,check=True)

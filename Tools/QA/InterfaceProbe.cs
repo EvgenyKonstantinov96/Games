@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using ZombieSurvivalRun;
 
-static class Program
+static partial class Program
 {
  static readonly string Output=Environment.GetEnvironmentVariable("ZSR_QA_OUTPUT") ?? Path.GetTempPath();
  static ZSRInterface ui;
@@ -898,6 +898,9 @@ static class Program
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
   CheckLessons();
+#if ZSR_AD_TEST
+  CheckAds();
+#endif
   CheckLanguages();
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");

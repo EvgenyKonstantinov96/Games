@@ -2909,3 +2909,16 @@ ui	Попробуй рывок вверх или W. Вниз или S — зам
 ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Hurt? Tap the medkit or 1. It stays unused at full HP.
 ui	УПРАВЛЕНИЕ	CONTROLS
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	RIGHT +300 • HORDE CLOSING
+ui	ПОДАРОК	GIFT
+ui	ЗАПАСЫ НА НЕДЕЛЮ	WEEKLY SUPPLIES
+ui	Пропуск дня сохраняет прогресс	Miss a day and keep your progress
+ui	Сегодня получено	Claimed today
+ui	Просмотр не завершён	Ad not completed
+ui	Награда за просмотр	Watch an ad for the reward
+ui	Реклама пока недоступна	Ad unavailable
+ui	РЕКЛАМА	AD
+ui	ВЫ РАНЕНЫ	WOUNDED
+ui	60% HP, полный магазин и щит на 3 с	60% HP, full magazine and 3 s shield
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	WATCH AD TO CONTINUE
+ui	ЗАВЕРШИТЬ ЗАБЕГ	END RUN
+ui	ПОЛУЧЕНО	CLAIMED

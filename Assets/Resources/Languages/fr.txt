@@ -2909,3 +2909,16 @@ ui	Попробуй рывок вверх или W. Вниз или S — зам
 ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Blessé ? Touche la trousse ou 1. Elle reste intacte si ta vie est pleine.
 ui	УПРАВЛЕНИЕ	COMMANDES
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	À DROITE +300 • HORDE PROCHE
+ui	ПОДАРОК	CADEAU
+ui	ЗАПАСЫ НА НЕДЕЛЮ	RÉSERVES DE LA SEMAINE
+ui	Пропуск дня сохраняет прогресс	Un jour manqué ne change rien
+ui	Сегодня получено	Déjà reçu aujourd’hui
+ui	Просмотр не завершён	Pub interrompue
+ui	Награда за просмотр	Regardez une pub pour gagner
+ui	Реклама пока недоступна	Pub indisponible
+ui	РЕКЛАМА	PUB
+ui	ВЫ РАНЕНЫ	BLESSURE
+ui	60% HP, полный магазин и щит на 3 с	60% HP, chargeur plein et bouclier 3 s
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	PUB POUR CONTINUER
+ui	ЗАВЕРШИТЬ ЗАБЕГ	FINIR LA COURSE
+ui	ПОЛУЧЕНО	REÇU

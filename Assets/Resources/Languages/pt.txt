@@ -2909,3 +2909,16 @@ ui	Попробуй рывок вверх или W. Вниз или S — зам
 ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Ferido? Toque no kit ou 1. Com vida cheia ele não é gasto.
 ui	УПРАВЛЕНИЕ	CONTROLES
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	DIREITA +300 • HORDA PERTO
+ui	ПОДАРОК	PRESENTE
+ui	ЗАПАСЫ НА НЕДЕЛЮ	SUPRIMENTOS SEMANAIS
+ui	Пропуск дня сохраняет прогресс	Faltar um dia não apaga o progresso
+ui	Сегодня получено	Recebido hoje
+ui	Просмотр не завершён	Anúncio incompleto
+ui	Награда за просмотр	Assista ao anúncio para ganhar
+ui	Реклама пока недоступна	Anúncio indisponível
+ui	РЕКЛАМА	ANÚNCIO
+ui	ВЫ РАНЕНЫ	FERIDO
+ui	60% HP, полный магазин и щит на 3 с	60% HP, pente cheio e escudo por 3 s
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	VER ANÚNCIO E CONTINUAR
+ui	ЗАВЕРШИТЬ ЗАБЕГ	ENCERRAR CORRIDA
+ui	ПОЛУЧЕНО	RECEBIDO

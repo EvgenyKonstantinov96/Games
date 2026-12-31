@@ -1,0 +1,108 @@
+// Native boundary stand-ins. Exercise real request/dispatch/credit and UI methods without live impressions.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using ZombieSurvivalRun;
+namespace UnityEngine
+{
+ public static class AudioListener {public static bool pause;}
+ public class AndroidJavaObject:IDisposable
+ {
+  public static int calls,token;
+  public static readonly Queue<string> messages=new();
+  public AndroidJavaObject(){}
+  public AndroidJavaObject(params object[] args){}
+  public void Call(string method,params object[] args)
+  { if(method=="show"){calls++;token=int.Parse((string)args[1]);} }
+  public T Call<T>(string method)=>(T)(object)(messages.Count>0?messages.Dequeue():null);
+  public void Dispose(){}
+ }
+ public class AndroidJavaClass:AndroidJavaObject
+ {
+  public AndroidJavaClass(string name){}
+  public T GetStatic<T>(string name) where T:new()=>new T();
+ }
+}
+namespace ZombieSurvivalRun
+{
+ public partial class ZSRGame
+ {
+  public void Dispatch(string message)
+  { AndroidJavaObject.messages.Enqueue(message);Time.realtimeSinceStartup+=2;PollAds(); }
+  public void Native()=>OpenAds();
+  public int BannerWidth=>banner.width;
+  public bool Offer()=>OfferRescue();
+  public float shieldTimer,reloadTimer,shootTimer;
+  public bool reloading;
+  public int frameClock,settled;
+  public class FX { public void SetPaused(bool p){} public void Pause(){} }
+  public class Store { public int saved;public void SetInt(string key,int value)=>saved=value;public void Save(){} }
+  public Store progressStore=new();
+  FX combatEffects=new(),chapterAir;
+  public class Enemy {public ZombieType Kind;public Transform transform=new();}
+  public List<Enemy> enemies=new();
+  void RecycleZombie(Enemy enemy)=>enemies.Remove(enemy);
+  void CancelGesture(){}
+  void Finish(bool victory){settled++; State=ZSRState.Defeat;}
+ }
+}
+static partial class Program
+{
+ static void CheckAds()
+ {
+  var policy=new ZSRAdPolicy();
+  policy.Loaded(3,true);
+  for(int i=1;i<=5;i++)policy.Won(i);
+  policy.Tick(179);
+  policy.Won(6);policy.Won(7);
+  Assert(!policy.Due,"Early interstitial");
+  policy.Won(8);Assert(!policy.Due,"Cooldown");
+  policy.Tick(1);Assert(policy.Due,"Third eligible victory");
+  int ad=policy.Begin(Placement.Break);
+  Assert(ad!=0 && policy.End(ad,false) && !policy.Due,"Consume once");
+  for(int i=0;i<7;i++)Assert(ZSRAdPolicy.Gift(i)==new[]{100,150,200,300,450,650,1000}[i],"Gift value");
+  Assert(ZSRAdPolicy.Next(6)==0 && !ZSRAdPolicy.Available(8,9) && ZSRAdPolicy.Available(11,9),"Calendar");
+  Assert(ZSRAdPolicy.Add(999999998,500)==999999999,"Cap");
+  game.gameObject=host;
+  game.Native(); game.GoMenu();game.SaveLessons(-1);
+  game.Dispatch("ready2");Draw();Tap("ПОДАРОК");
+  Dump(Path.Combine(Output,"ad-gift.json"));
+  int start=game.Coins;
+  game.RequestAd(Placement.Gift);game.RequestAd(Placement.Gift);
+  Assert(AndroidJavaObject.calls==1 && AudioListener.pause,"Concurrent show");
+  game.Dispatch("close1");Assert(game.Coins==start && !AudioListener.pause,"Cancel");
+  game.Dispatch("ready2");game.RequestAd(Placement.Gift);
+  game.Dispatch("grant1");Assert(game.Ads.Busy && game.Coins==start,"Stale reward");
+  game.Dispatch("grant2");game.Dispatch("grant2");
+  Assert(game.Coins==start+100 && game.progressStore.saved==game.Coins && !game.GiftAvailable && game.GiftStep==1,"Daily credit");
+  game.Dispatch("ready2");game.RequestAd(Placement.Gift);Assert(!game.Ads.Busy,"Daily lock");
+  game.GiftOpen=false;game.Run=new();game.Level=10;game.State=ZSRState.Victory;
+  game.Payout=345;game.Dispatch("ready1");Draw();
+  Dump(Path.Combine(Output,"ad-double.json"));
+  game.RequestAd(Placement.Double);game.Dispatch("grant3");
+  game.Dispatch("ready1");game.RequestAd(Placement.Double);
+  Assert(game.Coins==start+445 && !game.Ads.Busy,"Double once");
+  game.State=ZSRState.Playing;game.Hero.Health=0;game.Hero.MaxHealth=112;game.Elapsed=3;
+  game.enemies.Add(new());game.enemies.Add(new(){Kind=ZombieType.Boss});
+  Assert(!game.Offer(),"Offline death");
+  game.Dispatch("ready0");Assert(game.Offer(),"Rescue offer");Draw();
+  Dump(Path.Combine(Output,"ad-rescue.json"));
+  Tap("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ");game.Dispatch("grant4");
+  Assert(game.IsRunning && game.Hero.Health==68 && game.shieldTimer==3 && game.Ammo==game.Magazine &&
+   game.enemies.Count==1 && game.enemies[0].Kind==ZombieType.Boss && game.settled==0,"Rescue state");
+  game.Hero.Health=0;game.Dispatch("ready0");Assert(!game.Offer(),"One rescue");
+  game.Ads.Start();Assert(game.Offer(),"Next run");
+  game.RequestAd(Placement.Rescue);game.Dispatch("close5");game.Dispatch("grant5");
+  Assert(game.settled==1 && game.State==ZSRState.Defeat && game.Hero.Health==0,"No reward after dismissal");
+  game.Ads.Start();game.State=ZSRState.Victory;
+  game.Ads.Won(6);game.Ads.Won(7);game.Ads.Won(8);game.Ads.Tick(180);
+  game.Dispatch("ready3");Draw();Tap("В МЕНЮ");
+  Assert(game.State==ZSRState.Victory && game.Ads.Busy,"Hold transition");
+  game.Dispatch("close6");Assert(game.State==ZSRState.Menu && !game.Ads.Busy,"Return after break");
+  game.State=ZSRState.Levels;Draw();
+  Assert(game.BannerWidth>0,"Reserve adaptive banner");
+  game.GoMenu();Draw();Assert(game.BannerWidth==0,"Remove banner");
+  Console.WriteLine("ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.");
+ }
+}

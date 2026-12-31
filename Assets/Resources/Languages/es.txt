@@ -2909,3 +2909,16 @@ ui	Попробуй рывок вверх или W. Вниз или S — зам
 ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	¿Herido? Toca el botiquín o 1. Con la salud llena no se gasta.
 ui	УПРАВЛЕНИЕ	CONTROLES
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	DERECHA +300 • HORDA CERCA
+ui	ПОДАРОК	REGALO
+ui	ЗАПАСЫ НА НЕДЕЛЮ	SUMINISTROS SEMANALES
+ui	Пропуск дня сохраняет прогресс	No pierdes progreso si faltas un día
+ui	Сегодня получено	Recibido hoy
+ui	Просмотр не завершён	Anuncio incompleto
+ui	Награда за просмотр	Mira un anuncio para recibir el premio
+ui	Реклама пока недоступна	Anuncio no disponible
+ui	РЕКЛАМА	ANUNCIO
+ui	ВЫ РАНЕНЫ	HERIDO
+ui	60% HP, полный магазин и щит на 3 с	60% HP, cargador lleno y escudo de 3 s
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	VER ANUNCIO Y SEGUIR
+ui	ЗАВЕРШИТЬ ЗАБЕГ	TERMINAR CARRERA
+ui	ПОЛУЧЕНО	RECIBIDO
