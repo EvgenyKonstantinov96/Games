@@ -46,10 +46,18 @@ namespace ZombieSurvivalRun
             clothing.SetFloat("_Actor", 1f);
             var floor = Resources.Load<Texture2D>("ProductionArt/Floor17");
             var access = new Vector4(ZSRApartmentPlan.Present(2,cleared)?1:0,
-                ZSRApartmentPlan.Present(3,cleared)?1:0, ZSRApartmentPlan.Partition, 0);
+                ZSRApartmentPlan.Present(3,cleared)?1:0, ZSRApartmentPlan.Partition, ZSRApartmentPlan.Divider);
             roomMaterial.SetVector("_Rooms",access);
             if(floor!=null)
+            {
+                // Both materials must distinguish the radio in the open hall
+                // from the two locked desks above it.
+                var projection=new Vector4(ZSRApartmentPlan.Width,1f/ZSRApartmentPlan.FloorScale,1,0);
+                roomMaterial.SetVector("_Metres",projection);
+                clothing.SetVector("_Metres",projection);
+                clothing.SetVector("_Rooms",access);
                 structure = Batch("Apartment / souvenirs", box => ZSRApartmentPlan.Keepsakes(box,cleared), 40);
+            }
             else
             {
                 Debug.LogError("[ZSR] Missing Floor17 art. Using the simplified apartment.");
@@ -269,6 +277,8 @@ namespace ZombieSurvivalRun
                 // The worker is turned away in transit. Only reach for objects at
                 // the occupied desk, fading the gesture to zero before turning.
                 float glance = room == 1 && firstStation ? 14f : -7f;
+                if(detailed && room==0) glance=firstStation?12f:-15f;
+                if(detailed && room==3) glance=firstStation?7f:-11f;
                 spine.rotation=Quaternion.AngleAxis(.30f*pose.Look+work*4f*beat,root.up)*
                     Quaternion.AngleAxis(-2.2f*transfer+1.6f*breathe*work,root.forward)*
                     Quaternion.AngleAxis(work*(11f+2.2f*beat),root.right)*spine.rotation;
@@ -281,7 +291,9 @@ namespace ZombieSurvivalRun
                     Vector3 task=new Vector3(sign*.19f+(i==1?.11f*beat:0),.91f,.52f);
                     if (i==1)
                     {
-                        if(room==0 && firstStation) task=new Vector3(.16f+.15f*beat,.90f,.55f+.06f*beat);
+                        if(room==0) task=firstStation
+                            ? new Vector3(.16f+.15f*beat,.90f,.55f+.06f*beat)
+                            : new Vector3(.05f+.12f*beat,.90f+.045f*inspect,.42f+.18f*inspect);
                         if(room==1 && firstStation) task=new Vector3(.19f,1.52f,.13f);
                         if(room==2) task.y+=(firstStation?.14f:.05f)*(1+beat);
                         if(room==3 && firstStation) task.z+=.13f*beat;

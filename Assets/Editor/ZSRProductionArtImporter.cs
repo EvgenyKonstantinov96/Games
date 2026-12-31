@@ -9,7 +9,7 @@ namespace ZombieSurvivalRun.EditorTools
     {
         const string Folder = "Assets/Resources/ProductionArt/";
 
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         void OnPreprocessModel()
         {
@@ -44,6 +44,15 @@ namespace ZombieSurvivalRun.EditorTools
                 importer.filterMode = FilterMode.Trilinear;
                 importer.sRGBTexture = name == "CharacterAtlas" || name == "CharacterAtlas_emission";
             }
+            // This plate fills a 760 x 912 target in the detailed path. The default
+            // 512 Android cap discarded small writing, window boards and lamp details.
+            bool apartment = name == "Floor17";
+            if (apartment)
+            {
+                importer.maxTextureSize = 2048;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.sRGBTexture = true;
+            }
             importer.wrapMode = name.StartsWith("Highway") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.mipmapEnabled = true;
             importer.npotScale = TextureImporterNPOTScale.None;
@@ -51,9 +60,9 @@ namespace ZombieSurvivalRun.EditorTools
             importer.anisoLevel = name.StartsWith("Highway") ? 8 : 1;
             var android = importer.GetPlatformTextureSettings("Android");
             android.overridden = true;
-            android.maxTextureSize = name.StartsWith("CharacterAtlas") || name == "Highway" ? 2048 :
+            android.maxTextureSize = apartment || name.StartsWith("CharacterAtlas") || name == "Highway" ? 2048 :
                 name.StartsWith("Horizon") || name.StartsWith("Highway_") ? 1024 : 512;
-            android.format = name == "Highway_normal" ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+            android.format = apartment || name == "Highway_normal" ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(android);
         }
     }

@@ -174,6 +174,7 @@ namespace ZombieSurvivalRun
                     Invalidate();
                 }
                 else if (g.State == ZSRState.Journal) { CloseJournal(g); Invalidate(); }
+                else if (g.State == ZSRState.Base && baseTab == 9) { baseTab = 0; Invalidate(); }
                 else if (g.State == ZSRState.Briefing || (!IsBattle(g.State) && g.State != ZSRState.Menu)) g.GoMenu();
             }
         }
@@ -436,6 +437,11 @@ namespace ZombieSurvivalRun
         void Navigation(ZSRGame g)
         {
             if (g.State != ZSRState.Items) focusedItem = null;
+            if (ShowsApartment(g))
+            {
+                LoftNavigation(g);
+                return;
+            }
             const float y = 751f, width = 70f, step = 73f;
             Block("navigation panel", 9, y, 372, 80, new Color(.050f, .076f, .107f, .99f));
             NavButton("Главная", Symbol.Home, ZSRState.Menu, g.GoMenu);
@@ -507,13 +513,12 @@ namespace ZombieSurvivalRun
             refresh = false;
             // Preserve the live apartment, animation graph and camera while switching
             // between the floor plan and room details. Both use the same viewport.
-            if (apartmentView!=null && g.State==ZSRState.Base && (baseTab==0 || baseTab==9)
-                && !choosingLanguage && !handbook && apartmentCleared==g.ClearedLevel
+            if (apartmentView!=null && ShowsApartment(g) && apartmentCleared==g.ClearedLevel
                 && apartmentHero==g.SelectedHero && apartmentQuality==g.Read("quality"))
                 apartmentView.SetParent(root,false);
             else apartmentView=null;
             if (content != null) Retire(content);
-            int nextWallpaper = inBattle ? -1 : g.State == ZSRState.Menu ? g.Chapter : 3;
+            int nextWallpaper = inBattle ? -1 : ShowsApartment(g) ? 4 : g.State == ZSRState.Menu ? g.Chapter : 3;
             if (wallpaper != nextWallpaper || (nextWallpaper >= 0 && viewportChanged))
             {
                 if (background != null) { Retire(background); background = null; }
@@ -596,6 +601,11 @@ namespace ZombieSurvivalRun
 
         void BuildAdaptiveBackground(ZSRGame g)
         {
+            if (ShowsApartment(g))
+            {
+                BlockStretch("shelter backdrop", LoftDark, background);
+                return;
+            }
             bool home = g.State == ZSRState.Menu;
             BlockStretch("Cinematic base", Dark, background);
             StretchImage(home ? ChapterSky(g.Chapter) : sectionWallpaper, background, 1f, true);

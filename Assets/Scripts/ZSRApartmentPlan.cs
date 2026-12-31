@@ -2,17 +2,26 @@ using System;
 
 namespace ZombieSurvivalRun
 {
-    // A single frame in portrait UI coordinates. Floor17 is 1230 x 1278.
+    // A single frame in portrait UI coordinates. Floor17 is 1145 x 1374.
     // Metres on the floor, UVs measured from the lower left of that frame.
     internal static class ZSRApartmentPlan
     {
-        internal const int ViewWidth = 366, ViewHeight = 380;
-        internal const float Width = 9f, Pitch = 39f;
+        internal const int ViewWidth = 380, ViewHeight = 456;
+        internal const float Width = 10.6f, Pitch = 43f;
         internal const float Height = Width * ViewHeight / ViewWidth;
-        internal const float Partition = .508f;
+        // UV boundaries of the two recessed work bays. The shared hall,
+        // radio and windows stay lit even before either recruit arrives.
+        internal const float Partition = .705f, Divider = .397f;
         internal static readonly float FloorScale = MathF.Sin(Pitch * MathF.PI / 180f) / Height;
         internal static float FloorZ(float v) => (v - .5f) / FloorScale;
-        internal static float CentreX(int room) => (room % 2 == 0 ? -1.97f : 1.88f);
+        // Registered to the clear strips in front of the map, radio, clinic
+        // and workbench. Depth is the floor contact, not the top of a desk.
+        internal static float CentreX(int room) => Width * ((room switch
+            { 0=>.498f, 1=>.807f, 2=>.256f, _=>.575f })-.5f);
+        static float DeskZ(int room) => FloorZ(room switch
+            { 0=>.483f, 1=>.611f, 2=>.755f, _=>.74f });
+        static float Reach(int room) => room switch
+            { 0=>1.14f, 1=>1.03f, 2=>1.04f, _=>1.88f };
 
         internal static bool Present(int room, int cleared) => room switch
         {
@@ -36,14 +45,15 @@ namespace ZombieSurvivalRun
         {
             float hold = 3.4f + room*.52f;
             // Each resident has a different pace, even when two walks overlap.
-            float travel = 2.10f + room*.13f;
+            float span=detailed ? Reach(room) : 1.90f;
+            float travel = (.36f+span*(.94f+room*.048f));
             const float turn=.86f, shoulder=.36f;
             float half = hold+2*turn+travel;
             float t=(seconds + room*3.86f)%(2*half);
             bool back=t>=half;
             if(back)t-=half;
             float x = detailed ? CentreX(room) : (room%2==0 ? -2.69f : 2.69f);
-            float z = detailed ? FloorZ(room<2 ? .233f : .634f) : (room<2 ? -2.58f : 2.22f);
+            float z = detailed ? DeskZ(room) : (room<2 ? -2.58f : 2.22f);
             float step=t-hold-turn;
             float walk=Ease(step/shoulder)*Ease((travel-step)/shoulder);
             // Integrate the same eased speed that drives the walk clip.
@@ -58,13 +68,13 @@ namespace ZombieSurvivalRun
             float yaw=Turn(step);
             // Smooth weight transfer around the plant. Keep the same travelled
             // distance for clip timing, add a small curve away from the desk.
-            if(detailed)z-=.12f*MathF.Sin(d*MathF.PI)*walk;
+            if(detailed)z-=.07f*MathF.Sin(d*MathF.PI)*walk;
             float look=(Turn(step+.16f)-yaw)*.68f;
             float work=Ease(t/.5f)*Ease((hold-t-.16f)/.55f);
             // The same 34-frame walk as the campaign. Do not slide the boots by
             // forcing the end of the route onto an exact multiple of the clip.
             const float walkCycle=.80831f * (34f/30f);
-            return new Pose(x+sign*(d-.5f)*1.90f,z,yaw,walk,d*(1.90f/walkCycle),work,look);
+            return new Pose(x+sign*(d-.5f)*span,z,yaw,walk,d*(span/walkCycle),work,look);
         }
 
         // Axis-aligned lengths, bottom Y, and optional yaw for cut timber, tools and notes.
@@ -237,21 +247,24 @@ namespace ZombieSurvivalRun
             {
                 if(!detailed)return;
                 dx=(u-.5f)*Width-x;
-                dy=-y;
-                dz=FloorZ(v)-z;
+                // Place a keepsake at the requested screen UV but keep its true
+                // depth. Otherwise the foreground actor can disappear behind it.
+                dy=0;
+                dz=FloorZ(v)-z-y/MathF.Tan(Pitch*MathF.PI/180f);
             }
             void box(float x,float y,float z,float w,float h,float depth,int rgb,float yaw=0)
                 => add(x+dx,y+dy,z+dz,w,h,depth,rgb,yaw);
-            Place(-2.54f,.43f,-4.18f,.276f,.475f);
+            Place(-2.54f,.43f,-4.18f,.477f,.276f);
             for(int i=0;i<10;i++)
             {
                 bool reached=cleared >= (i+1)*100;
-                box(-3f+i*.102f,.43f,-4.18f-i*.020f+.095f,.071f,reached?.071f:.016f,.070f,reached?lamp:iron);
+                if(detailed)box(-3.17f+i*.14f,.43f,-4.18f,.097f,.056f,.062f,reached?lamp:iron);
+                else box(-3f+i*.102f,.43f,-4.18f-i*.020f+.095f,.071f,reached?.071f:.016f,.070f,reached?lamp:iron);
             }
             // The siblings bring a few things back. Nothing in here costs currency.
             if(cleared>=45)
             {
-                Place(-3.78f,0.856f,-1.47f,0.365f,0.391f);
+                Place(-3.78f,0.856f,-1.47f,.458f,.588f);
                 box(-3.78f,.856f,-1.47f,.32f,.043f,.24f,brass,45);
                 box(-3.99f,.854f,-1.47f,.13f,.043f,.13f,red,45);
                 box(-3.68f,.9f,-1.46f,.048f,.018f,.048f,iron);
@@ -270,7 +283,7 @@ namespace ZombieSurvivalRun
             }
             if(cleared>=300)
             {
-                Place(2.33f,0.815f,-1.64f,0.627f,0.37f);
+                Place(2.33f,0.815f,-1.64f,.851f,.677f);
                 // Two tickets on the radio console.
                 for (int i=0;i<2;i++)
                 {
@@ -280,14 +293,14 @@ namespace ZombieSurvivalRun
             }
             if(cleared>=625)
             {
-                Place(-3.48f,0f,0.68f,0.424f,0.571f);
+                Place(-3.48f,0f,0.68f,.363f,.729f);
                 box(-3.48f,0,.68f,.64f,.70f,.68f,cream);
                 box(-3.48f,.70f,.68f,.66f,.09f,.7f,0x358a97);
                 for(int i=0;i<3;i++)box(-3.65f+i*.17f,.79f,.68f,.09f,.16f,.09f,cold);
             }
             if(cleared>=800)
             {
-                Place(4.79f,0f,-2.14f,0.91f,0.23f);
+                Place(4.79f,0f,-2.14f,.776f,.248f);
                 box(4.79f,0,-2.14f,.70f,.81f,1.49f,iron);
                 box(4.79f,.81f,-2.14f,.68f,.065f,1.47f,slate);
                 for(int i=0;i<2;i++)
@@ -298,7 +311,7 @@ namespace ZombieSurvivalRun
             }
             if(cleared>=900)
             {
-                Place(1f,0.49f,-4.45f,0.535f,0.078f);
+                Place(1f,0.49f,-4.45f,.572f,.121f);
                 // The red and white marker of the last safe mooring, in miniature.
                 for(int i=0;i<5;i++) box(1,.49f+.14f*i,-4.45f,.56f-i*.08f,.14f,.56f-i*.08f,i%2==0?red:cream);
                 box(1,1.19f,-4.45f,.15f,.18f,.15f,lamp);

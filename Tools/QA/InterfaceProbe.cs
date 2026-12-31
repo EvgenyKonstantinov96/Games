@@ -27,6 +27,23 @@ static class Program
  static Button Find(string label)=>Buttons().Single(b=>b.gameObject.name=="BUTTON: "+label);
  static Button Slot(int index)=>Buttons().Where(b=>b.gameObject.name=="BUTTON: ОСМОТР").ElementAt(index);
  static bool HasText(string value)=>Active(host.transform).Any(o=>o.GetComponent<Text>()?.text==value);
+ static void CheckLoftTargets()
+ {
+  var controls=Buttons().Select(b=>(RectTransform)b.transform).ToArray();
+  for(int i=0;i<controls.Length;i++)
+  {
+   var a=controls[i];
+   float x=a.anchoredPosition.x,y=-a.anchoredPosition.y,w=a.sizeDelta.x,h=a.sizeDelta.y;
+   Assert(x>=0 && y>=0 && w>=44 && h>=44 && x+w<=390 && y+h<=844,"Loft target "+a.gameObject.name);
+   for(int j=0;j<i;j++)
+   {
+    var b=controls[j];
+    float u=b.anchoredPosition.x,v=-b.anchoredPosition.y;
+    Assert(x+w<=u || x>=u+b.sizeDelta.x || y+h<=v || y>=v+b.sizeDelta.y,
+       "Overlapping loft targets "+a.gameObject.name+" / "+b.gameObject.name);
+   }
+  }
+ }
  static void CheckPlate(string texture)
  {
   var card=Active(host.transform).Select(o=>o.GetComponent<RawImage>()).Single(o=>o?.texture?.path=="UI/"+texture);
@@ -662,8 +679,13 @@ static class Program
     }
     if(detailed) {
      float u=.5f+pos.X/ZSRApartmentPlan.Width,v=.5f+pos.Z*ZSRApartmentPlan.FloorScale;
-     Assert((room<2?v>.19f && v<.28f:v>.58f && v<.67f) &&
-      (room%2==0?u>.155f && u<.42f:u>.56f && u<.83f), "Path leaves the clear floor");
+     // Clearance windows measured on Floor17, not derived from the motion.
+     bool clear=room switch {
+       0=>u>.419f && u<.575f && v>.465f && v<.493f,
+       1=>u>.750f && u<.872f && v>.583f && v<.618f,
+       2=>u>.196f && u<.312f && v>.739f && v<.768f,
+       _=>u>.462f && u<.698f && v>.711f && v<.755f };
+     Assert(clear,"Resident inside a wall or desk "+room+" "+u+"/"+v);
      Assert(Math.Abs(pos.Look)<18 && Math.Abs(prev.Look-pos.Look)<2 && Math.Abs(pos.Look*pos.Work)<.001f,"Gaze discontinuity");
     }
     else foreach(var part in parts)if(part[1]+part[4]>.03f && part[1]<1.9f)
@@ -684,7 +706,7 @@ static class Program
    ZSRApartmentPlan.Keepsakes(Part,level);
    Assert(parts.Count>=10 && parts.Count<=40,"Furnished mesh budget");
    File.WriteAllText(Path.Combine(Output,"overview-"+level+".json"),JsonSerializer.Serialize(new{
-    occupants,parts,ZSRApartmentPlan.Width,ZSRApartmentPlan.Height,ZSRApartmentPlan.Pitch,ZSRApartmentPlan.Partition,
+    occupants,parts,ZSRApartmentPlan.Width,ZSRApartmentPlan.Height,ZSRApartmentPlan.Pitch,ZSRApartmentPlan.Partition,ZSRApartmentPlan.Divider,
     ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight}));
   }
   for(int room=2;room<=3;room++)
@@ -697,6 +719,7 @@ static class Program
   Assert(HasText("После победы на ур. 25") && HasText("После победы на ур. 115"),"Locked crew");
   Assert(!Buttons().Any(b=>b.gameObject.name.Contains("БЕСЕДЫ С")),"No locked conversations");
   Assert(!Find("МЕДПУНКТ").interactable && !Find("МАСТЕРСКАЯ").interactable && Find("Оружие").interactable,"Room locks must not lock equipment");
+  CheckLoftTargets();
   Dump(Path.Combine(Output,"loft-locked.json"));
   game.ClearedLevel=25;Draw();
   Assert(HasText("Аптечка лечит на 10 HP больше") && HasText("После победы на ур. 115"),"Medic unlock");
@@ -710,6 +733,11 @@ static class Program
   Dump(Path.Combine(Output,"medic-story.json"));Tap("В КВАРТИРУ");
   game.ClearedLevel=150;Draw();
   Assert(HasText("Скидка 10% на модули оружия"),"Mechanic unlock");
+  CheckLoftTargets();
+  Tap("МАКС"); Assert(game.SelectedHero==0 && Find("КОМНАТА МАКСА").interactable,"Max takes the map");
+  game.records["room1"]=2;
+  Tap("ЕВА"); Assert(game.SelectedHero==1 && HasText("142 HP") && HasText("122 HP"),"Eva takes the map and HP reflects clinic rank");
+  game.records.Remove("room1");Draw();
   Dump(Path.Combine(Output,"loft-full.json"));
   game.ClearedLevel=1000; Draw();Dump(Path.Combine(Output,"loft-final.json"));
   Tap("БЕСЕДЫ С СЕМЁНОМ");
@@ -915,10 +943,15 @@ static class Program
   Assert(!HasText("ПОКАЗАТЬ"),"Legacy profile");
   Tap("УБЕЖИЩЕ");
   GameObject View()=>Active(host.transform).Single(o=>o.name=="Apartment");
+  Tap("УРОВНИ");Assert(game.State==ZSRState.Levels,"Open level selection from map");
+  game.GoMenu();Draw();Tap("УБЕЖИЩЕ");
   var initial=View();
+  Tap("Комнаты");CheckLoftTargets();
+  Tap("В КВАРТИРУ");Assert(ReferenceEquals(initial,View()),"Apartment reset on return");
   Tap("Комнаты");
   foreach(string label in Expedition.Rooms){Tap(label);Assert(ReferenceEquals(initial,View()),"Room camera reset");}
   Dump(Path.Combine(Output,"intro-map.json"));
+  Console.WriteLine("FLOOR 17 PASS: portrait switch, HP with clinic upgrade, map to levels, input bounds and separation, same view on return and all 8 stations.");
   game.ModMask=255;game.ClearedLevel=649;game.UnlockedLevel=650;Tap("Оружие");Tap("Магазин");
   Dump(Path.Combine(Output,"intro-workshop.json"));
   int before=game.Coins;
@@ -963,6 +996,9 @@ static class Program
    Dump(Path.Combine(Output,"locale-"+code+".json"));
    game.GoBonuses();Draw();
    Dump(Path.Combine(Output,"locale-"+code+"-gates.json"));
+   game.GoMenu();Draw();
+   Tap("УБЕЖИЩЕ");Dump(Path.Combine(Output,"locale-"+code+"-loft.json"));
+   Tap("Комнаты");Dump(Path.Combine(Output,"locale-"+code+"-rooms.json"));
    game.GoMenu();Draw();
    if (code=="fr")
    {

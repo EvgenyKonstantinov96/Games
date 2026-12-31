@@ -84,16 +84,21 @@ for row in range(ny+1):
   x=(u-.5)*width
   uv.append((u,v))
   vertices.append((x,y,-.002))
-  slot=(2 if v>plan['Partition'] else 0)+int(u>.5)
-  person=next((m for m in plan['occupants'] if m['room']==slot),None)
-  if person:
+  def ramp(a,b,x):
+   u=max(0,min(1,(x-a)/(b-a)))
+   return u*u*(3-2*u)
+  shadow=0
+  for person in plan['occupants']:
    dx=x-person['X']
    dy=y-person['Z']
    core=max(0,1-(dx*2.4)**2-(dy*4)**2)
    fall=max(0,1-((dx+.08)*1.63)**2-((dy+.27)*1.3)**2)
-   tints.append((1-.56*core-.42*fall**2,)*3+(1,))
-  else:
-   tints.append((.048,.078,.124,1))
+   shadow=max(shadow,.56*core+.42*fall**2)
+  top=ramp(plan['Partition']-.022,plan['Partition']+.035,v)*(1-ramp(.92,.944,v))
+  bay=ramp(.048,.080,u)*(1-ramp(.746,.79,u))
+  right=ramp(plan['Divider']-.008,plan['Divider']+.008,u)
+  locked=top*bay*((1-right)*int(level<25)+right*int(level<115))
+  tints.append(tuple((1-shadow)*(1-locked+locked*c) for c in (.062,.098,.165))+(1,))
   if row and col:
    i=len(vertices)-1
    faces.append((i-nx-2,i-nx-1,i,i-1))

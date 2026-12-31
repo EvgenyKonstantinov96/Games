@@ -66,7 +66,7 @@ namespace ZombieSurvivalRun
         int apartmentHero,apartmentCleared,apartmentQuality,selectedRoom;
         void Apartment(ZSRGame g)
         {
-            HudFrame("Lookout",11,89,ZSRApartmentPlan.ViewWidth+2,ZSRApartmentPlan.ViewHeight+2,HudRim);
+            Block("brass frame",4,91,ZSRApartmentPlan.ViewWidth+2,ZSRApartmentPlan.ViewHeight+2,Brass);
             if(apartmentView!=null)
             {
                 apartmentView.SetParent(content,false);
@@ -75,110 +75,174 @@ namespace ZombieSurvivalRun
             apartmentCleared=g.ClearedLevel;
             apartmentHero=g.SelectedHero;
             apartmentQuality=g.Read("quality");
-            apartmentView=Rect("Apartment",content,12,90,ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight);
+            apartmentView=Rect("Apartment",content,5,92,ZSRApartmentPlan.ViewWidth,ZSRApartmentPlan.ViewHeight);
             var display=apartmentView.gameObject.AddComponent<RawImage>();
             display.color=Color.white;
             display.raycastTarget=false;
             apartmentView.gameObject.AddComponent<ZSRApartment>().Open(apartmentHero,apartmentCleared,apartmentQuality==1);
         }
 
-        // Two stations per room. The radio and stores are on the right, the
-        // medic's supplies and workbench are above the two protagonists.
-        static readonly int[] Stations={1,7,2,6,0,5,3,4};
-        static readonly Symbol[] MapIcons={Symbol.Arsenal,Symbol.Medkit,Symbol.Pack,Symbol.Music,
-            Symbol.Pack,Symbol.Heroes,Symbol.Map,Symbol.Gate};
+        bool ShowsApartment(ZSRGame g) => g.State==ZSRState.Base && (baseTab==0 || baseTab==9)
+            && !choosingLanguage && !handbook;
+        static readonly Color LoftDark=new Color(.052f,.05f,.06f);
+        static readonly Color Brass=new Color(.65f,.49f,.31f);
+        static readonly Color Parchment=new Color(.97f,.9f,.78f);
+        static readonly Color LoftGlass=new Color(.087f,.076f,.075f,.90f);
+
+        void LoftHeader(ZSRGame g,bool plan)
+        {
+            var back=ButtonSurface("←",7,6,47,44,Cyan,()=>{if(plan)baseTab=0;else g.GoMenu();},skinTint:Brass);
+            if(plan)ButtonCaption("←",0,0,47,44,24,Parchment,TextAnchor.MiddleCenter,back.transform);
+            else Icon(Symbol.Home,10,8,27,Parchment,back.transform);
+            ButtonCaption("УБЕЖИЩЕ",65,4,185,26,19,Parchment,TextAnchor.MiddleLeft,content);
+            string subtitle=plan?"Улучшения комнат":"ЭТАЖ 17";
+#if UNITY_EDITOR
+            if(g.IsTesting)subtitle=TestNotice;
+#endif
+            Label(subtitle,65,28,193,23,12,Gold,TextAnchor.MiddleLeft);
+            Wallet(g.Coins,264,7);
+
+            // Show the loadout of the next run, including magazine and supply upgrades.
+            Block("field kit",5,55,380,34,LoftGlass);
+            Image(arsenalPortraits[(int)g.Weapon],9,57,62,30,false);
+            ButtonCaption(WeaponNames[(int)g.Weapon],74,56,78,32,12,Parchment,TextAnchor.MiddleLeft,content);
+            int ammo=Expedition.Magazine(ZSRWeaponProfile.For(g.Weapon).Magazine,g.ModMask);
+            Label(ammo.ToString(),151,55,36,34,15,Gold);
+            for(int i=0;i<3;i++)
+            {
+                int x=190+65*i,tool=g.Slot(i);
+                int count=tool<3?ZSRGame.ItemStartCount((ItemType)tool,g.ItemLevel((ItemType)tool)):
+                    1+Math.Clamp(g.Read("room2"),0,3);
+                if(tool==(int)ItemType.Medkit)count+=Math.Clamp(g.Read("room4"),0,3);
+                Block("divider",x,61,1,22,Brass);
+                Image(ToolArt(tool),x+6,58,30,28,false);
+                Label(count.ToString(),x+36,55,25,34,15,Parchment);
+            }
+            Apartment(g);
+        }
+
+        void LoftNavigation(ZSRGame g)
+        {
+            Block("loft navigation",5,751,380,80,LoftGlass);
+            Block("brass trim",5,751,380,1,Brass);
+            void Link(int slot,string title,Symbol? icon,Action visit)
+            {
+                var tab=ButtonSurface(title,5+slot*76,752,76,78,Cyan,visit);
+                tab.targetGraphic.color=Color.clear;
+                if(slot>0)Block("divider",0,14,1,47,Brass,tab.transform);
+                if(icon.HasValue)Icon(icon.Value,24,10,28,slot==2?Gold:Parchment,tab.transform);
+                else for(int j=0;j<3;j++)
+                {
+                    Block("slider",28,16+j*8,20,2,Parchment,tab.transform);
+                    Block("dial",j==1?40:31,14+j*8,5,6,Parchment,tab.transform);
+                }
+                ButtonCaption(title,1,39,74,32,slot==2 && baseTab==9?10:12,slot==2?Gold:Parchment,TextAnchor.MiddleCenter,tab.transform);
+            }
+            Link(0,"Набор",Symbol.Pack,()=>baseTab=2);
+            Link(1,"Оружие",Symbol.Arsenal,()=>OpenWorkshop(false));
+            if(baseTab==9)Link(2,"В КВАРТИРУ",Symbol.Home,()=>baseTab=0);
+            else Link(2,"Комнаты",Symbol.Gate,()=>baseTab=9);
+            Link(3,"Журнал",Symbol.Map,()=>OpenJournal(g,JournalSection.Bestiary));
+            Link(4,"Опции",null,()=>baseTab=7);
+        }
+
+        // Coordinates in the fixed portrait canvas. Keep labels off faces and the table.
+        static readonly (int x,int y,Symbol icon)[] Stations={
+            (150,208,Symbol.Arsenal),(17,94,Symbol.Medkit),(163,94,Symbol.Pack),(251,310,Symbol.Music),
+            (251,403,Symbol.Pack),(12,302,Symbol.Heroes),(131,492,Symbol.Map),(15,191,Symbol.Gate)};
 
         void RoomPlan(ZSRGame g)
         {
-            BaseHeader(g,"УБЕЖИЩЕ","Улучшения комнат",()=>baseTab=0);
-            Apartment(g);
+            LoftHeader(g,true);
             for(int i=0;i<Stations.Length;i++)
             {
-                int n=Stations[i];
-                int x=18+179*((i/2)%2),y=(i/4==0?94:278)+(i%2==0?0:137);
+                int n=i;
+                var station=Stations[n];
                 bool chosen=n==selectedRoom;
                 int level=Math.Clamp(g.Read("room"+n),0,3);
-                var pin=ButtonSurface(Expedition.Rooms[n],x,y,175,46,Cyan,()=>selectedRoom=n,skinTint:chosen?Orange:HudRim);
-                var accent=chosen?Gold:Color.white;
-                Block("station panel",2,2,171,42,chosen?new Color(.23f,.13f,.073f):HudGlass,pin.transform);
-                Icon(MapIcons[n],8,10,25,accent,pin.transform);
-                ButtonCaption(Expedition.Rooms[n],37,4,135,24,13,accent,TextAnchor.MiddleLeft,pin.transform);
-                for(int p=0;p<3;p++)Block("station progress",38+p*42,31,37,4,p<level?Gold:HudRim,pin.transform);
+                var pin=ButtonSurface(Expedition.Rooms[n],station.x,station.y,127,45,Cyan,()=>selectedRoom=n);
+                pin.targetGraphic.color=Color.clear;
+                var accent=chosen?Gold:Parchment;
+                Block("station tag",0,5,127,35,chosen?new Color(.25f,.14f,.065f):LoftGlass,pin.transform);
+                Block("station edge",0,5,2,35,chosen?Gold:Brass,pin.transform);
+                Icon(station.icon,6,12,20,accent,pin.transform);
+                ButtonCaption(Expedition.Rooms[n],30,6,94,23,12,accent,TextAnchor.MiddleLeft,pin.transform);
+                for(int p=0;p<3;p++)Block("station progress",30+p*30,32,26,3,p<level?Gold:Brass,pin.transform);
             }
             int id=selectedRoom,rank=Math.Clamp(g.Read("room"+id),0,3),price=g.Price(id,false);
-            HudFrame("Station",12,478,366,142,HudRim);
-            HudCaption(Expedition.Rooms[id].ToUpperInvariant(),26,484,242,31,18,TextAnchor.MiddleLeft,content);
-            Label("РАНГ "+rank+" / 3",264,485,98,29,13,Gold,TextAnchor.MiddleRight);
-            Label(Expedition.Perks[id]+"  •  за ранг",26,516,332,27,15,Color.white,TextAnchor.MiddleLeft);
+            Block("station detail",6,556,378,185,LoftGlass);
+            HudCaption(Expedition.Rooms[id].ToUpperInvariant(),22,563,239,35,19,TextAnchor.MiddleLeft,content);
+            Label("РАНГ "+rank+" / 3",264,565,104,30,14,Gold,TextAnchor.MiddleRight);
+            Block("divider",22,605,346,1,Brass);
+            Label(Expedition.Perks[id]+"  •  за ранг",22,611,346,48,15,Parchment,TextAnchor.MiddleLeft);
             string caption=rank==3?"ГОТОВО":price==0?"С УРОВНЯ "+Expedition.RoomLevel(id,rank+1):
                 g.Coins<price?"НЕ ХВАТАЕТ  ● "+Money(price-g.Coins):"УЛУЧШИТЬ  ● "+Money(price);
-            Button(caption,24,550,342,58,Orange,()=>{
+            Button(caption,19,669,352,59,Orange,()=>{
                 if(g.Read("room"+id)==rank)g.Buy(id,false);
             },16,price>0 && price<=g.Coins && rank<3);
-            Button("В КВАРТИРУ",12,630,178,49,Cyan,()=>baseTab=0,14);
-            Button("Опции",199,630,179,49,Cyan,()=>baseTab=7,14);
-            Button("Набор",12,687,116,48,Cyan,()=>baseTab=2,14);
-            Button("Оружие",136,687,118,48,Cyan,()=>OpenWorkshop(false),14);
-            Button("Журнал",262,687,116,48,Cyan,()=>OpenJournal(g, JournalSection.Bestiary),14);
         }
 
         void Shelter(ZSRGame g)
         {
-            BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",g.GoMenu);
-            bool medic=ZSRApartmentPlan.Present(2,g.ClearedLevel);
-            bool mechanic=ZSRApartmentPlan.Present(3,g.ClearedLevel);
-            Apartment(g);
-
-            // Match the hit areas to the walls, leaving the central walkway
-            // and all four silhouettes clear. Equipment remains available below.
-            void Room(string title,int room,Action visit)
+            LoftHeader(g,false);
+            void Room(string title,int room,int x,int y,int w,int h,bool below,Action visit)
             {
                 bool open=ZSRApartmentPlan.Present(room,g.ClearedLevel);
-                int x=room%2==0?16:197;
-                int y=room>=2?94:278;
-                var hit=ButtonSurface(title,x,y,177,room>=2?184:185,Cyan,visit,open);
+                var hit=ButtonSurface(title,x,y,w,h,Cyan,visit,open);
                 hit.targetGraphic.color=Color.clear;
-                int w=open?165:150;
-                int l=(177-w)/2, top=open?(room>=2?3:156):72;
-                Block("room plaque",l,top,w,open?23:47,HudGlass,hit.transform);
-                Block("room light",l,top,3,open?23:47,open?(room==2?Green:room==3?Orange:Cyan):HudRim,hit.transform);
-                ButtonCaption(title,l,top,w,23,11,open?Color.white:TextMuted,TextAnchor.MiddleCenter,hit.transform);
+                int top=below?h-23:0;
+                Block("room plaque",0,top,w,open?23:45,LoftGlass,hit.transform);
+                Block("room light",0,top,2,open?23:45,open?Gold:Brass,hit.transform);
+                ButtonCaption(title,3,top,w-5,23,11,open?Parchment:TextMuted,TextAnchor.MiddleCenter,hit.transform);
                 if(!open)
                 {
                     int at=room==2?Expedition.MedicAt:Expedition.MechanicAt;
-                    ButtonCaption("ПОСЛЕ УР. "+at,l,top+21,w,21,12,Gold,TextAnchor.MiddleCenter,hit.transform);
+                    ButtonCaption("ПОСЛЕ УР. "+at,0,top+21,w,21,12,Gold,TextAnchor.MiddleCenter,hit.transform);
                 }
             }
-            Room("МЕДПУНКТ",2,g.GoItems);
-            Room("МАСТЕРСКАЯ",3,()=>OpenWorkshop(false));
-            Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",0,g.GoHeroes);
-            Room("РАЦИЯ  •  ЖУРНАЛ",1,() => OpenJournal(g, JournalSection.Chronicle));
-            var portraits=Resources.Load<Texture2D>("UI/crew");
-            void Resident(int y, bool here, bool doctor, int at, string name, string skill)
+            Room("МЕДПУНКТ",2,23,98,125,119,false,g.GoItems);
+            Room("МАСТЕРСКАЯ",3,163,98,133,119,false,()=>OpenWorkshop(false));
+            Room(g.SelectedHero==1?"КОМНАТА ЕВЫ":"КОМНАТА МАКСА",0,12,229,109,110,true,g.GoHeroes);
+            Room("РАЦИЯ  •  ЖУРНАЛ",1,263,219,112,120,true,()=>OpenJournal(g,JournalSection.Chronicle));
+            Room("УРОВНИ",0,151,237,82,100,false,g.GoLevels);
+
+            for(int i=0;i<2;i++)
             {
-                HudFrame("Survivor",12,y,366,62,here?HudRim:PanelLight);
-                CrewPortrait(portraits,doctor,here,19,y+5,52);
-                Label(name,80,y+4,200,25,15,here?Color.white:TextMuted,TextAnchor.MiddleLeft);
-                Label(here?skill:"После победы на ур. "+at,80,y+28,285,30,14,here?Gold:TextMuted,TextAnchor.MiddleLeft,false);
-                if (!here) return;
-                int count = ZSRChronicle.MemoryCount(doctor,g.ClearedLevel);
-                if (count == 0) return;
-                string action = doctor ? "БЕСЕДЫ С ЛИДОЙ" : "БЕСЕДЫ С СЕМЁНОМ";
-                var talk = ButtonSurface(action,12,y,366,62,Cyan,() =>
-                {
+                int hero=i,x=6+192*i;
+                bool selected=g.SelectedHero==hero;
+                string name=hero==0?"МАКС":"ЕВА";
+                var card=ButtonSurface(name,x,555,186,60,Cyan,()=>{g.SelectHero(hero);Complete(g,HeroLesson);});
+                card.targetGraphic.color=Color.clear;
+                Block("hero inset",0,0,186,60,selected?new Color(.205f,.139f,.083f):LoftGlass,card.transform);
+                Block("selected hero",0,0,2,60,selected?Gold:Brass,card.transform);
+                Image(Resources.Load<Texture2D>("UI/dialogue_face_"+(hero==0?"max":"eva")),5,5,50,50,true,card.transform);
+                ButtonCaption(name,62,6,59,25,15,selected?Gold:Parchment,TextAnchor.MiddleLeft,card.transform);
+                int hp=(hero==0?132:112)+5*Math.Clamp(g.Read("room1"),0,3);
+                Label(hp+" HP",121,6,57,25,12,Parchment,TextAnchor.MiddleRight,true,card.transform);
+                for(int n=0;n<5;n++)Block("health",62+24*n,37,21,6,Green,card.transform);
+            }
+            var portraits=Resources.Load<Texture2D>("UI/crew");
+            void Resident(int x,bool doctor,int at,string name,string skill)
+            {
+                bool here=ZSRApartmentPlan.Present(doctor?2:3,g.ClearedLevel);
+                Block("survivor",x,620,186,62,LoftGlass);
+                CrewPortrait(portraits,doctor,here,x+5,626,50);
+                ButtonCaption(name,x+61,622,60,21,13,here?Parchment:TextMuted,TextAnchor.MiddleLeft,content);
+                Label(here?skill:"После победы на ур. "+at,x+61,643,121,36,11,here?Parchment:TextMuted,TextAnchor.MiddleLeft,false);
+                if(!here)return;
+                int count=ZSRChronicle.MemoryCount(doctor,g.ClearedLevel);
+                if(count==0)return;
+                var talk=ButtonSurface(doctor?"БЕСЕДЫ С ЛИДОЙ":"БЕСЕДЫ С СЕМЁНОМ",x,620,186,62,Cyan,()=>{
                     talkingToMedic=doctor;
                     memoryIndex=count-1;
                     baseTab=ConversationTab;
                 });
                 talk.targetGraphic.color=Color.clear;
-                ButtonCaption("БЕСЕДЫ  "+count+"  ›",234,4,119,23,12,Cyan,TextAnchor.MiddleRight,talk.transform);
+                ButtonCaption("БЕСЕДЫ  "+count+"  ›",115,2,67,21,10,Gold,TextAnchor.MiddleRight,talk.transform);
             }
-            Resident(477,medic,true,Expedition.MedicAt,"ЛИДА   /   МЕДИК","Аптечка лечит на 10 HP больше");
-            Resident(545,mechanic,false,Expedition.MechanicAt,"СЕМЁН   /   МЕХАНИК","Скидка 10% на модули оружия");
-            Button("В ЗАБЕГ",13,614,364,60,Orange,()=>g.Launch(Route.Campaign),23);
-            Button("Набор",13,685,115,52,Cyan,()=>baseTab=2,15);
-            Button("Оружие",137,685,116,52,Cyan,()=>OpenWorkshop(false),15);
-            Button("Комнаты",262,685,115,52,Cyan,()=>baseTab=9,15);
+            Resident(6,true,Expedition.MedicAt,"ЛИДА","Аптечка лечит на 10 HP больше");
+            Resident(198,false,Expedition.MechanicAt,"СЕМЁН","Скидка 10% на модули оружия");
+            Button("В ЗАБЕГ",8,688,374,56,Orange,()=>g.Launch(Route.Campaign),22);
         }
 
         // Nine transparent cells per weapon. Preview the actual combination

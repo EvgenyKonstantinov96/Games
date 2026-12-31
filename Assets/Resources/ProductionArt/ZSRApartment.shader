@@ -6,7 +6,7 @@ Shader "ZSR/Apartment"
         _Actor("Resident",Float)=0
         _Role("Role",Float)=0
         [HideInInspector] _Backdrop("Interior",Float)=0
-        [HideInInspector] _Rooms("Occupancy and wall",Vector)=(1,1,.508,0)
+        [HideInInspector] _Rooms("Occupancy and wall",Vector)=(1,1,.705,.397)
         [HideInInspector] _Metres("Floor projection",Vector)=(9,15,0,0)
         [HideInInspector] _P0("Contact 0",Vector)=(50,50,0,0)
         [HideInInspector] _P1("Contact 1",Vector)=(50,50,0,0)
@@ -65,24 +65,41 @@ Shader "ZSR/Apartment"
                 float blur=saturate(1-dot(penumbra,penumbra));
                 return .56*saturate(1-dot(core,core))+.42*blur*blur;
             }
+            float LockedBay(float2 uv)
+            {
+                float upper=smoothstep(_Rooms.z-.022,_Rooms.z+.035,uv.y)*(1-smoothstep(.92,.944,uv.y));
+                float alcove=smoothstep(.048,.080,uv.x)*(1-smoothstep(.746,.79,uv.x));
+                float right=smoothstep(_Rooms.w-.008,_Rooms.w+.008,uv.x);
+                return upper*alcove*(1-lerp(_Rooms.x,_Rooms.y,right));
+            }
+
+            float Pool(float2 uv,float2 centre,float2 scale)
+            {
+                float2 d=(uv-centre)*scale;
+                float k=saturate(1-dot(d,d));
+                return k*k;
+            }
+
             float3 Interior(float2 uv)
             {
                 float3 room=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
                 float2 floorXZ=(uv-.5)*_Metres.xy;
-                float upper=smoothstep(_Rooms.z-.005,_Rooms.z+.005,uv.y);
-                float right=smoothstep(.494,.506,uv.x);
-                float locked=upper*(1-lerp(_Rooms.x,_Rooms.y,right));
-                // No paths cross a dividing wall. Only one shadow can reach this pixel.
-                float2 resident=uv.y>_Rooms.z ? (uv.x<.5?_P2.xy:_P3.xy) : (uv.x<.5?_P0.xy:_P1.xy);
-                float occlusion=Shade(floorXZ-resident);
-                // CRT spill stays on the radio desk, independent of the resident.
-                float2 screen=(uv-float2(.795,.436))*float2(12,21);
-                float spill=saturate(1.0-dot(screen,screen));
-                room+=float3(.025,.17,.13)*spill*spill*(.73+.27*sin(_Time.y*3.1));
+                // The path to the radio shares the rear half with the clinic.
+                // Select the nearest work strip, not a quadrant of the image.
+                float2 crew=uv.y>.674 ? (uv.x<_Rooms.w?_P2.xy:_P3.xy)
+                                      : (uv.x<.672?_P0.xy:_P1.xy);
+                float occlusion=Shade(floorXZ-crew);
+                // Only modulate local pools. Keep the sky and the hallway lit.
+                float2 pulse=sin(_Time.y*float2(2.1,3.8));
+                float lamp=Pool(uv,float2(.426,.398),float2(7.5,9.0));
+                float entry=Pool(uv,float2(.477,.244),float2(9,12));
+                float monitor=Pool(uv,float2(.803,.702),float2(14,24));
+                room*=1+(.066*pulse.x+.03*pulse.y)*lamp+.04*pulse.y*entry;
+                room+=float3(.025,.15,.13)*monitor*(.75+.25*pulse.x);
                 #ifdef UNITY_COLORSPACE_GAMMA
                     occlusion*=.67;
                 #endif
-                return UnlitRoom(room,locked)*(1-occlusion);
+                return UnlitRoom(room,LockedBay(uv))*(1-occlusion);
             }
             float4 Frag(F f):SV_Target
             {
@@ -94,10 +111,21 @@ Shader "ZSR/Apartment"
                 float3 glow=0;
                 float shadow=1;
                 float2 pool=float2(abs(abs(q.x)-2.69)-.95,q.y>0?q.y-3.10:q.y+1.85);
+                if(_Metres.z>.5)
+                {
+                    float2 source=q.y>3 ? (q.x<-1.0 ? float2(-3.39,4.9) : float2(.56,5.1))
+                                         : (q.x>2 ? float2(3.2,2.1) : float2(-.8,.40));
+                    pool=q-source;
+                }
                 float warmth=rcp(1+dot(pool,pool)*.97);
                 float flicker=.95+.05*sin(_Time.y*2.7+q.x*1.7);
                 float3 light=float3(.39,.50,.66)+float3(1.25,.78,.32)*warmth*flicker;
-                if(q.y>0 && q.x<0)light=lerp(light,float3(.64,1.06,1.13),.50);
+                if(_Metres.z>.5)
+                {
+                    if(q.y>3 && q.x<-1) light=lerp(light,float3(.72,1.02,1.08),.24);
+                    if(q.y>1 && q.y<3 && q.x>2) light+=float3(.01,.19,.16);
+                }
+                else if(q.y>0 && q.x<0)light=lerp(light,float3(.64,1.06,1.13),.50);
                 light*=.66+.44*saturate(dot(n,float3(-.32,.81,-.48)));
                 if(_Actor>.5)
                 {
@@ -133,7 +161,8 @@ Shader "ZSR/Apartment"
                         glow=f.color*.72*flicker;
                     if(q.y>4.78)glow+=float3(.11,.18,.31)*saturate(n.y+.66);
                 }
-                float closed=q.y>0 ? 1-(q.x<0 ? _Rooms.x : _Rooms.y) : 0;
+                float closed=_Metres.z>.5 ? LockedBay(.5+q/_Metres.xy)
+                    : (q.y>0 ? 1-(q.x<0 ? _Rooms.x : _Rooms.y) : 0);
                 return float4(UnlitRoom((albedo*light+glow)*shadow,closed),1);
             }
             ENDHLSL

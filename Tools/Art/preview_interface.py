@@ -161,8 +161,9 @@ if args.guide:
     for path in sorted(args.layout.glob("intro-*.json")):
         if path.stem!="intro-map" or (args.layout/"full.png").exists():
             render(path.stem).save(path.with_suffix(".png"))
-    if (args.layout/"full.png").exists():
-        render("loft-full").save(args.layout/"loft-full.png")
+    for name,frame in (("loft-full","full"),("loft-locked","vacant"),("loft-medic","medic"),("loft-final","end")):
+        if (args.layout/(name+".json")).is_file() and (args.layout/(frame+".png")).is_file():
+            render(name).save(args.layout/(name+".png"))
     for path in sorted(args.layout.glob("locale-*.json")):
         render(path.stem).save(path.with_suffix(".png"))
     for name in ['field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
