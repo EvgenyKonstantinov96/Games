@@ -89,3 +89,7 @@ The close-range Armored harness and shoulder shells, the torn Runner jacket, the
 
 - В `Assets/Resources/Languages/*.txt` лежат переводы текстов из исходников игры. Для черновиков использовались локальные модели [Argos Translate](https://github.com/argosopentech/argospm-index) через CTranslate2. Версии ru→en 1.9, en→es 1.0, en→pt 1.9, en→fr 1.9, en→de 1.3. Модели и программы перевода в игру не включены. Названия глав, районов, основные кнопки и предупреждения отредактированы вручную. Полной языковой вычитки ещё не было.
 - Пять атласов `Gates_*.png` нарисованы генератором `Tools/Art/build_track_props.py` на основе существующей сетки ворот и шрифта DejaVu Sans Condensed Bold. [Лицензия шрифта DejaVu](https://dejavu-fonts.github.io/License.html).
+
+## Android advertising
+
+The Gradle export step resolves [Yandex Mobile Ads 7.18.8](https://central.sonatype.com/artifact/com.yandex.android/mobileads/7.18.8) from Maven Central. Use is subject to [Yandex Advertising Network terms](https://legal.yandex.com/partner_ch/). This repository includes the project's Java bridge and no third-party AAR. Review the resolved SDK and transitive dependencies before distribution.
