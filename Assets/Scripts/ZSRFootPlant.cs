@@ -201,7 +201,7 @@ namespace ZombieSurvivalRun
             {
                 // Integrate a moving target across the frame. Treating it as
                 // stationary injects a speed pulse on short/long frame pairs.
-                float u = 76f * dt;
+                float u = 64f * dt;
                 float decay = Mathf.Exp(-u);
                 float from = planted ? lastSide : lastTarget;
                 float lag = (side - from) * (1f - decay) / Mathf.Max(.0001f, u);

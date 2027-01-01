@@ -35,7 +35,7 @@ worst = 0
 margin = 1
 cases = 0
 # Texture-space centre of the right-hand smoke and the rescue helicopter.
-for frame, (u, v) in zip(frames, [(.79, .29), (.77, .64)]):
+for frame, (u, v) in zip(frames, [(.661, .156), (.77, .64)]):
     span, ratio, cu, cv = numbers(frame)
     for aspect in [.39, 390/844, .5, .5625, .75]:
         spans = []

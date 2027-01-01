@@ -241,7 +241,7 @@ namespace ZombieSurvivalRun
                 Require(compatible == (previous == streetRoot), "Route replacement key");
                 var glow = MaterialPropertyBlock.afterglow;
                 Require(Math.Abs(glow.x) <= .05f && glow.z >= .74f && glow.z <= 1.101f &&
-                    glow.y == (Chapter == 0 ? .137f : .075f) && glow.w == (Chapter == 1 ? .075f : .18f),
+                    glow.y == (Chapter == 0 ? .079f : .075f) && glow.w == (Chapter == 1 ? .075f : .18f),
                     "Backlight detached from its sky");
                 if (skies.TryGetValue(Plan.Sector, out var previousGlow))
                     Require(previousGlow == (glow.x, glow.z), "District lost its sky");

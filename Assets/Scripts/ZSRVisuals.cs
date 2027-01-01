@@ -120,7 +120,7 @@ namespace ZombieSurvivalRun
                     // centre of the road. Keep the smoke and aircraft in shot.
                     if (SkylineMaterials[i].HasProperty("_SkyFraming"))
                         SkylineMaterials[i].SetVector("_SkyFraming", i == 0
-                            ? new Vector4(180f, 1.5f, .678f, .048f)
+                            ? new Vector4(188f, 1.5f, .550f, .040f)
                             : new Vector4(264f, 2f, .694f, .327f));
                     SkylineMaterials[i].mainTexture=sky;
                     if(SkylineMaterials[i].HasProperty("_BaseMap"))SkylineMaterials[i].SetTexture("_BaseMap",sky);

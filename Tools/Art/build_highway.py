@@ -82,6 +82,20 @@ def pooled_water(rng, x, z):
     return core * core * (3 - 2 * core), rim
 
 
+def aggregate_detail():
+    """Bake the scanned-looking ImageGen aggregate without a runtime detail texture."""
+    path = Path(__file__).with_name("Sources") / "asphalt_aggregate.jpg"
+    grain = Image.open(path).convert("L").resize((SIZE, HEIGHT), Image.Resampling.LANCZOS)
+    coarse = grain.filter(ImageFilter.GaussianBlur(12))
+    contrast = np.asarray(grain, dtype=float) - np.asarray(coarse, dtype=float)
+    # Fade the contribution near the tile limits. Lane paint and the
+    # existing periodic road relief can cross the wrap unobstructed.
+    ny, nx = np.mgrid[:HEIGHT, :SIZE]
+    distance = np.minimum(np.minimum(ny, HEIGHT - 1 - ny), np.minimum(nx, SIZE - 1 - nx))
+    weight = np.clip(distance / 72, 0, 1)
+    return np.clip(contrast, -28, 28) * weight * weight * (3 - 2 * weight)
+
+
 def build():
     rng = np.random.default_rng(5489)
     v, u = (np.mgrid[:HEIGHT, :SIZE] + .5) / np.array([HEIGHT, SIZE])[:, None, None]
@@ -115,6 +129,9 @@ def build():
     # Cold aggregate separates the driving surface from its warm lamp glints.
     road = np.stack((base - 13 + 4 * shoulder, base - 4, base + 12 + 3.5 * water), axis=-1)
     rough_height = ((stones * .17 + grain * .061) * compaction - .66 * cracks) * (1 - .93 * water)
+    dry_aggregate = aggregate_detail() * (1 - .97 * water) * compaction
+    road += dry_aggregate[..., None] * .62
+    rough_height += dry_aggregate * .013
     gloss = .16 + .085 * np.clip(stones, 0, 1) + .16 * damp + .09 * wheel_sheen + .12 * seal
     gloss += water * (.895 - gloss)
     gloss += .07 * shoreline * (1 - water)

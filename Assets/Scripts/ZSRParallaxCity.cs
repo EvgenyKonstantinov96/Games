@@ -92,7 +92,7 @@ namespace ZombieSurvivalRun
                 // painted horizon of each sky in UV space, even on tablets.
                 float offset = (district.Roll(29, 0) - .5f) * .10f;
                 float power = .74f + .36f * district.Roll(29, 1);
-                horizon.SetVector("_Afterglow", new Vector4(offset, chapter == 0 ? .137f : .075f,
+                horizon.SetVector("_Afterglow", new Vector4(offset, chapter == 0 ? .079f : .075f,
                     power, chapter == 1 ? .075f : .18f));
                 renderer.SetPropertyBlock(horizon);
             }

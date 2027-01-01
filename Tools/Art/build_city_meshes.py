@@ -146,6 +146,22 @@ class Building:
         self.face([(left, .127, z-depth), (right, .127 if wear == 0 else .119, z-depth),
                    (right, .119 if wear == 0 else .111, z-depth), (left, .119, z-depth)], 8)
 
+    def utility_riser(self, wear):
+        # A shallow foreground detail on the concrete service core. One
+        # pipe with brackets shares the same mesh and atlas as the wall.
+        x, face, bottom, top = ((.178, -.36, .12, .80), (-.329, -.45, .12, .60),
+                                (.267, -.255, .17, .57), (.355, -.318, .17, .70))[self.profile]
+        z = face - .014
+        stop = top - (.103 if wear else 0)
+        self.wing(x, z, bottom, stop, .018, .020, 11, .004)
+        self.wing(x, z, stop-.018, stop+.004, .028, .028, 8, .004)
+        for t in (.18, .49, .81):
+            y = bottom + t * (stop - bottom)
+            self.wing(x, z+.007, y, y+.006, .029, .028, 8)
+        if wear:
+            # Empty clamps remain above the sheared end of the pipe.
+            self.wing(x, face-.009, top-.023, top-.018, .033, .018, 11)
+
     def roof_services(self, wear):
         # Roof equipment tells the same story as the facade: ventilation for
         # the office, a chimney on the hotel, exposed slab on the damaged
@@ -244,6 +260,7 @@ def build(profile, wear):
     b.escape(wear)
     b.street_entrance(wear)
     b.roof_services(wear)
+    b.utility_riser(wear)
     return b.save(wear)
 
 
