@@ -1,4 +1,3 @@
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
 using System;
 using UnityEngine;
 
@@ -7,21 +6,32 @@ namespace ZombieSurvivalRun
     public sealed partial class ZSRGame
     {
         internal readonly ZSRAdPolicy Ads=new ZSRAdPolicy();
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         AndroidJavaObject adHost;
+#endif
         internal bool RescuePending {get;private set;}
         internal bool GiftOpen;
         internal bool GiftAvailable => ZSRAdPolicy.Available(Expedition.Day,Read("adGiftDate"));
         internal int GiftStep => Math.Clamp(Read("adGiftStep"),0,6);
-        internal bool AdsOnline => adHost!=null;
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
+        internal bool AdsOnline => adHost != null;
+        internal bool AdsPreview => ZSRAdPolicy.Units(Debug.isDebugBuild) == ZSRAdPolicy.Demo;
+#else
+        internal bool AdsOnline => false;
+        internal bool AdsPreview => true;
+#endif
         internal bool AdError;
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         Action afterAd;
         bool previousAudio;
         float pollAt, deadline;
         int activeToken, giftDay, giftIndex;
         (int width,int top,int height) banner;
+#endif
 
         void OpenAds()
         {
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             try
             {
                 using var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -30,10 +40,12 @@ namespace ZombieSurvivalRun
                     ZSRAdPolicy.Units(Debug.isDebugBuild));
             }
             catch(Exception e) { Debug.LogWarning("Ads unavailable: "+e.Message); }
+#endif
         }
 
         void CloseAds()
         {
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(Ads.Busy) AudioListener.pause=previousAudio;
             try { adHost?.Call("dispose"); }
             catch(Exception e) { Debug.LogWarning(e.Message); }
@@ -41,19 +53,25 @@ namespace ZombieSurvivalRun
             adHost=null;
             banner=default;
             for(int i=0;i<4;i++)Ads.Loaded(i,false);
+#endif
         }
 
         internal void ReserveBanner(int width,int top,int height)
         {
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(adHost==null || banner==(width,top,height))return;
             banner=(width,top,height);
             try { adHost.Call("reserve",width,top,height); }
             catch(Exception e) { Debug.LogWarning(e.Message); }
+#endif
         }
 
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         void AdRefresh() => GetComponent<ZSRInterface>()?.RedrawAds();
+#endif
         void PollAds()
         {
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(adHost==null)return;
             if(IsRunning)Ads.Tick(Math.Min(.1f,Time.unscaledDeltaTime));
             float now=Time.realtimeSinceStartup;
@@ -76,7 +94,7 @@ namespace ZombieSurvivalRun
                     else if(kind=="grant" || kind=="close")CompleteAd(id,kind=="grant");
                 }
             }
-            catch(Exception e) { Debug.LogWarning(e.Message); CloseAds();CompleteAd(activeToken,false); }
+            catch(Exception e) { Debug.LogWarning(e.Message); CloseAds();CompleteAd(activeToken,false); AdRefresh(); }
             if(Ads.Busy && now>deadline && Application.isFocused)
             {
                 CloseAds();
@@ -84,10 +102,12 @@ namespace ZombieSurvivalRun
                 OpenAds();
                 AdRefresh();
             }
+#endif
         }
 
         internal void RequestAd(Placement slot,Action next=null)
         {
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(Ads.Busy)return;
             if(slot==Placement.Gift && (!GiftOpen || !GiftAvailable || State!=ZSRState.Menu))return;
             if(slot==Placement.Rescue && !RescuePending)return;
@@ -104,8 +124,12 @@ namespace ZombieSurvivalRun
             AdError=false;
             try { adHost.Call("show",(int)slot,id.ToString()); }
             catch(Exception e) { Debug.LogWarning(e.Message);CompleteAd(id,false); }
+#else
+            next?.Invoke();
+#endif
         }
 
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         void CompleteAd(int id,bool earned)
         {
             if(!Ads.End(id,earned))return;
@@ -138,9 +162,11 @@ namespace ZombieSurvivalRun
             progressStore.Save();
         }
 
+#endif
+
         bool OfferRescue()
         {
-            if(Hero.Health>0 || Ads.Rescued || !AdsOnline || !Ads.Ready(Placement.Rescue) ||
+            if(Hero.Health>0 || Ads.Rescued ||
                 State!=ZSRState.Playing || Elapsed>=LevelLength+(IsBossLevel?Plan.BossOvertime:0))return false;
             RescuePending=true;
             State=ZSRState.Paused;
@@ -159,6 +185,7 @@ namespace ZombieSurvivalRun
             Finish(false);
         }
 
+#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         void ResumeRun()
         {
             RescuePending=false;
@@ -175,6 +202,6 @@ namespace ZombieSurvivalRun
             }
             TogglePause();
         }
+#endif
     }
 }
-#endif

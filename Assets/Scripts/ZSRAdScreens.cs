@@ -1,11 +1,9 @@
-#if UNITY_ANDROID || UNITY_EDITOR || ZSR_AD_TEST
 using System;
 
 namespace ZombieSurvivalRun
 {
     public sealed partial class ZSRInterface
     {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
         int giftDayShown;
         internal void RedrawAds() => Invalidate();
 
@@ -14,14 +12,13 @@ namespace ZombieSurvivalRun
             giftDayShown=Expedition.Day;
             int step=g.GiftStep;
             bool available=g.GiftAvailable;
-            if(ZSRAdPolicy.Units(UnityEngine.Debug.isDebugBuild)==ZSRAdPolicy.Demo)
+            if(g.AdsOnline && g.AdsPreview)
                 Label("YANDEX  •  TEST",30,90,330,38,16,Gold);
             DrawGift(step,available,g.Ads.Ready(Placement.Gift),g.AdError,()=>g.RequestAd(Placement.Gift),()=>g.GiftOpen=false);
         }
         void RescueScreen(ZSRGame g) => DrawRescue(g.Ads.Ready(Placement.Rescue),()=>g.RequestAd(Placement.Rescue),g.DeclineRescue);
         void DoubleButton(ZSRGame g,float y) =>
             DrawDouble(y,g.Payout,g.Ads.Ready(Placement.Double),g.Ads.Doubled,g.AdError,()=>g.RequestAd(Placement.Double));
-#endif
         void DrawGift(int step,bool available,bool ready,bool error,Action watch,Action back)
         {
             int picked=available ? step : (step+6)%7;
@@ -47,29 +44,33 @@ namespace ZombieSurvivalRun
         {
             float y=ModalDark(303);
             HudCaption("ВЫ РАНЕНЫ",30,y+22,330,43,24,UnityEngine.TextAnchor.MiddleCenter,content);
-            Label("60% HP, полный магазин и щит на 3 с",34,y+70,322,54,15,Gold);
+            Label(ready ? "60% HP, полный магазин и щит на 3 с" : "Реклама пока недоступна",34,y+70,322,54,15,Gold);
             Button("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ",35,y+134,320,63,Orange,watch,16,ready);
             Button("ЗАВЕРШИТЬ ЗАБЕГ",35,y+215,320,54,Cyan,decline,15);
         }
 
         void DrawDouble(float y,int payout,bool ready,bool doubled,bool error,Action watch)
         {
-            string caption=doubled ? ZSRLocale.Text("ПОЛУЧЕНО") :
-                ready ? ZSRLocale.Text("РЕКЛАМА")+"   ×2" :
-                ZSRLocale.Text(error?"Просмотр не завершён":"Реклама пока недоступна");
-            if(ready || doubled)caption+="   +"+Money(payout);
-            Button(caption,39,y,312,48,Cyan,watch,14,ready && !doubled);
+            string caption = doubled ? ZSRLocale.Text("ПОЛУЧЕНО") : ZSRLocale.Text("РЕКЛАМА")+"   ×2";
+            caption += doubled || ready ? "   +"+Money(payout) :
+                "  •  "+ZSRLocale.Text(error ? "Просмотр не завершён" : "Реклама пока недоступна");
+            Button(caption,39,y,312,48,Cyan,watch,ready || doubled ? 14 : 11,ready && !doubled);
         }
 
-#if UNITY_EDITOR
         // Isolated UI rehearsal. No SDK calls, run mutations, or PlayerPrefs writes.
         int demoPage,demoCoins,demoStep;
-        void DemoScreen(ZSRGame g)
+        void OpenAdPreview()
+        {
+            demoPage = 1;
+            demoCoins = demoStep = 0;
+        }
+
+        void DemoScreen()
         {
             void Back()=>demoPage=1;
             void Open(int page)=>demoPage=page;
             void Exit()=>demoPage=0;
-            if(demoPage==2)DrawGift(demoStep,true,true,false,()=>Open(12),Exit);
+            if(demoPage==2)DrawGift(demoStep,true,true,false,()=>Open(12),Back);
             if(demoPage==3)DrawRescue(true,()=>Open(13),Back);
             HudCaption("ДЕМО РЕКЛАМЫ",15,15,360,40,22,UnityEngine.TextAnchor.MiddleCenter,content);
             Label("Без сети и сохранения",15,57,360,31,15,Gold);
@@ -113,7 +114,5 @@ namespace ZombieSurvivalRun
             if(demoPage==7)Label("60% HP, полный магазин и щит на 3 с",29,310,332,96,18,Gold);
             Button("К СПИСКУ",28,735,334,52,Cyan,Back,15);
         }
-#endif
     }
 }
-#endif

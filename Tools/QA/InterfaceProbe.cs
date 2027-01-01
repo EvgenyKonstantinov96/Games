@@ -899,6 +899,7 @@ static partial class Program
   Draw();Dump(Path.Combine(Output,"campaign-stars.json"));
   Console.WriteLine("FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.");
   CheckLessons();
+  CheckAdsOffline();
 #if ZSR_AD_TEST
   CheckAds();
 #endif

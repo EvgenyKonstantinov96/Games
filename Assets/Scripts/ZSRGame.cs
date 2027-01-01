@@ -313,9 +313,7 @@ namespace ZombieSurvivalRun
             ZSRVisuals.Init();
             BuildScene();
             gameObject.AddComponent<ZSRInterface>();
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             OpenAds();
-#endif
 
 
             music = gameObject.AddComponent<ZSRRunMusic>();
@@ -588,9 +586,7 @@ namespace ZombieSurvivalRun
 
         void OnDestroy()
         {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             CloseAds();
-#endif
             breach?.Dispose();
             if (chapterAirMaterial != null) Destroy(chapterAirMaterial);
             if (postProfile != null) Destroy(postProfile);
@@ -642,10 +638,8 @@ namespace ZombieSurvivalRun
             SaveSightings(true);
             if (requested != 0) SelectLevel(requested);
             PrepareExpedition();
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             Ads.Start();
             AdError=false;
-#endif
 
             Replaying = Level <= ClearedLevel;
             HasStoryBeat = ZSRStory.TryGet(Level, out var beat);
@@ -740,12 +734,10 @@ namespace ZombieSurvivalRun
 
         void Update()
         {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             PollAds();
             if(Ads.Busy)return;
             if(RescuePending && Keyboard.current?.escapeKey.wasPressedThisFrame==true)
             { DeclineRescue();return; }
-#endif
             if (!IsRunning) frameClock = default;
             if ((State == ZSRState.Playing || State == ZSRState.Paused) &&
                 Keyboard.current?.escapeKey.wasPressedThisFrame == true)
@@ -1733,16 +1725,12 @@ namespace ZombieSurvivalRun
 
         void Finish(bool victory)
         {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(!victory && OfferRescue())return;
-#endif
             if (!victory) Hero.Die();
             State = victory ? ZSRState.Victory : ZSRState.Defeat;
             ClearCombat();
             Payout = Settle(victory);
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(victory)Ads.Won(Run.Campaign ? Level : ClearedLevel);
-#endif
 
             Coins = Mathf.Min(999999999, Coins + Payout);
             if (victory && Run.Campaign)
@@ -1790,9 +1778,7 @@ namespace ZombieSurvivalRun
         }
         public void TogglePause()
         {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(RescuePending || Ads.Busy)return;
-#endif
             if (State != ZSRState.Playing && State != ZSRState.Paused) return;
             bool pause = State == ZSRState.Playing;
             if (pause && Hero.Health <= 0) return;

@@ -163,17 +163,13 @@ namespace ZombieSurvivalRun
         void Update()
         {
             var g = ZSRGame.Instance; if (g == null || root == null) return;
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(g.Ads.Busy)return;
             if(g.GiftOpen && Keyboard.current?.escapeKey.wasPressedThisFrame==true)
             { g.GiftOpen=false;Invalidate();return; }
             if(g.GiftOpen && giftDayShown!=Expedition.Day)Invalidate();
-#endif
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-#if UNITY_EDITOR
                 if(demoPage!=0){demoPage=0;Invalidate();return;}
-#endif
                 if (handbook) { handbook=false; Invalidate(); }
                 else if (showControls) { showControls=false; Invalidate(); }
                 else if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
@@ -415,16 +411,13 @@ namespace ZombieSurvivalRun
             colors.disabledColor = new Color(.64f, .69f, .74f, .85f);
             colors.fadeDuration = .13f;
             button.colors = colors;
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             button.onClick.AddListener(() => {
                 var game=ZSRGame.Instance;
                 if(game==null || game.Ads.Busy || !button.interactable || !button.gameObject.activeInHierarchy)return;
                 callback?.Invoke();
                 if(redraw)Invalidate();
             });
-#else
-            button.onClick.AddListener(() => { callback?.Invoke(); if (redraw) Invalidate(); });
-#endif
+
             if (enabled && firstButton == null) firstButton = button;
             if (enabled && focusPosition.HasValue &&
                 focusPosition.Value.x == x && focusPosition.Value.y == -y) previousControl = button;
@@ -550,7 +543,6 @@ namespace ZombieSurvivalRun
             float unitsY = root.rect.height / Mathf.Max(1, Screen.height);
             float safeWidth = lastSafeArea.width * unitsX;
             float safeHeight = lastSafeArea.height * unitsY;
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             float reserved=0;
             if(g.AdsOnline && !choosingLanguage && !handbook && (g.State==ZSRState.Levels || g.State==ZSRState.Journal))
             {
@@ -560,9 +552,7 @@ namespace ZombieSurvivalRun
                 g.ReserveBanner((int)lastSafeArea.width,(int)(Screen.height-lastSafeArea.yMax),space-8);
             }
             else g.ReserveBanner(0,0,0);
-#else
-            float reserved=0;
-#endif
+
             float contentScale = Mathf.Min(1f, Mathf.Min(safeWidth / W, safeHeight / H));
             content = Rect("Current screen", root,
                 lastSafeArea.xMin * unitsX + (safeWidth - W * contentScale) * .5f,
@@ -598,22 +588,16 @@ namespace ZombieSurvivalRun
                     FieldControlsHeight * contentScale) / unitsY;
                 DrawHUD(g);
                 firstButton = null;
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
                 if(g.RescuePending) { RescueScreen(g);return; }
-#endif
                 if (g.State == ZSRState.Paused) PauseScreen(g);
                 if (g.State == ZSRState.Victory || g.State == ZSRState.Defeat) ResultScreen(g, g.State == ZSRState.Victory);
                 if (firstButton != null && EventSystem.current != null)
                     EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
                 return;
             }
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(g.GiftOpen && g.State==ZSRState.Menu){ GiftScreen(g);return; }
-#endif
-#if UNITY_EDITOR
             if(g.State!=ZSRState.Menu)demoPage=0;
-            if(demoPage!=0){DemoScreen(g);return;}
-#endif
+            if(demoPage!=0){DemoScreen();return;}
             if (handbook) { ControlsLesson(g); return; }
             if (choosingLanguage)
             {
@@ -714,13 +698,10 @@ namespace ZombieSurvivalRun
                 Label(TestNotice, 5, 230, 380, 28, 13, Gold);
             }
             if(g.Training)Button("ВЕРНУТЬ ПРОФИЛЬ",12,181,173,44,Cyan,()=>{g.ToggleTraining();levelPage=g.Plan.Sector;},13);
-#if !ZSR_AD_TEST
-            Button("ДЕМО РЕКЛАМЫ",12,79,134,44,Orange,()=>{demoPage=1;demoCoins=0;demoStep=0;},12);
 #endif
-#endif
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
-            Button("ПОДАРОК",12,79,111,44,Cyan,()=>{g.AdError=false;g.GiftOpen=true;},14);
-#endif
+            Button("ПОДАРОК",12,79,100,44,Orange,()=>{g.AdError=false;g.GiftOpen=true;},14);
+            if(g.AdsPreview)
+                Button("ДЕМО РЕКЛАМЫ",119,79,137,44,Cyan,OpenAdPreview,12);
             Button(ZSRLocale.Code.ToUpperInvariant(),326,79,54,44,Cyan,()=>choosingLanguage=true,14);
             var heroes = ButtonSurface("СМЕНИТЬ", 17, 418, 120, 45, Cyan, g.GoHeroes);
             Icon(Symbol.Heroes, 13, 10, 25, Color.white, heroes.transform);
@@ -1534,16 +1515,13 @@ namespace ZombieSurvivalRun
         // A break can only run when leaving a settled victory, never on a HUD tap.
         Action LeaveResult(ZSRGame game,Action next)
         {
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             return () =>
             {
                 if(game.State==ZSRState.Victory && game.Ads.Due && (!game.Run.Campaign || game.Level>5))
                     game.RequestAd(Placement.Break,next);
                 else next();
             };
-#else
-            return next;
-#endif
+
         }
 
         void ResultScreen(ZSRGame g, bool victory)
@@ -1553,11 +1531,8 @@ namespace ZombieSurvivalRun
             bool canAdvance = victory && !lastLevel;
             int previous = g.ReplayLevel;
             bool offerReplay = canAdvance || (!victory && previous > 0);
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
-            bool offerDouble=victory && g.Payout>0 && g.AdsOnline;
-#else
-            const bool offerDouble=false;
-#endif
+            bool offerDouble=victory && g.Payout>0;
+
             float top = ModalDark((offerReplay ? 506 : 448) + (victory ? 16 : 0) + (offerDouble ? 55 : 0));
             string title = victory ? (lastLevel ? "КАМПАНИЯ ПРОЙДЕНА" : "ПОБЕДА") : "ПОРАЖЕНИЕ";
             HudCaption(title, 28, top + 14, 334, 43, lastLevel && victory ? 23 : 31, TextAnchor.MiddleCenter, content);
@@ -1612,9 +1587,7 @@ namespace ZombieSurvivalRun
             else
                 Label("В Арсенале можно сменить оружие или улучшить его.", 37, top + 103, 316, 57, 14, TextMuted);
 
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(offerDouble) {DoubleButton(g,top+175);top+=55;}
-#endif
             var guided = canAdvance && !g.Replaying && g.Level==g.ClearedLevel ? NextLesson(g) : Intro.None;
             if(guided!=Intro.None)
                 Button(StepButton(guided),39,top+175,312,59,Orange,()=>VisitLesson(g,guided),18);

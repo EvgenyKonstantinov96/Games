@@ -29,10 +29,12 @@ namespace ZombieSurvivalRun
 {
  public partial class ZSRGame
  {
+#if ZSR_AD_TEST
   public void Dispatch(string message)
   { AndroidJavaObject.messages.Enqueue(message);Time.realtimeSinceStartup+=2;PollAds(); }
   public void Native()=>OpenAds();
   public int BannerWidth=>banner.width;
+#endif
   public bool Offer()=>OfferRescue();
   public float shieldTimer,reloadTimer,shootTimer;
   public bool reloading;
@@ -50,6 +52,26 @@ namespace ZombieSurvivalRun
 }
 static partial class Program
 {
+ static void CheckAdsOffline()
+ {
+  game.GoMenu();Draw();Tap("ПОДАРОК");
+  Assert(HasText("Реклама пока недоступна"),"Gift screen without an ad");
+  Assert(!Find("РЕКЛАМА   +100").interactable,"Disable unavailable daily claim");
+  Tap("В МЕНЮ");
+  game.Run=new();game.Level=1;game.Payout=400;game.State=ZSRState.Victory;
+  Draw();
+  Assert(HasText("РЕКЛАМА   ×2  •  Реклама пока недоступна"),"Double offer stays visible offline");
+  game.State=ZSRState.Playing;game.Hero.Health=0;game.Elapsed=3;
+  Assert(game.Offer(),"Rescue prompt visible offline");
+  Draw();
+  Assert(!Find("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ").interactable,"Disable unavailable rescue");
+  Tap("ЗАВЕРШИТЬ ЗАБЕГ");
+  Assert(game.State==ZSRState.Defeat && game.Hero.Health==0,"Can always finish a lost run");
+  game.Hero.Health=112;
+  game.settled=0;
+  Console.WriteLine("OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.");
+ }
+#if ZSR_AD_TEST
  static void CheckAds()
  {
   var policy=new ZSRAdPolicy();
@@ -105,8 +127,8 @@ static partial class Program
   Assert(game.Coins==start+445 && !game.Ads.Busy,"Double once");
   game.State=ZSRState.Playing;game.Hero.Health=0;game.Hero.MaxHealth=112;game.Elapsed=3;
   game.enemies.Add(new());game.enemies.Add(new(){Kind=ZombieType.Boss});
-  Assert(!game.Offer(),"Offline death");
-  game.Dispatch("ready0");Assert(game.Offer(),"Rescue offer");Draw();
+  Assert(game.Offer(),"Rescue offer even before load");
+  game.Dispatch("ready0");Draw();
   Dump(Path.Combine(Output,"ad-rescue.json"));
   Tap("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ");game.Dispatch("grant4");
   Assert(game.IsRunning && game.Hero.Health==68 && game.shieldTimer==3 && game.Ammo==game.Magazine &&
@@ -125,4 +147,5 @@ static partial class Program
   game.GoMenu();Draw();Assert(game.BannerWidth==0,"Remove banner");
   Console.WriteLine("ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.");
  }
+#endif
 }

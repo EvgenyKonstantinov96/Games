@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRAdScreens','ZSRAdPolicy','ZSRTutorial','ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
+    sources=['ZSRAdvertising','ZSRAdScreens','ZSRAdPolicy','ZSRTutorial','ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     base=(ROOT/'Assets/Scripts/ZSRBase.cs').read_text()
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
@@ -37,12 +37,10 @@ with tempfile.TemporaryDirectory() as folder:
         block((ROOT/'Assets/Scripts/ZSRVeilGateView.cs').read_text(),'internal static (int slot, string label, string texture, Color tint, string title) Appearance(') + '}' +
         block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
         block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')
-    if args.ads:
-        sources.append('ZSRAdvertising')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-define:UNITY_EDITOR'+(',ZSR_AD_TEST' if args.ads else '')+(',ZSR_PLAY_DEMO' if args.play_demo else ''),'-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],
-        pace_compile,*([ROOT/'Tools/QA/AdProbe.cs'] if args.ads else []),ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
+        pace_compile,ROOT/'Tools/QA/AdProbe.cs',ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
         *[ROOT/'Assets/Scripts'/(name+'.cs') for name in sources]],check=True)
     env=dict(os.environ,ZSR_QA_OUTPUT=str(output),ZSR_QA_RESOURCES=str(ROOT/'Assets/Resources'))
     subprocess.run([runtime/'dotnet',assembly],env=env,check=True)

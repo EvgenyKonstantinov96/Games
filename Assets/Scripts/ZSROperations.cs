@@ -613,11 +613,7 @@ namespace ZombieSurvivalRun
             bool expired = run.route == Route.Daily && run.day != Expedition.Day;
             string title = !tour ? "ДИСТАНЦИЯ" : !victory ? "ПОРАЖЕНИЕ" :
                 run.FinalStage ? "СЕРИЯ ПРОЙДЕНА" : "ЭТАП ПРОЙДЕН";
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
-            bool offerDouble=victory && g.Payout>0 && g.AdsOnline;
-#else
-            const bool offerDouble=false;
-#endif
+            bool offerDouble=victory && g.Payout>0;
             float y = ModalDark(offerDouble?502:444);
             HudCaption(Expedition.Routes[(int)run.route].ToUpperInvariant(), 22, y+15, 346, 40, 20, TextAnchor.MiddleCenter, content);
             string step = tour ? "  " + (run.stage + 1) + "/" + run.Stages : "";
@@ -638,9 +634,7 @@ namespace ZombieSurvivalRun
                 selectedMode = preview ? route : Route.Campaign;
                 chooseHorde = false;
             }
-#if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(offerDouble) {DoubleButton(g,y+255);y+=58;}
-#endif
             if (tour && (victory || expired))
                 Button(expired || run.FinalStage ? "НОВАЯ СЕРИЯ" : "СЛЕДУЮЩИЙ ЭТАП", 30, y+265, 330, 62, Orange, LeaveResult(g,()=>Routes(true)));
             else Button("ПОВТОРИТЬ",30,y+265,330,62,Orange,g.Retry);
