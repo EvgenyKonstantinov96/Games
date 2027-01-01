@@ -10,7 +10,6 @@ namespace ZombieSurvivalRun
         int baseTab,slotIndex;
         bool talkingToMedic;
         int memoryIndex;
-        static readonly string[] Quality={"Авто","Экономия","Высокое"};
         readonly Text[] stocks=new Text[3];
         readonly int[] lastStocks=new int[3];
         Text skillText,streakText,powerText,radioText;
@@ -125,25 +124,19 @@ namespace ZombieSurvivalRun
         {
             Block("loft navigation",5,751,380,80,LoftGlass);
             Block("brass trim",5,751,380,1,Brass);
-            void Link(int slot,string title,Symbol? icon,Action visit)
+            void Link(int slot,string title,Symbol icon,Action visit)
             {
-                var tab=ButtonSurface(title,5+slot*76,752,76,78,Cyan,visit);
+                var tab=ButtonSurface(title,5+slot*95,752,95,78,Cyan,visit);
                 tab.targetGraphic.color=Color.clear;
                 if(slot>0)Block("divider",0,14,1,47,Brass,tab.transform);
-                if(icon.HasValue)Icon(icon.Value,24,10,28,slot==2?Gold:Parchment,tab.transform);
-                else for(int j=0;j<3;j++)
-                {
-                    Block("slider",28,16+j*8,20,2,Parchment,tab.transform);
-                    Block("dial",j==1?40:31,14+j*8,5,6,Parchment,tab.transform);
-                }
-                ButtonCaption(title,1,39,74,32,slot==2 && baseTab==9?10:12,slot==2?Gold:Parchment,TextAnchor.MiddleCenter,tab.transform);
+                Icon(icon,33,10,28,slot==2?Gold:Parchment,tab.transform);
+                ButtonCaption(title,1,39,93,32,12,slot==2?Gold:Parchment,TextAnchor.MiddleCenter,tab.transform);
             }
             Link(0,"Набор",Symbol.Pack,()=>baseTab=2);
             Link(1,"Оружие",Symbol.Arsenal,()=>OpenWorkshop(false));
             if(baseTab==9)Link(2,"В КВАРТИРУ",Symbol.Home,()=>baseTab=0);
             else Link(2,"Комнаты",Symbol.Gate,()=>baseTab=9);
             Link(3,"Журнал",Symbol.Map,()=>OpenJournal(g,JournalSection.Bestiary));
-            Link(4,"Опции",null,()=>baseTab=7);
         }
 
         // Coordinates in the fixed portrait canvas. Keep labels off faces and the table.
@@ -384,55 +377,30 @@ namespace ZombieSurvivalRun
             if(baseTab==3){Workshop(g);return;}
             if(baseTab==9){RoomPlan(g);return;}
             BaseHeader(g,"УБЕЖИЩЕ","ЭТАЖ 17",()=>baseTab=0);
-            Button("Комнаты",13,97,116,49,baseTab==9?Orange:Cyan,()=>baseTab=9,14);
-            Button("Набор",137,97,116,49,baseTab==2?Orange:Cyan,()=>baseTab=2,14);
-            Button("Опции",261,97,116,49,baseTab==7?Orange:Cyan,()=>baseTab=7,14);
+            Button("Комнаты",13,97,178,49,Cyan,()=>baseTab=9,14);
+            Button("Набор",199,97,178,49,Orange,()=>baseTab=2,14);
             Button("Журнал",13,154,178,48,Cyan,()=>OpenJournal(g, JournalSection.Bestiary),14);
             Button("Оружие",199,154,178,48,Cyan,()=>OpenWorkshop(false),14);
             HudFrame("Operations",10,214,370,527,HudRim);
-            if(baseTab==2)
+            Label("Выберите ячейку, затем предмет",18,221,354,29,14,Cyan);
+            for(int i=0;i<3;i++)
             {
-                Label("Выберите ячейку, затем предмет",18,221,354,29,14,Cyan);
-                for(int i=0;i<3;i++)
-                {
-                    int n=i;
-                    Button((i+1)+"  "+Expedition.Tools[g.Slot(i)],19+118*i,255,113,46,i==slotIndex?Orange:Cyan,()=>slotIndex=n,12);
-                }
-                int chosen=g.Slot(slotIndex);
-                for(int i=0;i<Expedition.Tools.Length;i++)
-                {
-                    int n=i,level=Expedition.Unlock[i];
-                    bool unlocked=level<=g.UnlockedLevel;
-                    var item=ButtonSurface(Expedition.Tools[i],19+i%2*178,312+i/2*49,174,45,
-                        chosen==i?Orange:Cyan,()=>g.Equip(slotIndex,n),unlocked);
-                    Image(ToolArt(i),3,2,41,41,false,item.transform);
-                    ButtonCaption(Expedition.Tools[i]+(unlocked?"":" • "+level),43,0,127,45,12,
-                        unlocked?Color.white:TextMuted,TextAnchor.MiddleCenter,item.transform);
-                }
-                Label(Expedition.ToolTips[chosen],23,654,344,34,13,Gold);
-                Button("НАЧАТЬ ЗАБЕГ",20,689,350,45,Orange,()=>g.Launch(Route.Campaign),14);
+                int n=i;
+                Button((i+1)+"  "+Expedition.Tools[g.Slot(i)],19+118*i,255,113,46,i==slotIndex?Orange:Cyan,()=>slotIndex=n,12);
             }
-            else
+            int chosen=g.Slot(slotIndex);
+            for(int i=0;i<Expedition.Tools.Length;i++)
             {
-                Label("Качество графики",21,239,348,38,18,Color.white);
-                for(int i=0;i<3;i++)
-                {
-                    int n=i;
-                    Button(Quality[i],19+118*i,295,113,48,g.Read("quality")==n?Orange:Cyan,()=>g.Setting("quality",n),12);
-                }
-                for(int i=0;i<2;i++)
-                {
-                    int n=i;
-                    bool available=g.Read("hero"+i)>=10;
-                    Button((i==0?"Макс":"Ева")+"   •   "+(!available?"Нужно 10 побед":g.Read("skin"+i)==1?"Полевой":"Стандартный"),
-                        24,372+i*58,342,49,Cyan,()=>g.Setting("skin"+n,1-g.Read("skin"+n)),14,available);
-                }
-                Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление",24,479,342,132,14,TextMuted);
-                Button(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name,24,615,342,48,Cyan,()=>choosingLanguage=true,14);
-                bool muted=g.Read("muteVoice")==1;
-                Button(muted?"ГОЛОСА  •  ВЫКЛ.":"ГОЛОСА  •  ВКЛ.",24,674,342,48,Cyan,
-                    ()=>g.Setting("muteVoice",muted?0:1),14);
+                int n=i,level=Expedition.Unlock[i];
+                bool unlocked=level<=g.UnlockedLevel;
+                var item=ButtonSurface(Expedition.Tools[i],19+i%2*178,312+i/2*49,174,45,
+                    chosen==i?Orange:Cyan,()=>g.Equip(slotIndex,n),unlocked);
+                Image(ToolArt(i),3,2,41,41,false,item.transform);
+                ButtonCaption(Expedition.Tools[i]+(unlocked?"":" • "+level),43,0,127,45,12,
+                    unlocked?Color.white:TextMuted,TextAnchor.MiddleCenter,item.transform);
             }
+            Label(Expedition.ToolTips[chosen],23,654,344,34,13,Gold);
+            Button("НАЧАТЬ ЗАБЕГ",20,689,350,45,Orange,()=>g.Launch(Route.Campaign),14);
         }
 
         const float FieldControlsHeight = 165f;

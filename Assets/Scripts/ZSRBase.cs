@@ -115,7 +115,7 @@ namespace ZombieSurvivalRun
         }
         internal void Setting(string key,int value)
         {
-            if(State!=ZSRState.Base) return;
+            if(State!=ZSRState.Menu) return;
             Write(key,value);
             if(key=="quality") ApplyQuality();
             progressStore.Save();

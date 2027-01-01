@@ -1,5 +1,6 @@
 """Build the nine-slice skins and the field-kit pictograms for the Unity canvas."""
 from pathlib import Path
+from math import cos, sin, tau
 
 from PIL import Image, ImageDraw
 
@@ -38,7 +39,7 @@ def symbols():
     scale = 4
     cell = 64
     atlas = Image.new("RGBA", (cell * 4, cell * 4))
-    for slot in range(13):
+    for slot in range(14):
         mask = Image.new("L", (cell * scale, cell * scale))
         draw = ImageDraw.Draw(mask)
         def line(points, width=4):
@@ -99,8 +100,16 @@ def symbols():
         elif slot == 11:  # protective plate
             line([(32,8),(51,17),(48,36),(40,47),(32,54),(24,47),(16,36),(13,17),(32,8)])
             line([(23,29),(30,36),(42,23)],4)
-        else:  # directional chevron
+        elif slot == 12:  # directional chevron
             line([(23,12),(43,32),(23,52)],5)
+        else:  # settings cog, circular cutout visible even on the smallest button
+            outline = []
+            for tooth in range(8):
+                for offset, radius in ((-.36,19),(-.21,25),(.21,25),(.36,19)):
+                    angle = (tooth+offset)*tau/8
+                    outline.append(((32+radius*cos(angle))*scale,(32+radius*sin(angle))*scale))
+            draw.polygon(outline,fill=255)
+            draw.ellipse(tuple(n*scale for n in (23,23,41,41)),fill=0)
         icon = Image.new("RGBA", mask.size, "white")
         icon.putalpha(mask)
         atlas.paste(icon.resize((cell, cell), Image.Resampling.LANCZOS),

@@ -2959,3 +2959,6 @@ ui	Грузовик! Давай, давай!	Camion ! Allez, allez !
 ui	Беги! Они совсем рядом!	Cours ! Ils sont tout près !
 ui	Справа припасы. Не рискуй.	Provisions à droite. Ne prends pas de risques.
 ui	Тише… Иди на свет.	Doucement… Va vers la lumière.
+ui	НАСТРОЙКИ	RÉGLAGES
+ui	ПРОПУСТИТЬ ОБУЧЕНИЕ	PASSER LE TUTORIEL
+ui	ВЕРНУТЬ ПОДСКАЗКИ	RÉACTIVER LES CONSEILS

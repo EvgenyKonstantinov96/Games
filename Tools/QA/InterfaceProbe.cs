@@ -803,11 +803,12 @@ static partial class Program
    Dump(Path.Combine(Output,"bench-"+gun+".json"));
   }
   game.Weapon=WeaponType.Rifle;game.ModMask=0;
-  Tap("←");Tap("Комнаты");Tap("Опции");SaveOperation(6);
+  Tap("←");Tap("Комнаты");
+  Assert(!Buttons().Any(b=>b.gameObject.name=="BUTTON: Опции"),"No old preferences tab");
   Tap("Журнал");Tap("Хроника");Tap("ГЛАВЫ");SaveOperation(2);
   Tap("Задачи");SaveOperation(3);Tap("Бестиарий");Tap("Токсичный");SaveOperation(4);
   Tap("Ворота");SaveOperation(5);Tap("←");
-  Assert(Find("Опции").interactable,"Return to shelter tools");
+  Assert(Find("В КВАРТИРУ").interactable,"Return to shelter tools");
   Tap("Набор");
   for(int id=3;id<=12;id++)
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/tool_"+id),"Tool art "+id);
@@ -922,6 +923,7 @@ static partial class Program
   Tap("ВЕРНУТЬ ПРОФИЛЬ");Assert(!game.Training,"Training exit");
   Console.WriteLine("DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.");
 #endif
+  CheckSettings();
   CheckLanguages();
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");
@@ -1018,6 +1020,40 @@ static partial class Program
   Console.WriteLine("GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, hero choice, victory, paid upgrade, budget, apartment, modes, opt out/in, veteran, eight station taps reuse apartment.");
  }
 
+ static void OpenLanguages(){
+  Tap("НАСТРОЙКИ");
+  Tap(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name);
+ }
+
+ static void CheckSettings(){
+  game.GoMenu();game.SaveLessons(4);
+  game.records["hero0"]=10;game.records["hero1"]=9;
+  int level=game.Level, coins=game.Coins, saves=game.progressStore.calls;
+  Draw();Tap("НАСТРОЙКИ");CheckLoftTargets();
+  Dump(Path.Combine(Output,"operations-6.json"));
+  Assert(!Find("Ева   •   Нужно 10 побед").interactable,"Locked outfit");
+  Tap("Макс   •   Стандартный");Tap("Экономия");Tap("ГОЛОСА  •  ВКЛ.");
+  Assert(game.Read("skin0")==1 && game.Read("muteVoice")==1 && game.Read("quality")==1 &&
+    game.qualityChanges==1 && game.progressStore.calls==saves+3,"Menu settings were not saved");
+  Tap("ПРОПУСТИТЬ ОБУЧЕНИЕ");Tap("В МЕНЮ");Tap("НАСТРОЙКИ");
+  Assert(game.Lessons==-1 && HasText("ГОЛОСА  •  ВЫКЛ."),"Reopened preferences");
+  Dump(Path.Combine(Output,"settings-muted.json"));
+  Tap("ВЕРНУТЬ ПОДСКАЗКИ");Tap("ГОЛОСА  •  ВЫКЛ.");Tap("Авто");
+  Assert(game.Read("quality")==0 && game.Read("muteVoice")==0 && game.Lessons==0 &&
+     game.Level==level && game.Coins==coins,"Reset hints without changing the campaign");
+  Tap("Язык  •  Русский");CheckLoftTargets();
+  UnityEngine.InputSystem.Keyboard.current=new();
+  UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame=true;
+  Invoke("Update");Draw();Assert(HasText("НАСТРОЙКИ"),"Back to settings");
+  Invoke("Update");Draw();Assert(Find("УБЕЖИЩЕ").interactable,"Back to home");
+  UnityEngine.InputSystem.Keyboard.current=null;
+  game.State=ZSRState.Playing;game.Setting("quality",2);
+  Assert(game.Read("quality")==0,"Settings must stay locked during a run");
+  foreach(string key in new[]{"lessons","skin0","hero0","hero1","muteVoice","quality"})game.records.Remove(key);
+  game.GoMenu();Draw();
+  Console.WriteLine("SETTINGS PASS: real menu-only write guard and save calls, voice toggle, quality callback, outfit gates, skip/restore hints, nested Escape, wallet and level unchanged.");
+ }
+
  static void CheckLanguages()
  {
   Assert(ZSRLocale.Resolve("pt","ru","DE")=="pt" && ZSRLocale.Resolve("","en","br")=="pt" &&
@@ -1026,7 +1062,7 @@ static partial class Program
       ZSRLocale.Resolve("","zh","CN")=="en" && ZSRLocale.Resolve("","es","AT")=="de","Locale priorities");
   game.Run=new ExpeditionRun(); game.GoMenu();game.ClearedLevel=150;game.Level=151;
   game.UnlockedLevel=151; game.BossAlive=false; game.AcidThreat=false;
-  Draw(); Tap("RU"); Dump(Path.Combine(Output,"locale-picker.json"));
+  Draw(); OpenLanguages(); Dump(Path.Combine(Output,"locale-picker.json"));
   var sources=new HashSet<string>();
   foreach(string path in Directory.EnumerateFiles(Output,"*.json")){
    if(Path.GetFileName(path).StartsWith("locale-"))continue;
@@ -1036,8 +1072,10 @@ static partial class Program
     if(item.GetProperty("kind").GetString()=="text")sources.Add(item.GetProperty("text").GetString());
   }
   for(int n=1;n<ZSRLocale.Codes.Length;n++){
-   if(n!=1) Tap(ZSRLocale.Code.ToUpperInvariant());
+   if(n!=1) OpenLanguages();
    Tap(ZSRLocale.Names[n]);
+   Assert(HasText(ZSRLocale.Text("НАСТРОЙКИ")),"Language selection returns to settings");
+   Tap("В МЕНЮ");
    string code=ZSRLocale.Codes[n];
    Assert(ZSRLocale.Code==code && !ZSRLocale.Automatic && !ZSRLocale.Refresh() &&
       HasText(new[]{"","CONTINUE","CONTINUAR","CONTINUAR","CONTINUER","WEITER"}[n]),"Language menu "+code);
@@ -1050,12 +1088,12 @@ static partial class Program
    game.GoMenu();Draw();
    if (code=="fr")
    {
-    Tap("УБЕЖИЩЕ");Tap("Комнаты");Tap("Опции");
+    Tap("НАСТРОЙКИ");
     Dump(Path.Combine(Output,"locale-fr-options.json"));
     Tap(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name);Tap("ЗАКРЫТЬ");
-    Assert(game.State==ZSRState.Base && HasText("Français")==false && HasText("Langue  •  Français"),
+    Assert(game.State==ZSRState.Menu && HasText("Français")==false && HasText("Langue  •  Français"),
         "Restore the options page after closing language selection");
-    game.GoMenu();Draw();
+    Tap("В МЕНЮ");
    }
    var missing=new HashSet<string>();
    void Check(string source){
@@ -1102,7 +1140,7 @@ static partial class Program
   Assert(HasText(ZSRLocale.Text(title)) && HasText(ZSRLocale.Text("ТОКСИН — СМЕНИ ПОЛОСУ")),
       "Localized boss title must survive a strike ending during an acid warning");
   game.AcidThreat=false;game.BossAlive=false;
-  game.GoMenu();Draw();Tap("DE");Tap("Авто");
+  game.GoMenu();Draw();OpenLanguages();Tap("Авто");Tap("В МЕНЮ");
   Assert(ZSRLocale.Automatic && ZSRLocale.Code=="ru" && game.ClearedLevel==150,"Auto and progress");
   PlayerPrefs.SetString("zsr_language_v1","bad");
   Application.systemLanguage=SystemLanguage.Spanish;

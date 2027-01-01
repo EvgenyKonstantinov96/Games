@@ -2959,3 +2959,6 @@ ui	Грузовик! Давай, давай!	Caminhão! Vai, vai!
 ui	Беги! Они совсем рядом!	Corre! Estão bem perto!
 ui	Справа припасы. Не рискуй.	Suprimentos à direita. Não arrisca.
 ui	Тише… Иди на свет.	Silêncio… Vai até a luz.
+ui	НАСТРОЙКИ	AJUSTES
+ui	ПРОПУСТИТЬ ОБУЧЕНИЕ	PULAR TUTORIAL
+ui	ВЕРНУТЬ ПОДСКАЗКИ	ATIVAR DICAS

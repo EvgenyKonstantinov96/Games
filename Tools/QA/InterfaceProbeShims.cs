@@ -151,7 +151,6 @@ namespace ZombieSurvivalRun {
    internal int Price(int i,bool weapon)=>weapon ? ((ModMask&(1<<i))!=0 || UnlockedLevel<Expedition.ModuleLevel(i,WeaponUnlockLevel(Weapon)) ? 0 : Expedition.ModulePrice(i,ClearedLevel)) : 1400+200*i;
    internal int ModMask;
    internal int Lessons=>Read("lessons",-1);
-   internal void SaveLessons(int flags)=>records["lessons"]=flags;
    internal int Modules(WeaponType gun)=>Read("mods"+(int)gun);
    void Write(string key,int value)=>records[key]=value;
    void WriteWallet(){}
@@ -160,7 +159,8 @@ namespace ZombieSurvivalRun {
    internal void Equip(int i,int n){}
    internal void Choose(int n)=>AdvanceDialogue();
    internal void Launch(Route route,bool horde=false){Run=new ExpeditionRun{route=route,day=Expedition.Day};LoadTrail(Run);Run.horde=horde && Run.CanChooseHorde;State=ZSRState.Playing;}
-   internal void Setting(string key,int n){}
+   internal int qualityChanges;
+   void ApplyQuality()=>qualityChanges++;
    internal string RunResult=>"";
    internal int StarsThisRun=>3;
    internal int Extra=>0;

@@ -40,7 +40,7 @@ namespace ZombieSurvivalRun
   public bool reloading;
   public int frameClock,settled;
   public class FX { public void SetPaused(bool p){} public void Pause(){} }
-  public class Store { public int saved;public void SetInt(string key,int value)=>saved=value;public void Save(){} }
+  public class Store { public int calls, saved;public void SetInt(string key,int value)=>saved=value;public void Save()=>calls++; }
   public Store progressStore=new();
   FX combatEffects=new(),chapterAir;
   public class Enemy {public ZombieType Kind;public Transform transform=new();}

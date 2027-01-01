@@ -30,7 +30,7 @@ namespace ZombieSurvivalRun
         Font font, buttonFont;
         Texture2D artMax, artEva, survivorsArt, artRifle, sectionWallpaper, symbolAtlas;
         Texture2D titleArt, sectionPlate;
-        enum Symbol { Home, Heroes, Arsenal, Pack, Map, Coin, Gate, Music, Medkit, Grenade, Drone, Armor, Chevron }
+        enum Symbol { Home, Heroes, Arsenal, Pack, Map, Coin, Gate, Music, Medkit, Grenade, Drone, Armor, Chevron, Settings }
         Vector2? focusPosition;
         UnityEngine.UI.Button previousControl;
         readonly Texture2D[] heroCovers = new Texture2D[2];
@@ -81,7 +81,7 @@ namespace ZombieSurvivalRun
         int lastEarned, lastHealth;
         (int ammo, int magazine, bool reloading)? shownAmmo;
 
-        bool choosingLanguage, refreshRegion;
+        bool settingsOpen, choosingLanguage, refreshRegion;
         string lastAlertSource;
 
         void OnApplicationFocus(bool focused)
@@ -173,6 +173,7 @@ namespace ZombieSurvivalRun
                 if (handbook) { handbook=false; Invalidate(); }
                 else if (showControls) { showControls=false; Invalidate(); }
                 else if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
+                else if (settingsOpen) { settingsOpen=false; Invalidate(); }
                 else if (g.State == ZSRState.Modes && selectedMode != Route.Campaign)
                 {
                     selectedMode = Route.Campaign;
@@ -500,7 +501,7 @@ namespace ZombieSurvivalRun
             var g = ZSRGame.Instance;
             if (g == null || root == null || root.rect.width < 1f || root.rect.height < 1f) return;
             bool inBattle = IsBattle(g.State);
-            if (g.State!=lastState) { choosingLanguage=false; showControls=false; handbook=false; }
+            if (g.State!=lastState) { settingsOpen=false; choosingLanguage=false; showControls=false; handbook=false; }
             if (g.State != ZSRState.Modes) selectedMode = Route.Campaign;
             bool motionEnabled = !inBattle && lastState != g.State;
             if (g.State == ZSRState.Arsenal && lastState != ZSRState.Arsenal &&
@@ -599,10 +600,12 @@ namespace ZombieSurvivalRun
             if(g.State!=ZSRState.Menu)demoPage=0;
             if(demoPage!=0){DemoScreen();return;}
             if (handbook) { ControlsLesson(g); return; }
-            if (choosingLanguage)
+            if (settingsOpen)
             {
-                LanguagePanel();
-                if (EventSystem.current!=null) EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+                if (choosingLanguage) LanguagePanel();
+                else SettingsPanel(g);
+                if (EventSystem.current!=null)
+                    EventSystem.current.SetSelectedGameObject((previousControl ?? firstButton).gameObject);
                 return;
             }
             switch (g.State)
@@ -651,6 +654,49 @@ namespace ZombieSurvivalRun
             BonusKind.Magnet => "Притягивает монеты до " + ZSRGame.MagnetRadius.ToString("0.#", Russian) + " м",
             _ => "Вызывает дрон  •  " + ZSRGame.DroneDamage(g.ItemLevel(ItemType.Drone)) + " урона / выстрел"
         };
+
+        static readonly string[] Quality={"Авто","Экономия","Высокое"};
+
+        void SettingsPanel(ZSRGame g)
+        {
+            HudFrame("Preferences",12,24,366,795,HudRim);
+            Button("←",25,38,49,48,Cyan,()=>settingsOpen=false,24);
+            HudCaption("НАСТРОЙКИ",80,38,230,48,23,TextAnchor.MiddleCenter,content);
+            Icon(Symbol.Settings,323,45,32,Gold);
+            Block("Preferences divider",26,98,338,1,HudRim);
+
+            Button(ZSRLocale.Text("Язык")+"  •  "+ZSRLocale.Name,26,112,338,52,Cyan,()=>choosingLanguage=true,16);
+            bool muted=g.Read("muteVoice")==1;
+            Button(muted?"ГОЛОСА  •  ВЫКЛ.":"ГОЛОСА  •  ВКЛ.",26,173,165,52,Cyan,
+                ()=>g.Setting("muteVoice",muted?0:1),13);
+            Button(g.MusicLabel,199,173,165,52,Cyan,g.CycleMusic,13);
+
+            Label("Качество графики",26,237,338,30,15,Gold);
+            int quality=g.Read("quality");
+            for(int i=0;i<Quality.Length;i++)
+            {
+                int n=i;
+                Button(Quality[i],26+115*i,274,108,48,quality==n?Orange:Cyan,
+                    ()=>g.Setting("quality",n),13);
+            }
+
+            Label("ОБУЧЕНИЕ",26,335,338,29,14,Gold);
+            bool hints=g.Lessons>=0;
+            Button(hints?"ПРОПУСТИТЬ ОБУЧЕНИЕ":"ВЕРНУТЬ ПОДСКАЗКИ",26,370,338,50,Cyan,
+                ()=>g.SaveLessons(hints?-1:0),15);
+
+            Label("ГЕРОИ",26,434,338,29,14,Gold);
+            for(int i=0;i<2;i++)
+            {
+                int n=i;
+                bool available=g.Read("hero"+i)>=10;
+                int skin=g.Read("skin"+i);
+                Button((i==0?"Макс":"Ева")+"   •   "+(!available?"Нужно 10 побед":skin==1?"Полевой":"Стандартный"),
+                    26,469+i*54,338,47,Cyan,()=>g.Setting("skin"+n,1-skin),14,available);
+            }
+            Label("Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление",25,584,340,143,14,TextMuted);
+            Button("В МЕНЮ",26,741,338,58,Orange,()=>settingsOpen=false,18);
+        }
 
         void LanguagePanel()
         {
@@ -702,7 +748,8 @@ namespace ZombieSurvivalRun
             Button("ПОДАРОК",12,79,100,44,Orange,()=>{g.AdError=false;g.GiftOpen=true;},14);
             if(g.AdsPreview)
                 Button("ДЕМО РЕКЛАМЫ",119,79,137,44,Cyan,OpenAdPreview,12);
-            Button(ZSRLocale.Code.ToUpperInvariant(),326,79,54,44,Cyan,()=>choosingLanguage=true,14);
+            var settings = ButtonSurface("НАСТРОЙКИ",326,79,54,44,Cyan,()=>settingsOpen=true);
+            Icon(Symbol.Settings,11,5,32,Color.white,settings.transform);
             var heroes = ButtonSurface("СМЕНИТЬ", 17, 418, 120, 45, Cyan, g.GoHeroes);
             Icon(Symbol.Heroes, 13, 10, 25, Color.white, heroes.transform);
             HudCaption(heroName, 47, 5, 68, 34, 15, TextAnchor.MiddleLeft, heroes.transform);
