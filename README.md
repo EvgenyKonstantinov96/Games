@@ -2,13 +2,17 @@
 
 В репозитории лежит исходный Unity-проект **Zombie Survival Run**.
 
+## [Эстакада, город и новые реплики Макса и Евы](docs/audit/SKYLINE_RU.md)
+
+[Послушать диалог и предупреждения](docs/audit/skyline/dialogue.mp3) · [Кадры из Blender и результаты проверок](docs/audit/SKYLINE_RU.md)
+
 ## [Google Play, закрытый тест и первые три уровня](docs/audit/PLAY_TEST_RU.md)
 
 Пакет **zombiesurvivalrun.com**. В Unity выберите **Zombie Survival Run 0.8 → Google Play → 1 • Closed test AAB (Yandex demo)**. Для рабочих блоков используйте **2 • Release AAB (Yandex live)**. Нужен ваш ключ загрузки. Исходники проверены вне редактора, сборка AAB и показы на телефоне ещё не подтверждены.
 
-## [Бег, сложность и новая русская озвучка](docs/audit/RUN_VOICE_RU.md)
+## [Бег, сложность и прежняя версия озвучки](docs/audit/RUN_VOICE_RU.md)
 
-[Послушать вступление](docs/audit/run-voice/intro.mp3). В редакторе откройте «?» → «Пройти с уровня 1» → «Выбрать героя» → «К уровню».
+[Послушать прежнее вступление](docs/audit/run-voice/intro.mp3). В редакторе откройте «?» → «Пройти с уровня 1» → «Выбрать героя» → «К уровню».
 
 ## [Реклама Яндекса и ежедневный подарок на Android](docs/audit/YANDEX_ADS_RU.md)
 
