@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Озвучка и дальний город](INTONATION_RU.md) · [Проверки](intonation/checks.txt). Код и ассеты проверены вне Unity. Статусы T001–T100 не повышены.
+
 [Эстакада, бег и реклама](VISUAL_ADS_RU.md) · [Протоколы](visual-ads/checks.txt). Проверки вне редактора. Статусы T001–T100 не повышены.
 
 [Улица и голоса ec2762d](SKYLINE_RU.md) · [Протоколы](skyline/checks.txt). Проверки вне редактора. Приёмка на Android и Play Mode остаётся BLOCKED. Статусы T001–T100 не повышены.

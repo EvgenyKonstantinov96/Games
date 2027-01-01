@@ -1,0 +1,156 @@
+Base revision 69f7095. Speech 5e25f2c. Environment 33b1f5b.
+
+Commands
+  python Tools/QA/check_radio_assets.py
+  python Tools/QA/check_interface.py --unity-data <Editor/Data>
+  python Tools/QA/check_interface.py --unity-data <Editor/Data> --ads --play-demo
+  python Tools/Art/check_environment_detail.py --baseline <previous Resources subset>
+  python Tools/Art/check_material_mips.py
+  python Tools/Art/check_track_finish.py
+  python Tools/QA/check_panorama.py
+  python Tools/QA/check_street.py --unity-data <Editor/Data>
+  python Tools/QA/check_bridge_lights.py --unity-data <Editor/Data>
+  python Tools/QA/check_road_light.py --unity-data <Editor/Data>
+  python Tools/QA/check_frame_completion.py --unity-data <Editor/Data>
+  blender -b -t 6 --python-exit-code 1 -P Tools/Art/preview_run_frame.py -- <project> <preview.png> --samples 80
+
+Corrections
+  Far meshes omit an entrance canopy that defines the near front edge. The test
+  now measures matching roof heights and a bounded front setback, checking that
+  no simplified building extends closer to the road.
+  The first Blender render stopped because OpenImageDenoise was unavailable.
+  The same composition was rendered at 80 samples without denoising.
+  The replacement helicopter alert for Eva scored worse in text recognition.
+  The previous in-game clip was retained. Both intro takes were compared.
+  The Max intro preserves the clearer opening name from the first take.
+  The final blend was decoded and recognized with the name and fence phrase.
+  ASR checks words only. Prosody and stress cannot be confirmed by ASR.
+  Unity batch startup reported licensing and Package Manager IPC errors.
+  Play Mode, shader compilation and GPU/Android timing remain BLOCKED.
+
+TARGET Android managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+TARGET Editor managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+TARGET Editor tools
+Assembly-CSharp-Editor 22 sources | compiler exit=0 | fresh PE=True |
+Source digest after 8cd5fc1e6dc66cbd1948f66b1b62694e856003f6ea1cda0760b6f5b7b584118b identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+[radio]
+RadioMax0.ogg 1.639s -18.49 dBFS RMS peak 0.604
+RadioEva0.ogg 1.819s -18.49 dBFS RMS peak 0.606
+RadioMax1.ogg 1.556s -18.52 dBFS RMS peak 0.714
+RadioEva1.ogg 1.786s -18.19 dBFS RMS peak 0.597
+RadioMax2.ogg 1.856s -18.66 dBFS RMS peak 0.769
+RadioEva2.ogg 2.396s -18.37 dBFS RMS peak 0.674
+RadioMax3.ogg 2.086s -18.42 dBFS RMS peak 0.641
+RadioEva3.ogg 2.346s -18.29 dBFS RMS peak 0.618
+RadioMax4.ogg 2.101s -18.52 dBFS RMS peak 0.724
+RadioEva4.ogg 2.231s -18.44 dBFS RMS peak 0.706
+RadioMax5.ogg 2.261s -18.42 dBFS RMS peak 0.709
+RadioEva5.ogg 2.041s -18.47 dBFS RMS peak 0.717
+RadioMax6.ogg 1.661s -18.34 dBFS RMS peak 0.675
+RadioEva6.ogg 2.311s -18.42 dBFS RMS peak 0.730
+RadioMax7.ogg 1.976s -18.41 dBFS RMS peak 0.796
+RadioEva7.ogg 1.966s -18.47 dBFS RMS peak 0.703
+RadioMax8.ogg 1.931s -18.60 dBFS RMS peak 0.867
+RadioEva8.ogg 1.391s -18.34 dBFS RMS peak 0.591
+RadioMax9.ogg 2.421s -18.84 dBFS RMS peak 0.840
+RadioEva9.ogg 2.191s -18.44 dBFS RMS peak 0.659
+RadioMax10.ogg 4.989s -18.40 dBFS RMS peak 0.822
+RadioEva10.ogg 5.973s -18.46 dBFS RMS peak 0.765
+RADIO ASSETS PASS: 22 mono Vorbis clips, RMS spread 0.66 dB.
+
+[environment]
+CITY ASSET PASS zsr_city_0_0.obj: 874 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_0_1.obj: 788 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_1_0.obj: 1030 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_1_1.obj: 980 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_2_0.obj: 1230 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_2_1.obj: 1196 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_3_0.obj: 850 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_3_1.obj: 788 triangles, finite nondegenerate faces and padded UVs.
+CITY BASELINE PASS: identical measured envelopes; triangle total 7736 -> 7736.
+CITY DISTANCE PASS: 7736 -> 1660 triangles across 8 far variants; 8 roof silhouettes and podium UVs match.
+CITY BUDGET PASS: 7736 triangles across 8 asset variants; minimum street-building lateral clearance 1.836m outside hero corridor. No extra runtime renderers.
+CITY PODIUM PASS: lit shop interiors are confined to glass; service doors and louvers are non-emissive.
+ROAD VARIETY PASS: corresponding asphalt halves differ by 13.455/255 mean absolute RGB; not a repeated square resized to 2048.
+ROAD WATER PASS: 5.4% high-gloss coverage; 73.3% of water pixels in shoulders.
+ROAD IMPORT DATA PASS: mipmaps, repeating UVs, 8x anisotropy, Android 2048 albedo/1024 relief/surface, ASTC settings present.
+ENV SHA256 Highway.png 613c3a0694e69ce1131b530518b6f5768474268ec17bf73cd6b943f3ef0a89b5
+ENV SHA256 Highway_normal.png 63921622c8d5f081105259f1595f56d24b20630048a0b1c8ea78050c55d8a726
+ENV SHA256 Highway_surface.png 3835b28e5315816c29979de013233b441202d8ac088cc13b867372353b40eeb8
+
+[mips]
+Character: 51 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Track: 15 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Combat: 10 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+City: 16 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+FACADE FINISH: eight envelopes. Lit windows coincide with dielectric glass; mullions carry metal, timber and broken openings stay rough.
+
+[track]
+TRACK FINISH PASS: normalized relief; concrete/rubber dielectric, zinc/spikes metallic, glass smoother than concrete.
+RUBBLE FINISH PASS: matte concrete with darker fractures and varied local contrast.
+TRACK BOLTS PASS: finite closed capped rods along all three axes, including vertical.
+TRACK ENVELOPE PASS track_barrier: 136 vertices / 236 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_gate_pylon: 128 vertices / 228 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_guardrail: 1242 vertices / 1458 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_spikes: 504 vertices / 944 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_rubble: 226 vertices / 328 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_wreck: 768 vertices / 1436 triangles, finite geometry and baseline envelope.
+RAIL PANELS PASS: 11 contiguous zinc UV bays; all 12 chevron plaques clear the steel and face outward.
+STREET OPTICS PASS: 12 outward rail lenses and one down-facing cover 4.0 mm below its housing; light confined to glass on the shared atlas.
+
+[panorama]
+SKY: peak lateral landmark shift from pace alone 0.0000 m, minimum horizontal UV margin 0.461%.
+PANORAMA: 90 projection cases, all corners on quad, smoke and aircraft inside portrait frame before buildings.
+
+[street]
+DECK: 24000 mixed steps, maximum seam 0.00763 mm, 0 reads and 96000 writes.
+PARALLAX: 24000 mixed steps, 7/3 wraps, 0 position reads, 48278 writes, 0 seam errors, max phase error 2.67E-05 m.
+ATMOSPHERE PASS: 40 reproducible backlight placements across three painted themes.
+STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, 762 compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.
+
+[bridge_lights]
+BRIDGE REPAIRS PASS: two cached layouts, aligned seams and inward lenses. Per 46 m module 2280 -> 712 triangles, 10 -> 1 shoulder renderer. Managed geometry only.
+RIPPLE PASS: 178.27 -> 144.93 m² summed planar coverage, 0.0016% lost source mask weight, 26 unscaled patterns. No GPU timing.
+OPTICS PASS: 2 service and 24 rail spill sources, equal attenuation at 9 wrap/camera settings.
+BRIDGE LIGHTS PASS: 280 triangles, one batch, 12 sill lights, 24 studs between dashes, continuous wet spill UVs. Managed geometry only.
+
+[road_light]
+RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 rigid slabs, 25 detached and 7 caught, 61 phases, monotone descent and bounds.
+PURSUIT PASS: entry from below frame, lateral separation, pause, retreat at 20/30/60/120 Hz.
+DECK RESTORE PASS: 200 single and double cuts, one crumble trigger, mask freeze, restart and post-contact restoration.
+DEBRIS PASS: one rebound, ground clearance and rest at 20/30/60/120 Hz.
+BLAST BATCH PASS: 20-120 Hz, both budgets, scroll, freeze, expiry, reset, four simultaneous burns, 2048 loops 0 B managed.
+SURGE LIGHT PASS: symmetric, clear centre, pavement travel, inactive and reset.
+CONTACT SHADOW PASS: grounded, lifted, distance fade, feet and palms at three scales, pair capacity guard.
+ROAD LIGHT PASS: 160 samples at 20–120 Hz including freeze, mixed travel, expiry and reset. Boot height, leaper, muzzle, gate, pickup and 4 hazards. 89 quads with 44 infected, 128 cap. 2048 managed replays after warm-up: 0 B allocated. Native mesh upload excluded.
+
+[frame_completion]
+CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.
+VISIBLE RUNNER 390x844: 300ms release-to-rest at 30 Hz -3.78px; release-to-peak 3.87px; max peak-to-rest at 30–120 Hz 0.09px; reversal at 30 Hz 9.16px/frame; offset 0.259m.
+TAPS: 36 routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest 0.038px.
+SHIELD PASS: one visible-model anchor per frame through reversal and release.
+CAMERA PROJECTION: hero |NDC X| 0.735, far skyline step at 30 Hz 3.42px; skyline speed 102.6px/s; peak skyline/road acceleration 2408/8629px/s².
+PROJECTED BODY: peak acceleration 10663px/s² at 844px reference height.
+SURGE CAMERA PASS: +3.6 degrees, gradual entry, horizon held, recovery.
+CAMERA IDLE: 120 straight frames after settling, pose / FOV writes 0 / 0.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FOLLOW PASS: 8060 monotone steps, both signs, camera and hero, 20–240 Hz.
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 11202px/s², offset 0.2583m.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+[interface]
+OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.
+DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+[demo]
+OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.

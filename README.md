@@ -2,6 +2,10 @@
 
 В репозитории лежит исходный Unity-проект **Zombie Survival Run**.
 
+## [Русская озвучка и оптимизация дальнего города](docs/audit/INTONATION_RU.md)
+
+[Новый дубль и полевые реплики](docs/audit/intonation/voices.mp3) · [Кадр эстакады и результаты](docs/audit/INTONATION_RU.md)
+
 ## [Городская эстакада, бег и кнопки рекламы](docs/audit/VISUAL_ADS_RU.md)
 
 В редакторе и закрытой сборке «Демо рекламы» открывается с первого экрана. [Кадры и проверка пяти форматов](docs/audit/VISUAL_ADS_RU.md) · [Новый дубль первого диалога](docs/audit/visual-ads/intro.mp3)
