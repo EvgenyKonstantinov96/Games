@@ -89,6 +89,12 @@ namespace ZombieSurvivalRun
 
             // Distant skyline is authored once as a separately scrolling parallax layer.
             BuildStreetSetDressing();
+            // The one-piece lighting truss spans the empty lot between the
+            // facades, on the side opposite the observation platform.
+            if (index == 1 || index == 3)
+                ZSRVisuals.MeshPart("track_checkpoint", "Evacuation floodlight rig", transform,
+                    new Vector3(0f, 0f, index == 1 ? -4f : 4f), Vector3.one,
+                    ZSRTrackArt.FixtureSurface(chapter));
             ZSRTrackArt.PlaceChapterLandmark(transform, chapter, index, plan.IsBoss);
             ZSRCityArchitecture.PlaceWatchtower(transform, chapter, index);
             landmarkEffects = GetComponentsInChildren<ParticleSystem>(true);

@@ -1229,14 +1229,14 @@ ui	Лечение за убийства	Cura ao matar
 ui	Рикошет	Ricochete
 ui	Двойные монеты	Moedas em dobro
 ui	Замедление врагов	Desacelera inimigos
-ui	Осторожно, провал! Обойди его!	Cuidado, um buraco! Desvie!
-ui	Вертолёт падает! Уходи в сторону!	O helicóptero vai cair! Saia daí!
-ui	Слышишь шипение? От машины подальше!	Ouviu o chiado? Afaste-se do carro!
-ui	Двое у обочины. Прикрою!	Dois no acostamento! Vou te cobrir!
-ui	Впереди блокпост. Ищи проход.	Bloqueio adiante. Procure uma passagem.
+ui	Провал! В сторону!	Buraco! Pro lado!
+ui	Вертолёт! Уходи!	Helicóptero! Sai daí!
+ui	От машины! Сейчас рванёт!	Sai de perto do carro! Vai explodir!
+ui	Двое сбоку! Я прикрою!	Dois pelo flanco! Te dou cobertura!
+ui	Блокпост. Ищи, где пройти.	Bloqueio. Procura uma passagem.
 ui	Там выживший! К зелёному кресту!	Um sobrevivente! Vá até a cruz verde!
-ui	Грузовик! Давай, жми рывок!	Caminhão! Use o impulso!
-ui	Они уже за спиной. Ускорься!	Estão logo atrás! Acelere!
+ui	Грузовик! Жми!	Caminhão! Vai!
+ui	Сзади! Быстрее, быстрее!	Atrás! Mais rápido!
 ui	Темно… Держись ближе к свету.	Está escuro… Fique perto da luz.
 ui	Справа припасы. Брать рискованно!	Suprimentos à direita. É arriscado!
 ui	Не получить урон	Não se afectem.
@@ -1747,7 +1747,7 @@ story	Баржи вышли в море. Ева вернула детям бум
 story	Макс трижды стукнул по борту. С каждой баржи ответили.	Max bateu três vezes no casco. Todas as barcaças responderam.
 story	Сигнал для двоих	Um sinal para dois
 story	Ева, тихо… Слышишь? Они уже у ограды. Всё, уходим. Дай руку.	Eva, silêncio… Ouviu? Já estão na cerca. Vamos. Me dá a mão.
-story	Макс, я рацию взяла. Папину. Смотри, на шлюзе свет! Там кто-то есть?	Max, peguei o rádio do pai. Olha, tem luz na eclusa! Será que tem alguém lá?
+story	Макс, смотри… Видишь, там свет? У шлюза. Давай попробуем по рации. Я папину взяла.	Max, olha… Tá vendo a luz? Perto da eclusa. Vamos tentar o rádio. Peguei o do pai.
 story	Маяк горит. Ищем три лодки.	O farol está ligado. Procuramos três barcos.
 story	Лёд в пути. Дай им сигнал!	O gelo está a caminho. Dê-lhes um sinal!
 story	Третья ещё в тумане!	O terceiro ainda está no nevoeiro!
@@ -2949,3 +2949,13 @@ ui	Макс и Ева забаррикадировали квартиру на 1
 ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	No nível 3 surgem rastejantes. Olhe a estrada e prepare o kit médico.
 ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	Que tal mudar? Tente Sobrevivência ou Caça aos chefes. A campanha fica salva.
 ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	Após o nível 25 Lida abre a enfermaria. Após o 115 Semyon ajuda com armas. Por enquanto, só vocês dois.
+ui	Яма! Обходи!	Buraco! Desvia!
+ui	В сторону! Он падает!	Pro lado! Tá caindo!
+ui	Отойди от машины, слышишь?	Sai de perto do carro, ouviu?
+ui	У обочины двое. Вижу их.	Dois no acostamento. Tô vendo.
+ui	Блокпост. Там есть проход!	Bloqueio. Dá pra passar!
+ui	Там живой! Видишь крест?	Tem alguém vivo! Tá vendo a cruz?
+ui	Грузовик! Давай, давай!	Caminhão! Vai, vai!
+ui	Беги! Они совсем рядом!	Corre! Estão bem perto!
+ui	Справа припасы. Не рискуй.	Suprimentos à direita. Não arrisca.
+ui	Тише… Иди на свет.	Silêncio… Vai até a luz.

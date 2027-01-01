@@ -377,6 +377,9 @@ obj=bpy.data.objects.new("Horizon texture",mesh)
 bpy.context.collection.objects.link(obj)
 mesh.materials.append(sky)
 
+for depth in (19., 119.):
+    mesh_asset("track_checkpoint",(0,depth,0),fixtures)
+
 for depth in (24., 99.):
     mesh_asset("track_chapter_"+landmark,(0,depth,0),props)
     for side in (-1,1):
@@ -586,6 +589,16 @@ if "--combat" in sys.argv:
         t=i/4
         cube("Grenade flight trace",(.87-.56*t,5.4-1.44*t,2.39-.36*t),
              (.065-.047*t,.22-.12*t,.049-.031*t),fuse)
+
+if "--aircraft" in sys.argv:
+    # Freeze one approach pose with the same handedness as the game.
+    t=.36
+    fall=1-t
+    body=mesh_asset("track_rescue_aircraft",(2.45-5*t,9+1.5*t,8*(1-fall*fall)+.76),props)
+    body.rotation_mode="ZXY"
+    body.rotation_euler=tuple(map(math.radians,(-7-17*fall,8+51*fall*fall,-36+54*fall)))
+    hub=mesh_asset("track_rescue_rotor",(0,0,1.04),props,.54)
+    hub.parent=body
 
 bpy.ops.object.camera_add()
 scene.camera=bpy.context.object

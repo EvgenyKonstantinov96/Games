@@ -51,24 +51,16 @@ namespace ZombieSurvivalRun
                 vehicle=Pivot("Evacuation car",fieldRoot,Vector3.zero);
                 MeshPart("track_wreck","Vehicle",vehicle,Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
                 rotorcraft=Pivot("Falling aircraft",fieldRoot,Vector3.zero);
-                Sphere("Cabin",rotorcraft,Vector3.zero,new Vector3(1.7f,1.4f,3.3f),Olive);
-                Sphere("Windscreen",rotorcraft,new Vector3(0,.13f,-.95f),new Vector3(1.52f,1.16f,1.65f),Glass);
-                Beam("Boom",rotorcraft,Vector3.forward,Vector3.forward*4+Vector3.up*.6f,.37f,Steel);
-                rotor=Pivot("Rotor",rotorcraft,Vector3.up*.94f);
-                Cylinder("Rotor head",rotor,Vector3.zero,new Vector3(.35f,.13f,.35f),Steel);
-                for(int i=0;i<2;i++)
-                    Box("Blades",rotor,Vector3.zero,new Vector3(7,.05f,.18f),Gunmetal,new Vector3(0,90*i,0));
-                Box("Tail fin",rotorcraft,new Vector3(0,.92f,3.83f),new Vector3(.12f,1.48f,.65f),Olive,new Vector3(24,0,0));
+                // Keep the rotor independent of the banking airframe. Only
+                // the three navigation lights need separate emissive colours.
+                MeshPart("track_rescue_aircraft","Rescue helicopter",rotorcraft,
+                    Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
+                rotor=Pivot("Rotor",rotorcraft,Vector3.up*1.04f);
+                MeshPart("track_rescue_rotor","Swept rescue rotor",rotor,
+                    Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
                 Sphere("Tail beacon",rotorcraft,new Vector3(0,1.62f,4.12f),Vector3.one*.15f,RedGlow);
-                Beam("Mast",rotorcraft,Vector3.up*.51f,Vector3.up*.94f,.16f,Steel);
                 for(int i=-1;i<=1;i+=2)
-                {
-                    Box("Skid",rotorcraft,new Vector3(.68f*i,-.78f,0),new Vector3(.1f,.14f,3),Steel);
-                    for(int j=-1;j<=1;j+=2)
-                        Beam("Landing strut",rotorcraft,new Vector3(.32f*i,-.42f,.69f*j),
-                            new Vector3(.68f*i,-.78f,.69f*j),.085f,Gunmetal);
                     Sphere("Navigation light",rotorcraft,new Vector3(.84f*i,.06f,0),Vector3.one*.14f,i<0?RedGlow:BlueGlow);
-                }
                 lamp=Pivot("Headlight",fieldRoot,Vector3.zero).gameObject.AddComponent<Light>();
                 lamp.type=LightType.Spot;lamp.spotAngle=58;lamp.intensity=8;lamp.range=26;
                 lamp.transform.localRotation=Quaternion.Euler(6,0,0);

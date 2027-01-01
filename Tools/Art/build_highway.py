@@ -155,6 +155,31 @@ def build():
     rough_height += chips*.18
     gloss -= chips*.09
 
+    # Water runs through the grooves of the concrete apron. The russet
+    # sediment and exposed fine aggregate follow the actual sloping shore.
+    silt = shoreline * (.36 + .64 * shoulder) * np.clip(.54+.29*stones+.16*grain,0,1)
+    road += silt[...,None]*np.array([24,11,1])
+    rough_height += .15*silt
+    # Patched utility trenches with a broken, tarred perimeter. Leave the
+    # wheel paths visible through the infill. No UV discontinuity at the join.
+    for cx,cz,dx,dz,bend in ((-1.09,4.35,1.63,.32,.14),(1.36,17.45,1.94,.39,-.21)):
+        u=x-cx
+        v=z-cz-u*bend
+        lip=np.maximum(abs(u)-dx,abs(v)-dz)+.032*stones+.043*broad
+        inside=np.clip(-lip*33,0,1)
+        tar=np.clip(1-abs(lip+.025)*17,0,1)*(1-.83*water)
+        road -= inside[...,None]*np.array([7,9,13])+tar[...,None]*np.array([23,24,28])
+        rough_height -= tar*.33
+        gloss += .21*tar
+    # Weathered amber hatching marks the outer shoulders.
+    edge=np.abs(x)
+    band=np.clip((edge-4.02)*20,0,1)*np.clip((4.55-edge)*22,0,1)
+    stripe=np.abs((z-.83*edge+1.15)%2.3-1.15)
+    coat=band*np.clip((.158-stripe)*33,0,1)*np.clip(.77+.25*stones+.17*grain,0,1)*(1-.78*water)*(1-.81*cracks)
+    road += coat[...,None]*(np.array([196,139,56])-road)
+    gloss += coat*(.32-gloss)
+    rough_height += .15*coat
+
     # Six dashes in the longer tile: physical paint widths and spacing stay fixed.
     wear = periodic_noise(rng, 112, 190) + .36 * grain + .22 * broad
     jitter = periodic_noise(rng, 9, 198) * .006
@@ -163,7 +188,11 @@ def build():
     opacity = (dashed | edges) * np.clip(1.06 + .36 * wear, .20, 1) * (1 - .84 * cracks)
     paint = np.clip((180 + 15 * stones + 10 * grain - 28 * water)[..., None] * np.array([1., .965, .86]), 0, 245)
     road += opacity[..., None] * (paint - road)
-    rough_height += .20 * opacity
+    # Mineral bloom and broken lips make the larger branching splits
+    # legible at running distance, even on compressed mobile textures.
+    lip = np.clip(seal-cracks,0,1)*(1-water)*(.65+.25*stones)
+    road += lip[...,None]*np.array([30,25,18])
+    rough_height += .20 * opacity + .19 * lip
     gloss += opacity * (.36 + .40 * water - gloss)
 
     metallic = np.zeros_like(gloss)

@@ -86,7 +86,12 @@ namespace ZombieSurvivalRun
             return pivot;
         }
         public static GameObject CityPanorama(Transform parent, int chapter) => new("Panorama");
-        public static void MeshPart(params object[] args) {}
+        public static readonly List<float> Rigs=new();
+        public static void MeshPart(params object[] args)
+        {
+            if((string)args[0]=="track_checkpoint")
+                Rigs.Add(((Vector3)args[3]).z);
+        }
         public static void Box(params object[] args) {}
     }
     static class ZSRTrackArt
@@ -228,9 +233,11 @@ namespace ZombieSurvivalRun
                 {
                     buildings.Clear();
                     ZSRTrackArt.Banks.Clear();
+                    ZSRVisuals.Rigs.Clear();
                 }
                 Plan = next;
                 RebuildRoad();
+                Require(ZSRVisuals.Rigs.SequenceEqual(new[]{-4f,4f}),"Checkpoint missing or duplicated");
                 Require(compatible == (previous == streetRoot), "Route replacement key");
                 var glow = MaterialPropertyBlock.afterglow;
                 Require(Math.Abs(glow.x) <= .05f && glow.z >= .74f && glow.z <= 1.101f &&

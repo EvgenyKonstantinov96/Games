@@ -6,7 +6,7 @@ namespace ZombieSurvivalRun
     [DefaultExecutionOrder(55)]
     internal sealed class ZSRRadio : MonoBehaviour
     {
-        readonly AudioClip[,] clips=new AudioClip[2,11];
+        readonly AudioClip[,] clips=new AudioClip[2,Expedition.RadioCount+1];
         AudioSource channel;
         internal bool Speaking => channel != null && channel.isPlaying;
         ZSRGame game;
@@ -35,9 +35,9 @@ namespace ZombieSurvivalRun
                 muted=game.Read("muteVoice")==1;
                 if(!muted)
                 {
-                    if(game.Level==1 && run.Campaign){Load(0,10);Load(1,10);}
+                    if(game.Level==1 && run.Campaign){Load(0,Expedition.RadioCount);Load(1,Expedition.RadioCount);}
                     if(run.route!=Route.Hunt)
-                        for(int i=0;i<10;i++) Load(1-game.SelectedHero,i);
+                        for(int i=0;i<Expedition.RadioCount;i++) Load(1-game.SelectedHero,i);
                 }
             }
             if(muted)return;
@@ -46,7 +46,7 @@ namespace ZombieSurvivalRun
                 if(previousLine!=game.DialogueIndex)
                 {
                     previousLine=game.DialogueIndex;
-                    Play(previousLine,10);
+                    Play(previousLine,Expedition.RadioCount);
                 }
                 return;
             }
@@ -64,7 +64,7 @@ namespace ZombieSurvivalRun
             if(paused){channel.UnPause();paused=false;}
             if(previousEvent==run.events)return;
             previousEvent=run.events;
-            if(run.radioTime>0 && run.radio>=0)Play(1-game.SelectedHero,run.radio);
+            if(run.radioTime>0 && (uint)run.radio<Expedition.RadioCount)Play(1-game.SelectedHero,run.radio);
         }
 
         void StopLine()

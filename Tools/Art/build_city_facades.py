@@ -113,6 +113,26 @@ def glazing(draw, emission, finish, rng, box, active, fractured):
             draw.line((left+3,bottom-4,right-3,top+2),(102,87,68))
     else:
         draw.line((left + 2, top + 2, right - 2, top + 2), shade(glass, 19))
+    # Bake each room independently of the structural damage RNG. The
+    # bottom silhouette and warm ceiling give lit bays depth at low mip.
+    if active and right-left>=10 and bottom-top>=9:
+        key=(left*31 + top*7 + right) % 7
+        lamp=shade(glow,47)
+        draw.line((left+3,top+2,right-3,top+2),lamp)
+        emission.line((left+3,top+2,right-3,top+2),lamp)
+        if key<=4:
+            corner=right-2-(right-left)//(2+key%2)
+            cap=bottom-max(3,(bottom-top)//(3+key%2))
+            bounds=(corner,cap,right-1,bottom-1)
+            draw.rectangle(bounds,(37,39,44))
+            emission.rectangle(bounds,(0,0,0))
+            finish.rectangle(bounds,fill=RECESS)
+            draw.line((corner,cap,right-1,cap),(114,78,53))
+        if key%2==0:
+            x=left+(right-left)//3
+            draw.line((x,top,x,bottom),(37,42,49),width=2)
+            finish.line((x,top,x,bottom),fill=METAL,width=2)
+            emission.line((x,top,x,bottom),0,width=2)
     if right - left > 17:
         center = (left + right) // 2
         draw.line((center, top, center, bottom), (31, 37, 42))
@@ -170,9 +190,14 @@ def facade_tile(rng, color, columns, floors, kind, worn=False):
             head, sill = top + (4 if kind == "glass" else 6), bottom - (3 if kind == "glass" else 5)
             pane = (left + inset, head, right - inset, sill)
             draw.rectangle((pane[0] - 2, head - 1, pane[2] + 2, sill + 2), shade(color, -27))
-            active = rng.random() < .17
+            active = rng.random() < .255
             damaged = worn and (col, floor) in FAILED_BAYS[kind]
             if damaged:
+                # A plume stains the lintel above each blown-out bay.
+                for k in range(min(head-top,6)):
+                    inset=k*2
+                    draw.line((pane[0]+inset,head-1-k,pane[2]-inset,head-1-k),
+                              shade(color,-min(47,44-k*6)))
                 failed_glazing(draw, emit, finish, rng, pane, color, kind)
             else:
                 glazing(draw, emit, finish, rng, pane, active, rng.random() < .24)

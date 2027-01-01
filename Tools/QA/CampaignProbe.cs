@@ -608,7 +608,7 @@ static class CampaignProbe
         }
 
         Require(ZSRStory.TryBriefing(1, out var intro) && intro.Line(0).Contains("Ева") &&
-            intro.Line(1).Contains("рацию"), "Prologue");
+            intro.Line(1).Contains("по рации") && intro.Line(1).Contains("папину"), "Prologue");
         for (int level = 2; level <= ZSRLevelPlan.Count; level++)
             Require(ZSRStory.TryBriefing(level, out _) == (ZSRStory.IndexForLevel(level) >= 0),
                 "Briefing cadence at " + level);

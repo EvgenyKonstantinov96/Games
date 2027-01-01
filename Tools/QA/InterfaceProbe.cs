@@ -821,7 +821,7 @@ static partial class Program
    Assert(HasText("СПАСЕНИЕ СПРАВА   2 с"),"Visible event direction");
    var speaker=game.SelectedHero==0 ? "eva" : "max";
    Assert(Active(host.transform).Any(o=>o.GetComponent<RawImage>()?.texture?.path=="UI/dialogue_face_"+speaker)
-       && HasText(Expedition.Radio[5]),"Partner portrait and full subtitle");
+       && HasText(Expedition.PartnerCall(game.SelectedHero,5)),"Partner portrait and full subtitle");
   }
   // Demonstration states for the offline UI renderer. No player saves are read or written.
   game.Magazine=30;game.Ammo=24;game.Medkits=3;game.Grenades=2;game.Drones=1;
@@ -835,7 +835,7 @@ static partial class Program
   Assert(HasText(ZSRStory.Partner(467,0)),"Story caption missing");
   Dump(Path.Combine(Output,"signal.json"));
   game.Run.radio=0;game.Run.radioTime=2;Invoke("UpdateHUD",game);
-  Assert(HasText(Expedition.Radio[0]) && !HasText(ZSRStory.Partner(467,0)),"Radio must preempt captions");
+  Assert(HasText(Expedition.PartnerCall(game.SelectedHero,0)) && !HasText(ZSRStory.Partner(467,0)),"Radio must preempt captions");
   game.Run=new ExpeditionRun{route=Route.Night};Invoke("UpdateHUD",game);
   Assert(!HasText(ZSRStory.Partner(467,0)),"No side-mode captions");
   game.Earned=462;game.Elapsed=24;game.Progress=1f/3;
@@ -1137,6 +1137,8 @@ static partial class Program
    g.SelectedHero=hero;g.Run=new ExpeditionRun();Frame();
    for(int n=0;n<10;n++)
    {
+    Assert(!string.IsNullOrEmpty(Expedition.PartnerCall(hero,n)),"Sibling subtitle");
+    if(n==0)Assert(Expedition.PartnerCall(hero,n)==(hero==0?"Яма! Обходи!":"Провал! В сторону!"),"Wrong voice text");
     g.Run.events++;g.Run.radio=n;g.Run.radioTime=3;
     int before=channel.starts;Frame();Frame();
     Assert(channel.starts==before+1 && channel.clip.path=="Audio/Radio"+(hero==0?"Eva":"Max")+n,"Correct sibling");
@@ -1144,6 +1146,9 @@ static partial class Program
     g.State=ZSRState.Playing;Frame();Assert(!channel.paused && channel.starts==before+1,"Resume once");
    }
   }
+  int starts=channel.starts;
+  g.Run.events++;g.Run.radio=Expedition.RadioCount;Frame();
+  Assert(channel.starts==starts,"A caption-only code must not play the prologue");
   g.State=ZSRState.Menu;Frame();Assert(!channel.playing && channel.clip==null,"Menu cancels");
   g.muteVoice=1;g.Run=new ExpeditionRun();g.State=ZSRState.Briefing;Frame();
   Assert(!channel.playing,"Voice setting");

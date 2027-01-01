@@ -41,7 +41,7 @@ namespace ZombieSurvivalRun
         public void Mix(ZSRState state, float dt, bool speaking)
         {
             float gain = choice == 2 ? .54f : choice == 1 ? .23f : 0f;
-            speechGain = Mathf.MoveTowards(speechGain, speaking ? .66f : 1f, dt * (speaking ? 3f : .8f));
+            speechGain = Mathf.MoveTowards(speechGain, speaking ? .54f : 1f, dt * (speaking ? 6f : .65f));
             gain *= speechGain;
             bool playing = state == ZSRState.Playing;
             bool paused = state == ZSRState.Paused;
@@ -53,7 +53,7 @@ namespace ZombieSurvivalRun
         {
             if (source == null) return;
             if (to > 0f && !source.isPlaying) source.Play();
-            source.volume = Mathf.MoveTowards(source.volume, to, dt * .85f);
+            source.volume = Mathf.MoveTowards(source.volume, to, dt * (to > 0f && to < source.volume ? 2.4f : .85f));
             if (to == 0f && source.volume == 0f && source.isPlaying) source.Stop();
         }
     }
