@@ -2,6 +2,10 @@
 
 В репозитории лежит исходный Unity-проект **Zombie Survival Run**.
 
+## [Эмоции в диалогах Макса и Евы](docs/audit/EMOTION_RU.md)
+
+[Вступление и четыре радиореплики](docs/audit/emotion/voices.mp3)
+
 ## [Русская озвучка и оптимизация дальнего города](docs/audit/INTONATION_RU.md)
 
 [Новый дубль и полевые реплики](docs/audit/intonation/voices.mp3) · [Кадр эстакады и результаты](docs/audit/INTONATION_RU.md)
