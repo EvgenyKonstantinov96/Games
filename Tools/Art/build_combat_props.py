@@ -93,13 +93,25 @@ def build():
         for z in (-1,1):
             drone.rod((.13*x,-.008,.13*z),(.45*x,.035,.38*z),.031,SHELL)
             lathe(drone,[(.007,.049),(.026,.061),(.077,.057),(.098,.044)],RUBBER,.45*x,.38*z,16)
+            # High-visibility motor insulation and reinforced boom collars.
+            lathe(drone,[(.033,.064),(.052,.063)],AMBER,.45*x,.38*z,16)
+            drone.rod((.197*x,.001,.182*z),(.247*x,.008,.221*z),.039,DARK)
+            drone.rod((.248*x,.008,.222*z),(.269*x,.011,.239*z),.036,AMBER)
             lathe(drone,[(.093,.047),(.108,.047)],STEEL,.45*x,.38*z,16)
         drone.rod((x*.126,-.041,-.14),(x*.20,-.169,-.22),.016,STEEL)
         drone.rod((x*.126,-.041,.14),(x*.20,-.169,.22),.016,STEEL)
         drone.rod((x*.20,-.169,-.25),(x*.20,-.169,.25),.018,RUBBER)
-    for i in range(4):
-        z=-.13+i*.032
-        drone.octagon([(.074,.055,.006,.003,0,z),(.079,.055,.006,.003,0,z)],DARK)
+        # Damped skid feet, recessed side panels and cooling ducts.
+        for z in (-1,1):
+            drone.rod((x*.20,-.169,.158*z),(x*.20,-.169,.245*z),.022,DARK)
+        drone.octagon([(-.023,.008,.128,.004,x*.183,0),
+                       (.021,.009,.124,.004,x*.180,0)],DARK)
+        drone.octagon([(.049,.019,.128,.006,x*.146,0),
+                       (.066,.016,.124,.006,x*.143,0)],AMBER)
+    # The old cooling fins were entirely below the upper shell (83 mm).
+    for i in range(5):
+        z=-.125+i*.035
+        drone.octagon([(.081,.056,.009,.003,0,z),(.089,.052,.006,.003,0,z)],DARK)
     drone.octagon([(-.095,.061,.052,.020,0,.242),(-.025,.066,.058,.022,0,.242)],DARK,LENS)
     save(drone,'combat_drone')
     rotor=Prop()
@@ -110,13 +122,27 @@ def build():
         faces += [[i,6+i,6+(i+1)%6,(i+1)%6] for i in range(6)]
         rotor.add(points,faces,RUBBER)
     lathe(rotor,[(-.010,.031),(.016,.031)],STEEL,sides=16)
+    # Contrast markings share the blade pivot and stay inside its swept disc.
+    for sign in (-1,1):
+        for y in (-.0065,.0065):
+            points=[(sign*x,y,sign*z) for x,z in ((.202,-.019),(.223,-.017),(.223,.009),(.202,.013))]
+            rotor.add(points,[[3,2,1,0] if y>0 else [0,1,2,3]],AMBER)
     save(rotor,'combat_rotor')
     grenade=Prop()
     profile=[(-.095,.026),(-.086,.050),(-.066,.067),(-.044,.078),(-.020,.083),
              (.006,.082),(.031,.074),(.052,.061),(.069,.040),(.075,.029)]
-    lathe(grenade,profile,OLIVE)
-    for y,r in ((-.066,.067),(-.036,.080),(-.006,.083),(.024,.077)):
-        lathe(grenade,[(y-.002,r+.002),(y+.002,r+.002)],DARK)
+    # Segmented casting. The uninterrupted dark core shows in the channels.
+    lathe(grenade,[(y,r*.965) for y,r in profile],DARK,sides=16)
+    for (low,r0),(high,r1) in zip(profile[1:8],profile[2:9]):
+        for i in range(12):
+            angle=tau*i/12
+            points=[]
+            for offset,margin in ((-.005,.005),(.002,.021)):
+                for y,r in ((low+.0015,r0),(high-.0015,r1)):
+                    for a in (angle+margin,angle+tau/12-margin):
+                        points.append(((r+offset)*cos(a),y,(r+offset)*sin(a)))
+            grenade.add(points,[[4,6,7,5],[0,2,6,4],[5,7,3,1],[0,4,5,1],[2,3,7,6]],OLIVE)
+    lathe(grenade,[(.069,.039),(.077,.032)],AMBER,sides=16)
     lathe(grenade,[(.073,.027),(.112,.027),(.120,.022)],STEEL,sides=16)
     grenade.octagon([(.024,.009,.021,.005,.072,0),(.116,.009,.021,.005,.050,0),(.128,.036,.021,.006,.022,0)],DARK)
     torus(grenade,(-.040,.110,-.010),.025,.004,STEEL)
@@ -133,6 +159,20 @@ def build():
     case.octagon([(.138,.061,.022,.007,0,0),(.157,.061,.022,.007,0,0)],RUBBER)
     case.octagon([(-.017,.066,.004,.005,0,-.075),(.017,.066,.004,.005,0,-.075)],WHITE)
     case.octagon([(-.061,.017,.004,.005,0,-.076),(.061,.017,.004,.005,0,-.076)],WHITE)
+    # Rear cross stays visible as the wrist turns. Keep the handle unchanged.
+    for h,w,d in ((.017,.066,.070),(.061,.017,.071)):
+        case.octagon([(-h,w,.005,.003,0,d),(h,w,.005,.003,0,d)],WHITE)
+    for side in (-1,1):
+        for z in (-1,1):
+            # Raised protective ribs, moulded into both faces.
+            for x in (.094,.113):
+                case.octagon([(-.055,.006,.006,.003,x*side,.070*z),
+                              (.047,.006,.006,.003,x*side,.070*z)],RED)
+        case.octagon([(-.099,.031,.060,.012,side*.125,0),
+                      (-.088,.036,.068,.013,side*.125,0),
+                      (-.066,.035,.068,.012,side*.125,0)],RUBBER)
+        case.octagon([(.098,.020,.025,.004,side*.060,0),
+                      (.113,.017,.024,.004,side*.060,0)],STEEL)
     save(case,'combat_medkit')
     atlas()
 
