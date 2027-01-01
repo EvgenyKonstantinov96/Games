@@ -1,0 +1,180 @@
+Source revisions
+  d482d9d ad offer UI and platform boundary
+  a4f0e45 colour and normal maps, city meshes, foot swing, opening takes
+  Final test adapters and evidence in the commit containing this file.
+
+Unity 6000.3.28f1 editor libraries. Checks here ran outside Play Mode.
+Native Android build, Yandex delivery, device frame time and visual/audio acceptance remain BLOCKED.
+
+Commands
+  python Tools/QA/check_interface.py --unity-data <Editor/Data>
+  python Tools/QA/check_interface.py --unity-data <Editor/Data> --ads
+  python Tools/QA/check_interface.py --unity-data <Editor/Data> --ads --play-demo
+  blender -b -t 2 -P Tools/Art/export_step_samples.py -- --assets Assets/Resources/ProductionArt --out poses.json
+  python Tools/QA/check_step_contact.py --unity-data <Editor/Data> --poses poses.json [--irregular]
+  python Tools/QA/check_panorama.py
+  python Tools/Art/check_track_finish.py
+  python Tools/QA/check_radio_assets.py
+  python Tools/QA/check_street.py --unity-data <Editor/Data>
+  python Tools/QA/check_gestures.py --unity-data <Editor/Data> [--editor]
+  python Tools/QA/check_frame_completion.py --unity-data <Editor/Data>
+  python Tools/QA/check_defeat_guard.py --unity-data <Editor/Data>
+  python Tools/QA/check_bridge_lights.py --unity-data <Editor/Data>
+  python Tools/QA/check_road_light.py --unity-data <Editor/Data>
+
+Corrections after first trials
+  Initial panorama crop clipped the right-side smoke at an aspect ratio of .39. Reframed and reran.
+  Heel-to-ball interpolation exceeded permitted lateral drift in the replay. Reverted contact changes.
+  Reduced lateral acceleration in free swing instead, with no change to steering, stance time or road speed.
+  The changed compiled platform boundary required ad state in the isolated gesture and defeat fixtures.
+  The first Eva export was over the 6.8 s original limit for opening lines. Tightened pauses and decoded again.
+  ElevenLabs MCP endpoint returned HTTP 401 without authorization. No ElevenLabs synthesis was used.
+  The audio tool response supports generation but the runtime cannot audition audio. A local ASR spot check
+  recognized both opening sequences, with uncertain or wrong forms at the fence, floodgate and radio.
+  Pronunciation, acting and phone speaker intelligibility require listening checks.
+
+
+[editor interface]
+GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, hero choice, victory, paid upgrade, budget, apartment, modes, opt out/in, veteran, eight station taps reuse apartment.
+OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.
+DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+[production interface]
+GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, hero choice, victory, paid upgrade, budget, apartment, modes, opt out/in, veteran, eight station taps reuse apartment.
+OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.
+PLAY IDS PASS R-M-20779093-1,R-M-20779093-2,R-M-20779093-6,R-M-20779093-4,R-M-20779093-3
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+[demo interface]
+GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, hero choice, victory, paid upgrade, budget, apartment, modes, opt out/in, veteran, eight station taps reuse apartment.
+OFFLINE ADS PASS: disabled gift, double and rescue remain visible, and the player can exit.
+PLAY IDS PASS demo-rewarded-yandex,demo-rewarded-yandex,demo-rewarded-yandex,demo-interstitial-yandex,demo-banner-yandex
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+[baseline FBX contact replay]
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.452 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SWING Max run n=5580 lateral rms speed=0.219 m/s, accel=8.8 m/s2
+SWING Max surge n=5731 lateral rms speed=0.332 m/s, accel=14.9 m/s2
+SWING Eva run n=5620 lateral rms speed=0.196 m/s, accel=8.3 m/s2
+SWING Eva surge n=5781 lateral rms speed=0.309 m/s, accel=14.1 m/s2
+20 contact scenarios
+
+[swing-regular FBX contact replay]
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.452 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SWING Max run n=5580 lateral rms speed=0.213 m/s, accel=8.3 m/s2
+SWING Max surge n=5731 lateral rms speed=0.323 m/s, accel=13.8 m/s2
+SWING Eva run n=5620 lateral rms speed=0.190 m/s, accel=7.7 m/s2
+SWING Eva surge n=5781 lateral rms speed=0.299 m/s, accel=13.1 m/s2
+20 contact scenarios
+
+[swing-irregular FBX contact replay]
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.452 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SWING Max run n=4885 lateral rms speed=0.224 m/s, accel=10.0 m/s2
+SWING Max surge n=5030 lateral rms speed=0.349 m/s, accel=17.7 m/s2
+SWING Eva run n=4918 lateral rms speed=0.205 m/s, accel=9.5 m/s2
+SWING Eva surge n=5074 lateral rms speed=0.326 m/s, accel=16.8 m/s2
+20 contact scenarios
+
+[panorama]
+SKY: peak lateral landmark shift from pace alone 0.0000 m, minimum horizontal UV margin 0.461%.
+PANORAMA: 90 projection cases, all corners on quad, smoke and aircraft inside portrait frame before buildings.
+
+[city]
+city 0/0: 874 triangles
+city 0/1: 788 triangles
+city 1/0: 1030 triangles
+city 1/1: 980 triangles
+city 2/0: 1230 triangles
+city 2/1: 1196 triangles
+city 3/0: 850 triangles
+city 3/1: 788 triangles
+
+[radio]
+RadioEva7.ogg 1.846s -18.02 dBFS RMS peak 0.558
+RadioMax8.ogg 2.246s -18.25 dBFS RMS peak 0.717
+RadioEva8.ogg 1.456s -18.14 dBFS RMS peak 0.547
+RadioMax9.ogg 2.376s -18.52 dBFS RMS peak 0.803
+RadioEva9.ogg 1.736s -18.22 dBFS RMS peak 0.678
+RadioMax10.ogg 4.835s -18.61 dBFS RMS peak 0.831
+RadioEva10.ogg 6.775s -18.66 dBFS RMS peak 0.809
+RADIO ASSETS PASS: 22 mono Vorbis clips, RMS spread 0.65 dB.
+
+[street]
+DECK: 24000 mixed steps, maximum seam 0.00763 mm, 0 reads and 96000 writes.
+PARALLAX: 24000 mixed steps, 7/3 wraps, 0 position reads, 48278 writes, 0 seam errors, max phase error 2.67E-05 m.
+ATMOSPHERE PASS: 40 reproducible backlight placements across three painted themes.
+STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, 762 compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.
+
+[gestures-editor]
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2403m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6462m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0768m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9461m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause and sighting flush scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+[defeat_guard]
+Assets/Scripts/ZSRExpedition.cs(238,26): warning CS0649: Field 'ExpeditionRun.fire' is never assigned to, and will always have its default value 0
+Assets/Scripts/ZSRExpedition.cs(330,46): warning CS0649: Field 'ExpeditionRun.stageReward' is never assigned to, and will always have its default value 0
+LINK EFFECT PASS: 256 ordered pairs, cap, brake, split expiry, pause and pickup wallet.
+GATE LINK PASS: repeat, pair, expiry, defeat, 40960 power offers including LastMag and low HP.
+GATE PASS: both power orders, independent expiry, refresh bounds, five clocks, heal, full HP, pause and defeat.
+DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.
+DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+
+[frame_completion]
+CAMERA PROJECTION: hero |NDC X| 0.735, far skyline step at 30 Hz 3.42px; skyline speed 102.6px/s; peak skyline/road acceleration 2408/8629px/s².
+PROJECTED BODY: peak acceleration 10663px/s² at 844px reference height.
+SURGE CAMERA PASS: +3.6 degrees, gradual entry, horizon held, recovery.
+CAMERA IDLE: 120 straight frames after settling, pose / FOV writes 0 / 0.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FOLLOW PASS: 8060 monotone steps, both signs, camera and hero, 20–240 Hz.
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 11202px/s², offset 0.2583m.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+[bridge_lights]
+BRIDGE REPAIRS PASS: two cached layouts, aligned seams and inward lenses. Per 46 m module 2280 -> 712 triangles, 10 -> 1 shoulder renderer. Managed geometry only.
+RIPPLE PASS: 178.27 -> 144.93 m² summed planar coverage, 0.0016% lost source mask weight, 26 unscaled patterns. No GPU timing.
+OPTICS PASS: 2 service and 24 rail spill sources, equal attenuation at 9 wrap/camera settings.
+BRIDGE LIGHTS PASS: 280 triangles, one batch, 12 sill lights, 24 studs between dashes, continuous wet spill UVs. Managed geometry only.
+
+[road_light]
+RUPTURE PASS: 802 deck seam offsets, positive winding, UV continuity, 32 rigid slabs, 25 detached and 7 caught, 61 phases, monotone descent and bounds.
+PURSUIT PASS: entry from below frame, lateral separation, pause, retreat at 20/30/60/120 Hz.
+DECK RESTORE PASS: 200 single and double cuts, one crumble trigger, mask freeze, restart and post-contact restoration.
+DEBRIS PASS: one rebound, ground clearance and rest at 20/30/60/120 Hz.
+BLAST BATCH PASS: 20-120 Hz, both budgets, scroll, freeze, expiry, reset, four simultaneous burns, 2048 loops 0 B managed.
+SURGE LIGHT PASS: symmetric, clear centre, pavement travel, inactive and reset.
+CONTACT SHADOW PASS: grounded, lifted, distance fade, feet and palms at three scales, pair capacity guard.
+ROAD LIGHT PASS: 160 samples at 20–120 Hz including freeze, mixed travel, expiry and reset. Boot height, leaper, muzzle, gate, pickup and 4 hazards. 89 quads with 44 infected, 128 cap. 2048 managed replays after warm-up: 0 B allocated. Native mesh upload excluded.
+
+[languages]
+CATALOG PASS: 2220 Russian literals, 2961 keys per catalog, 5 aligned catalogs, glyph coverage and 5 gate atlases.
+FIT PASS: en | 2725 fields at estimated minimum size
+FIT PASS: es | 2725 fields at estimated minimum size
+FIT PASS: pt | 2725 fields at estimated minimum size
+FIT PASS: fr | 2748 fields at estimated minimum size
+FIT PASS: de | 2725 fields at estimated minimum size
+
+[Roslyn against Unity Editor managed references]
+TARGET Android managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+TARGET Editor managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+TARGET Editor tools
+Assembly-CSharp-Editor 22 sources | compiler exit=0 | fresh PE=True |
+Source digest after 297b172216758a7ea7b2b4089a68678335755c170e74f8a52ae275ddaec7fe9f identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile

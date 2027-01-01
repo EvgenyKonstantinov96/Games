@@ -35,6 +35,8 @@ namespace ZombieSurvivalRun
 {
     partial class InputGame
     {
+        readonly ZSRAdPolicy Ads = new();
+        bool RescuePending => false;
         internal float HudTouchFloor;
         bool Equipped(int tool)=>tool<3;
 

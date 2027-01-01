@@ -70,7 +70,7 @@ namespace ZombieSurvivalRun
             void Back()=>demoPage=1;
             void Open(int page)=>demoPage=page;
             void Exit()=>demoPage=0;
-            if(demoPage==2)DrawGift(demoStep,true,true,false,()=>Open(12),Back);
+            if(demoPage==2)DrawGift(demoStep,true,true,false,()=>Open(12),Exit);
             if(demoPage==3)DrawRescue(true,()=>Open(13),Back);
             HudCaption("ДЕМО РЕКЛАМЫ",15,15,360,40,22,UnityEngine.TextAnchor.MiddleCenter,content);
             Label("Без сети и сохранения",15,57,360,31,15,Gold);

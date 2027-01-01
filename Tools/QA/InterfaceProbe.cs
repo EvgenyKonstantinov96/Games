@@ -903,7 +903,7 @@ static partial class Program
 #if ZSR_AD_TEST
   CheckAds();
 #endif
-#if !ZSR_AD_TEST
+#if !ZSR_AD_TEST || ZSR_PLAY_DEMO
   game.GoMenu();Draw();
   Dump(Path.Combine(Output,"preview-home.json"));
   Tap("?"); Dump(Path.Combine(Output,"preview-training.json"));

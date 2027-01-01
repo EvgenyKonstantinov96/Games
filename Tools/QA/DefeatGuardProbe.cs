@@ -42,6 +42,8 @@ namespace ZombieSurvivalRun
     }
     partial class MedicalGame
     {
+        readonly ZSRAdPolicy Ads = new();
+        bool RescuePending => false;
         bool Equipped(int id)=>true;
         readonly ExpeditionRun Run=new(); int Earned;
 

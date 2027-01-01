@@ -40,5 +40,5 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run([rt/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-langversion:10',f'-out:{exe}',f'-r:engine={core}',*[f'-r:{p}' for p in shared.glob('*.dll')],
         *(['-define:UNITY_EDITOR'] if args.editor else []),
-        source,ROOT/'Tools/QA/GestureProbe.cs',args.pace_source],check=True)
+        source,ROOT/'Tools/QA/GestureProbe.cs',ROOT/'Assets/Scripts/ZSRAdPolicy.cs',args.pace_source],check=True)
     subprocess.run([rt/'dotnet',exe],check=True)

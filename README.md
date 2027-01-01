@@ -2,6 +2,10 @@
 
 В репозитории лежит исходный Unity-проект **Zombie Survival Run**.
 
+## [Городская эстакада, бег и кнопки рекламы](docs/audit/VISUAL_ADS_RU.md)
+
+В редакторе и закрытой сборке «Демо рекламы» открывается с первого экрана. [Кадры и проверка пяти форматов](docs/audit/VISUAL_ADS_RU.md) · [Новый дубль первого диалога](docs/audit/visual-ads/intro.mp3)
+
 ## [Эстакада, город и новые реплики Макса и Евы](docs/audit/SKYLINE_RU.md)
 
 [Послушать диалог и предупреждения](docs/audit/skyline/dialogue.mp3) · [Кадры из Blender и результаты проверок](docs/audit/SKYLINE_RU.md)

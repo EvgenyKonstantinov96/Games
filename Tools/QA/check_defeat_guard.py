@@ -40,5 +40,5 @@ with tempfile.TemporaryDirectory() as temp:
         'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig',
         '-nostdlib','-langversion:10',f'-out:{exe}',f'-r:{core}',
-        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,expedition,expedition.with_name('ZSRStory.cs'),ROOT/'Tools/QA/DefeatGuardProbe.cs'],check=True)
+        *[f'-r:{p}' for p in shared.glob('*.dll')],extracted,expedition,expedition.with_name('ZSRStory.cs'),ROOT/'Tools/QA/DefeatGuardProbe.cs',ROOT/'Assets/Scripts/ZSRAdPolicy.cs'],check=True)
     subprocess.run([runtime/'dotnet',exe],check=True)
