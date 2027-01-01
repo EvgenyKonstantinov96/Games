@@ -222,6 +222,12 @@ namespace ZombieSurvivalRun
     }
     sealed partial class ZSRGame
     {
+        // This stand exercises active gameplay without an ad or rescue overlay.
+        sealed class AdState { public bool Busy => false; }
+        readonly AdState Ads = new();
+        bool RescuePending => false;
+        void PollAds() {}
+        void DeclineRescue() => throw new Exception("Unexpected rescue in gameplay");
         internal readonly ExpeditionRun Run=new();
         internal float SteeringStep;
         float PaceScale=>pace.Scale*Run.speed;

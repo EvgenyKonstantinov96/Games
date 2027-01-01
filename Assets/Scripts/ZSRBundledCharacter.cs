@@ -912,7 +912,11 @@ namespace ZombieSurvivalRun
             ShortenHold(firingGoal, active, dt);
             float kick = ZSRUpperBodyAim.RecoilPitch(recoil);
             breathPhase = Mathf.Repeat(breathPhase + dt * (moving ? 2.4f : 1.43f), Mathf.PI * 2f);
-            float breath = shotPending ? 0f : Mathf.Sin(breathPhase) * (moving ? .10f : .28f);
+            // Keep breathing continuous between shots. Blend the brace out with
+            // aim time instead of snapping the spine to neutral for one frame.
+            float braceWeight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(aimTime / .14f));
+            float amplitude = Mathf.Lerp(.28f, .10f, legWeight);
+            float breath = Mathf.Sin(breathPhase) * amplitude * (1f - .85f * braceWeight);
             Vector3 right = weaponSocket.rotation * Vector3.right;
             spine.rotation = Quaternion.AngleAxis(kick + breath, right) * spine.rotation;
             // The tracer and flash share the first rendered pose. Absorb the

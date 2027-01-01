@@ -38,6 +38,7 @@ namespace ZombieSurvivalRun
         Camera viewCamera;
         internal ZSRRoadBatch ground;
         ParticleSystem particles;
+        float impactRoll;
         float particleSpeed = float.NaN;
         GameObject medkit;
         float medkitLeft;
@@ -298,12 +299,12 @@ namespace ZombieSurvivalRun
             slot.Line.endWidth = width;
         }
 
-        internal static Vector3 ImpactVelocity(Vector3 incoming, int sample, bool armored)
+        internal static Vector3 ImpactVelocity(Vector3 incoming, int sample, bool armored, float roll = 0f)
         {
             Vector3 normal = incoming.sqrMagnitude > .0001f ? -incoming.normalized : Vector3.back;
             Vector3 right = Vector3.Cross(normal, Mathf.Abs(normal.y) > .9f ? Vector3.right : Vector3.up).normalized;
             Vector3 up = Vector3.Cross(right, normal);
-            float angle = sample * 2.399963f;
+            float angle = sample * 2.399963f + roll;
             float spread = .24f + .045f * (sample % 7);
             float speed = armored ? 2.2f + .24f * (sample % 7) : .62f + .055f * (sample % 4);
             return (normal * .82f + (right * Mathf.Cos(angle) + up * Mathf.Sin(angle)) * spread) * speed;
@@ -330,10 +331,13 @@ namespace ZombieSurvivalRun
             if (!particles.isPlaying) particles.Play();
             if (incoming.sqrMagnitude < .0001f && viewCamera != null)
                 incoming = point - viewCamera.transform.position;
+            // Rotate the cone around the incoming ray so bursts do not stamp
+            // the same spark pattern onto a moving target every frame.
+            impactRoll = Mathf.Repeat(impactRoll + 2.399963f, 2f * Mathf.PI);
             int count = armored ? 7 : 4;
             for (int i = 0; i < count; i++)
             {
-                Vector3 velocity = ImpactVelocity(incoming, i, armored);
+                Vector3 velocity = ImpactVelocity(incoming, i, armored, impactRoll);
                 particles.Emit(new ParticleSystem.EmitParams
                 {
                     position = point + velocity.normalized * .012f,
@@ -342,7 +346,7 @@ namespace ZombieSurvivalRun
                         new Color(1f, .58f, .22f, .76f), i / 6f) : new Color(.36f, .105f, .075f, .68f),
                     startSize = armored ? .015f + i * .0011f : .024f + i * .003f,
                     startLifetime = armored ? .08f + i * .012f : .14f + i * .017f,
-                    rotation = i * 79f
+                    rotation = i * 79f + impactRoll * Mathf.Rad2Deg
                 }, 1);
             }
             // A small, neutral contact puff makes cloth/stone readable without

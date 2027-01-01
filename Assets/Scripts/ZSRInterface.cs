@@ -859,7 +859,7 @@ namespace ZombieSurvivalRun
             int cost = g.WeaponUpgradeCost(weapon);
             int price = g.WeaponPrice(weapon);
             HudFrame("weapon showcase", 13, 81, 364, 249, HudRim);
-            Image(ChapterSky(g.Chapter), 15, 83, 360, 243, true, alpha:.78f);
+            Image(ChapterSky(g.Chapter), 15, 83, 360, 243, true, alpha:.54f);
             Block("showcase header", 15, 83, 360, 40, HudGlass);
             ButtonCaption("///", 23, 85, 29, 34, 21, Orange, TextAnchor.MiddleLeft, content);
             HudCaption(WeaponNames[(int)weapon], 52, 84, 162, 36, 21, TextAnchor.MiddleLeft, content);
@@ -875,7 +875,7 @@ namespace ZombieSurvivalRun
             if (owned && !unlocked)
                 Label("РАНГ СОХРАНЁН", 227, 279, 138, 23, 12, TextMuted, TextAnchor.MiddleRight);
             bool canFit=owned && unlocked;
-            Label(data.Role, 25, 301, canFit ? 212 : 340, 24, canFit ? 11 : 13, Color.white, TextAnchor.MiddleLeft, false);
+            Label(data.Role, 23, 301, canFit ? 214 : 340, 24, 13, Color.white, TextAnchor.MiddleLeft, false);
             if (canFit)
                 Button("МОДУЛИ  " + Expedition.BitCount(mods) + "/8", 241, 280, 129, 45, Cyan,
                     () => { OpenWorkshop(true); g.EnterBase(); }, 13);
@@ -889,10 +889,10 @@ namespace ZombieSurvivalRun
                     skinTint: selected ? Orange : HudRim);
                 float inset = selected ? 3 : 1;
                 Block("slot inset panel", inset, inset, 85 - 2*inset, 85 - 2*inset, selected ? PanelLight : HudGlass, slot.transform);
-                Image(arsenalPortraits[i], 2, 4, 81, 55, false, slot.transform);
+                Image(arsenalPortraits[i], 2, 3, 81, 53, false, slot.transform);
                 string availability = !open ? "ОТ УР. " + g.WeaponUnlockLevel(chosen) :
                     g.WeaponOwned(chosen) ? WeaponNames[i] : "● " + Money(g.WeaponPrice(chosen));
-                ButtonCaption(availability, 3, 56, 79, 22, 12, selected ? Gold : Color.white, TextAnchor.MiddleCenter, slot.transform);
+                ButtonCaption(availability, 3, 54, 79, 25, 13, selected ? Gold : Color.white, TextAnchor.MiddleCenter, slot.transform);
             }
             float scale=Expedition.DamageScale(g.Read("room0"),mods);
             int StatAt(int rank)=>Mathf.RoundToInt(data.Damage(rank)*scale);

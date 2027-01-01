@@ -390,6 +390,9 @@ namespace ZombieSurvivalRun
 
         internal void Activate(float x, float z, ZSRLevelPlan plan)
         {
+            // Change the starting foot on reuse without consuming gameplay RNG
+            // or changing stride length, speed or the attack timeline.
+            phase = Mathf.Repeat(phase + 2.399963f, 2f * Mathf.PI);
             levelPlan = plan;
             courseZ = z;
             transform.rotation = Quaternion.Euler(0, 180, 0);

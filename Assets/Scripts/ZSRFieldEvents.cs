@@ -10,6 +10,7 @@ namespace ZombieSurvivalRun
             "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА +300 • ОРДА БЛИЖЕ"
         };
         Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign;
+        MeshRenderer evacuationBody;
         ZSRBreach breach;
         readonly ZSRProductionArt[] pursuing=new ZSRProductionArt[3];
         readonly ZSRPursuit[] chase=new ZSRPursuit[3];
@@ -49,7 +50,8 @@ namespace ZombieSurvivalRun
                     Box("Aid cross",rescueSign,Vector3.back*.05f,new Vector3(.7f,.17f,.042f),green,new Vector3(0,0,i*90));
                 breach = new ZSRBreach(fieldRoot);
                 vehicle=Pivot("Evacuation car",fieldRoot,Vector3.zero);
-                MeshPart("track_wreck","Vehicle",vehicle,Vector3.zero,Vector3.one,ZSRTrackArt.Surface);
+                var car = MeshPart("track_wreck","Vehicle",vehicle,Vector3.zero,Vector3.one,ZSRTrackArt.FixtureSurface(Chapter));
+                car.TryGetComponent(out evacuationBody);
                 rotorcraft=Pivot("Falling aircraft",fieldRoot,Vector3.zero);
                 // Keep the rotor independent of the banking airframe. Only
                 // the three navigation lights need separate emissive colours.
@@ -67,6 +69,8 @@ namespace ZombieSurvivalRun
                 sentry=SupportModel(false);
                 bot=SupportModel(true);
             }
+            // The same event vehicle survives retries and district changes.
+            if (evacuationBody != null) evacuationBody.sharedMaterial = ZSRTrackArt.FixtureSurface(Chapter);
             fieldRoot.gameObject.SetActive(true);
             HideEvent();
             sentry.gameObject.SetActive(false);

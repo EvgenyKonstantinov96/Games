@@ -30,6 +30,7 @@ namespace ZombieSurvivalRun
     partial class ImpactEffects
     {
         ParticleSystem particles;
+        float impactRoll;
         Camera viewCamera;
         static void Need(bool value,string message){if(!value)throw new Exception(message);}
 
@@ -62,6 +63,8 @@ namespace ZombieSurvivalRun
                     }
                 }
                 fx.Hit(at,armor,incoming);Need(fx.particles.plays==1,"A second hit reuses the active particle system");
+                Need(Vector3.Distance(fx.particles.emitted[0].velocity,fx.particles.emitted[fragments+2].velocity)>.1f,
+                    "Repeated impacts must vary around the same surface normal");
                 cases++;
             }
             var absent=new ImpactEffects();absent.Hit(at,true,Vector3.forward);
