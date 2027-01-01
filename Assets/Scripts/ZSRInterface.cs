@@ -681,7 +681,7 @@ namespace ZombieSurvivalRun
             }
 
             Label("ОБУЧЕНИЕ",26,335,338,29,14,Gold);
-            bool hints=g.Lessons>=0;
+            bool hints=LessonsEnabled(g.Lessons);
             Button(hints?"ПРОПУСТИТЬ ОБУЧЕНИЕ":"ВЕРНУТЬ ПОДСКАЗКИ",26,370,338,50,Cyan,
                 ()=>g.SaveLessons(hints?-1:0),15);
 

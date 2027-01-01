@@ -1026,7 +1026,9 @@ static partial class Program
  }
 
  static void CheckSettings(){
-  game.GoMenu();game.SaveLessons(4);
+  game.GoMenu();game.SaveLessons(2048);Draw();Tap("НАСТРОЙКИ");
+  Assert(HasText("ВЕРНУТЬ ПОДСКАЗКИ"),"Completed tutorial should offer to restore hints");
+  Tap("В МЕНЮ");game.SaveLessons(4);
   game.records["hero0"]=10;game.records["hero1"]=9;
   int level=game.Level, coins=game.Coins, saves=game.progressStore.calls;
   Draw();Tap("НАСТРОЙКИ");CheckLoftTargets();

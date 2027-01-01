@@ -166,7 +166,7 @@ if args.guide:
             render(name).save(args.layout/(name+".png"))
     for path in sorted(args.layout.glob("locale-*.json")):
         render(path.stem).save(path.with_suffix(".png"))
-    for name in ['field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
+    for name in ['home','operations-6','settings-muted','field-home','operations-7','modes-fresh','operations-4','notes','operations-2',
                  'operations-5','gates-basic','operations-3', 'guide-locked','guide-partial','guide-bosses',
                  'trail-resume','trail-choice','trail-victory','story-chapter','signal','field-link','field-offer','ending-1','ending-2',
                  *[p.stem for p in sorted(args.layout.glob('brief-*.json'))], *[f'type-{i}' for i in range(6)],

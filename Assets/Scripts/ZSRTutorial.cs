@@ -30,13 +30,15 @@ namespace ZombieSurvivalRun
             if(ActiveLesson(g,flag)) g.SaveLessons(g.Lessons|flag);
         }
 
+        static bool LessonsEnabled(int flags) => flags>=0 && (flags & ModesLesson)==0;
+
         static Intro NextLesson(ZSRGame g)
         {
 #if UNITY_EDITOR
             if (g.IsTesting && !g.Training) return Intro.None;
 #endif
             int flags=g.Lessons;
-            if(flags<0 || (flags & ModesLesson)!=0)return Intro.None;
+            if(!LessonsEnabled(flags))return Intro.None;
             if(g.ClearedLevel==0)return (flags & HeroLesson)==0 ? Intro.Choose : Intro.First;
             if(g.ClearedLevel==1)
                 return (flags & Rank)==0 && g.WeaponLevel==1 && g.Coins>=g.UpgradeCost
