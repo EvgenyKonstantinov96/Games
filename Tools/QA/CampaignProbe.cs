@@ -478,6 +478,15 @@ static class CampaignProbe
             var previous = new ZSRLevelPlan(level - 1);
             int rank = ZSRLevelPlan.UpgradeCap(level);
             sectorNames.Add(plan.District);
+            foreach (int amount in new[]{8,12,15,16,18,25})
+            {
+                int hit = plan.HitDamage(amount,true,0f);
+                Require(hit > plan.HitDamage(amount,false,0f) && hit >= previous.HitDamage(amount,true,0f), $"Infected hit at {level}");
+                Require(plan.HitDamage(amount,false,0f)==(int)MathF.Round(amount*plan.IncomingDamage), "Hazard changed");
+                Require(plan.HitDamage(amount,true,.24f)<hit && 2*hit < ZSRLevelPlan.HeroHealth(1), "Armor or two-hit survival");
+            }
+            if (level is 1 or 15 or 500 or 1000)
+                Console.WriteLine($"PRESSURE {level}: bite {plan.HitDamage(8,true,0)}, runner {plan.HitDamage(12,true,0)}, brute {plan.HitDamage(25,true,0)}");
             Require(plan.Environment >= 0 && plan.Environment <= 2, $"Environment at {level}");
             Require(plan.Duration >= 66f && plan.Duration < 112f, $"Duration at {level}");
             Require(plan.Speed >= previous.Speed && plan.Speed < 22f, $"Road speed at {level}");

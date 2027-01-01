@@ -17,8 +17,8 @@ namespace ZombieSurvivalRun
         internal Vector3 VisualFeet => model != null ? model.transform.position : transform.position;
         internal float PreviousX { get; private set; }
         public float PositionX => transform.position.x;
-        public int MaxHealth { get; private set; } = 132;
-        public int Health { get; set; } = 132;
+        public int MaxHealth { get; private set; } = ZSRLevelPlan.HeroHealth(0);
+        public int Health { get; set; } = ZSRLevelPlan.HeroHealth(0);
         public int Selection { get; private set; }
         public Vector3 Muzzle => production != null && production.MuzzlePoint != null
             ? production.MuzzlePoint.position
@@ -136,13 +136,13 @@ namespace ZombieSurvivalRun
         public void ResetHero(int selection,WeaponType weaponType)
         {
             Build(selection,weaponType);
-            MaxHealth=selection==0?132:112;Health=MaxHealth;
+            MaxHealth=ZSRLevelPlan.HeroHealth(selection);Health=MaxHealth;
             lateralInput=0;PreviousX=0;transform.position=Vector3.zero;velocityX=0;stride=0;recoil=0;hitT=0;itemTime=0;
             fallbackSteering = default;
             presentation.Reset(0f);
             VisibleTravelX = 0f;
         }
-        internal void Fortify(int rank) { MaxHealth+=rank*5;Health=MaxHealth; }
+        internal void Fortify(int rank) { MaxHealth=ZSRLevelPlan.HeroHealth(Selection,rank);Health=MaxHealth; }
         internal void Steer(float direction)
         {
             lateralInput = Mathf.Clamp(direction, -1f, 1f);
@@ -196,7 +196,7 @@ namespace ZombieSurvivalRun
             if (running && inputStep > 0f)
             {
                 Vector3 position = transform.position;
-                float limit = ZSRHeroGait.LateralLimit(g.PaceScale)*(Selection==1?1.06f:1f);
+                float limit = ZSRHeroGait.LateralLimit(g.PaceScale)*ZSRHeroGait.SideScale(Selection);
                 float startX = position.x;
                 position.x = ZSRHeroGait.MoveHeldLaterally(position.x, lateralInput, ref velocityX, limit, inputStep,
                     ZSRGame.RunLaneLimit);

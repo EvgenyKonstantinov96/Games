@@ -1229,15 +1229,15 @@ ui	Лечение за убийства	Heilung pro Kill
 ui	Рикошет	Abpraller
 ui	Двойные монеты	Doppelte Münzen
 ui	Замедление врагов	Verlangsamt Gegner
-ui	Под ногами трещины. Обойди провал!	Risse im Boden! Lauf um das Loch!
+ui	Осторожно, провал! Обойди его!	Vorsicht, ein Loch! Lauf drum herum!
 ui	Вертолёт падает! Уходи в сторону!	Der Heli stürzt ab! Weich aus!
 ui	Слышишь шипение? От машины подальше!	Hörst du das Zischen? Weg vom Auto!
 ui	Двое у обочины. Прикрою!	Zwei am Rand! Ich decke dich!
 ui	Впереди блокпост. Ищи проход.	Sperre voraus. Such einen Durchgang.
-ui	Вижу человека! Беги к зелёному кресту.	Da ist jemand! Zum grünen Kreuz!
-ui	Догони грузовик рывком в зоне!	Sprinte in der Zone beim Lkw!
+ui	Там выживший! К зелёному кресту!	Ein Überlebender! Zum grünen Kreuz!
+ui	Грузовик! Давай, жми рывок!	Ein Laster! Jetzt sprinten!
 ui	Они уже за спиной. Ускорься!	Sie sind hinter dir! Schneller!
-ui	Свет пропал. Держись в луче фонаря.	Licht aus. Bleib im Lichtkegel.
+ui	Темно… Держись ближе к свету.	Es ist dunkel… Bleib im Licht.
 ui	Справа припасы. Брать рискованно!	Vorräte rechts. Das ist riskant!
 ui	Не получить урон	Nehmen Sie keinen Schaden
 ui	Уничтожить 10 врагов	Tötet 10 Feinde
@@ -1746,8 +1746,8 @@ ui	МУЗЫКА ВКЛ.	MUSIK AN
 story	Баржи вышли в море. Ева вернула детям бумажную рыбу.	Die Kähne fuhren aufs Meer. Eva gab den Kindern den Papierfisch zurück.
 story	Макс трижды стукнул по борту. С каждой баржи ответили.	Max klopfte dreimal an die Bordwand. Von jedem Kahn kam eine Antwort.
 story	Сигнал для двоих	Ein Signal für zwei
-story	Ева, насосная больше не выдержит. Мы неделю одни, а заражённые уже у ограды. Держись рядом.	Eva, das Pumpwerk hält nicht mehr lange. Wir sind seit einer Woche allein. Die Infizierten sind schon am Zaun. Bleib bei mir.
-story	Я взяла папину рацию. На северном шлюзе ещё горят огни. Доберёмся туда вместе.	Ich hab Papas Funkgerät. An der Nordschleuse brennt noch Licht. Wir schaffen es zusammen.
+story	Ева, тихо… Слышишь? Они уже у ограды. Всё, уходим. Дай руку.	Eva, leise… Hörst du das? Sie sind am Zaun. Wir müssen los. Gib mir die Hand.
+story	Макс, я рацию взяла. Папину. Смотри, на шлюзе свет! Там кто-то есть?	Max, ich hab das Funkgerät. Das von Papa. Schau, Licht an der Schleuse! Ist da jemand?
 story	Маяк горит. Ищем три лодки.	Der Leuchtturm ist an. Wir suchen drei Boote.
 story	Лёд в пути. Дай им сигнал!	Eis ist auf dem Weg. Geben Sie ihnen ein Signal!
 story	Третья ещё в тумане!	Der dritte ist noch im Nebel!

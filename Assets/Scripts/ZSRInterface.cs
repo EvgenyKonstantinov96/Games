@@ -782,7 +782,7 @@ namespace ZombieSurvivalRun
             Label("ТЕМП СТРЕЛЬБЫ", 203, 525, 151, 21, 11, TextMuted, TextAnchor.MiddleLeft);
             // Use the same weapon profile the combat loop reads for the selected survivor.
             float rate = 1f / ZSRWeaponProfile.For(g.Weapon).ShotInterval(g.SelectedHero);
-            ButtonCaption(((max ? 132 : 112) + Math.Clamp(g.Read("room1"),0,3)*5) + " HP", 29, 547, 157, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
+            ButtonCaption(ZSRLevelPlan.HeroHealth(max ? 0 : 1, g.Read("room1")) + " HP", 29, 547, 157, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
             ButtonCaption(rate.ToString("0.#", Russian) + " / с", 201, 547, 150, 35, 23, Color.white, TextAnchor.MiddleLeft, content);
             Block("stat divider", 30, 596, 328, 1, new Color(.22f,.29f,.35f));
             Label(max ? "У Макса на 20 HP больше, чем у Евы." : "Ева делает больше выстрелов в секунду из того же оружия.",

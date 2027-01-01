@@ -217,7 +217,7 @@ namespace ZombieSurvivalRun
                 Block("selected hero",0,0,2,60,selected?Gold:Brass,card.transform);
                 Image(Resources.Load<Texture2D>("UI/dialogue_face_"+(hero==0?"max":"eva")),5,5,50,50,true,card.transform);
                 ButtonCaption(name,62,6,59,25,15,selected?Gold:Parchment,TextAnchor.MiddleLeft,card.transform);
-                int hp=(hero==0?132:112)+5*Math.Clamp(g.Read("room1"),0,3);
+                int hp=ZSRLevelPlan.HeroHealth(hero,g.Read("room1"));
                 Label(hp+" HP",121,6,57,25,12,Parchment,TextAnchor.MiddleRight,true,card.transform);
                 for(int n=0;n<5;n++)Block("health",62+24*n,37,21,6,Green,card.transform);
             }

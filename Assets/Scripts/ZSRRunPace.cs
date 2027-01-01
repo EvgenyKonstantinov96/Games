@@ -148,6 +148,7 @@ namespace ZombieSurvivalRun
             (35f + 5f * Math.Clamp((courseBaseSpeed - 11.7f) / (21.68f - 11.7f), 0f, 1f)) / 3.6f;
 
         internal const float RunLateralSpeed = 8.7f;
+        internal static float SideScale(int hero) => hero == 1 ? 1.06f : 1f;
         internal static float LateralLimit(float paceScale) =>
             Mathf.Lerp(4.4f, RunLateralSpeed, Mathf.InverseLerp(ZSRRunPace.WalkScale, 1f, paceScale));
 

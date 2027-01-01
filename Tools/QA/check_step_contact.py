@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as temp:
                         "sealed partial class HeadObserver {" +
                         block((scripts/"ZSRBundledCharacter.cs").read_text(),"void ApplySteering(") + "}}")
     subprocess.run([rt/"dotnet",editor/"DotNetSdkRoslyn/csc.dll","-nologo","-noconfig","-nostdlib",
-                    "-langversion:10",f"-out:{exe}",f"-r:engine={core}",*[f"-r:{p}" for p in shared.glob("*.dll")],
+                    "-optimize+","-langversion:10",f"-out:{exe}",f"-r:engine={core}",*[f"-r:{p}" for p in shared.glob("*.dll")],
                     shim, steering, clock, ROOT/"Tools/QA/StepContactProbe.cs", ROOT/"Tools/QA/FootSpacingProbe.cs", scripts/"ZSRFootPlant.cs",scripts/"ZSRRunPace.cs",
                     scripts/"ZSRUpperBodyAim.cs"],check=True)
     subprocess.run([rt/"dotnet",exe,args.poses.resolve(), *(["--irregular"] if args.irregular else [])],check=True)

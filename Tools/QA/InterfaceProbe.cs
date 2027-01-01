@@ -118,7 +118,7 @@ static partial class Program
   Assert(Find("ПРОДОЛЖИТЬ").transform.children.Select(t=>t.gameObject.GetComponent<Text>())
        .Any(a=>a?.font?.path=="UI/ZSRButtonFont"),"Button uses the bundled bold font");
   Dump(Path.Combine(Output,"home.json"));
-  Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("132 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("112 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
+  Tap("СМЕНИТЬ");Assert(game.State==ZSRState.Heroes,"Home hero shortcut");Tap("МАКС");Assert(game.SelectedHero==0&&HasText("120 HP"),"Full Max portrait selects Max");Tap("ЕВА");Assert(game.SelectedHero==1&&HasText("100 HP"),"Full Eva portrait selects Eva");Dump(Path.Combine(Output,"heroes.json"));
   Tap("ОТКРЫТЬ АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal,"Hero loadout shortcut");
   Assert(HasText("СНАРЯЖЕНИЕ ЕВЫ"),"Arsenal header includes the selected hero");
   int walletBeforeInspection=game.Coins;var equippedBeforeInspection=game.Weapon;
@@ -744,7 +744,7 @@ static partial class Program
   CheckLoftTargets();
   Tap("МАКС"); Assert(game.SelectedHero==0 && Find("КОМНАТА МАКСА").interactable,"Max takes the map");
   game.records["room1"]=2;
-  Tap("ЕВА"); Assert(game.SelectedHero==1 && HasText("142 HP") && HasText("122 HP"),"Eva takes the map and HP reflects clinic rank");
+  Tap("ЕВА"); Assert(game.SelectedHero==1 && HasText("130 HP") && HasText("110 HP"),"Eva takes the map and HP reflects clinic rank");
   game.records.Remove("room1");Draw();
   Dump(Path.Combine(Output,"loft-full.json"));
   game.ClearedLevel=1000; Draw();Dump(Path.Combine(Output,"loft-final.json"));
@@ -1110,7 +1110,7 @@ static partial class Program
   var channel=root.GetComponent<AudioSource>();
   g.Level=1;g.State=ZSRState.Briefing;
   Frame();Frame();
-  Assert(channel.starts==1 && channel.clip.path=="Audio/RadioMax10","Intro once");
+  Assert(radio.Speaking && channel.starts==1 && channel.clip.path=="Audio/RadioMax10","Intro once");
   g.DialogueIndex=1;Frame();
   Assert(channel.starts==2 && channel.clip.path=="Audio/RadioEva10","Eva replaces Max");
   g.State=ZSRState.Playing;Frame();

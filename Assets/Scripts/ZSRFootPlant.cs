@@ -79,7 +79,9 @@ namespace ZombieSurvivalRun
             // End support once the hip has passed the foot by a usable
             // fraction of this rig's stance. Eva has a narrower pelvis.
             float sideReach = hipWidth * .78f;
-            float sideStepReach = sideReach + maxLead;
+            // Eva moves 6% faster sideways. Match reach and grip to her
+            // speed but keep the same braking limit when input ends.
+            float sideStepReach = (sideReach + maxLead) * ZSRHeroGait.SideScale(hero);
             // Use this frame's actual travel when a cut starts. The filtered
             // travel only keeps the next heel placement stable as it lets up.
             float lateralStep = Mathf.Max(Mathf.Abs(lateralTravel), sideMotion * dt);
@@ -107,7 +109,7 @@ namespace ZombieSurvivalRun
             const float hardBraking = 20f; // m/s²
             float braking = Mathf.Clamp01((previousSideSpeed - currentSpeed) / Mathf.Max(.001f, hardBraking * inputStep));
             previousSideSpeed = currentSpeed;
-            float maxLateralTransfer = Mathf.Lerp(ZSRHeroGait.RunLateralSpeed, 7.2f, braking);
+            float maxLateralTransfer = Mathf.Lerp(ZSRHeroGait.RunLateralSpeed * ZSRHeroGait.SideScale(hero), 7.2f, braking);
             float pivot = Mathf.MoveTowards(lateralTravel, 0f, maxLateralTransfer * inputStep);
             // On reversal, a boot may have landed with its lead pointing
             // against the new cut. Allow that margin on the anchor only,
@@ -127,6 +129,10 @@ namespace ZombieSurvivalRun
             float narrow = .09f * hipWidth * sprint * (1f - Mathf.SmoothStep(0f, 1f, sideMotion * .5f));
             if (!leftSupport) a += side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, phase)));
             if (!rightSupport) b -= side * (narrow * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .9f, rightPhase)));
+            // The input can reverse before the airborne ankle lands. Blend in
+            // actor space so this never damps the dodge or slides a support.
+            if (!leftSupport) a = left.SettleSwing(a, dt);
+            if (!rightSupport) b = right.SettleSwing(b, dt);
             // Keep the planted foot fixed. Ease the correction back to equal
             // shares in flight so neither ankle snaps sideways on toe-off.
             float width = Vector3.Dot(b-a, side);
@@ -184,9 +190,26 @@ namespace ZombieSurvivalRun
         Vector3 previousHeel, previousBall, releaseOffset, appliedOffset, supportTarget;
         Quaternion sampledThigh, sampledShin, sampledAnkle;
         bool restorePose, planted;
-        float previousPhase;
-        bool phaseKnown;
+        float previousPhase, lastSide, lastTarget;
+        bool hasSide, phaseKnown;
         internal float StepStance { get; private set; }
+
+        internal Vector3 SettleSwing(Vector3 target, float dt)
+        {
+            float side = target.x - actor.position.x;
+            if (hasSide)
+            {
+                // Integrate a moving target across the frame. Treating it as
+                // stationary injects a speed pulse on short/long frame pairs.
+                float u = 76f * dt;
+                float decay = Mathf.Exp(-u);
+                float from = planted ? lastSide : lastTarget;
+                float lag = (side - from) * (1f - decay) / Mathf.Max(.0001f, u);
+                target.x += Mathf.Clamp((lastSide - from) * decay - lag, -.09f, .09f);
+            }
+            lastTarget = side;
+            return target;
+        }
 
         internal ZSRFootPlant(Transform foot, Transform actor)
         {
@@ -218,7 +241,7 @@ namespace ZombieSurvivalRun
         {
             Restore();
             planted = false;
-            phaseKnown = false;
+            phaseKnown = hasSide = false;
             releaseOffset = appliedOffset = Vector3.zero;
         }
 
@@ -264,10 +287,10 @@ namespace ZombieSurvivalRun
             if (legPhase < stance) return supportTarget;
             if (planted) releaseOffset = appliedOffset;
             float swing = Mathf.Clamp01((legPhase - stance) / (1f - stance));
-            // Recover sideways over 60% of the swing, keeping the faster
+            // Recover sideways over 51% of the swing, keeping the faster
             // vertical and roadwise recovery for toe clearance after push-off.
             Vector3 offset = releaseOffset * (1f - Mathf.SmoothStep(0f, 1f, swing * 2.5f));
-            offset.x = releaseOffset.x * (1f - Mathf.SmoothStep(0f, 1f, swing / .60f));
+            offset.x = releaseOffset.x * (1f - Mathf.SmoothStep(0f, 1f, swing / .51f));
             Vector3 target = ankle.position + offset + Vector3.up * lift +
                 Vector3.right * (lead * Mathf.SmoothStep(0f, 1f, swing));
             // Quaternion interpolation between Run and Walk can dip a free
@@ -294,7 +317,10 @@ namespace ZombieSurvivalRun
                 shin.rotation = Quaternion.FromToRotation(ankle.position - shin.position, end - shin.position) * shin.rotation;
                 ankle.rotation = footOrientation;
             }
-            appliedOffset = ankle.position - before;
+            Vector3 placed = ankle.position;
+            lastSide = placed.x - actor.position.x;
+            hasSide = true;
+            appliedOffset = placed - before;
             appliedOffset.y -= lift;
             // The next support frame only needs the old road anchor when
             // this foot was already grounded. Skip both transforms in flight.

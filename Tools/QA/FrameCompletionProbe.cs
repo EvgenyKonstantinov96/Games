@@ -99,7 +99,8 @@ namespace ZombieSurvivalRun
         public void TakeBlast(int damage,Vector3 at,float pressure) => TakeHit(damage,at);
         public void TakeHit(int damage,Vector3 at) { Hits++; Alive = false; }
     }
-    class Music { public void Mix(int state,float time) {} }
+    class Music { public void Mix(int state,float time,bool speaking) {} }
+    class Radio { public bool Speaking => false; }
     class Audio { public void PlayOneShot(object clip,float volume) {} }
     static class ZSRCombatArt { public static object Surface => null; }
     static class ZSRVisuals
@@ -151,6 +152,7 @@ namespace ZombieSurvivalRun
         readonly ZSRCombatEffects combatEffects = new();
         readonly Audio audioSource = new(); readonly object boomAudio = new();
         readonly Music music = new();
+        readonly Radio radio = new();
         bool IsRunning = true, IsBossLevel, bossSpawned;
         ZSRZombie boss;
         bool BossAlive => boss != null && boss.Alive;

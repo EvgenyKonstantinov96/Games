@@ -205,6 +205,8 @@ class StepContactProbe
             double rmsAcceleration = Math.Sqrt(squaredAcceleration / samples);
             if (samples == 0 || !double.IsFinite(rmsSpeed + rmsAcceleration))
                 throw new Exception("Missing or invalid free-swing samples");
+            if ((scenario == "run" && rmsAcceleration > 12) || (scenario == "surge" && rmsAcceleration > 22))
+                throw new Exception($"Uneven lateral swing on {name} {scenario}");
             Console.WriteLine($"SWING {name} {scenario} n={samples} lateral rms speed={rmsSpeed:F3} m/s, accel={rmsAcceleration:F1} m/s2");
         }
     }
@@ -306,7 +308,7 @@ class StepContactProbe
                 commandedDirection=(beat%2==0?1f:-1f);
                 if(scenario=="releaseReverse"&&seconds-beat*.25f>=.20f)commandedDirection=0f;
             }
-            x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(scale),inputStep,4.3f);
+            x = ZSRHeroGait.MoveHeldLaterally(x,commandedDirection,ref velocity,ZSRHeroGait.LateralLimit(scale) * ZSRHeroGait.SideScale(hero),inputStep,4.3f);
             if (commandedDirection == 0f && x != previousX)
                 throw new Exception("Hero root moved sideways after release");
             if (steering && pressTime>=0f && x>=startX+2.9f && dodge==0f) dodge=seconds+frame-pressTime;

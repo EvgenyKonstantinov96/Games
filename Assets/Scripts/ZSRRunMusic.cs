@@ -7,6 +7,7 @@ namespace ZombieSurvivalRun
         const string VolumeKey = "zsr_music_volume_v1";
         AudioSource menu, run;
         int choice;
+        float speechGain = 1f;
 
         public string Label => choice == 0 ? "МУЗЫКА ВЫКЛ." : choice == 1 ? "МУЗЫКА ТИХО" : "МУЗЫКА ВКЛ.";
 
@@ -37,9 +38,11 @@ namespace ZombieSurvivalRun
             PlayerPrefs.Save();
         }
 
-        public void Mix(ZSRState state, float dt)
+        public void Mix(ZSRState state, float dt, bool speaking)
         {
             float gain = choice == 2 ? .54f : choice == 1 ? .23f : 0f;
+            speechGain = Mathf.MoveTowards(speechGain, speaking ? .66f : 1f, dt * (speaking ? 3f : .8f));
+            gain *= speechGain;
             bool playing = state == ZSRState.Playing;
             bool paused = state == ZSRState.Paused;
             Fade(menu, playing || paused ? 0f : gain * .8f, dt);

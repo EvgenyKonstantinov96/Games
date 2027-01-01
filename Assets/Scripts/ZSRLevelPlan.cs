@@ -58,6 +58,16 @@ namespace ZombieSurvivalRun
             : (IsBoss ? 90f : 73f) + Position * 2f + escalation * 9f;
         internal float BossOvertime => 24f + escalation * 5f;
         internal float IncomingDamage => 1f + escalation * .42f;
+        internal static int HeroHealth(int hero, int infirmary = 0) =>
+            (hero == 0 ? 120 : 100) + 5 * Math.Clamp(infirmary, 0, 3);
+
+        // Only direct infected attacks get the extra pressure. Keep the
+        // existing hazard curve and round once, after armour.
+        internal int HitDamage(int amount, bool infected, float reduction)
+        {
+            float pressure = infected ? 1.12f + .08f * Math.Min(1f, (Level - 1) / 14f) : 1f;
+            return Math.Max(1, (int)MathF.Round(amount * IncomingDamage * (1f - reduction) * pressure));
+        }
         internal float EnemySpeedScale => 1f + escalation * .20f;
         internal float BossAttackDelay => Level <= OriginalLevels ? 3.4f - Level * .03f : 2.95f - escalation * .46f;
         internal float HazardDelay(int index) => Level <= OriginalLevels ? 9f + Roll(4, index) * 5f :

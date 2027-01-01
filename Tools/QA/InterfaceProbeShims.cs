@@ -53,6 +53,7 @@ namespace UnityEngine
  {
     public AudioClip clip;
     public bool playOnAwake,paused,playing;
+    public bool isPlaying => playing && !paused;
     public float spatialBlend,volume;
     public int priority,starts;
     public void Play(){playing=true;starts++;}

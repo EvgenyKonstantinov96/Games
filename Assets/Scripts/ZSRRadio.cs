@@ -8,6 +8,7 @@ namespace ZombieSurvivalRun
     {
         readonly AudioClip[,] clips=new AudioClip[2,11];
         AudioSource channel;
+        internal bool Speaking => channel != null && channel.isPlaying;
         ZSRGame game;
         ExpeditionRun run;
         bool muted,paused;
@@ -20,7 +21,7 @@ namespace ZombieSurvivalRun
             channel.playOnAwake=false;
             channel.spatialBlend=0;
             channel.priority=40;
-            channel.volume=.82f;
+            channel.volume=.69f;
         }
 
         void LateUpdate()

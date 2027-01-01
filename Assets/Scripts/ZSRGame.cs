@@ -260,6 +260,7 @@ namespace ZombieSurvivalRun
         ZSRSupportDrone drone;
         ZSRCombatEffects combatEffects;
         ZSRRunMusic music;
+        ZSRRadio radio;
         readonly AudioClip[] weaponAudio = new AudioClip[4];
         const int WeaponReportCount = 3;
         readonly AudioClip[,] weaponVariations = new AudioClip[4, WeaponReportCount - 1];
@@ -318,7 +319,7 @@ namespace ZombieSurvivalRun
 
 
             music = gameObject.AddComponent<ZSRRunMusic>();
-            gameObject.AddComponent<ZSRRadio>();
+            radio = gameObject.AddComponent<ZSRRadio>();
             for (int i = 0; i < weaponAudio.Length; i++)
             {
                 weaponAudio[i] = Resources.Load<AudioClip>("Audio/" + ((WeaponType)i)) ?? Synth("gun", .12f, 130, 63, .32f);
@@ -841,7 +842,7 @@ namespace ZombieSurvivalRun
 
         internal void LateRunFrame()
         {
-            if (music != null) music.Mix(State, Time.unscaledDeltaTime);
+            if (music != null) music.Mix(State, Time.unscaledDeltaTime, radio != null && radio.Speaking);
             if (IsRunning && FrameStep > 0f)
             {
                 // World contacts and the final hand pose have now been sampled.
@@ -1671,8 +1672,8 @@ namespace ZombieSurvivalRun
                 Notify("ЩИТ ПОГЛОТИЛ УРОН", .9f);
                 return;
             }
-            float reduction = 1f - ArmorReduction(ItemLevel(ItemType.Armor));
-            int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * Plan.IncomingDamage * reduction));
+            bool infected = kind is ZSRDamageKind.Bite or ZSRDamageKind.Claw or ZSRDamageKind.Acid or ZSRDamageKind.Slam;
+            int finalDamage = Plan.HitDamage(amount, infected, ArmorReduction(ItemLevel(ItemType.Armor)));
             hitRecovery = Level > 15 ? .26f : .18f;
             finalDamage = Mathf.Min(Hero.Health, finalDamage);
             Hero.Health -= finalDamage;

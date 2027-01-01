@@ -529,7 +529,7 @@ static class ToxicSpitProbe
         Require(!game.AcidThreat && !fx.MarkVisible && Math.Abs(fx.Corner(-1).z-(fx.Head.z-.95f*game.DepthRatio))<.0001f,
             "Footprint follows the road and clears on impact");
         Require(paceDodge ? Math.Abs(fx.Head.z) > .95f*game.DepthRatio : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
-        int expected = lateralDodge || paceDodge ? 200 : 200 - Mathf.RoundToInt(8 * game.Plan.IncomingDamage);
+        int expected = lateralDodge || paceDodge ? 200 : 200 - (level == 1000 ? 14 : 9);
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.DamageFlash > 0f) == (expected < 200), "Hit feedback only on successful contact");
         if (expected < 200) Require(game.CurrentNotice.StartsWith("КИСЛОТА"), "No stale warning obscures the hit");
@@ -583,10 +583,10 @@ static class ToxicSpitProbe
         for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Active == 6 && fx.Allocated == 6 && fx.Zones.Count == 6, "Projectile pool holds six visible shots");
         for (int i = 0; i < hz; i++) { game.BeginFrame(1f / hz); game.EndFrame(); }
-        Require(fx.Active == 0 && game.Hero.Health == 192 && game.Run.hits == 1,
+        Require(fx.Active == 0 && game.Hero.Health == 191 && game.Run.hits == 1,
             "Six overlapping projectiles resolve but share the early hit recovery window");
         game.HurtPlayer(8);
-        Require(game.Hero.Health == 184 && game.Run.hits == 2, "Recovery must end before a separate hit");
+        Require(game.Hero.Health == 182 && game.Run.hits == 2, "Recovery must end before a separate hit");
         fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Allocated == 6 && fx.Active == 1 && fx.Zones.Count == 6 && fx.Zones[0].Zone.x == 0f, "Reuse disabled line with no extra allocation");
         var hidden = new ZSRCombatEffects();
@@ -724,7 +724,7 @@ static class ToxicSpitProbe
                 if (enemy.gameObject.active) enemy.Step();
                 game.EndFrame();
             }
-            int contactDamage = type == ZombieType.Brute ? 25 : type == ZombieType.Runner ? 12 : 8;
+            int contactDamage = type == ZombieType.Brute ? 28 : type == ZombieType.Runner ? 14 : 9;
             Require(game.Hero.Health == (offset == 0 ? 200 - contactDamage : 200),
                 "Swept melee contact in the occupied lane only");
             if (offset == 0)
@@ -1100,7 +1100,7 @@ static class ToxicSpitProbe
             game.EndFrame();
         }
         Require(game.Packs == (level == 1000 ? 2 : level == 15 ? 1 : 0), "Reinforcements per four attacks");
-        int expectedHealth = 200 - (dodge ? 0 : 4 * Mathf.RoundToInt((level >= 15 ? 18 : 15) * game.Plan.IncomingDamage));
+        int expectedHealth = 200 - (dodge ? 0 : 4 * game.Plan.HitDamage(level >= 15 ? 18 : 15,true,0f));
         Require(game.Strikes.Count == 4 && game.Boss.Attacks == 4 && game.Hero.Health == expectedHealth,
             "Four telegraphed attacks launch and only a player in the strike strip takes damage");
     }
