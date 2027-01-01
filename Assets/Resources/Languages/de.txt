@@ -2922,3 +2922,15 @@ ui	60% HP, полный магазин и щит на 3 с	60% HP, volles Magazi
 ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	MIT WERBUNG WEITER
 ui	ЗАВЕРШИТЬ ЗАБЕГ	LAUF BEENDEN
 ui	ПОЛУЧЕНО	ERHALTEN
+ui	Журнал  •  Уровни	Tagebuch  •  Level
+ui	К СПИСКУ	ZUR LISTE
+ui	ДЕМО РЕКЛАМЫ	WERBEDEMO
+ui	ДОСМОТРЕТЬ	ZU ENDE ANSEHEN
+ui	ВЕРНУТЬ ПРОФИЛЬ	ZURÜCK ZUM PROFIL
+ui	ПРОЙТИ С УРОВНЯ 1	AB LEVEL 1 SPIELEN
+ui	БАННЕР	BANNER
+ui	МЕЖДУ УРОВНЯМИ	ZWISCHEN LEVELS
+ui	ОБУЧЕНИЕ	ANLEITUNG
+ui	УДВОИТЬ МОНЕТЫ	MÜNZEN VERDOPPELN
+ui	Без сети и сохранения	Offline • ohne Speichern
+ui	Монеты  +500	Münzen  +500

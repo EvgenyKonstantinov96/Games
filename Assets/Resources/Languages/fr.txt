@@ -2922,3 +2922,15 @@ ui	60% HP, полный магазин и щит на 3 с	60% HP, chargeur plei
 ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	PUB POUR CONTINUER
 ui	ЗАВЕРШИТЬ ЗАБЕГ	FINIR LA COURSE
 ui	ПОЛУЧЕНО	REÇU
+ui	Журнал  •  Уровни	Journal  •  Niveaux
+ui	К СПИСКУ	RETOUR À LA LISTE
+ui	ДЕМО РЕКЛАМЫ	DÉMO PUB
+ui	ДОСМОТРЕТЬ	VOIR LA FIN
+ui	ВЕРНУТЬ ПРОФИЛЬ	REPRENDRE LE PROFIL
+ui	ПРОЙТИ С УРОВНЯ 1	REJOUER LE NIVEAU 1
+ui	БАННЕР	BANNIÈRE
+ui	МЕЖДУ УРОВНЯМИ	ENTRE LES NIVEAUX
+ui	ОБУЧЕНИЕ	TUTORIEL
+ui	УДВОИТЬ МОНЕТЫ	DOUBLER LES PIÈCES
+ui	Без сети и сохранения	Hors ligne • sans sauvegarde
+ui	Монеты  +500	Pièces  +500

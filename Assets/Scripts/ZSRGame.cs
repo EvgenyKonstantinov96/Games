@@ -18,6 +18,14 @@ namespace ZombieSurvivalRun
     {
 #if UNITY_EDITOR
         Dictionary<string, int> preview;
+        internal bool Training { get; private set; }
+        Dictionary<string,int> suspended;
+        internal void ToggleTraining()
+        {
+            if(Training) { preview=suspended; suspended=null; }
+            else { suspended=preview; preview=new Dictionary<string,int>(); }
+            Training=!Training;
+        }
         internal bool IsTesting => preview != null;
         internal void ToggleTestMode() => preview = IsTesting ? null : new Dictionary<string, int>();
 #endif
@@ -25,6 +33,7 @@ namespace ZombieSurvivalRun
         {
 #if UNITY_EDITOR
             if (IsTesting && preview.TryGetValue(key, out int value)) return value;
+            if (Training) return fallback;
 #endif
             return PlayerPrefs.GetInt(key, fallback);
         }
@@ -1891,10 +1900,20 @@ namespace ZombieSurvivalRun
         public void Retry() { pending=Run.route; pendingHorde=Run.horde; StartLevel(Level); }
 #if UNITY_EDITOR
         internal bool IsTesting => progressStore.IsTesting;
+        internal bool Training => progressStore.Training;
+        int returnLevel,returnUnlocked;
+        internal void ToggleTraining()
+        {
+            if(State!=ZSRState.Menu)return;
+            if(!Training) {returnLevel=Level;returnUnlocked=UnlockedLevel;}
+            progressStore.ToggleTraining();
+            LoadProgress();
+            if(!Training) {UnlockedLevel=returnUnlocked;SelectLevel(returnLevel);}
+        }
 
         public void ToggleTestProgress()
         {
-            if (State != ZSRState.Levels) return;
+            if (State != ZSRState.Levels || Training) return;
             progressStore.ToggleTestMode();
             if (IsTesting) UnlockedLevel = MaxLevels;
             else LoadProgress();

@@ -2922,3 +2922,15 @@ ui	60% HP, полный магазин и щит на 3 с	60% HP, cargador llen
 ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	VER ANUNCIO Y SEGUIR
 ui	ЗАВЕРШИТЬ ЗАБЕГ	TERMINAR CARRERA
 ui	ПОЛУЧЕНО	RECIBIDO
+ui	Журнал  •  Уровни	Diario  •  Niveles
+ui	К СПИСКУ	VOLVER A LA LISTA
+ui	ДЕМО РЕКЛАМЫ	DEMO DE ANUNCIOS
+ui	ДОСМОТРЕТЬ	VER HASTA EL FINAL
+ui	ВЕРНУТЬ ПРОФИЛЬ	VOLVER AL PERFIL
+ui	ПРОЙТИ С УРОВНЯ 1	EMPEZAR EN EL NIVEL 1
+ui	БАННЕР	BANNER
+ui	МЕЖДУ УРОВНЯМИ	ENTRE NIVELES
+ui	ОБУЧЕНИЕ	TUTORIAL
+ui	УДВОИТЬ МОНЕТЫ	DUPLICAR MONEDAS
+ui	Без сети и сохранения	Sin conexión ni guardado
+ui	Монеты  +500	Monedas  +500

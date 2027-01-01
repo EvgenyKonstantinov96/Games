@@ -208,6 +208,8 @@ namespace ZombieSurvivalRun {
    public void GoMenu()=>State=ZSRState.Menu;public void GoHeroes()=>State=ZSRState.Heroes;public void GoArsenal()=>State=ZSRState.Arsenal;public void GoBonuses()=>State=ZSRState.Bonuses;public void GoItems()=>State=ZSRState.Items;public void GoLevels()=>State=ZSRState.Levels;
    public void TogglePause()=>State=State==ZSRState.Playing?ZSRState.Paused:ZSRState.Playing;public void Retry()=>StartLevel(Level);public void NextLevel()=>StartLevel(Level+1);
    public bool IsTesting { get; private set; }
+   public bool Training;
+   public void ToggleTraining(){ Training=!Training; IsTesting=Training; }
    public void ToggleTestProgress()=>IsTesting=!IsTesting;
    public int ItemLevel(ItemType i)=>items.GetValueOrDefault(i,1);public int ItemUpgradeCost(ItemType i)=>(i switch {ItemType.Medkit=>950,ItemType.Grenade=>1100,ItemType.Drone=>1350,_=>1500})*ItemLevel(i);public string ItemDescription(ItemType i)=>"Уровень модуля";public void UpgradeItem(ItemType i){Coins-=ItemUpgradeCost(i);items[i]=ItemLevel(i)+1;} public void UpgradeWeapon(){} public bool WeaponLevelUnlocked(WeaponType w)=>UnlockedLevel>=WeaponUnlockLevel(w); public bool WeaponOwned(WeaponType w)=>ownedWeapons.Contains(w); public int WeaponUnlockLevel(WeaponType w)=>ZSRWeaponProfile.For(w).UnlockLevel; public int WeaponPrice(WeaponType w)=>ZSRWeaponProfile.For(w).Price;
    public int MedkitCalls,GrenadeCalls,DroneCalls;

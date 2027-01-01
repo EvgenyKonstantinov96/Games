@@ -901,6 +901,25 @@ static partial class Program
 #if ZSR_AD_TEST
   CheckAds();
 #endif
+#if !ZSR_AD_TEST
+  game.GoMenu();Draw();
+  Dump(Path.Combine(Output,"preview-home.json"));
+  Tap("ОБУЧЕНИЕ"); Dump(Path.Combine(Output,"preview-training.json"));
+  Tap("ЗАКРЫТЬ");Tap("ДЕМО РЕКЛАМЫ");
+  Dump(Path.Combine(Output,"preview-demo.json"));
+  int wallet=game.Coins;
+  Tap("ПОДАРОК");Dump(Path.Combine(Output,"preview-gift.json"));Tap("РЕКЛАМА   +100");Tap("ДОСМОТРЕТЬ");
+  Tap("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ");Tap("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ");Tap("ДОСМОТРЕТЬ");Tap("К СПИСКУ");
+  Tap("УДВОИТЬ МОНЕТЫ");Tap("РЕКЛАМА   ×2   +500");Tap("ДОСМОТРЕТЬ");
+  Tap("МЕЖДУ УРОВНЯМИ");Tap("ЗАКРЫТЬ");Tap("БАННЕР");Tap("К СПИСКУ");
+  Assert(game.Coins==wallet && HasText("Монеты  +600"),"Demo leaked balance");
+  Tap("В МЕНЮ");
+  Tap("ДЕМО РЕКЛАМЫ");Tap("ПОДАРОК");Tap("РЕКЛАМА   +100");Tap("К СПИСКУ");
+  Assert(HasText("Монеты  +0") && game.Coins==wallet,"Demo reset and skip");Tap("В МЕНЮ");
+  Tap("ОБУЧЕНИЕ");Tap("ПРОЙТИ С УРОВНЯ 1");Assert(game.Training,"Training entry");
+  Tap("ВЕРНУТЬ ПРОФИЛЬ");Assert(!game.Training,"Training exit");
+  Console.WriteLine("DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.");
+#endif
   CheckLanguages();
   CheckRadio();
   Console.WriteLine("OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.");
@@ -946,9 +965,9 @@ static partial class Program
   Assert(game.Lessons==7 && !HasText("ПОКАЗАТЬ"),"No spending suggestion without coins");
   game.Coins=20758;game.ClearedLevel=24;game.Level=game.UnlockedLevel=25;Draw();
   Tap("ПОКАЗАТЬ");Assert(game.State==ZSRState.Arsenal,"Free rifle cue");
-  game.GoMenu();Draw();Tap("?");Tap("БЕЗ ПОДСКАЗОК");
+  game.GoMenu();Draw();Tap("ОБУЧЕНИЕ");Tap("БЕЗ ПОДСКАЗОК");
   Assert(game.Lessons<0 && !HasText("ПОКАЗАТЬ"),"Opt out");
-  Tap("?");Tap("ПОДСКАЗКИ СНАЧАЛА");Assert(game.Lessons==0,"Opt in");
+  Tap("ОБУЧЕНИЕ");Tap("ПОДСКАЗКИ СНАЧАЛА");Assert(game.Lessons==0,"Opt in");
   game.records.Remove("lessons");game.ClearedLevel=150;game.Level=game.UnlockedLevel=151;
   game.Weapon=WeaponType.Rifle;game.SelectedHero=1;Draw();
   Assert(!HasText("ПОКАЗАТЬ"),"Legacy profile");

@@ -72,6 +72,14 @@ static class ArsenalProbe
         var saved = new Dictionary<string, int>(PlayerPrefs.Values);
         var game = new ZSRGame();
         game.Load();
+        game.State=ZSRState.Menu;
+        game.ToggleTraining();
+        Require(game.Training && game.Plan.Level==1 && game.UnlockedLevel==1 && game.Coins==2200 && game.Lessons==0,"Training reset");
+        game.SelectHero(1);game.SaveLessons(3);game.Coins=55;
+        game.ToggleTraining();
+        Require(!game.IsTesting && game.Plan.Level==26 && game.Coins==250000 && game.SelectedHero==0 && PlayerPrefs.Saves==0,"Training restore");
+        Console.WriteLine("TRAINING PASS: level 26 -> 1 -> 26, hero, coins and lessons isolated.");
+        game.State=ZSRState.Levels;
         game.ToggleTestProgress();
         Require(game.IsTesting && game.UnlockedLevel == 1000, "Test play did not unlock the map");
         game.SelectLevel(1000);

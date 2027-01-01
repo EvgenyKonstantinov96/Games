@@ -19,7 +19,7 @@ namespace ZombieSurvivalRun
         static bool ActiveLesson(ZSRGame g,int flag)
         {
 #if UNITY_EDITOR
-            if (g.IsTesting) return false;
+            if (g.IsTesting && !g.Training) return false;
 #endif
             return (g.Lessons & flag)!=flag;
         }
@@ -98,7 +98,7 @@ namespace ZombieSurvivalRun
 
         void HomeLesson(ZSRGame g)
         {
-            Button("?",326,128,54,44,Cyan,()=>handbook=true,19);
+            Button("ОБУЧЕНИЕ",155,79,161,44,Cyan,()=>handbook=true,14);
             int id=NextLesson(g);
             if(id==0 || !ActiveLesson(g,id) || (id==Launch && g.Level!=1))return;
             HudFrame("First steps",16,282,358,125,Gold);
@@ -142,6 +142,12 @@ namespace ZombieSurvivalRun
             Step(1,"W / S","Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.");
             Step(2,"×2 / HP","Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.");
             Step(3,"Q","Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.");
+#if UNITY_EDITOR
+            if(!briefing)
+                Button(g.Training?"ВЕРНУТЬ ПРОФИЛЬ":"ПРОЙТИ С УРОВНЯ 1",28,49,334,47,Orange,()=>{
+                    g.ToggleTraining();handbook=false;levelPage=g.Plan.Sector;
+                },15);
+#endif
             if(briefing)
             {
                 Button("НАЧАТЬ ЗАБЕГ",28,586,334,60,Orange,()=>{
@@ -165,7 +171,7 @@ namespace ZombieSurvivalRun
             coach=null;
             if(!g.Run.Campaign || g.Level>3 || g.ClearedLevel>=g.Level || g.Lessons<0 || !g.IsRunning)return;
 #if UNITY_EDITOR
-            if(g.IsTesting)return;
+            if(g.IsTesting && !g.Training)return;
 #endif
             coachPlate=HudFrame("Field lesson",33,147,324,49,HudRim);
             coach=Label("",7,1,310,47,14,Color.white,parent:coachPlate);

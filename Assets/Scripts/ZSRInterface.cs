@@ -171,6 +171,9 @@ namespace ZombieSurvivalRun
 #endif
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
+#if UNITY_EDITOR
+                if(demoPage!=0){demoPage=0;Invalidate();return;}
+#endif
                 if (handbook) { handbook=false; Invalidate(); }
                 else if (showControls) { showControls=false; Invalidate(); }
                 else if (choosingLanguage) { choosingLanguage=false; Invalidate(); }
@@ -608,6 +611,10 @@ namespace ZombieSurvivalRun
 #if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             if(g.GiftOpen && g.State==ZSRState.Menu){ GiftScreen(g);return; }
 #endif
+#if UNITY_EDITOR
+            if(g.State!=ZSRState.Menu)demoPage=0;
+            if(demoPage!=0){DemoScreen(g);return;}
+#endif
             if (handbook) { ControlsLesson(g); return; }
             if (choosingLanguage)
             {
@@ -694,7 +701,7 @@ namespace ZombieSurvivalRun
             if (survivorsArt == null && heroCovers[selected] == null)
                 heroCovers[selected] = Resources.Load<Texture2D>("UI/campaign_cover_" + (selected == 0 ? "max" : "eva"));
             var cover = survivorsArt ?? heroCovers[selected] ?? (selected == 0 ? artMax : artEva);
-            Image(cover, 0, 70, W, 409);
+            Image(cover, 0, 127, W, 352);
             if (titleArt != null) Image(titleArt, 10, 5, 202, 61, false);
             else HudCaption("ZOMBIE SURVIVAL RUN", 10, 9, 200, 46, 17, TextAnchor.MiddleLeft, content);
             Wallet(g.Coins, 210, 14);
@@ -704,9 +711,13 @@ namespace ZombieSurvivalRun
 #if UNITY_EDITOR
             if (g.IsTesting)
             {
-                Block("test session", 0, 70, W, 25, Dark);
-                Label(TestNotice, 5, 70, 380, 24, 13, Gold);
+                Block("test session", 5, 230, 380, 28, Dark);
+                Label(TestNotice, 5, 230, 380, 28, 13, Gold);
             }
+            if(g.Training)Button("ВЕРНУТЬ ПРОФИЛЬ",12,181,173,44,Cyan,()=>{g.ToggleTraining();levelPage=g.Plan.Sector;},13);
+#if !ZSR_AD_TEST
+            Button("ДЕМО РЕКЛАМЫ",12,79,134,44,Orange,()=>{demoPage=1;demoCoins=0;demoStep=0;},12);
+#endif
 #endif
 #if (UNITY_ANDROID && !UNITY_EDITOR) || ZSR_AD_TEST
             Button("ПОДАРОК",12,79,111,44,Cyan,()=>{g.AdError=false;g.GiftOpen=true;},14);
@@ -990,7 +1001,7 @@ namespace ZombieSurvivalRun
         {
             TitleBar("КАМПАНИЯ", g);
 #if UNITY_EDITOR
-            Button(g.IsTesting ? "ВЫЙТИ" : "ТЕСТ", 295, 16, 77, 50, g.IsTesting ? Orange : Cyan, () =>
+            if(!g.Training)Button(g.IsTesting ? "ВЫЙТИ" : "ТЕСТ", 295, 16, 77, 50, g.IsTesting ? Orange : Cyan, () =>
             {
                 g.ToggleTestProgress();
                 levelPage = g.Plan.Sector;

@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as folder:
     assembly=folder/'InterfaceProbe.dll'
     assembly.with_suffix('.runtimeconfig.json').write_text(json.dumps({
         'runtimeOptions':{'framework':{'name':'Microsoft.NETCore.App','version':shared.name}}}))
-    sources=['ZSRTutorial','ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
+    sources=['ZSRAdScreens','ZSRAdPolicy','ZSRTutorial','ZSRLocale','ZSRApartmentPlan','ZSRRadio','ZSROperations','ZSRFieldGuide','ZSRExpedition','ZSRInterface','ZSRCampaignStyle','ZSRStory', 'ZSRChronicle','ZSRLevelPlan','ZSRWeaponProfile','ZSRWorkshop']
     base=(ROOT/'Assets/Scripts/ZSRBase.cs').read_text()
     pace_source=(ROOT/'Assets/Scripts/ZSRRunPace.cs').read_text()
     pace_compile=folder/'Pace.cs'
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as folder:
         block(pace_source,'internal enum ZSRPace') + block(pace_source,'internal sealed class ZSRRunPace') +
         block((ROOT/'Assets/Scripts/ZSRInfectedMotion.cs').read_text(),'internal readonly struct ZSRBossStrike') + ' }')
     if args.ads:
-        sources.extend(['ZSRAdvertising','ZSRAdScreens','ZSRAdPolicy'])
+        sources.append('ZSRAdvertising')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
         '-define:UNITY_EDITOR'+(',ZSR_AD_TEST' if args.ads else ''),'-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],

@@ -17,9 +17,9 @@ methods='\n'.join([expression(game,s) for s in (
  'public int WeaponUnlockLevel(', 'public int WeaponPrice(', 'public bool WeaponLevelUnlocked(',
  'public bool WeaponOwned(', 'internal int WeaponLevelFor(', 'internal int WeaponUpgradeCost(')])
 methods+='\n'+'\n'.join(expression(game,s) for s in (
-    'readonly ZSRProgressStore progressStore', 'internal bool IsTesting => progressStore.',
+    'readonly ZSRProgressStore progressStore', 'internal bool IsTesting => progressStore.', 'internal bool Training => progressStore.',
     'internal static int MaximumItemRank(', 'internal int ItemUpgradeCap(', 'public int ItemLevel('))
-methods+='\n'+'\n'.join(block(game,s) for s in (
+methods+='\nint returnLevel,returnUnlocked;\n'+block(game[game.index('public sealed partial class ZSRGame'):],'internal void ToggleTraining()')+'\n'+'\n'.join(block(game,s) for s in (
     'public void SelectWeapon(', 'internal void UpgradeWeapon(WeaponType', 'void LoadProgress()',
     'public void SelectHero(', 'public void SelectLevel(', 'public void ToggleTestProgress()',
     'public void UpgradeItem(', 'public int ItemUpgradeCost(', 'void Finish(bool victory)'))

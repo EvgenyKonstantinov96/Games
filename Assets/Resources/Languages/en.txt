@@ -2922,3 +2922,15 @@ ui	60% HP, полный магазин и щит на 3 с	60% HP, full magazine
 ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	WATCH AD TO CONTINUE
 ui	ЗАВЕРШИТЬ ЗАБЕГ	END RUN
 ui	ПОЛУЧЕНО	CLAIMED
+ui	Журнал  •  Уровни	Journal  •  Levels
+ui	К СПИСКУ	BACK TO LIST
+ui	ДЕМО РЕКЛАМЫ	AD PREVIEW
+ui	ДОСМОТРЕТЬ	FINISH AD
+ui	ВЕРНУТЬ ПРОФИЛЬ	RESTORE PROFILE
+ui	ПРОЙТИ С УРОВНЯ 1	START AT LEVEL 1
+ui	БАННЕР	BANNER
+ui	МЕЖДУ УРОВНЯМИ	BETWEEN LEVELS
+ui	ОБУЧЕНИЕ	TUTORIAL
+ui	УДВОИТЬ МОНЕТЫ	DOUBLE COINS
+ui	Без сети и сохранения	Offline • no saves
+ui	Монеты  +500	Coins  +500

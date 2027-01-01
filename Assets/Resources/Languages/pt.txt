@@ -2922,3 +2922,15 @@ ui	60% HP, полный магазин и щит на 3 с	60% HP, pente cheio e
 ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	VER ANÚNCIO E CONTINUAR
 ui	ЗАВЕРШИТЬ ЗАБЕГ	ENCERRAR CORRIDA
 ui	ПОЛУЧЕНО	RECEBIDO
+ui	Журнал  •  Уровни	Diário  •  Níveis
+ui	К СПИСКУ	VOLTAR À LISTA
+ui	ДЕМО РЕКЛАМЫ	DEMO DE ANÚNCIOS
+ui	ДОСМОТРЕТЬ	VER ATÉ O FIM
+ui	ВЕРНУТЬ ПРОФИЛЬ	VOLTAR AO PERFIL
+ui	ПРОЙТИ С УРОВНЯ 1	COMEÇAR NO NÍVEL 1
+ui	БАННЕР	BANNER
+ui	МЕЖДУ УРОВНЯМИ	ENTRE AS FASES
+ui	ОБУЧЕНИЕ	TUTORIAL
+ui	УДВОИТЬ МОНЕТЫ	DOBRAR MOEDAS
+ui	Без сети и сохранения	Offline • sem salvar
+ui	Монеты  +500	Moedas  +500
