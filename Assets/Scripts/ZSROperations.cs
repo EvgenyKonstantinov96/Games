@@ -244,6 +244,16 @@ namespace ZombieSurvivalRun
             }
             Resident(6,true,Expedition.MedicAt,"ЛИДА","Аптечка лечит на 10 HP больше");
             Resident(198,false,Expedition.MechanicAt,"СЕМЁН","Скидка 10% на модули оружия");
+            if(NextLesson(g) is Intro.Shelter or Intro.Third)
+            {
+                Complete(g,ShelterLesson);
+                HudFrame("Apartment tip",9,351,372,151,Brass);
+                Label("После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.",
+                    21,355,348,89,15,Parchment,TextAnchor.MiddleLeft);
+                Button("ПРОПУСТИТЬ",21,448,145,46,Cyan,()=>g.SaveLessons(-1),12);
+                firstButton=Button("УРОВЕНЬ 3",175,448,193,46,Orange,()=>VisitLesson(g,Intro.Third),15);
+                return;
+            }
             Button("В ЗАБЕГ",8,688,374,56,Orange,()=>g.Launch(Route.Campaign),22);
         }
 

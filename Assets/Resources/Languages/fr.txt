@@ -2934,3 +2934,18 @@ ui	ОБУЧЕНИЕ	TUTORIEL
 ui	УДВОИТЬ МОНЕТЫ	DOUBLER LES PIÈCES
 ui	Без сети и сохранения	Hors ligne • sans sauvegarde
 ui	Монеты  +500	Pièces  +500
+ui	ВЫБРАТЬ ГЕРОЯ	CHOISIR UN HÉROS
+ui	УРОВЕНЬ 2	NIVEAU 2
+ui	УРОВЕНЬ 3	NIVEAU 3
+ui	В УБЕЖИЩЕ	VERS L’ABRI
+ui	К РЕЖИМАМ	VOIR LES MODES
+ui	В АРСЕНАЛ	À L’ARSENAL
+ui	КАК ИГРАТЬ	COMMENT JOUER
+ui	Макс и Ева остались одни. Помоги им вырваться из города. Сначала выбери героя.	Max et Eva sont seuls. Aide-les à quitter la ville. Choisis un héros.
+ui	Веди героя влево и вправо. Он стреляет сам. Доберись до конца дороги.	Va à gauche ou à droite. Le tir est automatique. Atteins le bout de la route.
+ui	Монеты за забег уже на счету. На них можно усилить оружие и бонусы. Улучши пистолет в арсенале.	Pièces reçues ! Améliore tes armes et bonus. Commence par le pistolet à l’arsenal.
+ui	Новые улучшения откроются с уровнями. На втором попробуй рывок и замедление.	Avance pour débloquer des améliorations. Au niveau 2, accélère puis ralentis.
+ui	Макс и Ева забаррикадировали квартиру на 17-м этаже. Загляни в убежище.	Max et Eva ont barricadé un appartement au 17e étage. Visite leur abri.
+ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	Au niveau 3, les rampants arrivent. Surveille la route et prépare ta trousse.
+ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	Envie de changer ? Essaie la survie ou la chasse aux boss. Ta campagne est sauvegardée.
+ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	Après le niveau 25, Lida ouvre l’infirmerie. Après le 115, Semion aide avec les armes. Pour l’instant, vous êtes seuls.

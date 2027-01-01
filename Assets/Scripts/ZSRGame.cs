@@ -1239,7 +1239,7 @@ namespace ZombieSurvivalRun
             int count = Plan.WaveSize(wave + Run.WaveOffset);
             for (int i = 0; i < count; i++)
             {
-                var unit = Plan.WaveUnit(wave + Run.WaveOffset, i);
+                var unit = Plan.WaveUnit(wave + Run.WaveOffset, i, Run.Campaign);
                 var strain=VariantFor(wave,i);
                 if(strain==Strain.Normal)SpawnEnemy(unit.kind, unit.x, unit.z);
                 else SpawnVariant(strain,unit.x,unit.z);
@@ -1748,6 +1748,9 @@ namespace ZombieSurvivalRun
             if (victory && Run.Campaign)
             {
                 UnlockedLevel = Mathf.Max(UnlockedLevel, Mathf.Min(MaxLevels, Level + 1));
+                // Persist the opt-in even if level 1 was entered directly via
+                // the level grid, before the default changes for legacy saves.
+                if (ClearedLevel==0) Write("lessons",Lessons);
                 ClearedLevel = Mathf.Max(ClearedLevel, Level);
                 progressStore.SetInt("zsr40_story_cleared", ClearedLevel);
                 progressStore.SetInt("zsr40_unlocked", UnlockedLevel);

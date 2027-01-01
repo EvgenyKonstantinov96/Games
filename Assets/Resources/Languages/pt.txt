@@ -2934,3 +2934,18 @@ ui	ОБУЧЕНИЕ	TUTORIAL
 ui	УДВОИТЬ МОНЕТЫ	DOBRAR MOEDAS
 ui	Без сети и сохранения	Offline • sem salvar
 ui	Монеты  +500	Moedas  +500
+ui	ВЫБРАТЬ ГЕРОЯ	ESCOLHER HERÓI
+ui	УРОВЕНЬ 2	NÍVEL 2
+ui	УРОВЕНЬ 3	NÍVEL 3
+ui	В УБЕЖИЩЕ	IR AO ABRIGO
+ui	К РЕЖИМАМ	VER MODOS
+ui	В АРСЕНАЛ	IR AO ARSENAL
+ui	КАК ИГРАТЬ	COMO JOGAR
+ui	Макс и Ева остались одни. Помоги им вырваться из города. Сначала выбери героя.	Max e Eva estão sozinhos. Ajude-os a fugir da cidade. Escolha um herói.
+ui	Веди героя влево и вправо. Он стреляет сам. Доберись до конца дороги.	Mova-se para os lados. O herói atira sozinho. Chegue ao fim da estrada.
+ui	Монеты за забег уже на счету. На них можно усилить оружие и бонусы. Улучши пистолет в арсенале.	Moedas recebidas! Melhore armas e bônus. Melhore a pistola no arsenal.
+ui	Новые улучшения откроются с уровнями. На втором попробуй рывок и замедление.	Avance para liberar melhorias. Teste o impulso e o freio no nível 2.
+ui	Макс и Ева забаррикадировали квартиру на 17-м этаже. Загляни в убежище.	Max e Eva se abrigaram no 17º andar. Visite o apartamento.
+ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	No nível 3 surgem rastejantes. Olhe a estrada e prepare o kit médico.
+ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	Que tal mudar? Tente Sobrevivência ou Caça aos chefes. A campanha fica salva.
+ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	Após o nível 25 Lida abre a enfermaria. Após o 115 Semyon ajuda com armas. Por enquanto, só vocês dois.

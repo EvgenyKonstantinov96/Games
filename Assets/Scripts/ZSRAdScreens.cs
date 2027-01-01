@@ -14,6 +14,8 @@ namespace ZombieSurvivalRun
             giftDayShown=Expedition.Day;
             int step=g.GiftStep;
             bool available=g.GiftAvailable;
+            if(ZSRAdPolicy.Units(UnityEngine.Debug.isDebugBuild)==ZSRAdPolicy.Demo)
+                Label("YANDEX  •  TEST",30,90,330,38,16,Gold);
             DrawGift(step,available,g.Ads.Ready(Placement.Gift),g.AdError,()=>g.RequestAd(Placement.Gift),()=>g.GiftOpen=false);
         }
         void RescueScreen(ZSRGame g) => DrawRescue(g.Ads.Ready(Placement.Rescue),()=>g.RequestAd(Placement.Rescue),g.DeclineRescue);

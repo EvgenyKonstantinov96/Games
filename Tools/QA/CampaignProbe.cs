@@ -477,6 +477,21 @@ static class CampaignProbe
             var plan = new ZSRLevelPlan(level);
             var previous = new ZSRLevelPlan(level - 1);
             int rank = ZSRLevelPlan.UpgradeCap(level);
+            if(level<=12)
+            {
+                var unlock = new[]{1,2,4,8,6,3};
+                for(int i=0;i<unlock.Length;i++)
+                    Require(plan.CampaignEnemy((ZombieType)i)==(level<unlock[i]?ZombieType.Walker:(ZombieType)i),"Packs and pursuit");
+                for(int wave=0;wave<32;wave++)
+                for(int slot=0;slot<plan.WaveSize(wave);slot++)
+                {
+                    var kind=plan.WaveUnit(wave,slot).kind;
+                    Require(level>=unlock[(int)kind],"Early encounter "+kind);
+                }
+                for(int kind=1;kind<unlock.Length;kind++)
+                    if(level==unlock[kind]) Require((int)plan.WaveUnit(1,1).kind==kind,"Guaranteed debut");
+                if(level==12) Console.WriteLine("ROSTER PASS: 12 levels, 32 waves each, 5 guaranteed introductions.");
+            }
             sectorNames.Add(plan.District);
             foreach (int amount in new[]{8,12,15,16,18,25})
             {

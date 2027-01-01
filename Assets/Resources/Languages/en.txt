@@ -2934,3 +2934,18 @@ ui	ОБУЧЕНИЕ	TUTORIAL
 ui	УДВОИТЬ МОНЕТЫ	DOUBLE COINS
 ui	Без сети и сохранения	Offline • no saves
 ui	Монеты  +500	Coins  +500
+ui	ВЫБРАТЬ ГЕРОЯ	CHOOSE A HERO
+ui	УРОВЕНЬ 2	LEVEL 2
+ui	УРОВЕНЬ 3	LEVEL 3
+ui	В УБЕЖИЩЕ	VISIT SHELTER
+ui	К РЕЖИМАМ	VIEW MODES
+ui	В АРСЕНАЛ	TO THE ARSENAL
+ui	КАК ИГРАТЬ	HOW TO PLAY
+ui	Макс и Ева остались одни. Помоги им вырваться из города. Сначала выбери героя.	Max and Eva are alone. Help them escape the city. Choose a hero first.
+ui	Веди героя влево и вправо. Он стреляет сам. Доберись до конца дороги.	Steer left and right. Your hero fires automatically. Reach the end of the road.
+ui	Монеты за забег уже на счету. На них можно усилить оружие и бонусы. Улучши пистолет в арсенале.	Coins banked! Spend them on weapons or boosts. Upgrade your pistol in the arsenal.
+ui	Новые улучшения откроются с уровнями. На втором попробуй рывок и замедление.	More upgrades unlock as you progress. Try dashing and slowing down on level 2.
+ui	Макс и Ева забаррикадировали квартиру на 17-м этаже. Загляни в убежище.	Max and Eva barricaded an apartment on floor 17. Visit their shelter.
+ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	Crawlers arrive on level 3. Watch the road and keep a medkit handy.
+ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	Want a change? Try Survival or Boss Hunt. Your campaign progress is safe.
+ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	After level 25 Lida opens the clinic. After 115 Semyon helps with weapons. For now it's just you two.

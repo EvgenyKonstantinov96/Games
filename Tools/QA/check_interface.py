@@ -12,7 +12,10 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--unity-data',type=Path,required=True)
 parser.add_argument('--output',type=Path,help='Optional output directory for layout JSON previews')
 parser.add_argument('--ads',action='store_true',help='Exercise Android ad paths with simulated SDK callbacks')
+parser.add_argument('--play-demo',action='store_true',help='Test signature-independent closed track selection with --ads')
 args=parser.parse_args()
+if args.play_demo and not args.ads:
+    parser.error('--play-demo requires --ads')
 data=args.unity_data.resolve()
 runtime=data/'NetCoreRuntime'
 shared=max((runtime/'shared/Microsoft.NETCore.App').iterdir(),key=lambda p:tuple(map(int,p.name.split('.'))))
@@ -37,7 +40,7 @@ with tempfile.TemporaryDirectory() as folder:
     if args.ads:
         sources.append('ZSRAdvertising')
     subprocess.run([runtime/'dotnet',data/'DotNetSdkRoslyn/csc.dll','-nologo','-noconfig','-nostdlib',
-        '-define:UNITY_EDITOR'+(',ZSR_AD_TEST' if args.ads else ''),'-langversion:10.0',f'-out:{assembly}',
+        '-define:UNITY_EDITOR'+(',ZSR_AD_TEST' if args.ads else '')+(',ZSR_PLAY_DEMO' if args.play_demo else ''),'-langversion:10.0',f'-out:{assembly}',
         *[f'-r:{p}' for p in shared.glob('*.dll')],
         pace_compile,*([ROOT/'Tools/QA/AdProbe.cs'] if args.ads else []),ROOT/'Tools/QA/InterfaceProbeShims.cs',ROOT/'Tools/QA/InterfaceProbe.cs',
         *[ROOT/'Assets/Scripts'/(name+'.cs') for name in sources]],check=True)

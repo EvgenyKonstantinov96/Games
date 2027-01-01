@@ -381,6 +381,9 @@ static class ArsenalProbe
         PlayerPrefs.Reset();
         var newSave=new ZSRGame();
         Require(newSave.Lessons==0 && new ZSRGame{ClearedLevel=5}.Lessons==-1,"Legacy profiles opt in");
+        newSave.Load();newSave.Win();
+        var restored=new ZSRGame();restored.Load();
+        Require(restored.ClearedLevel==1 && restored.Lessons==0 && restored.Plan.Level==2,"First victory keeps lessons after restart");
         newSave.SaveLessons(7);
         Require(new ZSRGame{ClearedLevel=1}.Lessons==7,"Lesson progress after restart");
         newSave.SaveLessons(-1);

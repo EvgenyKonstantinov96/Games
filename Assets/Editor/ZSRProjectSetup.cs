@@ -125,7 +125,7 @@ namespace ZombieSurvivalRun.EditorTools
                 PlayerSettings.companyName="Zombie Survival Studio";
                 PlayerSettings.productName="Zombie Survival Run";
                 PlayerSettings.defaultInterfaceOrientation=UIOrientation.Portrait;
-                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,"com.zombiesurvival.run3d");
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,ZSRPlayBuild.ApplicationId);
                 ZSRRigClipGenerator.Ensure();
                 AssetDatabase.SaveAssets();
                 Debug.Log("[ZSR 0.8] Ready. Open Zombie Survival Run 0.8 > 2 • Open Game and press Play. Enable new Input System if Unity prompts.");

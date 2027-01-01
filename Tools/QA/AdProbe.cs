@@ -12,7 +12,8 @@ namespace UnityEngine
   public static int calls,token;
   public static readonly Queue<string> messages=new();
   public AndroidJavaObject(){}
-  public AndroidJavaObject(params object[] args){}
+  public static string units;
+  public AndroidJavaObject(params object[] args){if(args.Length==3)units=args[2] as string;}
   public void Call(string method,params object[] args)
   { if(method=="show"){calls++;token=int.Parse((string)args[1]);} }
   public T Call<T>(string method)=>(T)(object)(messages.Count>0?messages.Dequeue():null);
@@ -65,8 +66,20 @@ static partial class Program
   Assert(ZSRAdPolicy.Next(6)==0 && !ZSRAdPolicy.Available(8,9) && ZSRAdPolicy.Available(11,9),"Calendar");
   Assert(ZSRAdPolicy.Add(999999998,500)==999999999,"Cap");
   game.gameObject=host;
-  game.Native(); game.GoMenu();game.SaveLessons(-1);
+  Assert(ZSRAdPolicy.Units(true)==ZSRAdPolicy.Demo,"Development ad IDs");
+#if ZSR_PLAY_DEMO
+  const string expected=ZSRAdPolicy.Demo;
+#else
+  const string expected="R-M-20779093-1,R-M-20779093-2,R-M-20779093-6,R-M-20779093-4,R-M-20779093-3";
+#endif
+  Debug.isDebugBuild=false;
+  game.Native();
+  Assert(AndroidJavaObject.units==expected,"Non-development ad IDs at JNI boundary");
+  Console.WriteLine("PLAY IDS PASS " + expected);
+  game.GoMenu();game.SaveLessons(-1);
   game.Dispatch("ready2");Draw();Tap("ПОДАРОК");
+  Assert(HasText("YANDEX  •  TEST")==(expected==ZSRAdPolicy.Demo),"Gift badge");
+  Debug.isDebugBuild=true;
   Dump(Path.Combine(Output,"ad-gift.json"));
   int start=game.Coins;
   game.RequestAd(Placement.Gift);game.RequestAd(Placement.Gift);
@@ -77,7 +90,14 @@ static partial class Program
   game.Dispatch("grant2");game.Dispatch("grant2");
   Assert(game.Coins==start+100 && game.progressStore.saved==game.Coins && !game.GiftAvailable && game.GiftStep==1,"Daily credit");
   game.Dispatch("ready2");game.RequestAd(Placement.Gift);Assert(!game.Ads.Busy,"Daily lock");
-  game.GiftOpen=false;game.Run=new();game.Level=10;game.State=ZSRState.Victory;
+  game.GiftOpen=false;game.Run=new();game.Level=1;game.State=ZSRState.Victory;
+  game.SaveLessons(7);game.replayAtStart=false;game.ClearedLevel=1;game.UnlockedLevel=2;
+  game.Weapon=WeaponType.Pistol;game.SetWeaponRank(WeaponType.Pistol,1);
+  game.Payout=575;game.Dispatch("ready1");Draw();
+  Assert(HasText("В АРСЕНАЛ") && HasText("РЕКЛАМА   ×2   +575"),"First win offers both optional ad and lesson");
+  Tap("В АРСЕНАЛ");Assert(game.State==ZSRState.Arsenal && !game.Ads.Busy,"Never gate the tutorial on an impression");
+  game.SaveLessons(-1);game.replayAtStart=null;
+  game.Level=10;game.ClearedLevel=150;game.UnlockedLevel=151;game.State=ZSRState.Victory;
   game.Payout=345;game.Dispatch("ready1");Draw();
   Dump(Path.Combine(Output,"ad-double.json"));
   game.RequestAd(Placement.Double);game.Dispatch("grant3");

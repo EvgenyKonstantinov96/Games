@@ -2934,3 +2934,18 @@ ui	ОБУЧЕНИЕ	ANLEITUNG
 ui	УДВОИТЬ МОНЕТЫ	MÜNZEN VERDOPPELN
 ui	Без сети и сохранения	Offline • ohne Speichern
 ui	Монеты  +500	Münzen  +500
+ui	ВЫБРАТЬ ГЕРОЯ	HELD WÄHLEN
+ui	УРОВЕНЬ 2	LEVEL 2
+ui	УРОВЕНЬ 3	LEVEL 3
+ui	В УБЕЖИЩЕ	ZUM VERSTECK
+ui	К РЕЖИМАМ	ZU DEN MODI
+ui	В АРСЕНАЛ	ZUM ARSENAL
+ui	КАК ИГРАТЬ	SPIELREGELN
+ui	Макс и Ева остались одни. Помоги им вырваться из города. Сначала выбери героя.	Max und Eva sind allein. Hilf ihnen aus der Stadt. Wähle einen Helden.
+ui	Веди героя влево и вправо. Он стреляет сам. Доберись до конца дороги.	Weiche seitlich aus. Dein Held schießt automatisch. Erreiche das Ende der Straße.
+ui	Монеты за забег уже на счету. На них можно усилить оружие и бонусы. Улучши пистолет в арсенале.	Mit deinen Münzen verbesserst du Waffen und Boni. Rüste die Pistole im Arsenal auf.
+ui	Новые улучшения откроются с уровнями. На втором попробуй рывок и замедление.	Weitere Upgrades folgen. Probiere in Level 2 Sprint und Bremsen aus.
+ui	Макс и Ева забаррикадировали квартиру на 17-м этаже. Загляни в убежище.	Max und Eva verbarrikadierten eine Wohnung im 17. Stock. Besuche ihr Versteck.
+ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	In Level 3 kommen Kriecher. Achte auf den Boden und halte ein Medikit bereit.
+ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	Lust auf Abwechslung? Probiere Überleben oder Bossjagd. Die Kampagne bleibt gespeichert.
+ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	Nach Level 25 eröffnet Lida die Klinik. Nach 115 hilft Semjon mit Waffen. Noch seid ihr zu zweit.

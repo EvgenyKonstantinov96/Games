@@ -610,6 +610,7 @@ static partial class Program
    if(mode!=0)
    {
     Assert(game.State==ZSRState.Modes && HasText(Expedition.Routes[mode].ToUpperInvariant()),"Read before run");
+    Assert(HasText("КАК ИГРАТЬ"),"First stage rules");
     Dump(Path.Combine(Output,"route-"+mode+".json"));
     Tap(mode==1?"НАЧАТЬ ЗАБЕГ":"НАЧАТЬ ЭТАП  1 / "+Expedition.StageCount((Route)mode));
    }
@@ -904,7 +905,7 @@ static partial class Program
 #if !ZSR_AD_TEST
   game.GoMenu();Draw();
   Dump(Path.Combine(Output,"preview-home.json"));
-  Tap("ОБУЧЕНИЕ"); Dump(Path.Combine(Output,"preview-training.json"));
+  Tap("?"); Dump(Path.Combine(Output,"preview-training.json"));
   Tap("ЗАКРЫТЬ");Tap("ДЕМО РЕКЛАМЫ");
   Dump(Path.Combine(Output,"preview-demo.json"));
   int wallet=game.Coins;
@@ -916,7 +917,7 @@ static partial class Program
   Tap("В МЕНЮ");
   Tap("ДЕМО РЕКЛАМЫ");Tap("ПОДАРОК");Tap("РЕКЛАМА   +100");Tap("К СПИСКУ");
   Assert(HasText("Монеты  +0") && game.Coins==wallet,"Demo reset and skip");Tap("В МЕНЮ");
-  Tap("ОБУЧЕНИЕ");Tap("ПРОЙТИ С УРОВНЯ 1");Assert(game.Training,"Training entry");
+  Tap("?");Tap("ПРОЙТИ С УРОВНЯ 1");Assert(game.Training,"Training entry");
   Tap("ВЕРНУТЬ ПРОФИЛЬ");Assert(!game.Training,"Training exit");
   Console.WriteLine("DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.");
 #endif
@@ -930,20 +931,23 @@ static partial class Program
  {
   game.Run=new ExpeditionRun(); game.GoMenu();
   game.ClearedLevel=0; game.Level=game.UnlockedLevel=1; game.Weapon=WeaponType.Pistol;
-  game.Coins=0; game.ModMask=0; game.BossAlive=game.AcidThreat=false;
+  game.Coins=2200; game.ModMask=0; game.BossAlive=game.AcidThreat=false;
   game.CurrentNoticePriority=ZSRNoticePriority.Status;game.CurrentNotice="";
   game.Hero.PositionX=0;game.Hero.Health=game.Hero.MaxHealth;game.Run.gap=game.Run.MaxGap;
   game.DamageFlash=0;game.SelectedHero=0;game.Eliminated=11;game.Ammo=game.Magazine=12;
   game.records["lessons"]=0;
   Draw();Dump(Path.Combine(Output,"intro-home.json"));
-  Tap("К УРОВНЮ");Assert(game.Level==1 && game.Lessons==1,"First level");
+  Tap("ПРОПУСТИТЬ");Draw();Assert(game.Lessons==-1 && !HasText("ВЫБРАТЬ ГЕРОЯ"),"Global skip");
+  Tap("?");Tap("ПОДСКАЗКИ СНАЧАЛА");Tap("ВЫБРАТЬ ГЕРОЯ");Tap("ЕВА");
+  Assert(game.State==ZSRState.Heroes && game.SelectedHero==1,"Choose hero before playing");
+  game.GoMenu();Draw();Tap("К УРОВНЮ");Assert(game.Level==1 && game.Lessons==5,"First level");
   // The shim has no game scene. Start at the first page of the real UI.
   game.State=ZSRState.Briefing;game.DialogueIndex=0;
   Draw();Tap("ДАЛЕЕ  ›");Tap("УПРАВЛЕНИЕ");
   Assert(game.State==ZSRState.Briefing && game.DialogueIndex==1,"No timer behind controls");
   Dump(Path.Combine(Output,"intro-controls.json"));
   game.Elapsed=.25f;Tap("НАЧАТЬ ЗАБЕГ");
-  Assert(game.Lessons==3 && game.IsRunning,"Combined flags saved");
+  Assert(game.Lessons==7 && game.IsRunning,"Combined flags saved");
   Invoke("UpdateHUD",game);
   bool Coaching()=>Active(host.transform).Any(o=>o.name=="Field lesson panel");
   Assert(Coaching(),"First run hint missing");
@@ -954,23 +958,36 @@ static partial class Program
   Assert(!Coaching(),"Threat wins over coach");
   game.AcidThreat=false;game.Elapsed=10;Invoke("UpdateHUD",game);Assert(Coaching(),"Return after danger");
   game.Elapsed=12;Invoke("UpdateHUD",game);Assert(!Coaching(),"Finite lesson");
-  game.Earned=160;game.Coins=game.Payout=423;
+  game.Earned=160;game.Payout=game.Plan.Payout(game.Earned,true,true,1);game.Coins+=game.Payout; game.replayAtStart=false;
+  game.SetWeaponRank(WeaponType.Pistol,1);
   game.State=ZSRState.Victory;game.ClearedLevel=1;game.UnlockedLevel=2;
   Draw();Dump(Path.Combine(Output,"intro-victory.json"));
   var nodes=Active(host.transform).ToList();
   int overlay=nodes.FindIndex(o=>o.name=="pause scrim");
-  Assert(overlay>=0 && nodes.IndexOf(Find("ПОКАЗАТЬ").gameObject)>overlay,"Coach behind modal scrim");
-  Tap("ПОКАЗАТЬ");Assert(game.State==ZSRState.Heroes,"Hero cue");Tap("ЕВА");
-  game.Coins=0;game.GoMenu();Draw();
-  Assert(game.Lessons==7 && !HasText("ПОКАЗАТЬ"),"No spending suggestion without coins");
-  game.Coins=20758;game.ClearedLevel=24;game.Level=game.UnlockedLevel=25;Draw();
-  Tap("ПОКАЗАТЬ");Assert(game.State==ZSRState.Arsenal,"Free rifle cue");
-  game.GoMenu();Draw();Tap("ОБУЧЕНИЕ");Tap("БЕЗ ПОДСКАЗОК");
-  Assert(game.Lessons<0 && !HasText("ПОКАЗАТЬ"),"Opt out");
-  Tap("ОБУЧЕНИЕ");Tap("ПОДСКАЗКИ СНАЧАЛА");Assert(game.Lessons==0,"Opt in");
-  game.records.Remove("lessons");game.ClearedLevel=150;game.Level=game.UnlockedLevel=151;
+  Assert(overlay>=0 && nodes.IndexOf(Find("В АРСЕНАЛ").gameObject)>overlay,"Coach behind modal scrim");
+  game.GoMenu();game.Level=2;Draw();Tap("В АРСЕНАЛ");
+  Assert(game.State==ZSRState.Arsenal,"Resume upgrade from home");
+  int wallet=game.Coins,cost=game.UpgradeCost;
+  Tap("УЛУЧШИТЬ  ● "+cost);
+  Assert(game.WeaponLevel==2 && game.Coins==wallet-cost && (game.Lessons&8)!=0,"One paid upgrade");
+  Dump(Path.Combine(Output,"intro-rank.json"));
+  game.GoMenu();Draw();Tap("УРОВЕНЬ 2");
+  Assert(game.Level==2 && game.IsRunning,"Continue to level two");
+  game.State=ZSRState.Victory;game.ClearedLevel=2;game.UnlockedLevel=3;Draw();Tap("В УБЕЖИЩЕ");
+  Assert(game.State==ZSRState.Base,"Apartment invitation");Dump(Path.Combine(Output,"intro-flat.json"));
+  game.GoMenu();Draw();Assert(!HasText("В УБЕЖИЩЕ"),"Resume after visiting apartment");
+  Tap("УРОВЕНЬ 3");Assert(game.Level==3 && game.IsRunning,"Continue to level three");
+  game.State=ZSRState.Victory;game.ClearedLevel=3;game.UnlockedLevel=4;Draw();Tap("К РЕЖИМАМ");
+  Assert(game.State==ZSRState.Modes && (game.Lessons&2048)!=0,"Modes and completion");
+  game.GoMenu();Draw();Assert(!HasText("К РЕЖИМАМ"),"No repeat after finish");
+  game.ClearedLevel=1;game.Level=game.UnlockedLevel=2;game.SetWeaponRank(WeaponType.Pistol,1);
+  game.Coins=0;game.SaveLessons(7);Draw();Assert(HasText("УРОВЕНЬ 2"),"No upgrade trap");
+  game.Coins=20758;Draw();Tap("ПРОПУСТИТЬ");game.ClearedLevel=2;Draw();
+  Assert(game.Lessons<0 && !HasText("В УБЕЖИЩЕ"),"Skip all future invitations");
+  Tap("?");Tap("ПОДСКАЗКИ СНАЧАЛА");Assert(game.Lessons==0,"Opt in");
+  game.replayAtStart=null;game.records.Remove("lessons");game.ClearedLevel=150;game.Level=game.UnlockedLevel=151;
   game.Weapon=WeaponType.Rifle;game.SelectedHero=1;Draw();
-  Assert(!HasText("ПОКАЗАТЬ"),"Legacy profile");
+  Assert(!HasText("К РЕЖИМАМ"),"Legacy profile");
   Tap("УБЕЖИЩЕ");
   GameObject View()=>Active(host.transform).Single(o=>o.name=="Apartment");
   Tap("УРОВНИ");Assert(game.State==ZSRState.Levels,"Open level selection from map");
@@ -997,7 +1014,7 @@ static partial class Program
   Tap("←");Assert(HasText("МОДУЛИ  1/8") && game.State==ZSRState.Arsenal,"Inspection lost after workshop");
   game.records.Remove("mods"+(int)WeaponType.Rifle);
   game.Coins=20758;game.Weapon=WeaponType.Rifle;game.GoMenu();Draw();
-  Console.WriteLine("GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, victory, hero, budget, rifle, opt out/in, veteran, eight station taps reuse apartment.");
+  Console.WriteLine("GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, hero choice, victory, paid upgrade, budget, apartment, modes, opt out/in, veteran, eight station taps reuse apartment.");
  }
 
  static void CheckLanguages()

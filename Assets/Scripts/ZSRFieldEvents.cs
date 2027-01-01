@@ -13,6 +13,7 @@ namespace ZombieSurvivalRun
         ZSRBreach breach;
         readonly ZSRProductionArt[] pursuing=new ZSRProductionArt[3];
         readonly ZSRPursuit[] chase=new ZSRPursuit[3];
+        ZombieType pursuitKind;
         readonly bool[] attempted=new bool[3];
         Light lamp;
         float fogBase,keyBase;
@@ -21,7 +22,7 @@ namespace ZombieSurvivalRun
         bool Equipped(int tool)=>System.Array.IndexOf(Run.slots,tool)>=0;
         Strain VariantFor(int wave,int slot)
         {
-            if(slot!=0 || (Level<4 && Run.Campaign) || wave%3!=1)return Strain.Normal;
+            if(slot!=0 || (Level<12 && Run.Campaign) || wave%3!=1)return Strain.Normal;
             int available=Mathf.Clamp(1+Level/5+Run.stage,1,10);
             if (Run.Dark && (Run.Campaign || wave % 6 == 1)) return Strain.Shade;
             return (Strain)(1+(wave/3+Level+Run.WaveOffset)%available);
@@ -29,7 +30,7 @@ namespace ZombieSurvivalRun
         ZombieType WaveKind(int wave,int slot)
         {
             var strain=VariantFor(wave,slot);
-            return strain==Strain.Normal ? Plan.WaveUnit(wave + Run.WaveOffset,slot).kind : VariantBody(strain);
+            return strain==Strain.Normal ? Plan.WaveUnit(wave + Run.WaveOffset,slot,Run.Campaign).kind : VariantBody(strain);
         }
 
         void BeginField()
@@ -80,7 +81,18 @@ namespace ZombieSurvivalRun
             bot.gameObject.SetActive(false);
             lamp.gameObject.SetActive(false);
             System.Array.Clear(chase,0,chase.Length);
-            foreach(var z in pursuing)if(z!=null)z.gameObject.SetActive(false);
+            var kind = Run.Campaign ? Plan.CampaignEnemy(ZombieType.Runner) : ZombieType.Runner;
+            // Keep the pursuit pool across retries, but never carry the runner
+            // silhouette back into the opening mission (or the reverse).
+            for(int i=0;i<pursuing.Length;i++)
+            {
+                if(pursuing[i]!=null) pursuing[i].gameObject.SetActive(false);
+                if(kind==pursuitKind) continue;
+                if(pursuing[i]!=null) Destroy(pursuing[i].gameObject);
+                pursuing[i]=null;
+                attempted[i]=false;
+            }
+            pursuitKind=kind;
             SetNight(Run.Dark);
         }
         Transform SupportModel(bool flying)
@@ -128,7 +140,7 @@ namespace ZombieSurvivalRun
                 if(!created && !attempted[i] && Run.gap<ZSRPursuit.Enter(i)+2)
                 {
                     attempted[i]=true;
-                    pursuing[i]=ZSRProductionArt.CreateZombie(fieldRoot,ZombieType.Runner);
+                    pursuing[i]=ZSRProductionArt.CreateZombie(fieldRoot,pursuitKind);
                     if(pursuing[i]!=null)
                     {
                         pursuing[i].PlayRun(.24f*i);
@@ -146,7 +158,7 @@ namespace ZombieSurvivalRun
             if(packs.Count>0)
             {
                 var call=packs.Dequeue();
-                for(int i=-1;i<=1;i+=2)SpawnEnemy(call.kind,Mathf.Clamp(call.x+i*1.4f,-4,4),28*RunPaceMultiplier);
+                for(int i=-1;i<=1;i+=2)SpawnEnemy(Run.Campaign ? Plan.CampaignEnemy(call.kind) : call.kind,Mathf.Clamp(call.x+i*1.4f,-4,4),28*RunPaceMultiplier);
             }
             if(Run.route==Route.Hunt)
             {

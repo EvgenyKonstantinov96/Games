@@ -14,7 +14,7 @@ namespace ZombieSurvivalRun.EditorTools
     public static class ZSRAndroidDevelopmentBuild
     {
         const string Scene = "Assets/Scenes/ZSR_Main.unity";
-        const string PackageId = "com.zombiesurvival.run3d.dev";
+        const string PackageId = "zombiesurvivalrun.com.dev";
         const BuildTarget Target = BuildTarget.Android;
         const BuildOptions Options = BuildOptions.Development;
 

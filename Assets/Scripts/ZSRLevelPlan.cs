@@ -110,11 +110,11 @@ namespace ZombieSurvivalRun
             return formation == ZSRFormation.Rush || (escalation > .55f && wave % 3 == 1) ? 6 : 5;
         }
 
-        internal (ZombieType kind, float x, float z) WaveUnit(int wave, int slot)
+        internal (ZombieType kind, float x, float z) WaveUnit(int wave, int slot, bool campaign = true)
         {
             var formation = Formation(wave);
             float roll = Roll(0, wave * 6 + slot);
-            ZombieType kind = BasicEnemy(roll);
+            ZombieType kind = BasicEnemy(roll,campaign);
             float side = Roll(1, wave) < .5f ? -1f : 1f;
             int row = slot / 3, column = slot % 3 - 1;
             float x = column * 2.72f;
@@ -148,17 +148,41 @@ namespace ZombieSurvivalRun
             }
             if (Level > OriginalLevels && kind == ZombieType.Brute && column != 0)
                 kind = ZombieType.Armored;
+            if (campaign && Level < 12)
+            {
+                kind = CampaignEnemy(kind);
+                // Introduce each silhouette alone in the centre of wave two.
+                // Keep the first wave familiar on the day a new type arrives.
+                var debut = Level switch {
+                    2 => ZombieType.Runner, 3 => ZombieType.Crawler, 4 => ZombieType.Armored,
+                    6 => ZombieType.Toxic, 8 => ZombieType.Brute, _ => ZombieType.Walker
+                };
+                if (debut != ZombieType.Walker)
+                {
+                    if (wave==1 && slot==1) kind=debut;
+                    else if (wave<3 && kind==debut) kind=ZombieType.Walker;
+                }
+            }
             x += (Roll(2, wave) - .5f) * 1.10f;
             z += (Roll(3, wave * 6 + slot) - .5f) * 1.80f;
             return (kind, Math.Clamp(x, -3.95f, 3.95f), z * SpawnDepthScale);
         }
 
-        ZombieType BasicEnemy(float roll)
+        internal ZombieType CampaignEnemy(ZombieType kind)
+        {
+            int unlock = kind switch {
+                ZombieType.Runner => 2, ZombieType.Crawler => 3, ZombieType.Armored => 4,
+                ZombieType.Toxic => 6, ZombieType.Brute => 8, _ => 1
+            };
+            return Level < unlock ? ZombieType.Walker : kind;
+        }
+
+        ZombieType BasicEnemy(float roll,bool campaign)
         {
             if (roll < .27f) return ZombieType.Runner;
             if (Level >= 2 && roll < .44f) return ZombieType.Armored;
             if (Level >= 3 && roll < .60f) return ZombieType.Toxic;
-            if (Level >= 5 && roll < .73f) return ZombieType.Crawler;
+            if (Level >= (campaign ? 3 : 5) && roll < .73f) return ZombieType.Crawler;
             return Level >= 6 && roll < .86f ? ZombieType.Brute : ZombieType.Walker;
         }
 

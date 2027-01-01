@@ -27,7 +27,7 @@ namespace ZombieSurvivalRun
                 using var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity=player.GetStatic<AndroidJavaObject>("currentActivity");
                 adHost=new AndroidJavaObject("com.zombiesurvival.ads.FloorAds",activity,
-                    Debug.isDebugBuild ? ZSRAdPolicy.Demo : ZSRAdPolicy.Production);
+                    ZSRAdPolicy.Units(Debug.isDebugBuild));
             }
             catch(Exception e) { Debug.LogWarning("Ads unavailable: "+e.Message); }
         }

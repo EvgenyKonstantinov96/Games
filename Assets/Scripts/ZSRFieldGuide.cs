@@ -58,6 +58,7 @@ namespace ZombieSurvivalRun
 
         void ModeGallery(ZSRGame g)
         {
+            if(NextLesson(g)==Intro.Modes)Complete(g,ModesLesson);
             if (routeAtlas == null) routeAtlas = Resources.Load<Texture2D>("UI/routes");
             int day = displayedDay = Expedition.Day;
             if (selectedMode != Route.Campaign)
@@ -164,7 +165,15 @@ namespace ZombieSurvivalRun
             string time = endless ? "" : Minutes((int)Expedition.Duration(route, 0, step));
             HudCaption(goal, 25, 406, 276, 34, 17, TextAnchor.MiddleLeft, content);
             Label(time, 302, 405, 62, 34, 16, Gold, TextAnchor.MiddleRight);
-            Label(RouteBriefings[i], 25, 449, 340, 82, 15, Color.white, TextAnchor.UpperLeft, false);
+            // The first-stage briefing is part of the launch screen. It has
+            // no timer, and never requires a second confirmation to play.
+            if(step==0)
+            {
+                Block("first stage accent",24,447,3,78,tint);
+                Label("КАК ИГРАТЬ",34,444,327,22,12,Gold,TextAnchor.MiddleLeft);
+                Label(RouteBriefings[i],34,466,327,62,14,Color.white,TextAnchor.UpperLeft,false);
+            }
+            else Label(RouteBriefings[i],25,449,340,82,15,Color.white,TextAnchor.UpperLeft,false);
             Block("reward divider", 25, 530, 340, 1, HudRim);
             if (endless)
             {

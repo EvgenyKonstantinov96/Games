@@ -175,7 +175,7 @@ namespace ZombieSurvivalRun {
    internal bool TryGetBossStrike(out ZSRBossStrike strike,out float seconds)
    { strike=Strike;seconds=StrikeSeconds;return BossAlive&&seconds>0f; }
    public static ZSRGame Instance=new(); public const int MaxLevels=1000; public const int GateHealAmount=45; public const float RapidFireInterval=.62f,MagnetRadius=3.6f; public const int MaxUpgradeLevel=20;
-   public int ClearedLevel=1,Payout=421; public bool Replaying=>Level<=ClearedLevel;
+   public int ClearedLevel=1,Payout=421; internal bool? replayAtStart; public bool Replaying=>replayAtStart ?? Level<=ClearedLevel;
    internal ZSRLevelPlan Plan=>new(Level); public bool IsBossLevel=>Plan.IsBoss;
    internal bool HasStoryBeat=>ZSRStory.TryGet(Level,out _);
    internal ZSRStory.Beat StoryBeat { get { ZSRStory.TryGet(Level,out var beat); return beat; } }
