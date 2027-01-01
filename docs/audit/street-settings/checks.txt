@@ -1,0 +1,119 @@
+Source bd5aad72ac358d2888dffc34cb4de8237208db68, baseline 93e7a2463551cd136152eebe61a12bd70d6b63ba
+Outside Unity, selected log lines. C# probes substitute engine, storage and Java calls. No PlayMode, Android device, FPS or live ads.
+Source digest before 55efa2c54a5083fd55fa983e317113889f64926fc0f94fe4ab769b7a62d82c19
+TARGET Android managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+OUTPUT 611328 5edeb68335281884e4caec2fe634c8ab244c81d143c2b229400a9e2b20b9419f
+TARGET Editor managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True |
+OUTPUT 610304 5e2aeeca55427aaae69302a3f216a07157ec1f8819716ef706c4beaa3192e345
+TARGET Editor tools
+Assembly-CSharp-Editor 22 sources | compiler exit=0 | fresh PE=True |
+OUTPUT 135680 e5fec7fa3729fd5c5ddb74b914cfd85a4c3474670610b531bdb6c5937d9e8d83
+Source digest after 55efa2c54a5083fd55fa983e317113889f64926fc0f94fe4ab769b7a62d82c19 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+-- ui
+SETTINGS PASS: real menu-only write guard and save calls, voice toggle, quality callback, outfit gates, skip/restore hints, nested Escape, wallet and level unchanged.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+-- languages
+CATALOG PASS: 2224 Russian literals, 2964 keys per catalog, 5 aligned catalogs, glyph coverage and 5 gate atlases.
+FIT PASS: en | 2723 fields at estimated minimum size
+FIT PASS: es | 2723 fields at estimated minimum size
+FIT PASS: pt | 2723 fields at estimated minimum size
+FIT PASS: fr | 2739 fields at estimated minimum size
+FIT PASS: de | 2723 fields at estimated minimum size
+
+-- demo
+PLAY IDS PASS demo-rewarded-yandex,demo-rewarded-yandex,demo-rewarded-yandex,demo-interstitial-yandex,demo-banner-yandex
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+SETTINGS PASS: real menu-only write guard and save calls, voice toggle, quality callback, outfit gates, skip/restore hints, nested Escape, wallet and level unchanged.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+-- live
+PLAY IDS PASS R-M-20779093-1,R-M-20779093-2,R-M-20779093-6,R-M-20779093-4,R-M-20779093-3
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+SETTINGS PASS: real menu-only write guard and save calls, voice toggle, quality callback, outfit gates, skip/restore hints, nested Escape, wallet and level unchanged.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+-- campaign
+HAZARD wreck x1: 1.94 x 1.44 x 4.08 m
+HAZARD barrier x1: 2.16 x 0.94 x 0.70 m
+HAZARD spikes x2: 2.12 x 0.42 x 0.96 m
+HAZARD rubble x1: 1.98 x 0.78 x 1.68 m
+HAZARD wagon x1: 1.94 x 1.44 x 4.08 m
+HAZARD PASS: five shipped mesh bounds, 16000 slot selections, 25 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.900s for gates, 2.020s for hazards.
+TRAFFIC PASS: 7240 obstacle windows, 1795 moves, 1.300 s minimum clearance at sprint speed.
+
+-- run_pool
+VEHICLE POOL PASS: slots 0 and 4 retain distinct instances through 200 cycles.
+RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.
+
+-- street
+STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, 762 compatible next levels. Separate depth strips, 8 unique facades per bank. Managed placement observers only.
+
+-- road_light
+ROAD LIGHT PASS: 160 samples at 20–120 Hz including freeze, mixed travel, expiry and reset. Boot height, leaper, muzzle, gate, pickup and 4 hazards. 89 quads with 44 infected, 128 cap. 2048 managed replays after warm-up: 0 B allocated. Native mesh upload excluded.
+
+-- bridge_lights
+OPTICS PASS: 2 service and 24 rail spill sources, equal attenuation at 9 wrap/camera settings.
+BRIDGE LIGHTS PASS: 280 triangles, one batch, 12 sill lights, 24 studs between dashes, continuous wet spill UVs. Managed geometry only.
+
+-- track_finish
+TRACK FINISH PASS: normalized relief; concrete/rubber dielectric, zinc/spikes metallic, glass smoother than concrete.
+RUBBLE FINISH PASS: matte concrete with darker fractures and varied local contrast.
+TRACK BOLTS PASS: finite closed capped rods along all three axes, including vertical.
+TRACK ENVELOPE PASS track_barrier: 280 vertices / 460 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_gate_pylon: 128 vertices / 228 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_guardrail: 1322 vertices / 1498 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_spikes: 504 vertices / 944 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_rubble: 226 vertices / 328 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_wreck: 1432 vertices / 1606 triangles, finite geometry and baseline envelope.
+TRACK ENVELOPE PASS track_wagon: 1488 vertices / 1666 triangles, finite geometry and baseline envelope.
+CAR PASS track_wreck: four outward wheels, round after fitting, inset panes, front optics and no red headlights.
+CAR PASS track_wagon: four outward wheels, round after fitting, inset panes, front optics and no red headlights.
+RAIL PANELS PASS: 11 contiguous zinc UV bays; all 12 chevron plaques clear the steel and face outward.
+STREET OPTICS PASS: 12 outward rail lenses and one down-facing cover 4.0 mm below its housing; light confined to glass on the shared atlas.
+
+-- environment_detail
+CITY ASSET PASS zsr_city_0_0.obj: 870 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_0_1.obj: 770 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_1_0.obj: 966 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_1_1.obj: 898 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_2_0.obj: 1100 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_2_1.obj: 1052 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_3_0.obj: 844 triangles, finite nondegenerate faces and padded UVs.
+CITY ASSET PASS zsr_city_3_1.obj: 766 triangles, finite nondegenerate faces and padded UVs.
+CITY BASELINE PASS: identical measured envelopes; triangle total 7736 -> 7266.
+CITY DISTANCE PASS: 7266 -> 1660 triangles across 8 far variants; 8 roof silhouettes and podium UVs match.
+CITY BUDGET PASS: 7266 triangles across 8 asset variants; minimum street-building lateral clearance 1.836m outside hero corridor. No extra runtime renderers.
+STREET SIGNS PASS: four light masks, double-sided near signs, unlit shutters and no distant sign geometry.
+CITY PODIUM PASS: lit shop interiors are confined to glass; service doors and louvers are non-emissive.
+ROAD VARIETY PASS: corresponding asphalt halves differ by 13.455/255 mean absolute RGB; not a repeated square resized to 2048.
+ROAD WATER PASS: 5.4% high-gloss coverage; 73.3% of water pixels in shoulders.
+ROAD IMPORT DATA PASS: mipmaps, repeating UVs, 8x anisotropy, Android 2048 albedo/1024 relief/surface, ASTC settings present.
+
+-- mips
+FACADE FINISH: eight envelopes. Lit windows coincide with dielectric glass; mullions carry metal, timber and broken openings stay rough.
+
+-- premium
+BRIDGE PASS: 1600 loop steps, at least 6.29 m deck overlap, 1498 guardrail triangles.
+ATLAS PASS: nonoverlapping 2048 islands; 768² hero skins, nine times previous skin pixels, one shared material.
+UI IMPORT PASS: original proportions, no mipmaps, clamp and uncompressed desktop art; native face crops.
+MENU PASS: 14 distinct antialiased atlas symbols with clear gutters; all 55 level/district titles fit the home mission card.
+ASSETS PASS: Cyrillic and symbols in both fonts, 700-weight button captions, rounded button alpha, isolated boss emission, four unique arsenal icons.
+
+-- recheck
+ART REBUILD PASS: 24 byte identical outputs
+wreck zero area 0 zero uv 0
+wagon zero area 0 zero uv 0
+barrier zero area 0 zero uv 0
+guardrail zero area 0 zero uv 0

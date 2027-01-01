@@ -1,5 +1,7 @@
 # Zombie Survival Run — T001–T100
 
+[Автомобили, город и настройки](STREET_SETTINGS_RU.md) · [Протоколы](street-settings/checks.txt). Проверен код bd5aad7 вне движка. Для матрицы T001–T100 новых PASS нет. Запуск Unity и проверка Android остаются BLOCKED.
+
 [Эмоции в диалогах](EMOTION_RU.md) · [Протоколы](emotion/checks.txt). Восемь новых дублей. Проверки выполнены вне Unity. Статусы T001–T100 сохранены.
 
 [Озвучка и дальний город](INTONATION_RU.md) · [Проверки](intonation/checks.txt). Код и ассеты проверены вне Unity. Статусы T001–T100 не повышены.
