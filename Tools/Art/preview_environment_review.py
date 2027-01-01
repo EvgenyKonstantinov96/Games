@@ -1,7 +1,7 @@
 """Controlled Blender asset comparison of the shipped road and city geometry.
 
 Not a Unity scene or Game View capture. Run Blender -b --python this.py --
-RESOURCES OUTPUT --repeat 23 [--samples 24]. Old assets can be read from a
+RESOURCES OUTPUT --repeat 23 [--samples 24] [--hazards]. Old assets can be read from a
 separate resources directory without swapping the live Unity project files.
 """
 import hashlib
@@ -86,6 +86,7 @@ def obj(name, position, scale, mat, yaw=0):
     bpy.context.collection.objects.link(part)
     part.location, part.scale = position, scale
     part.rotation_euler.z = yaw
+    return part
 
 
 road = material("Registered23m highway", resources / "ProductionArt/Highway.png")
@@ -149,11 +150,29 @@ back = bpy.data.objects.new("Chapter one panorama", sky)
 bpy.context.collection.objects.link(back)
 back.visible_shadow = back.visible_diffuse = back.visible_glossy = False
 
-bpy.ops.object.camera_add(location=(0, -9.5, 5.2))
-scene.camera = bpy.context.object
-scene.camera.rotation_euler = (Vector((0, 22, 7.0)) - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
-scene.camera.data.type = "PERSP"
-scene.camera.data.lens = 24
+if "--hazards" in args:
+    # Fixed comparison camera and game-world envelopes for the barricade and both vehicle bodies.
+    def fit(name, size, x, y, angle):
+        part = obj(name, (x, y, 0), (1, 1, 1), rail, angle)
+        lo, hi = Vector(part.bound_box[0]), Vector(part.bound_box[6])
+        part.scale = [a/b for a,b in zip(size,hi-lo)]
+        part.location -= part.rotation_euler.to_matrix() @ (Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,lo.z))*part.scale)
+
+    fit('track_wreck', (1.94,4.08,1.44),-1.70, .3, .19)
+    fit('track_wagon' if (resources/'Meshes/track_wagon.obj').exists() else 'track_wreck',
+        (1.94,4.08,1.44),1.77,1.3,-.17)
+    fit('track_barrier',(2.16,.70,.94),1.28,-1.47,-.09)
+    bpy.ops.object.camera_add(location=(3.85,-7.2,2.14))
+    scene.camera = bpy.context.object
+    scene.camera.rotation_euler = (Vector((.12,0,1.30)) - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera.data.type = "PERSP"
+    scene.camera.data.lens = 36
+else:
+    bpy.ops.object.camera_add(location=(0, -9.5, 5.2))
+    scene.camera = bpy.context.object
+    scene.camera.rotation_euler = (Vector((0, 22, 7.0)) - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera.data.type = "PERSP"
+    scene.camera.data.lens = 24
 for rotation, energy, color in (((32, -25, -122), 1.65, (1., .68, .43)),
                                 ((38, 21, 33), 1.05, (.50, .68, 1.))):
     bpy.ops.object.light_add(type="SUN", rotation=tuple(map(math.radians, rotation)))
@@ -167,7 +186,7 @@ scene.world.node_tree.nodes["Background"].inputs[1].default_value = .6
 scene.render.engine = "CYCLES"
 scene.cycles.samples = samples
 scene.cycles.use_denoising = False
-scene.render.resolution_x, scene.render.resolution_y = 500, 760
+scene.render.resolution_x, scene.render.resolution_y = (1120,600) if "--hazards" in args else (500,760)
 scene.render.resolution_percentage = 100
 scene.render.filepath = str(output)
 scene.render.image_settings.file_format = "PNG"

@@ -388,9 +388,11 @@ namespace ZombieSurvivalRun
     {
         bool damaged;
         internal Transform ArtRoot { get; private set; }
-        internal int ArtKind { get; private set; }
+        internal int PoolSlot { get; private set; }
+        internal int ArtKind => PoolSlot == ZSRLevelPlan.WagonSlot ? 0 : PoolSlot;
         bool built;
         ParticleSystem[] wreckEmitters;
+        MeshRenderer wreckBody;
         internal float CourseZ { get; private set; }
         ZSRDepthMap depthMap;
         float approachHalfWidth, frontReach, backReach;
@@ -423,6 +425,7 @@ namespace ZombieSurvivalRun
             if (built)
             {
                 PlaceAt(x, z);
+                if (wreckBody != null) wreckBody.sharedMaterial = ZSRTrackArt.FixtureSurface(chapter);
                 if (approachMarker != null) approachMarker.enabled = false;
                 return;
             }
@@ -432,12 +435,12 @@ namespace ZombieSurvivalRun
             var root=ZSRVisuals.Pivot("obstacle detailed 3D prop",transform,Vector3.zero);
             ArtRoot = root;
             root.localEulerAngles=new Vector3(0,yaw,0);
-            int kind = forcedKind >= 0 ? Mathf.Clamp(forcedKind, 0, 3) : Random.Range(0, 4);
-            ArtKind = kind;
+            PoolSlot = forcedKind >= 0 ? Mathf.Clamp(forcedKind, 0, ZSRLevelPlan.WagonSlot) : Random.Range(0, 4);
+            int kind = ArtKind;
             var size = ZSRHazardFootprint.ModuleSize(kind);
             int count = ZSRHazardFootprint.ModuleCount(kind);
             for (int i = 0; i < count; i++)
-                PlaceModule(root, kind, size, (i - (count - 1) * .5f) * size.x);
+                PlaceModule(root, chapter, size, (i - (count - 1) * .5f) * size.x);
 
             // All modules touch, so their union is one solid. Compute its yawed
             // reach in metres before attaching lamps, particles and road decals.
@@ -485,18 +488,21 @@ namespace ZombieSurvivalRun
             built = true;
         }
 
-        static void PlaceModule(Transform root, int kind, Vector3 size, float center)
+        void PlaceModule(Transform root, int chapter, Vector3 size, float center)
         {
+            int kind = ArtKind;
             var module = ZSRVisuals.Pivot("Road hazard module", root, Vector3.zero);
             if (kind >= 2 || !ZSRPolyforkWorld.TryObstacle(module, kind))
             {
                 string model = kind switch
                 {
-                    0 => "track_wreck", 1 => "track_barrier",
+                    0 => PoolSlot == ZSRLevelPlan.WagonSlot ? "track_wagon" : "track_wreck",
+                    1 => "track_barrier",
                     2 => "track_spikes", _ => "track_rubble"
                 };
-                ZSRVisuals.MeshPart(model, "Weathered road hazard", module, Vector3.zero, Vector3.one,
-                    ZSRTrackArt.Surface);
+                var body = ZSRVisuals.MeshPart(model, "Weathered road hazard", module, Vector3.zero, Vector3.one,
+                    kind == 0 ? ZSRTrackArt.FixtureSurface(chapter) : ZSRTrackArt.Surface);
+                if (kind == 0) body.TryGetComponent(out wreckBody);
             }
 
             // Inactive pooled objects have no reliable world bounds. Fit the

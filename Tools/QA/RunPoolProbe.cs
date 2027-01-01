@@ -78,6 +78,17 @@ static class RunPoolProbe
         pool.Return(galleryProp, 0);
         Require(UnityEngine.GameObject.Destroyed == 2 && pool.Active.Count == 4 && !galleryProp.gameObject.Active,
             "Non-pooled gallery prop kept a live lifetime");
+        var vehicles = new ZSRRunPool<Prop>(5,2);
+        var sedan = vehicles.Rent(0,parent,"sedan");
+        var wagon = vehicles.Rent(4,parent,"wagon");
+        for(int i=0;i<200;i++)
+        {
+            vehicles.Return(sedan,0);
+            vehicles.Return(wagon,4);
+            Require(vehicles.Rent(4,parent,"wagon")==wagon && vehicles.Rent(0,parent,"sedan")==sedan,
+                "Car body crossed pool keys");
+        }
+        Console.WriteLine("VEHICLE POOL PASS: slots 0 and 4 retain distinct instances through 200 cycles.");
         Console.WriteLine("RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.");
     }
 }

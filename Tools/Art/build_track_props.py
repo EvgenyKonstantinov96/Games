@@ -1,4 +1,4 @@
-"""Build the five game-ready track meshes, weathered surface atlas and gate signs.
+"""Build the game-ready track meshes, weathered surface atlas and gate signs.
 
 Run from the project with Python, NumPy, Pillow and DejaVuSansCondensed-Bold.
 """
@@ -22,9 +22,9 @@ PALETTE = (
     (117, 119, 116), (143, 145, 138), (56, 68, 78), (104, 115, 121),
     (70, 80, 97), (37, 53, 62), (42, 43, 46), (132, 137, 139),
     (112, 67, 47), (153, 98, 44), (143, 49, 48), (60, 71, 81), (106, 116, 119), (90, 83, 74),
-    (74, 79, 76),
+    (74, 79, 76), (113,121,125),
 )
-CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED, RUBBLE, LENS = range(15)
+CONCRETE, BARRIER, BED, SPIKE, BODY, GLASS, RUBBER, RIM, REBAR, CHEVRON, TAILLIGHT, PYLON, GALVANIZED, RUBBLE, LENS, ALLOY = range(16)
 
 
 def build_atlas():
@@ -41,7 +41,7 @@ def build_atlas():
         layer = np.broadcast_to(np.array(base, dtype=float), x.shape + (3,)).copy()
         relief = .0018*grit + .008*low
         metal,gloss = ((0,.15),(0,.24),(.36,.27),(.80,.58),(.12,.22),(0,.80),
-                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47),(0,.15),(0,.72))[index]
+                       (0,.14),(.76,.54),(.40,.25),(0,.24),(.04,.55),(.30,.34),(.78,.47),(0,.15),(0,.72),(.71,.55))[index]
         metallic=np.full(x.shape,metal);smooth=np.full(x.shape,gloss)
         if index == LENS:
             # Four optical cups sit behind ribbed glass in a sealed gasket.
@@ -61,6 +61,21 @@ def build_atlas():
             relief = .008*ribs*glass+.035*glass
             smooth[:] = .24+.54*glass
             grit *= .18
+        elif index == ALLOY:
+            # A blackened ventilated rotor behind five tapered silver spokes.
+            r = np.hypot(x-.5,y-.5)*2
+            theta = np.arctan2(y-.5,x-.5)
+            spokes = np.cos(5*theta+.47*r) > .53
+            lug = (abs(r-.225)<.049) & (np.cos(5*theta)>.68)
+            edge = (r>.875) | (r<.344)
+            alloy = (spokes | edge) & ~lug
+            layer[:] = (29,31,34)
+            layer[alloy]=(146,148,142)
+            layer[lug]=(52,43,35)
+            layer[r<.15]=(92,93,91)
+            layer += (13*np.cos(42*r)*~alloy)[...,None]
+            smooth[:] = np.where(alloy,.58,.19)
+            relief += .064*alloy-.055*lug
         elif index == BARRIER:
             # Big red and off-white diagonals on a central weathered paint band.
             mask = (y > .18) & (y < .70) & (x > .055) & (x < .945)
@@ -94,14 +109,35 @@ def build_atlas():
         elif index == BODY:
             rust = np.sin(26*x+5*y)*np.cos(43*y-9*x) + low*.14
             burnt = (rust > .66) | ((y > .88) & (rust > -.25))
-            layer[burnt] = (119, 76, 53)
+            layer[:] = (64,85,106)
+            layer[burnt] = (122, 76, 52)
+            soot = np.clip(.81-1.55*y+.15*low,0,.7)
+            layer *= 1-soot[...,None]
+            layer[abs(rust-.69)<.031] += (37,31,21)
             metallic[burnt]=.015;smooth[burnt]=.12
             relief -= burnt*.022
             grit += 9*np.maximum(0, np.cos(2*np.pi*(y-.23))*-.8)
         elif index == GLASS:
-            glint = abs(x - y * .65 - .1)
-            layer[glint < .10] += 29
-            layer[glint < .012] += 20
+            # Shattered safety glass. The impact star sits off centre.
+            ridge = .61 - .125*(np.sin(np.floor(x*18)*7.4)>.18)
+            layer[:] = (25,36,45)
+            layer[y<ridge] = (50,69,87)
+            layer += (1-y[...,None])*27
+            layer += (np.exp(-abs(y-ridge)*20)*.77)[...,None]*[109,54,23]
+            glint = abs(x - y * .65 - .16)
+            layer[glint < .055] += 21
+            cracks = Image.new("L",(ATLAS_TILE,ATLAS_TILE))
+            cutter = ImageDraw.Draw(cracks)
+            for ray in range(9):
+                t=ray*.698
+                pts=[(35+np.cos(t+.093*np.sin(k*3+ray))*k,55+np.sin(t+.093*np.sin(k*3+ray))*k)
+                     for k in range(0,24+ray*4,5)]
+                cutter.line(pts,fill=139 if ray%2 else 78)
+                cutter.line((pts[2],pts[2][0]+9*np.cos(t+.6),pts[2][1]+9*np.sin(t+.6)),fill=86)
+            crack = np.asarray(cracks)/255.
+            layer += crack[...,None]*141
+            relief -= .059*crack
+            smooth -= .43*crack
             grit *= .55
         elif index == GALVANIZED:
             # Brushed zinc, darker water streaks and corrosion toward the road.
@@ -349,12 +385,139 @@ class Prop:
                 offset += len(corners)
 
 
-def prop_assets():
+def wreck(wagon):
+    """Two monocoques sharing one footprint. Front faces -Z, as does WreckFire."""
     car = Prop()
-    for name, tile in (("body",BODY),("wheels",RUBBER),("hubs",RIM),("windows",GLASS),("lights",TAILLIGHT)):
-        car.existing("lux_wreck_" + name, tile)
-    car.octagon([(.36,.81,.12,.06,0,-1.82),(.56,.84,.12,.06,0,-1.82),(.61,.77,.09,.05,0,-1.82)], PYLON)
-    car.save("track_wreck")
+    paint = GALVANIZED if wagon else BODY
+
+    def panel(pts, tile, reverse=False):
+        car.add(pts, [list(range(len(pts)))[::-1 if reverse else 1]], tile)
+
+    def casing(x, y, z, w, h, d, tile, bevel=.015):
+        if bevel:
+            car.octagon([(v,w/2,d/2,bevel,x,z) for v in (y-h/2,y+h/2)], tile)
+        else:
+            corners=[(x+i*w/2, y+j*h/2, z+k*d/2) for j in (-1,1)
+                     for i,k in ((-1,-1),(1,-1),(1,1),(-1,1))]
+            car.add(corners, [[0,1,2,3],[7,6,5,4]] +
+                    [[i,i+4,(i+1)%4+4,(i+1)%4] for i in range(4)],tile)
+
+    # Roll the shoulders and fold the lower edge around the wheel openings.
+    # A broken left headlight, pinched bonnet and an intact right wing.
+    rows = []
+    for z, half, h, arch in [
+        (-1.88,.84,.83,.33),(-1.75,.97,.90,.30),(-1.62,1.01,.92,.44),
+        (-1.56,1.04,.94,.65),(-1.424,1.07,.962,.80),(-1.24,1.08,.98,.845),
+        (-1.056,1.07,1.00,.80),(-.92,1.05,1.02,.65),(-.86,1.04,1.03,.44),
+        (-.74,1.025,1.024,.265),(.73,1.025,1.035,.265),(.85,1.04,1.033,.44),
+        (.91,1.05,1.03,.65),(1.046,1.07,1.026,.80),(1.23,1.08,1.02,.845),
+        (1.414,1.07,1.015,.80),(1.55,1.04,1.01,.65),(1.61,1.02,1.00,.44),
+        (1.73,1.01,.985,.30),(1.88,.92,.945,.34)]:
+        dent = max(0,1-abs(z+1.54)*2.65)
+        edge = max(.81, arch+.008)
+        rows.append([(-half+.026,arch,z),(-half,edge,z),(-half+.048,h-.042,z),
+                     (-half+.19,h-.068*dent,z),(.23,h+.022+.073*dent,z),
+                     (half-.19,h,z),(half-.048,h-.042,z),(half,edge,z),(half-.026,arch,z)])
+    n = len(rows[0])
+    faces = [[k,k+n,k+n+1,k+1] for r in range(len(rows)-1) for k in range(r*n,r*n+n-1)]
+    car.add(np.array(rows).reshape(-1,3),faces,paint)
+    for idx, rear in [(0,False),(-1,True)]:
+        strip = rows[idx]
+        panel([strip[0],strip[1],strip[-2],strip[-1]],paint,rear)
+        for i in range(1,n-2):
+            a,b=strip[i:i+2]
+            cap = [(a[0],.81,a[2]), a, b, (b[0],.81,b[2])]
+            panel(list(dict.fromkeys(cap)),paint,rear)
+
+    # Glazing and pillars share vertices along the sloped cabin. The roof
+    # follows the same contour at the glass seam, with no floating overlay.
+    rear = 1.69 if wagon else 1.34
+    roof_end = 1.46 if wagon else .77
+    top = 1.586 if wagon else 1.535
+    for s in (-1,1):
+        def side(u,v):
+            return (s*(.956-.17*v),.947+v*(top-.947),
+                    (-.872+.616*v)*(1-u)+(rear+(roof_end-rear)*v)*u)
+        spans = (0.,.053,.491,.547,.803,.84,.936,1.) if wagon else (0.,.062,.502,.56,.903,1.)
+        for k,(a,b) in enumerate(zip(spans,spans[1:])):
+            panel([side(a,.069),side(a,.928),side(b,.928),side(b,.069)],GLASS if k%2 else paint,s<0)
+        # Rolled window sills and lower rockers.
+        for u,v,material in ((0,.069,RUBBER),(.928,1.,BED)):
+            panel([side(0,u),side(0,v),side(1,v),side(1,u)],material,s<0)
+        panel([(s*1.011,.26,-.735),(s*1.034,.359,-.735),
+               (s*1.034,.359,.733),(s*1.011,.26,.733)],BED,s<0)
+        # Door seams follow the waistline, tapering back into the wheel arch.
+        for z,foot in ((-.681,-.671),(.19,.19),(.99,.702)):
+            a,b=(s*1.009,.35,foot),(s*1.032,.81,z)
+            c=(s*.982,.985,z)
+            for p,q in ((a,b),(b,c)):
+                panel([p,q,(q[0],q[1],q[2]+.017),(p[0],p[1],p[2]+.017)],RUBBER,s<0)
+        for z in (.016,.774):
+            casing(s*1.012,.874,z,.052,.045,.171,RIM,0)
+        # One surviving mirror and one snapped mounting foot.
+        casing(s*.971,1.085,-.62,.12,.064,.08,BED,0)
+        if (s==1) != wagon:
+            casing(s*1.066,1.14,-.645,.193,.111,.123,paint,.033)
+
+    for back,bottom_z,top_z in [(False,-.872,-.256),(True,rear,roof_end)]:
+        def pane(u,v):
+            return ((.956-.17*v)*u,.947+v*(top-.947),bottom_z+v*(top_z-bottom_z))
+        for a,b in [(-1,-.882),(-.882,.882),(.882,1)]:
+            panel([pane(a,0),pane(a,1),pane(b,1),pane(b,0)],GLASS if a==-.882 else paint,back)
+        if not back:
+            for x in (-.58,.15):
+                car.rod((x,1.077,pane(0,.13/(top-.947))[2]-.012),
+                        (x+.54,1.121,pane(0,.174/(top-.947))[2]-.012),.014,BED)
+    roof_height = 1.598 if wagon else 1.66
+    car.octagon([(top-.002,.786,(roof_end+.256)*.5,.015,0,(roof_end-.256)*.5),
+                 (roof_height,.718,(roof_end+.14)*.5,.077,0,(roof_end-.256)*.5)],paint,open_base=True)
+    if wagon:
+        for s in (-1,1):
+            casing(s*.615,1.627,.603,.072,.066,1.41,BED,0)
+        casing(0,1.625,.27,1.26,.064,.111,RIM,0)
+        casing(0,1.625,1.065,1.26,.064,.111,RIM,0)
+        for s in (-1,1):
+            panel([(s*1.046,.681,-.705),(s*1.043,.789,-.705),
+                   (s*1.043,.789,.705),(s*1.046,.681,.705)],TAILLIGHT,s<0)
+
+    # Grille, impact bar, recessed intake, paired optics, rear stop lenses.
+    car.octagon([(.267,.789,.10,.045,0,-1.82),(.412,.939,.12,.085,0,-1.82),
+                 (.541,.925,.113,.082,0,-1.82)],BED)
+    casing(0,.697,-1.889,1.04,.296,.057,RUBBER)
+    for i in range(4):
+        y=.589+i*.068
+        panel([(-.48,y,-1.926),(-.48,y+.021,-1.926),(.48,y+.021,-1.926),(.48,y,-1.926)],RIM)
+    for s in (-1,1):
+        casing(s*.682,.709,-1.877,.398,.224,.092,BED)
+        for offset in (-.095,.095):
+            casing(s*(.679+offset),.70,-1.923,.156,.132,.029,
+                   LENS if s>0 or offset<0 else REBAR,0)
+        casing(s*.733,.811,1.89,.357,.167,.09,TAILLIGHT)
+    casing(0,.383,1.89,1.88,.203,.175,BED,.07)
+    casing(0,.466,-1.924,.474,.134,.029,RIM,0)
+
+    # Contact patches, radiused tyre shoulders, recessed alloy discs. Side
+    # rings are wound outward at each axle. No hidden concentric cylinders.
+    # Compensate for longitudinal scaling when fitted to the 4.08 m solid.
+    for sign in (-1,1):
+        for center in (-1.24,1.23):
+            steps=14
+            def ring(offset,radius):
+                return [(sign*offset,max(.005,.4+radius*np.cos(t)),center+.835*radius*np.sin(t))
+                        for t in np.arange(steps)*2*np.pi/steps]
+            bands=[ring(x,r) for x,r in ((.806,.36),(.836,.395),(1.089,.395),(1.126,.361),
+                                          (1.137,.246),(1.164,.23),(1.136,.20))]
+            for i,(a,b) in enumerate(zip(bands,bands[1:])):
+                car.add(a+b, [[j,(j+1)%steps,(j+1)%steps+steps,j+steps][::sign]
+                              for j in range(steps)],RUBBER if i<4 else RIM)
+            panel(bands[0],RUBBER,sign>0)
+            panel(bands[-1],ALLOY,sign<0)
+    car.save("track_wagon" if wagon else "track_wreck")
+
+
+def prop_assets():
+    wreck(False)
+    wreck(True)
 
     barrier = Prop()
     barrier.octagon([(0,1.27,.58,.09,0,0),(.18,1.38,.63,.10,0,0),(.46,1.19,.57,.10,0,0),
@@ -364,6 +527,18 @@ def prop_assets():
             # Anchor washers and recessed bolt heads on the sloping painted face.
             barrier.rod((x,1.10,side*.452),(x,1.10,side*.469),.032,RIM)
             barrier.rod((x,.33,side*.581),(x,.33,side*.598),.029,REBAR)
+    for x in (-1.01,1.01):
+        # Black fork pockets with a steel lintel in the lower concrete shoe.
+        for side in (-1,1):
+            p=[(x+u,y,side*z) for u,y,z in
+               ((-.162,.061,.604),(-.142,.164,.629),(.142,.164,.629),(.162,.061,.604))]
+            barrier.add(p,[list(range(4))[::-side]],RUBBER)
+            barrier.rod((x-.16,.227,side*.617),(x+.16,.227,side*.617),.012,RIM)
+    for x in (-.447,.447):
+        barrier.octagon([(1.49,.128,.368,.018,x,0),(1.592,.119,.351,.018,x,0)],BED)
+        for side in (-1,1):
+            dz=side*.382
+            barrier.rod((x,1.51,dz),(x,1.51,side*.404),.036,RIM)
     barrier.save("track_barrier")
 
     trap = Prop()
@@ -437,6 +612,13 @@ def build_guardrail():
             clip = [(side*x,y,z+dz) for dz in (-.11,.11)
                     for x,y in ((.079,.194),(.123,.308))]
             rail.add(clip, [[0,1,3,2][::side]], RIM)
+            if i%2:
+                # A pair of folded steel splice plates between reflector bays.
+                for bottom, top, tile in ((.288,.388,PYLON),(.304,.372,RIM)):
+                    x = side*(.086 if tile==PYLON else .090)
+                    half = .154 if tile==PYLON else .125
+                    plate=[(x,bottom,z-half),(x,bottom,z+half),(x,top,z+half),(x,top,z-half)]
+                    rail.add(plate, [list(range(4))[::-side]], tile)
             if i % 2 == 0:
                 # A slim six-sided backing and optical panel share the rail mesh.
                 tab = [(-.23, .690), (-.20, .655), (.20, .655),
@@ -450,7 +632,7 @@ def build_guardrail():
 
 
 def write_metas():
-    names=('track_wreck','track_barrier','track_spikes','track_rubble','track_gate_pylon','track_guardrail')
+    names=('track_wreck','track_wagon','track_barrier','track_spikes','track_rubble','track_gate_pylon','track_guardrail')
     targets = [(MESHES/(name+'.obj'), SOURCE_MESHES/"lux_wreck_body.obj.meta") for name in names]
     targets += [(ART/"TrackPropAtlas.png", SOURCE_ART/"Highway.png.meta"),
                 (ART/"TrackPropAtlas_emission.png", ROOT/"Assets/Resources/Textures/city_facades_emission.png.meta"),

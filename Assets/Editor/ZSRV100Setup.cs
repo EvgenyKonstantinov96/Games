@@ -81,10 +81,10 @@ namespace ZombieSurvivalRun.EditorTools
             Check(15,"Transparent bonus curtains",gate != null && gate.FindPropertyIndex("_IsVeil") >= 0 &&
                 SourceContains("Assets/Scripts/ZSRVeilGateView.cs","veilMaterial.SetFloat(\"_IsVeil\", 1f)"));
             bool hazards = true;
-            foreach (var mesh in new[] { "track_wreck", "track_barrier", "track_spikes", "track_rubble" })
+            foreach (var mesh in new[] { "track_wreck", "track_wagon", "track_barrier", "track_spikes", "track_rubble" })
                 hazards &= SourceContains("Assets/Scripts/ZSRWorld.cs", mesh) &&
                     Resources.Load<GameObject>("Meshes/" + mesh)?.GetComponentInChildren<MeshFilter>()?.sharedMesh != null;
-            Check(16,"Four gameplay obstacles", hazards);
+            Check(16,"Four gameplay obstacles, both vehicle bodies", hazards);
             Check(17,"Asphalt and wet surface",Resource("Assets/Resources/ProductionArt/Highway.png") &&
                 Resource("Assets/Resources/ProductionArt/Highway_surface.png"));
             Check(18,"Asphalt normal texture",Resource("Assets/Resources/ProductionArt/Highway_normal.png"));

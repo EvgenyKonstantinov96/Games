@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+from build_city_facades import SIGN_X
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,7 @@ def mesh(path, check_storefront=False):
     coords = np.asarray(uv)
     assert np.isfinite(points).all() and np.isfinite(coords).all(), path
     assert coords.min() >= 16/1024 and coords.max() <= 1-16/1024, path
+    blades = set()
     for face in faces:
         assert all(0 < v <= len(points) and 0 < t <= len(coords) for v, t in face), path
         p = points[[v-1 for v, _ in face]]
@@ -40,11 +42,20 @@ def mesh(path, check_storefront=False):
             assert np.linalg.norm(np.cross(p[i]-p[0], p[i+1]-p[0])) > 1e-10, path
         u, v = coords[[t-1 for _, t in face]].mean(0)
         tile = int(u*4) + 4*int((1-v)*4)
+        if check_storefront and tile==12 and p[:,1].min()>.13:
+            # At least one visible face toward traffic on both sides.
+            if np.ptp(p[:,0])<1e-6:
+                direction = np.cross(p[1]-p[0],p[2]-p[0])[0]
+                blades.add(int(np.sign(direction)))
+                offset = SIGN_X[int(path.stem.split('_')[2])]
+                assert offset < u*1024-16 < offset+29
         if check_storefront and tile in (10, 15):
             # Active storefront and service windows belong on the vertical
             # podium faces, never on the underside of roofs or projecting slabs.
             assert np.isclose(p[:,1].min(),0) and np.isclose(p[:,1].max(),.13), path
             assert tile == (15 if path.stem.removesuffix('_far').endswith('_1') else 10), path
+    if check_storefront:
+        assert blades == (set() if path.stem.endswith('_far') else {-1,1}), path
     return points, sum(len(face)-2 for face in faces)
 
 
@@ -95,6 +106,11 @@ print(f"CITY BUDGET PASS: {total} triangles across 8 asset variants; minimum str
 facade = resources / 'Textures'
 emission = np.asarray(Image.open(facade/'city_facades_emission.png'))
 surface = np.asarray(Image.open(facade/'city_facades_surface.png'))
+signs = emission[784:1008,16:240].max(axis=2)
+assert not signs[:,:88].any(), 'Shutter emitted light'
+for origin in SIGN_X:
+    assert .05 < (signs[:,origin:origin+30]>0).mean() < .45
+print('STREET SIGNS PASS: four light masks, double-sided near signs, unlit shutters and no distant sign geometry.')
 for tile in (10,15):
     x, y = tile%4*256+16, tile//4*256+16
     light = emission[y:y+224, x:x+224].max(axis=2) > 0

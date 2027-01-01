@@ -234,6 +234,17 @@ def facade_tile(rng, color, columns, floors, kind, worn=False):
     wall = (ids == BRICK) | (ids == CONCRETE) | (ids == METAL)
     color_pixels = np.asarray(albedo,dtype=float)
     color_pixels -= (weather*wall)[...,None] * np.array([18, 19, 18])
+    # Dark runnels and a warm, scorched lintel follow only failed bays.
+    # Mask by surface ID so the glass and the interior light keep their hue.
+    if worn:
+        for col,floor in sorted(FAILED_BAYS[kind]):
+            center = 8+(col+.5)*column_width
+            distance = top_trim + floor*span/floors + 6 - yy
+            skew = (xx-center+2.7*np.sin(.27*yy)+.11*distance)
+            width = column_width*(.30+.032*np.sin(xx*2))
+            soot = np.exp(-(skew/width)**2-np.abs(distance)/15.0)*wall
+            color_pixels *= 1-.64*soot[...,None]
+            color_pixels += soot[...,None]*np.array([17,5,0])
     albedo = Image.fromarray(np.uint8(np.clip(color_pixels, 0, 255)))
     return albedo, mask, material
 
@@ -291,6 +302,44 @@ def street_podium(rng, color, kind):
     return albedo, emission, material
 
 
+# The old shutter occupies the left 88 pixels. The rest holds four vertical
+# blade signs with black gutters, from the hospital to the evacuation lift.
+SIGN_X = (94, 127, 160, 193)
+
+
+def frontage_signs(draw, emit, finish):
+    for i, x in enumerate(SIGN_X):
+        lamp = ((255,145,54), (255,91,44), (97,203,235), (255,182,72))[i]
+        bg = (28,36,43)
+        draw.rectangle((x,3,x+29,220), bg, outline=(125,125,116),width=2)
+        finish.rectangle((x,3,x+29,220),METAL)
+        def tube(coords, width=3):
+            points=[(x+u,v) for u,v in coords]
+            draw.line(points,lamp,width=width,joint="curve")
+            emit.line(points,lamp,width=width,joint="curve")
+            finish.line(points,GLASS,width=width,joint="curve")
+        # A first-aid cross, hotel H, parking P or high-voltage bolt.
+        if i==0:
+            tube([(15,31),(15,68)],6)
+            tube([(6,49),(23,49)],9)
+        elif i==1:
+            for u in (8,21):
+                tube([(u,26),(u,75)],4)
+            tube([(8,50),(20,50)],4)
+        elif i==2:
+            tube([(8,74),(8,27),(18,27),(22,32),(22,46),(18,51),(8,51)],4)
+        else:
+            tube([(20,24),(7,53),(20,48),(10,77)],4)
+        for u in (5,24):
+            tube([(u,96),(u,190)],2)
+        for y in (110,133,156):
+            if i==1 and y==133:
+                continue
+            tube([(9,y),(15,y+9),(20,y)],3)
+        for y in (14,201):
+            tube([(7,y),(22,y)],2)
+
+
 def solid_tile(rng, color, kind):
     if kind in ("storefront", "service"):
         return street_podium(rng, color, kind)
@@ -317,7 +366,10 @@ def solid_tile(rng, color, kind):
     if kind == "concrete":
         for y in (60, 119, 178):
             draw.line((0, y, SURFACE - 1, y), shade(color, -17))
-    return albedo, Image.new("RGB", albedo.size), material
+    emission = Image.new("RGB", albedo.size)
+    if kind == "shutters":
+        frontage_signs(draw,ImageDraw.Draw(emission),finish)
+    return albedo, emission, material
 
 
 def weather_tile(albedo, rng):

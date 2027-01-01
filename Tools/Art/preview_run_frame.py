@@ -435,7 +435,7 @@ def hazard(kind, x, depth, yaw):
     width, height, length = (float(t.strip().rstrip("f")) for t in dims.split(","))
     offsets = (-.5, .5) if kind == 2 else (0,)
     for offset in offsets:
-        obj = mesh_asset("track_" + name, (x, depth, 0), props, yaw)
+        obj = mesh_asset("track_" + name, (x, depth, 0), fixtures if kind == 0 else props, yaw)
         lo, hi = Vector(obj.bound_box[0]), Vector(obj.bound_box[6])
         obj.scale = tuple(a/b for a,b in zip((width, length, height), hi - lo))
         center = (lo + hi) * .5 * obj.scale

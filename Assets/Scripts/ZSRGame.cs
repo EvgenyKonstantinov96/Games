@@ -250,7 +250,7 @@ namespace ZombieSurvivalRun
         readonly Dictionary<ZombieType, Queue<ZSRZombie>> pools = new Dictionary<ZombieType, Queue<ZSRZombie>>();
         readonly ZSRRunPool<ZSRPickup> pickupPool = new(1, 18);
         readonly ZSRRunPool<ZSRBonusGate> gatePool = new(16, 2);
-        readonly ZSRRunPool<ZSRObstacle> obstaclePool = new(4, 2);
+        readonly ZSRRunPool<ZSRObstacle> obstaclePool = new(ZSRLevelPlan.WagonSlot + 1, 2);
         List<ZSRObstacle> obstacles => obstaclePool.Active;
         readonly List<float> trafficDepths = new List<float>(8);
         readonly List<Vector2> trafficSpans = new List<Vector2>(8);
@@ -1297,8 +1297,8 @@ namespace ZombieSurvivalRun
             float side = Plan.Roll(10, sequence) < .5f ? -1f : 1f;
             float desiredDepth = Plan.HazardDepth(ZSRRunPace.SurgeScale);
             bool split = Plan.SplitHazard(sequence);
-            var first = RentObstacle(side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence));
-            var second = split ? RentObstacle(-side * 2.9f, desiredDepth, Plan.ObstacleKind(sequence + 900)) : null;
+            var first = RentObstacle(side * 2.9f, desiredDepth, Plan.ObstacleSlot(sequence));
+            var second = split ? RentObstacle(-side * 2.9f, desiredDepth, Plan.ObstacleSlot(sequence + 900)) : null;
             float depth = AvailableTrafficDepth(desiredDepth, first, second);
             first.MoveToCourseDepth(depth);
             first.gameObject.SetActive(true);
@@ -1309,10 +1309,10 @@ namespace ZombieSurvivalRun
             }
         }
 
-        ZSRObstacle RentObstacle(float x, float depth, int kind)
+        ZSRObstacle RentObstacle(float x, float depth, int slot)
         {
-            var view = obstaclePool.Rent(kind, worldRoot.transform, "Road hazard");
-            view.Build(x, depth, Chapter, kind);
+            var view = obstaclePool.Rent(slot, worldRoot.transform, "Road hazard");
+            view.Build(x, depth, Chapter, slot);
             return view;
         }
 
@@ -1325,7 +1325,7 @@ namespace ZombieSurvivalRun
             gatePool.Return(gate, (int)gate.Kind);
         }
 
-        internal void RecycleObstacle(ZSRObstacle obstacle) => obstaclePool.Return(obstacle, obstacle.ArtKind);
+        internal void RecycleObstacle(ZSRObstacle obstacle) => obstaclePool.Return(obstacle, obstacle.PoolSlot);
 
         float AvailableTrafficDepth(float desiredDepth, ZSRObstacle first = null, ZSRObstacle second = null, bool field = false)
         {

@@ -223,11 +223,12 @@ namespace ZombieSurvivalRun.EditorTools
             var sun=new GameObject("key spotlight").AddComponent<Light>();
             sun.type=LightType.Directional;sun.intensity=1.8f;sun.shadows=LightShadows.Soft;
             sun.transform.rotation=Quaternion.Euler(42,-27,0);
-            for(int i=0;i<3;i++)
+            string[] obstacles={"Sedan", "Barrier", "Spikes", "Rubble", "Wagon"};
+            for(int i=0;i<obstacles.Length;i++)
             {
-                var o=new GameObject("OBSTACLE " +(i+1)+" : car / barrier / spikes");
+                var o=new GameObject("OBSTACLE " + obstacles[i]);
                 o.transform.SetParent(root,false);
-                o.AddComponent<ZSRObstacle>().Build(-7.2f+i*4.4f,0,0,i);
+                o.AddComponent<ZSRObstacle>().Build(-9.2f+i*3.4f,0,0,i);
             }
             var a=new GameObject("BONUS GATE GOLD").AddComponent<ZSRBonusGate>();
             a.transform.SetParent(root,false);

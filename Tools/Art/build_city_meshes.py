@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
-from build_city_facades import FACADES
+from build_city_facades import FACADES, SIGN_X
 
 
 MESHES = Path(__file__).resolve().parents[2] / "Assets" / "Resources" / "Meshes"
@@ -20,13 +20,18 @@ class Building:
         self.uvs = []
         self.faces = []
 
-    def face(self, points, tile):
+    def face(self, points, tile, crop=None):
         first = len(self.vertices) + 1
         self.vertices.extend(points)
         left = (tile % 4 * TILE + UV_INSET) / ATLAS
         right = ((tile % 4 + 1) * TILE - UV_INSET) / ATLAS
         top = 1 - (tile // 4 * TILE + UV_INSET) / ATLAS
         bottom = 1 - ((tile // 4 + 1) * TILE - UV_INSET) / ATLAS
+        if crop:
+            x,y,w,h = crop
+            left += x/ATLAS
+            top -= y/ATLAS
+            right, bottom = left+w/ATLAS, top-h/ATLAS
         corners = [(left, bottom), (left, top), (right, top), (right, bottom)]
         if len(points) == 4:
             self.uvs.extend(corners)
@@ -41,7 +46,7 @@ class Building:
             )
         self.faces.extend((first, first + i, first + i + 1) for i in range(1, len(points) - 1))
 
-    def wing(self, x, z, bottom, top, width, depth, tile, bevel=0):
+    def wing(self, x, z, bottom, top, width, depth, tile, bevel=0, embedded=False):
         a, b = x - width / 2, x + width / 2
         c, d = z - depth / 2, z + depth / 2
         ring = [(a, c), (b, c), (b, d), (a, d)]
@@ -52,6 +57,8 @@ class Building:
         upper = [(u, top, v) for u, v in ring]
         for i in range(len(ring)):
             j = (i + 1) % len(ring)
+            if embedded and i == len(ring)//2:
+                continue  # service trim has no exposed back
             facade = tile
             if tile == self.front:
                 if bevel and i % 2:
@@ -60,7 +67,8 @@ class Building:
                     facade = self.side
             elif tile in (10, 15) and bevel and i % 2:
                 facade = 8  # Solid corner pier between ground-floor bays.
-            self.face([lower[i], upper[i], upper[j], lower[j]], facade)
+            crop = (0,0,85,224) if facade==12 else None
+            self.face([lower[i], upper[i], upper[j], lower[j]], facade, crop)
         self.face(list(reversed(upper)), 9)
         self.face(lower, 9)
 
@@ -95,12 +103,12 @@ class Building:
             y = top - (top - bottom) * v
             # A straight sill projects only 0.0075 units from the wall.
             # Spend its sub-pixel bevels on accessible fire escapes instead.
-            self.wing(x, front_z - .003, y - .0015, y + .0015, width, .009, 8)
+            self.wing(x, front_z - .003, y - .0015, y + .0015, width, .009, 8, embedded=True)
         for column in range(1, columns):
             u = (8 + column * 208 / columns) / 224
             px = x - width / 2 + width * u
             self.wing(px, front_z - .002, bottom + .018, top - .015,
-                      .005, .008, 8)
+                      .005, .008, 8, embedded=True)
 
     def escape(self, wear):
         """Cantilevered landings on the street face, joined into the tower."""
@@ -136,16 +144,54 @@ class Building:
                 self.face([(px-.014,py,nose+.028),(px-.014,py,face-.009),
                            (px+.014,py,face-.009),(px+.014,py,nose+.028)],9)
 
+    def signal(self, wear):
+        # Double-sided blade, lit toward oncoming traffic on either bank.
+        # Keep the inner bracket behind the sign and off the fire escape.
+        x,z = ((-.308,-.360),(-.112,-.375),(.119,-.385),(.177,-.356))[self.profile]
+        y = (.32,.358,.327,.278)[self.profile] - wear*.032
+        height = (.221,.246,.229,.274)[self.profile]
+        nose = z-.148
+        for anchor in (y+.039,y+height-.034):
+            self.wing(x,z-.042,anchor,anchor+.010,.023,.099,11)
+        # The mapped panels form the casing itself, avoiding stacked faces.
+        self.face([(x+.019,y,z-.035),(x+.019,y+height,z-.035),
+                   (x-.019,y+height,z-.035),(x-.019,y,z-.035)],9)
+        self.face([(x-.019,y,nose),(x+.019,y,nose),
+                   (x+.019,y,z-.035),(x-.019,y,z-.035)],9)
+        for side in (-1,1):
+            u = x + side*.019
+            face = [(u,y,nose),(u,y+height,nose),(u,y+height,z-.035),(u,y,z-.035)]
+            self.face(face[::side],12,(SIGN_X[self.profile]+1,5,27,213))
+        # Face strip and steel cap catch the light when the runner passes.
+        self.face([(x-.019,y,nose),(x-.019,y+height,nose),
+                   (x+.019,y+height,nose),(x+.019,y,nose)],12,
+                  (SIGN_X[self.profile]+4,88,3,111))
+        self.wing(x,z-.092,y+height,y+height+.008,.051,.133,8)
+
+    def services(self, wear):
+        # Condensers above shop fronts. Place the service grille on the
+        # street side only. A worn facade retains a vacant support bracket.
+        x,z = ((-.096,-.36),(.088,-.375),(-.335,-.385),(.004,-.356))[self.profile]
+        y = (.225,.262,.294,.208)[self.profile]
+        for i in range(2):
+            u = x+i*.108
+            self.wing(u,z-.022,y-.006,y,.102,.069,11)
+            if i and wear:
+                continue
+            self.wing(u,z-.025,y,y+.036,.092,.057,9)
+            self.face([(u-.04,y+.003,z-.056),(u-.04,y+.032,z-.056),
+                       (u+.04,y+.032,z-.056),(u+.04,y+.003,z-.056)],14)
+
     def street_entrance(self, wear):
         # A recessed shutter, jambs and stone threshold make a legible ground
         # floor instead of repeating upper-floor windows down to the pavement.
         x = -.16 if self.profile in (0, 3) else .16
         z = -.488
-        self.wing(x, z, .018, .112, .155, .012, 12, .002)
+        self.wing(x, z, .018, .112, .155, .012, 12, embedded=True)
         for side in (-1, 1):
-            self.wing(x + side * .086, z - .007, .012, .120, .014, .022, 8, .002)
-        self.wing(x, z - .009, .112, .123, .185, .031, 8, .003)
-        self.wing(x, z - .018, .004, .019, .19, .077, 8, .004)
+            self.wing(x + side * .086, z - .007, .012, .120, .014, .022, 8)
+        self.wing(x, z - .009, .112, .123, .185, .031, 8)
+        self.wing(x, z - .018, .004, .019, .19, .077, 8)
         # Narrow cantilevered canopy: the far side is deliberately bent on the
         # abandoned variant; no loose debris intrudes into the gameplay road.
         left, right = x - .118, x + .118
@@ -257,7 +303,7 @@ def build(profile, wear, distant=False):
                 for side in ((1,) if profile==1 else (-1,1)):
                     x=side*.32
                     b.wing(x,-.43,y,y+.012,.21,.12,8,.008)
-                    b.wing(x,-.478,y+.012,y+.044,.21,.016,9,.004)
+                    b.wing(x,-.478,y+.012,y+.044,.21,.016,9)
         b.wing(.36,.26,.14,.84,.024,.025,9,.005)
         if profile == 0:
             b.window_relief(-.05, -.36, .12, .89, .76)
@@ -269,6 +315,8 @@ def build(profile, wear, distant=False):
             b.window_relief(-.045, -.356, .12, .84, .616)
         b.escape(wear)
         b.street_entrance(wear)
+        b.signal(wear)
+        b.services(wear)
     b.roof_services(wear)
     if not distant:
         b.utility_riser(wear)

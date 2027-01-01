@@ -3,7 +3,7 @@ import argparse,math
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from build_track_props import Prop
+from build_track_props import Prop, ALLOY, GLASS, TAILLIGHT
 from build_track_props import CHEVRON, CONCRETE, GALVANIZED, LENS, RUBBLE
 
 parser=argparse.ArgumentParser()
@@ -42,7 +42,7 @@ for axis in ((1,0,0),(0,1,0),(0,0,1)):
         p=np.asarray(rod.points)[face]
         assert np.linalg.norm(np.cross(p[1]-p[0],p[2]-p[0]))>1e-8
 print('TRACK BOLTS PASS: finite closed capped rods along all three axes, including vertical.')
-for name in ('track_barrier','track_gate_pylon','track_guardrail','track_spikes','track_rubble','track_wreck'):
+for name in ('track_barrier','track_gate_pylon','track_guardrail','track_spikes','track_rubble','track_wreck','track_wagon'):
     def read(path):
         rows=path.read_text().splitlines()
         points=np.array([list(map(float,r.split()[1:])) for r in rows if r.startswith('v ')])
@@ -52,7 +52,8 @@ for name in ('track_barrier','track_gate_pylon','track_guardrail','track_spikes'
     points,tris=read(meshes/(name+'.obj'))
     assert tris<(1500 if name=='track_guardrail' else 1800),(name,tris)
     if args.baseline:
-        old,_=read(args.baseline/'Meshes'/(name+'.obj'))
+        baseline_name='track_wreck' if name=='track_wagon' else name
+        old,_=read(args.baseline/'Meshes'/(baseline_name+'.obj'))
         assert np.max(abs(points.min(axis=0)-old.min(axis=0)))<.0001,(name,'minimum changed')
         assert np.max(abs(points.max(axis=0)-old.max(axis=0)))<.0001,(name,'maximum changed')
     print(f'TRACK ENVELOPE PASS {name}: {len(points)} vertices / {tris} triangles, finite geometry and baseline envelope.')
@@ -72,6 +73,22 @@ def textured_faces(name):
             points = np.array([vertices[v-1] for v, _, _ in corners])
             u, v = np.mean([uv[t-1] for _, t, _ in corners], axis=0)
             yield int(u*4) + 4*int((1-v)*4), points
+
+for name in ('track_wreck','track_wagon'):
+    panels = list(textured_faces(name))
+    wheels = [face for tile, face in panels if tile==ALLOY]
+    assert len(wheels)==4 and all(len(w)==14 for w in wheels)
+    for wheel in wheels:
+        normal = np.cross(wheel[1]-wheel[0],wheel[2]-wheel[0])
+        assert normal[0]*wheel[0,0]>0
+        # The vehicle scales separately along all axes inside its gameplay solid.
+        aspect = (np.ptp(wheel[:,2])*4.08/3.9175)/(np.ptp(wheel[:,1])*1.44/1.655)
+        assert .95 < aspect < 1.05, (name,aspect)
+    assert sum(tile==GLASS for tile,_ in panels)==(8 if name=='track_wagon' else 6)
+    assert all(face[:,2].min()>-1.0 for tile,face in panels if tile==TAILLIGHT)
+    assert all(face[:,2].max()<-1.8 for tile,face in panels if tile==LENS)
+    assert any(tile==LENS for tile,_ in panels)
+    print(f'CAR PASS {name}: four outward wheels, round after fitting, inset panes, front optics and no red headlights.')
 
 bays, section, plaques, lenses = set(), {}, [], []
 for tile, points in textured_faces('track_guardrail'):

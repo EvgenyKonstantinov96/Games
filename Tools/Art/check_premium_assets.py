@@ -102,14 +102,14 @@ def inspect_shared_art():
         for slot in range(16):
             x, y = 64 * (slot % 4), 64 * (slot // 4)
             cell = alpha.crop((x, y, x + 64, y + 64))
-            if slot >= 13:
+            if slot >= 14:
                 assert cell.getbbox() is None
                 continue
             left, top, right, bottom = cell.getbbox()
             assert min(left, top, 64 - right, 64 - bottom) >= 3, slot
             assert cell.resize((24, 24), Image.Resampling.LANCZOS).getextrema()[1] >= 190, slot
             cells.append(cell.tobytes())
-        assert len(set(cells)) == 13
+        assert len(set(cells)) == 14
     title_font = ImageFont.truetype(str(ASSETS/'UI/ZSRButtonFont.ttf'), 21)
     for source, tag in (('ZSRGame', 'string[] LevelNames'), ('ZSRLevelPlan', 'string[] Districts')):
         names = (SCRIPTS/(source + '.cs')).read_text().split(tag, 1)[1].split('};', 1)[0]
@@ -127,7 +127,7 @@ def inspect_shared_art():
         with Image.open(ASSETS/f'UI/campaign_cover_{name}.png') as cover:
             assert cover.width * 369 == cover.height * 360
     print('UI IMPORT PASS: original proportions, no mipmaps, clamp and uncompressed desktop art; native face crops.')
-    print('MENU PASS: 13 distinct antialiased atlas symbols with clear gutters; all 55 level/district titles fit the home mission card.')
+    print('MENU PASS: 14 distinct antialiased atlas symbols with clear gutters; all 55 level/district titles fit the home mission card.')
     silhouettes = [(ASSETS/f'Artwork/Weapons/{weapon}.png').read_bytes()
                    for weapon in ('pistol','rifle','shotgun','minigun')]
     assert len(set(silhouettes)) == 4

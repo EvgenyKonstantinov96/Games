@@ -118,10 +118,24 @@ static class CampaignProbe
     {
         float widest = 0f;
         int poses = 0;
-        string[] names = { "wreck", "barrier", "spikes", "rubble" };
-        for (int kind = 0; kind < names.Length; kind++)
+        string[] names = { "wreck", "barrier", "spikes", "rubble", "wagon" };
+        var slots = new HashSet<int>();
+        for(int level=1;level<=ZSRLevelPlan.Count;level++)
         {
-            string name = names[kind];
+            var plan = new ZSRLevelPlan(level);
+            for(int i=0;i<16;i++)
+            {
+                int slot=plan.ObstacleSlot(i);
+                Require(slot>=0 && slot<names.Length && slot==new ZSRLevelPlan(level).ObstacleSlot(i),"Stable obstacle slot");
+                Require((slot==ZSRLevelPlan.WagonSlot?0:slot)==plan.ObstacleKind(i),"Vehicle changed hazard type");
+                slots.Add(slot);
+            }
+        }
+        Require(slots.Count==names.Length,"Every obstacle mesh should spawn");
+        for (int slot = 0; slot < names.Length; slot++)
+        {
+            int kind = slot==ZSRLevelPlan.WagonSlot?0:slot;
+            string name = names[slot];
             var points = File.ReadLines(Path.Combine(meshDirectory,"track_" + name + ".obj"))
                 .Where(line => line.StartsWith("v ",StringComparison.Ordinal)).Select(line =>
                 {
@@ -169,7 +183,7 @@ static class CampaignProbe
                 poses++;
             }
         }
-        Console.WriteLine($"HAZARD PASS: four shipped mesh bounds, {poses} yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach {widest:F3}m.");
+        Console.WriteLine($"HAZARD PASS: five shipped mesh bounds, 16000 slot selections, {poses} yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach {widest:F3}m.");
         return widest;
     }
 

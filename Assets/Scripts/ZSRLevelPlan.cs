@@ -74,6 +74,14 @@ namespace ZombieSurvivalRun
             12.8f - escalation * 5.5f + (Roll(4, index) - .5f) * 2.4f;
         internal bool SplitHazard(int index) => Level >= 76 && (index + Sector + Position) % (escalation > .53f ? 4 : 6) == 0;
         internal int ObstacleKind(int index) => Math.Min(3, (int)(Roll(5, index) * 4));
+        // A separate pool slot keeps the chosen body on reuse. Both cars still
+        // use kind 0 for collision, steering, fire, road lights and damage.
+        internal const int WagonSlot = 4;
+        internal int ObstacleSlot(int index)
+        {
+            int kind = ObstacleKind(index);
+            return kind == 0 && Roll(30, index) < .44f ? WagonSlot : kind;
+        }
         internal int PickupValue => Level <= OriginalLevels ? 25 + Environment * 10 : 20 + Sector / 2;
 
         internal string District => Districts[Sector];
