@@ -215,6 +215,9 @@ namespace ZombieSurvivalRun
     class Air { public void Pause() {} public void Play() {} }
     partial class ZSRGame
     {
+        sealed class AdObserver { public int Starts; public void Start() => Starts++; }
+        readonly AdObserver Ads = new();
+        bool AdError = true;
         ExpeditionRun Run=new();
         void PrepareExpedition()=>Run=new();
         void SaveSightings(bool flush){}
@@ -311,6 +314,7 @@ namespace ZombieSurvivalRun
                     Assert(game.State == ZSRState.Menu, "cancelled briefing stays in menu");
                 }
                 else Assert(game.IsRunning, "ordinary stage starts");
+                Assert(game.Ads.Starts > 0 && !game.AdError, "run initializes ad state");
             }
         }
         static void Assert(bool ok, string message) { if (!ok) throw new Exception(message); }

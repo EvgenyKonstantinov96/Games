@@ -1,0 +1,62 @@
+3f880bc | managed probes, no Unity Game View or Android
+-- build2
+TARGET Android managed runtime
+TARGET Editor managed runtime
+TARGET Editor tools
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+-- impacts
+IMPACT PASS 16 material/direction cases: outward cone, exact contact origin, brief bounded fragments/puff, reusable emitter and missing-renderer guard. Actual Hit/ImpactVelocity/Burst with particle observers; no native image acceptance.
+-- interface
+LANGUAGES PASS: 6 choices, region and override, missing table, deferred switch, 992 UI strings, 1000 levels across 3 paths per language.
+LOCALIZED HUD PASS: 120 steady frames, 120 threat checks, no text writes, resource reads or managed allocations in UpdateHUD.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+-- languages
+FIT PASS: en | 2723 fields at estimated minimum size
+FIT PASS: es | 2723 fields at estimated minimum size
+FIT PASS: pt | 2723 fields at estimated minimum size
+FIT PASS: fr | 2739 fields at estimated minimum size
+FIT PASS: de | 2723 fields at estimated minimum size
+-- toxic.2
+HUD NOTICE PASS 120 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+STRIDE PASS 120 Hz: walker pushed backwards without reversing gait.
+BOSS PASS 120 Hz: 4 patterns x 4 strikes, reinforcement timing, centre/edge escape at walking speed.
+MELEE PASS 120 Hz: five attack peaks within one step of contact, three close spawns with single damage, no adjacent-lane hits, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+-- shot_timing.2
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+-- frame_completion
+SHIELD PASS: one visible-model anchor per frame through reversal and release.
+SURGE CAMERA PASS: +3.6 degrees, gradual entry, horizon held, recovery.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FOLLOW PASS: 8060 monotone steps, both signs, camera and hero, 20–240 Hz.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+-- carried_fx
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+-- upper_aim.2
+LAST ROUND RECOIL PASS Minigun 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.380/1.380 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+FBX AIM Max: 90720 releases, positive muzzle-to-target projection for all, release ray <= 0.0004 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Max: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.013 mm, item/reload/death restore. SHA256 188e35866cf19bd7df58b93a8a00c8cf92a44dff3abe87beff1456ea5a1c0c2c. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+FBX AIM Eva: 90720 releases, positive muzzle-to-target projection for all, release ray <= 0.0019 deg, support palm <= 0.000 mm, first recoil pose muzzle-to-center angle <= 0.00 deg.
+FBX GRIP PASS Eva: 1080 pose/weapon/actor/import-unit cases; first-pose marker and barrel calibration, wrist following, fixed segments, reachable target error <= 0.012 mm, item/reload/death restore. SHA256 469ebae958dfe3dbc440d46d193de94f14eed61be94f4c6a03a763415b0dea0b. Blender FBX poses with scene/rotation stand-ins; no native Unity import/Animator/render validation.
+-- review4
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+BRIEFING PASS: 8 first/replay skip attempts, including the mandatory choice.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+-- secondary_motion.2
+ANCHORS PASS 20 Hz: no startup or pause kick, hair 1.311 deg, tip/lag 0.825/0.991.
+ANCHORS PASS 30 Hz: no startup or pause kick, hair 1.380 deg, tip/lag 0.866/1.156.
+ANCHORS PASS 60 Hz: no startup or pause kick, hair 1.424 deg, tip/lag 0.924/1.323.
+ANCHORS PASS 120 Hz: no startup or pause kick, hair 1.453 deg, tip/lag 0.970/1.396.
+SECONDARY PASS: bounded ponytail springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.
