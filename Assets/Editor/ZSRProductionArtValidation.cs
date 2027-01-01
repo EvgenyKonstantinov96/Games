@@ -72,7 +72,7 @@ namespace ZombieSurvivalRun.EditorTools
                     CheckCharacterMap(name, texture, errors);
             }
 
-            foreach (string name in new[] { "ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate" })
+            foreach (string name in new[] { "ZSRCharacter", "ZSRBridgeLight", "ZSRBonusGate", "ZSRCityDistance" })
             {
                 var shader = Resources.Load<Shader>("ProductionArt/" + name);
                 if (shader == null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
@@ -85,6 +85,14 @@ namespace ZombieSurvivalRun.EditorTools
                 var model = Resources.Load<GameObject>("Meshes/" + name);
                 if (model == null || model.GetComponentInChildren<MeshFilter>() == null)
                     errors.Add(name + ": game mesh missing");
+            }
+            for (int profile = 0; profile < 4; profile++)
+            for (int wear = 0; wear < 2; wear++)
+            {
+                string path = $"Meshes/zsr_city_{profile}_{wear}_far";
+                var prefab = Resources.Load<GameObject>(path);
+                if (prefab == null || prefab.GetComponentInChildren<MeshFilter>()?.sharedMesh == null)
+                    errors.Add(path + ": distant facade mesh missing");
             }
             if (Resources.Load<Font>("UI/ZSRMenuFont") == null)
                 errors.Add("Cyrillic menu font missing");

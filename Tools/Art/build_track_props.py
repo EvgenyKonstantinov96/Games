@@ -70,6 +70,23 @@ def build_atlas():
             layer[mask] = paint[mask]
             relief += mask*.018
             smooth[mask] = .30
+            # Damp concrete shows broad mineral trails under the old paint.
+            # Mask the vertical streaks with two scales of irregular damage.
+            trails = np.clip(np.sin(39*x + .25*np.sin(17*y)) +
+                             .53*np.sin(101*x + .7*np.cos(5*y)), .22, 1.52) - .22
+            runoff = trails * np.clip((.84 - y)*2.1, 0, 1)
+            layer -= runoff[...,None] * np.array([14, 17, 18])
+            relief += runoff*.018
+            smooth += runoff*.075
+            # Thin chips peel along the sloping leading edges of both stripes.
+            # Feather the rim in the normal map so it catches sideways light.
+            edge = np.abs(((x + y*.65)*9) % 1 - .5)
+            broken = mask & (edge < .22) & (np.sin(x*42 + y*31)*np.cos(y*68) > .27)
+            chipped = broken & (edge < .13)
+            layer[broken] += (19, 16, 11)
+            layer[chipped] = layer[chipped]*.21 + np.array([86, 87, 81])*.79
+            relief -= chipped*.054
+            smooth[chipped] = .14
         elif index == CHEVRON:
             mask = (((x - y*.60) * 8).astype(int) % 2 != 0) & (grains > .065)
             layer[:] = (45, 49, 49)

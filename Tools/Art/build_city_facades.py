@@ -221,6 +221,20 @@ def facade_tile(rng, color, columns, floors, kind, worn=False):
     draw.rectangle((0, SURFACE - top_trim + 1, SURFACE - 1, SURFACE - 1), shade(color, -15))
     finish.rectangle((0, 0, SURFACE-1, top_trim-2), fill=CONCRETE)
     finish.rectangle((0, SURFACE-top_trim+1, SURFACE-1, SURFACE-1), fill=CONCRETE)
+    # Mineral and smoke deposits collect beneath lintels and down the
+    # exterior piers. Roughen masonry and exposed metal only.
+    yy, xx = np.mgrid[:SURFACE, :SURFACE]
+    column_width = (SURFACE - 16) / columns
+    pier = (xx - 8 + column_width*.5) % column_width - column_width*.5
+    ripples = .7 + .30*np.cos(.17*yy + .20*np.sin(xx*.25))
+    streak = np.exp(-((pier - .7*np.sin(.07*yy)) / 3.2)**2)
+    weather = (streak * ripples * (1 if worn else .52) *
+               np.clip(yy / 48, 0, 1))
+    ids = np.asarray(material)
+    wall = (ids == BRICK) | (ids == CONCRETE) | (ids == METAL)
+    color_pixels = np.asarray(albedo,dtype=float)
+    color_pixels -= (weather*wall)[...,None] * np.array([18, 19, 18])
+    albedo = Image.fromarray(np.uint8(np.clip(color_pixels, 0, 255)))
     return albedo, mask, material
 
 

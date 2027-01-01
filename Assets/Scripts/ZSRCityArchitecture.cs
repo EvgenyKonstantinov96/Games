@@ -7,6 +7,7 @@ namespace ZombieSurvivalRun
     static class ZSRCityArchitecture
     {
         static readonly Material[] ChapterMaterials = new Material[3];
+        static readonly Material[] DistantMaterials = new Material[3];
         static Mesh watchtower;
 
         // Two abandoned posts in the 184 m circuit. Keep the tower on the
@@ -124,11 +125,13 @@ namespace ZombieSurvivalRun
             // The entrance, recessed windows and balconies are authored on local -Z.
             // Turn that frontage toward the carriageway on both sides of the bridge.
             float yaw = Mathf.Sign(parent.TransformPoint(position).x) * 90f;
-            var building = ZSRVisuals.MeshPart("zsr_city_" + profile + "_" + wear, "Weathered city block",
-                parent, position, size, MaterialForChapter(chapter), new Vector3(0f, yaw, 0f));
+            string mesh = "zsr_city_" + profile + "_" + wear + (distant ? "_far" : "");
+            var building = ZSRVisuals.MeshPart(mesh, "Weathered city block", parent, position, size,
+                distant ? DistantMaterialForChapter(chapter) : MaterialForChapter(chapter), new Vector3(0f, yaw, 0f));
             if (building.TryGetComponent<Renderer>(out var renderer))
             {
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = !distant;
                 FadeIntoHaze(parent, renderer, distant);
             }
         }
@@ -195,6 +198,30 @@ namespace ZombieSurvivalRun
             }
             ChapterMaterials[chapter] = material;
             return material;
+        }
+
+        static Material DistantMaterialForChapter(int chapter)
+        {
+            if (DistantMaterials[chapter] != null) return DistantMaterials[chapter];
+
+            var near = MaterialForChapter(chapter);
+            var shader = Resources.Load<Shader>("ProductionArt/ZSRCityDistance");
+            if (shader == null) return near;
+
+            // Both bands share the same atlas. Only the near facades sample
+            // normal/finish maps or evaluate real-time per-pixel lighting.
+            var distant = new Material(shader)
+            {
+                name = "Distant city facades " + (chapter + 1),
+                mainTexture = near.mainTexture,
+                color = near.color
+            };
+            if (near.HasProperty("_EmissionMap"))
+                distant.SetTexture("_EmissionMap", near.GetTexture("_EmissionMap"));
+            if (near.HasProperty("_EmissionColor"))
+                distant.SetColor("_EmissionColor", near.GetColor("_EmissionColor"));
+            DistantMaterials[chapter] = distant;
+            return distant;
         }
     }
 }

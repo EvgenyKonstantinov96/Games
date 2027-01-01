@@ -353,7 +353,8 @@ for direction in (-1,1):
             h=7+2.6*((row*7+direction)%6)
             tower_x=x+direction*(4.6+(row%4)*2.4)
             profile=(row+direction)%4
-            mesh_asset(f"zsr_city_{profile}_{row%2}",(tower_x,y,0),facade,
+            suffix = "_far" if row >= 7 else ""
+            mesh_asset(f"zsr_city_{profile}_{row%2}{suffix}",(tower_x,y,0),facade,
                        0 if direction<0 else math.pi,(5.9,6.7,h))
 
 sky=paint("Distant panorama",(1,1,1),ART/horizon,emissive=True)

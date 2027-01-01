@@ -44,7 +44,7 @@ def mesh(path, check_storefront=False):
             # Active storefront and service windows belong on the vertical
             # podium faces, never on the underside of roofs or projecting slabs.
             assert np.isclose(p[:,1].min(),0) and np.isclose(p[:,1].max(),.13), path
-            assert tile == (15 if path.stem.endswith('_1') else 10), path
+            assert tile == (15 if path.stem.removesuffix('_far').endswith('_1') else 10), path
     return points, sum(len(face)-2 for face in faces)
 
 
@@ -52,12 +52,23 @@ limit = float(re.search(r"RunLaneLimit\s*=\s*([\d.]+)f", (ROOT/"Assets/Scripts/Z
 worst_clearance = math.inf
 total = 0
 baseline_total = 0
-buildings = sorted((resources/"Meshes").glob("zsr_city_*.obj"))
+buildings = sorted((resources/"Meshes").glob("zsr_city_[0-3]_[01].obj"))
+far_total = 0
 assert len(buildings) == 8
 for path in buildings:
     points, triangles = mesh(path, check_storefront=True)
     assert triangles <= 1250, (path, triangles)
     total += triangles
+    far_path = path.with_stem(path.stem + "_far")
+    far_points, far_triangles = mesh(far_path, check_storefront=True)
+    assert far_path.with_suffix(".obj.meta").is_file(), far_path
+    assert far_triangles <= triangles * .31, (far_path, far_triangles, triangles)
+    lo, far_lo = points.min(0), far_points.min(0)
+    assert np.allclose(lo[:2], far_lo[:2], atol=1e-5), far_path
+    # The missing entrance canopy narrows the front of the podium.
+    assert 0 <= far_lo[2]-lo[2] <= .08, far_path
+    assert np.allclose(points.max(0), far_points.max(0), atol=1e-5), far_path
+    far_total += far_triangles
     if args.baseline:
         old, old_triangles = mesh(args.baseline / "Meshes" / path.name)
         baseline_total += old_triangles
@@ -78,6 +89,7 @@ for path in buildings:
 if args.baseline:
     assert total <= baseline_total, (total, baseline_total)
     print(f"CITY BASELINE PASS: identical measured envelopes; triangle total {baseline_total} -> {total}.")
+print(f"CITY DISTANCE PASS: {total} -> {far_total} triangles across 8 far variants; 8 roof silhouettes and podium UVs match.")
 print(f"CITY BUDGET PASS: {total} triangles across 8 asset variants; minimum street-building lateral clearance {worst_clearance:.3f}m outside hero corridor. No extra runtime renderers.")
 
 facade = resources / 'Textures'
