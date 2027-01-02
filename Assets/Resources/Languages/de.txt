@@ -1350,7 +1350,7 @@ ui	Громила	Koloss
 ui	Ползун	Kriecher
 ui	Идёт на сближение. Кусает, если оказаться прямо перед ним.	Er kommt näher. Es beißt, wenn man direkt davor ist.
 ui	Быстро сокращает дистанцию и бьёт когтями на ходу.	Reduziert schnell den Abstand und trifft mit Klauen unterwegs.
-ui	Замирает перед плевком. Кислота летит в отмеченное место.	Er friert vor dem Spucken ein. Die Säure fliegt an einen markierten Ort.
+ui	Плюёт в отмеченную зону. Кислота жжёт 3 секунды. Аптечка снимает ожог.	Spuckt auf die Markierung. Säure brennt 3 s. Ein Medikit stoppt sie.
 ui	Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.	Es kann schwerem Feuer standhalten. Es ist ein schwerer Schlag.
 ui	Бьёт с широкого замаха. Опасен даже на краю соседней полосы.	Er schlägt mit einem großen Schaukel. Gefährlich sogar am Rand der nächsten Spur.
 ui	Держится у самой земли. В толпе легко пропустить его укус.	Es ist auf dem Boden. Es ist leicht, seinen Biss in der Menge zu verpassen.
@@ -1709,7 +1709,7 @@ ui	Ева	Eva
 ui	Нужно 10 побед	10 Siege nötig
 ui	Полевой	Einsatz
 ui	Стандартный	Standard
-ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление	Max • Wut, 6 s ohne Nachladen.\nSprint durch die Trümmer.\nEva • Fokus, 5 s Zeitlupe.\nKills und Ausweichen laden das Talent auf.\n\nQ — Talent • 1 / 2 / 3 — Gegenstände\nW — Sprint • S — Bremsen
+ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nВеди пальцем вбок, чтобы сместиться.\nСвайп вверх — рывок, вниз — замедление.	Max • Wut, 6 s ohne Nachladen.\nSprint durch die Trümmer.\nEva • Fokus, 5 s Zeitlupe.\nKills und Ausweichen laden das Talent auf.\n\nZum Ausweichen seitlich ziehen.\nNach oben sprinten, nach unten bremsen.
 ui	ГОЛОСА  •  ВЫКЛ.	STIMMEN RU • AUS
 ui	ГОЛОСА  •  ВКЛ.	STIMMEN RU • AN
 ui	НАВЫК	FÄHIGKEIT
@@ -2682,7 +2682,7 @@ ui	КАЧЕСТВО ГРАФИКИ	GRAFIKQUALITÄT
 ui	НУЖНО 10 ПОБЕД	10 SIEGE NÖTIG
 ui	ПОЛЕВОЙ	EINSATZ
 ui	СТАНДАРТНЫЙ	STANDARD
-ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nQ — НАВЫК   •   1 / 2 / 3 — ПРЕДМЕТЫ\nW — РЫВОК   •   S — ЗАМЕДЛЕНИЕ	MAX • WUT, 6 S OHNE NACHLADEN.\nSPRINT DURCH DIE TRÜMMER.\nEVA • FOKUS, 5 S ZEITLUPE.\nKILLS UND AUSWEICHEN LADEN DAS TALENT AUF.\n\nQ — TALENT • 1 / 2 / 3 — GEGENSTÄNDE\nW — SPRINT • S — BREMSEN
+ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nВЕДИ ПАЛЬЦЕМ ВБОК, ЧТОБЫ СМЕСТИТЬСЯ.\nСВАЙП ВВЕРХ — РЫВОК, ВНИЗ — ЗАМЕДЛЕНИЕ.	MAX • WUT, 6 S OHNE NACHLADEN.\nSPRINT DURCH DIE TRÜMMER.\nEVA • FOKUS, 5 S ZEITLUPE.\nKILLS UND AUSWEICHEN LADEN DAS TALENT AUF.\n\nZUM AUSWEICHEN SEITLICH ZIEHEN.\nNACH OBEN SPRINTEN, NACH UNTEN BREMSEN.
 ui	М    •    СЕРИЯ	M • SERIE
 ui	МОНЕТЫ  +	MÜNZEN +
 ui	•    СЕРИЯ	• SERIE
@@ -2897,16 +2897,16 @@ ui	К УРОВНЮ	LOS
 ui	ПРОПУСТИТЬ	WEITER
 ui	ПОКАЗАТЬ	ZEIGEN
 ui	ПЕРВЫЙ ЗАБЕГ	ERSTER LAUF
-ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Ziehe zur Seite oder halte A / D. Lass los, um die Seitwärtsbewegung zu beenden.
-ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Nach oben oder W zum Sprinten. Nach unten oder S zum Bremsen. Achte auf die Leiste.
+ui	Веди пальцем влево или вправо по дороге. Отпусти, чтобы остановить смещение.	Ziehe auf der Straße nach links oder rechts. Loslassen stoppt die Seitwärtsbewegung.
+ui	Смахни вверх для рывка, вниз для замедления. Дождись восстановления шкалы.	Nach oben wischen zum Sprinten, nach unten zum Bremsen. Warte, bis die Leiste voll ist.
 ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Du schießt automatisch. Wähle ein Tor und meide rote Markierungen.
-ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Kills und Ausweichen laden das Talent. Tippe auf das Symbol oder Q. Items mit 1, 2, 3.
+ui	Заряди навык убийствами и уклонениями. Нажми слева внизу. Предметы справа.	Abschüsse und Ausweichen laden das Talent auf. Tippe unten links. Ausrüstung rechts.
 ui	ПОДСКАЗКИ СНАЧАЛА	TIPPS NEU STARTEN
-ui	Сместись в сторону пальцем или клавишами A / D	Ziehe zur Seite oder halte A / D
+ui	Проведи пальцем по дороге влево или вправо	Auf der Straße zur Seite ziehen
 ui	Держись напротив цели. Герой стреляет сам.	Stell dich vor das Ziel. Du schießt automatisch.
 ui	Выбери ворота. ×2 — урон, HP — здоровье.	Wähle ein Tor. ×2 für Schaden, HP für Leben.
-ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Nach oben oder W zum Sprinten. Nach unten oder S zum Bremsen.
-ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Verletzt? Tippe auf das Medikit oder 1. Bei vollen HP bleibt es erhalten.
+ui	Смахни вверх для рывка, вниз для замедления.	Zum Sprinten nach oben wischen, zum Bremsen nach unten.
+ui	Ранен? Нажми на аптечку. Она также смывает кислоту.	Verletzt? Tippe auf das Medikit. Es entfernt auch Säure.
 ui	УПРАВЛЕНИЕ	STEUERUNG
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	RECHTS +300 • HORDE NAHT
 ui	ПОДАРОК	GESCHENK

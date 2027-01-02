@@ -512,7 +512,8 @@ static class CampaignProbe
                 int hit = plan.HitDamage(amount,true,0f);
                 Require(hit > plan.HitDamage(amount,false,0f) && hit >= previous.HitDamage(amount,true,0f), $"Infected hit at {level}");
                 Require(plan.HitDamage(amount,false,0f)==(int)MathF.Round(amount*plan.IncomingDamage), "Hazard changed");
-                Require(plan.HitDamage(amount,true,.24f)<hit && 2*hit < ZSRLevelPlan.HeroHealth(1), "Armor or two-hit survival");
+                Require(plan.HitDamage(amount,true,.24f)<hit && hit < ZSRLevelPlan.HeroHealth(1)
+                    && 2*plan.HitDamage(amount,true,.42f)<ZSRLevelPlan.HeroHealth(1), "Survive one heavy strike or two at full armor");
             }
             if (level is 1 or 15 or 500 or 1000)
                 Console.WriteLine($"PRESSURE {level}: bite {plan.HitDamage(8,true,0)}, runner {plan.HitDamage(12,true,0)}, brute {plan.HitDamage(25,true,0)}");

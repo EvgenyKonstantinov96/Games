@@ -65,7 +65,7 @@ namespace ZombieSurvivalRun
         // existing hazard curve and round once, after armour.
         internal int HitDamage(int amount, bool infected, float reduction)
         {
-            float pressure = infected ? 1.12f + .08f * Math.Min(1f, (Level - 1) / 14f) : 1f;
+            float pressure = infected ? 1.65f + .20f * Math.Min(1f, (Level - 1) / 14f) : 1f;
             return Math.Max(1, (int)MathF.Round(amount * IncomingDamage * (1f - reduction) * pressure));
         }
         internal float EnemySpeedScale => 1f + escalation * .20f;

@@ -680,7 +680,7 @@ namespace ZombieSurvivalRun
                 float impactX = Mathf.Lerp(hero.PreviousX, hero.PositionX, step / dt);
                 if (Mathf.Abs(shot.Head.x - impactX) <= SpitHalfWidth &&
                     Mathf.Abs(shot.Head.z - hero.transform.position.z) <= shot.HalfDepth)
-                    game.HurtPlayer(8, ZSRDamageKind.Acid, shot.Head.x);
+                    game.HurtPlayer(16, ZSRDamageKind.Acid, shot.Head.x);
             }
         }
 

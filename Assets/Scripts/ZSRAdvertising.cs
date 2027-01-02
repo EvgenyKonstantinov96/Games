@@ -189,6 +189,7 @@ namespace ZombieSurvivalRun
         void ResumeRun()
         {
             RescuePending=false;
+            Run.ClearAcid();
             Hero.Health=(Hero.MaxHealth*3+4)/5;
             shieldTimer=Math.Max(shieldTimer,3f);
             Ammo=Magazine;

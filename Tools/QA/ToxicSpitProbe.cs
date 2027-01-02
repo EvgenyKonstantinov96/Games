@@ -316,7 +316,9 @@ namespace ZombieSurvivalRun
         void Finish(bool victory) => State = victory ? ZSRState.Victory : ZSRState.Defeat;
         public float Elapsed { get; private set; }
         int ItemLevel(ItemType item) => 1;
-        float ArmorReduction(int level) => 0f;
+        public float Armor;
+        float ArmorReduction(int level) => Armor;
+        public void Protect() => shieldTimer=3f;
         static void Destroy(GameObject obj) => obj.SetActive(false);
         int waveIndex, preparedSlots;
         public void Prepare() => PrepareWaveSlot();
@@ -535,7 +537,7 @@ static class ToxicSpitProbe
         Require(!game.AcidThreat && !fx.MarkVisible && Math.Abs(fx.Corner(-1).z-(fx.Head.z-.95f*game.DepthRatio))<.0001f,
             "Footprint follows the road and clears on impact");
         Require(paceDodge ? Math.Abs(fx.Head.z) > .95f*game.DepthRatio : Math.Abs(fx.Head.z) < .001f, "Road-relative landing");
-        int expected = lateralDodge || paceDodge ? 200 : 200 - (level == 1000 ? 14 : 9);
+        int expected = lateralDodge || paceDodge ? 200 : 200 - (game.Plan.HitDamage(16,true,0f)+3)/4;
         Require(game.Hero.Health == expected, "Exactly one hit on a stationary target, no hit after evasion");
         Require((game.DamageFlash > 0f) == (expected < 200), "Hit feedback only on successful contact");
         if (expected < 200) Require(game.CurrentNotice.StartsWith("КИСЛОТА"), "No stale warning obscures the hit");
@@ -547,8 +549,9 @@ static class ToxicSpitProbe
         int recycleFrames = (int)Math.Ceiling(Math.Max(0f, actor.transform.position.z + 2.2f) /
             minimumPavement / dt) + 2;
         for (int i = 0; i < recycleFrames && actor.gameObject.active; i++) Step();
+        for(int i=0;i<3*hz;i++) Step();
         Require(fx.Active == 0 && actor.Attacks == 1 && !actor.gameObject.active &&
-            game.Live == 0 && game.Hero.Health == expected,
+            game.Live == 0 && game.Hero.Health == (expected == 200 ? 200 : 200 - game.Plan.HitDamage(16,true,0f)),
             $"Single attack and clean recycle after passing: {hz}Hz level{level} lateral{lateralDodge} pace{paceDodge}; " +
             $"active{actor.gameObject.active} live{game.Live} z{actor.transform.position.z:F3} attacks{actor.Attacks} hp{game.Hero.Health}/{expected}");
         return (releaseTime - chargeTime, flightTime);
@@ -589,10 +592,10 @@ static class ToxicSpitProbe
         for (int i = 0; i < 8; i++) fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Active == 6 && fx.Allocated == 6 && fx.Zones.Count == 6, "Projectile pool holds six visible shots");
         for (int i = 0; i < hz; i++) { game.BeginFrame(1f / hz); game.EndFrame(); }
-        Require(fx.Active == 0 && game.Hero.Health == 191 && game.Run.hits == 1,
+        Require(fx.Active == 0 && game.Hero.Health == 189 && game.Run.hits == 1,
             "Six overlapping projectiles resolve but share the early hit recovery window");
         game.HurtPlayer(8);
-        Require(game.Hero.Health == 182 && game.Run.hits == 2, "Recovery must end before a separate hit");
+        Require(game.Hero.Health == 175 && game.Run.hits == 2, "Recovery must end before a separate hit");
         fx.LaunchSpit(from, 0f, game.PavementSpeed, game.DepthRatio);
         Require(fx.Allocated == 6 && fx.Active == 1 && fx.Zones.Count == 6 && fx.Zones[0].Zone.x == 0f, "Reuse disabled line with no extra allocation");
         var hidden = new ZSRCombatEffects();
@@ -730,7 +733,7 @@ static class ToxicSpitProbe
                 if (enemy.gameObject.active) enemy.Step();
                 game.EndFrame();
             }
-            int contactDamage = type == ZombieType.Brute ? 28 : type == ZombieType.Runner ? 14 : 9;
+            int contactDamage = type == ZombieType.Brute ? 42 : type == ZombieType.Runner ? 20 : 14;
             Require(game.Hero.Health == (offset == 0 ? 200 - contactDamage : 200),
                 "Swept melee contact in the occupied lane only");
             if (offset == 0)
@@ -1175,7 +1178,8 @@ static class ToxicSpitProbe
             Require(!zones[0].enabled && r.eventKind<0 && r.eventTime==0,"Event did not close");
             Require((g.Hero.Health<200)==(kind<=2 && inside),"Danger crossed at wrong sub-frame");
             if(kind<=2 && inside)
-                Require(g.LastDamageKind==(kind==0?ZSRDamageKind.Collapse:ZSRDamageKind.Explosion),"Wrong impact feedback");
+                Require(g.LastDamageKind==(kind==0?ZSRDamageKind.Collapse:kind==1?ZSRDamageKind.Aircraft:ZSRDamageKind.Explosion),"Wrong impact feedback");
+            if(kind==1 && inside)Require(g.Hero.Health==40,"Aircraft costs exactly 80% max HP");
             Require((r.rescued==1)==(kind==5 && inside),"Rescue crossed at wrong sub-frame");
             Require((g.Medkits==1)==(kind==6 && inside),"Surge pickup on wrong side");
             Require((g.Earned==300)==(kind==9 && inside),"Risk supply award");
@@ -1351,6 +1355,38 @@ static class ToxicSpitProbe
         CheckWaveCulling();
         CheckDangerZones();
         CheckAcidCrossings();
+        foreach(int hz in new[]{20,30,60,120})
+        {
+            foreach(int max in new[]{100,115,120,135})
+            {
+                var crash=new ZSRGame(1000){Armor=.42f};
+                crash.Hero.MaxHealth=crash.Hero.Health=max;
+                crash.HurtPlayer(8);
+                int start=crash.Hero.Health;
+                crash.HurtPlayer(0,ZSRDamageKind.Aircraft);
+                Require(crash.Hero.Health==Math.Max(0,start-max*4/5),"Aircraft after melee");
+            }
+            var g=new ZSRGame(1000){Armor=.42f};
+            g.HurtPlayer(16,ZSRDamageKind.Acid);
+            int after=g.Hero.Health;
+            g.TogglePause();
+            for(int i=0;i<hz;i++)g.BeginFrame(1f/hz);
+            g.TogglePause();
+            Require(after==g.Hero.Health,"Pause freezes burn");
+            for(int i=1;i<=3*hz;i++)
+            {
+                int before=g.Hero.Health;
+                g.BeginFrame(1f/hz);
+                Require((g.Hero.Health<before)==(i%(hz/2)==0),"Acid tick interval");
+            }
+            Require(g.Hero.Health==200-g.Plan.HitDamage(16,true,.42f) && g.Run.hits==1,"Armour once, one hit");
+            g.HurtPlayer(16,ZSRDamageKind.Acid);
+            after=g.Hero.Health;
+            g.Protect();g.HurtPlayer(0,ZSRDamageKind.Aircraft);
+            g.BeginFrame(1f/hz);
+            Require(g.Hero.Health==after && g.Run.AcidDamage(4f)==0,"Shield blocks crash and clears acid");
+            Console.WriteLine($"DAMAGE PASS {hz} Hz: aircraft, armour, shield, six acid ticks, pause.");
+        }
         LastMagazine();
         SideRoutes();
         SpecialCombat();

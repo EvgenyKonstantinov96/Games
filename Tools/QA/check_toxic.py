@@ -41,7 +41,7 @@ def extract():
                      if "music." not in line and "FrameRunCamera(" not in line)
     game_update = block(game, "void Update()")
     timers = [line.strip() for line in game_update.splitlines()
-              if line.strip().startswith(("hitRecovery = Mathf.Max", "noticeTimer = Mathf.Max"))]
+              if line.strip().startswith(("hitRecovery = Mathf.Max", "noticeTimer = Mathf.Max", "TickAcid(dt)"))]
     weapon_tick = next(line for line in game_update.splitlines() if "TickWeapon(" in line).replace("trackedTarget", "TrackedTarget")
     prefix = "\n".join((game_update.split("foreach (var chunk in road)", 1)[0], *timers, weapon_tick, "}"))
     fx_tick = block(fx, "public void Tick(").split("for (int i = 0; i < traces.Length", 1)[0] + "}"
@@ -105,7 +105,7 @@ def extract():
         block(game, "internal bool TryGetBossStrike("),
         block(game, "internal void LaunchToxicSpit("),
         prefix, late, block(game, "void CompleteRunFrame()"),
-        *[block(game, member) for member in ("ZSRZombie CreateInfected(", "Queue<ZSRZombie> InactiveInfected(", "void PrepareWaveSlot(", "void SpawnWave(", "void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "public void HurtPlayer(", "void PostNotice(",
+        *[block(game, member) for member in ("ZSRZombie CreateInfected(", "Queue<ZSRZombie> InactiveInfected(", "void PrepareWaveSlot(", "void SpawnWave(", "void SpawnEnemy(", "public void RecycleZombie(", "public void TogglePause(", "void TickAcid(", "public void HurtPlayer(", "void PostNotice(",
                                             "ZSRZombie FindTarget(float lateralCenter", "AudioClip NextWeaponReport(", "void TickWeapon(", "void Shoot(", "bool TryShotBlock(", "internal static bool InShotgunSpread(")],
         expression(game, "internal const float RapidFireInterval"),
         expression(game, "const int WeaponReportCount"),

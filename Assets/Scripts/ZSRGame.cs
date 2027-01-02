@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 namespace ZombieSurvivalRun
 {
     public enum ZSRState { Menu, Heroes, Arsenal, Bonuses, Items, Levels, Playing, Paused, Victory, Defeat, Briefing, Base, Modes, Journal }
-    public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam, Collapse, Explosion }
+    public enum ZSRDamageKind { Bite, Claw, Acid, Collision, Slam, Collapse, Explosion, Aircraft }
     public enum ItemType { Medkit, Grenade, Drone, Armor }
     internal enum ZSRNoticePriority { Status, Damage, Threat }
 
@@ -143,7 +143,7 @@ namespace ZombieSurvivalRun
             ZSRDamageKind.Acid => "КИСЛОТА",
             ZSRDamageKind.Collision => "СТОЛКНОВЕНИЕ",
             ZSRDamageKind.Collapse => "ОБВАЛ",
-            ZSRDamageKind.Explosion => "ВЗРЫВ",
+            ZSRDamageKind.Explosion or ZSRDamageKind.Aircraft => "ВЗРЫВ",
             _ => "УДАР БОССА"
         };
         public bool IsShielded => shieldTimer > 0;
@@ -228,7 +228,7 @@ namespace ZombieSurvivalRun
         enum RunPointer { None, Touch, Mouse }
         RunPointer pointerSource;
         int steeringTouchId;
-        double steeringTouchStart;
+        double steeringTouchStart, ignoreThroughStart = -1;
         bool waitForPointerRelease;
 
         static RunPointer ActivePointer => Touchscreen.current?.primaryTouch.press.isPressed == true ? RunPointer.Touch :
@@ -771,6 +771,8 @@ namespace ZombieSurvivalRun
             hitRecovery = Mathf.Max(0, hitRecovery - dt);
             DamageFlash = Mathf.Max(0f, DamageFlash - dt);
             noticeTimer = Mathf.Max(0, noticeTimer - dt);
+            TickAcid(dt);
+            if (Hero.Health <= 0) return;
             UpdateField(dt);
             if (Hero.Health <= 0) return;
 
@@ -907,6 +909,7 @@ namespace ZombieSurvivalRun
 
             RunPointer source = ActivePointer;
             if (source == RunPointer.None) waitForPointerRelease = false;
+            if (source != RunPointer.Touch) ignoreThroughStart = -1;
             if (source != pointerSource)
             {
                 gesture.Reset();
@@ -924,18 +927,21 @@ namespace ZombieSurvivalRun
                     // The synthetic primary touch can remain pressed after its
                     // finger lifts while another finger holds an item button.
                     var touches = Touchscreen.current.touches;
+                    double latestStart = ignoreThroughStart;
                     for (int i = 0; i < touches.Count; i++)
                     {
                         var finger = touches[i];
                         if (!finger.press.isPressed) continue;
                         int id = finger.touchId.ReadValue();
                         double began = finger.startTime.ReadValue();
+                        latestStart = System.Math.Max(latestStart, began);
                         if (steeringTouchId != 0)
                         {
                             if (id != steeringTouchId || began != steeringTouchStart) continue;
                         }
                         else
                         {
+                            if (began <= ignoreThroughStart) continue;
                             var start = finger.startPosition.ReadValue();
                             if (!InField(start.y)) continue;
                             steeringTouchId = id;
@@ -948,9 +954,10 @@ namespace ZombieSurvivalRun
                     }
                     if (!held && steeringTouchId != 0)
                     {
-                        // Do not let an already-held second finger inherit the drag.
+                        // Ignore fingers that were already down, but accept a
+                        // fresh drag even while another finger holds an item.
                         steeringTouchId = 0;
-                        waitForPointerRelease = true;
+                        ignoreThroughStart = latestStart;
                     }
                 }
                 else if (source == RunPointer.Mouse)
@@ -1596,6 +1603,7 @@ namespace ZombieSurvivalRun
             if (!IsRunning || Hero.Health <= 0 || Medkits <= 0 || Hero.Health >= Hero.MaxHealth || Hero.IsUsingItem) return;
             Medkits--;
             Run.kits++;
+            Run.ClearAcid();
             Hero.UseItem(true);
             HealHero(MedkitHealth(ItemLevel(ItemType.Medkit)) + Expedition.KitBonus(ClearedLevel), true);
             audioSource.PlayOneShot(winAudio, .35f);
@@ -1655,9 +1663,27 @@ namespace ZombieSurvivalRun
             Notify("ДРОН В БОЮ", 1.5f);
         }
 
+        void TickAcid(float dt)
+        {
+            if (IsShielded || Hero.Health <= 0) { Run.ClearAcid(); return; }
+            int loss = Mathf.Min(Hero.Health, Run.AcidDamage(dt));
+            if (loss <= 0) return;
+            Hero.Health -= loss;
+            // Do not stagger, reset the combo, play a second attack or grant
+            // invulnerability on every burn tick.
+            if (DamageFlash <= .20f || LastDamageKind == ZSRDamageKind.Acid || Hero.Health == 0)
+            {
+                DamageFlash = .32f;
+                DamageOffsetX = 0f;
+                LastDamageKind = ZSRDamageKind.Acid;
+                PostNotice(DamageName(LastDamageKind) + "  -" + loss + " HP", .48f, ZSRNoticePriority.Damage);
+            }
+        }
+
         public void HurtPlayer(int amount, ZSRDamageKind kind = ZSRDamageKind.Claw, float sourceX = 0f)
         {
-            if (!IsRunning || Hero.Health <= 0 || hitRecovery > 0f) return;
+            bool crash = kind == ZSRDamageKind.Aircraft;
+            if (!IsRunning || Hero.Health <= 0 || (!crash && hitRecovery > 0f)) return;
             if (IsShielded)
             {
                 combatEffects.ShieldImpact(Hero.VisualFeet);
@@ -1665,7 +1691,16 @@ namespace ZombieSurvivalRun
                 return;
             }
             bool infected = kind is ZSRDamageKind.Bite or ZSRDamageKind.Claw or ZSRDamageKind.Acid or ZSRDamageKind.Slam;
-            int finalDamage = Plan.HitDamage(amount, infected, ArmorReduction(ItemLevel(ItemType.Armor)));
+            // A direct aircraft strike costs 80% of maximum health, including
+            // infirmary upgrades. Shield or evade it. No armour or level scaling.
+            int finalDamage = crash ? (Hero.MaxHealth * 4 + 2) / 5 :
+                Plan.HitDamage(amount, infected, ArmorReduction(ItemLevel(ItemType.Armor)));
+            if (kind == ZSRDamageKind.Acid)
+            {
+                int splash = (finalDamage + 3) / 4;
+                Run.Burn(finalDamage - splash);
+                finalDamage = splash;
+            }
             hitRecovery = Level > 15 ? .26f : .18f;
             finalDamage = Mathf.Min(Hero.Health, finalDamage);
             Hero.Health -= finalDamage;
@@ -1678,7 +1713,7 @@ namespace ZombieSurvivalRun
             AudioClip sound = kind == ZSRDamageKind.Bite ? biteAudio :
                 kind == ZSRDamageKind.Acid ? acidAudio : clawAudio;
             // The impact already has its own sound. Avoid layering a zombie claw over it.
-            if (kind != ZSRDamageKind.Explosion)
+            if (!crash && kind != ZSRDamageKind.Explosion)
                 audioSource.PlayOneShot(kind == ZSRDamageKind.Collapse ? hitAudio : sound != null ? sound : hitAudio, .86f);
             combatEffects.PlayerHit(Hero.VisualFeet, sourceX, kind == ZSRDamageKind.Acid);
             PostNotice(DamageName(kind) + "  -" + finalDamage + " HP", 1.1f, ZSRNoticePriority.Damage);

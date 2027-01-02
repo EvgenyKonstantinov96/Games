@@ -189,7 +189,8 @@ namespace ZombieSurvivalRun
                 "Defeated survivor used or consumed a medkit");
             g.HealHero(100,false);
             Need(g.Hero.Health==0&&g.combatEffects.Calls==0,"Queued gate healing revived a defeated survivor");
-            g=new MedicalGame();g.UseMedkit();
+            g=new MedicalGame();g.Run.Burn(20);g.UseMedkit();
+            Need(g.Run.AcidDamage(4f)==0,"Medkit must stop ongoing burn");
             Need(g.Hero.Health==60&&g.Medkits==1&&g.Hero.Uses==1&&g.combatEffects.Calls==1,
                 "Living survivor medical behavior changed");
             foreach (int cleared in new[]{24,25,1000})

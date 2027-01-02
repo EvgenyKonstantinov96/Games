@@ -1350,7 +1350,7 @@ ui	Громила	Brute
 ui	Ползун	Crawler
 ui	Идёт на сближение. Кусает, если оказаться прямо перед ним.	He's getting closer. It bites if you're right in front of it.
 ui	Быстро сокращает дистанцию и бьёт когтями на ходу.	Quickly reduces the distance and hits with claws on the move.
-ui	Замирает перед плевком. Кислота летит в отмеченное место.	He freezes before spitting. The acid is flying to a marked location.
+ui	Плюёт в отмеченную зону. Кислота жжёт 3 секунды. Аптечка снимает ожог.	Spits at the marked area. Acid burns for 3 seconds. A medkit stops the burn.
 ui	Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.	It can withstand heavy fire. It's a heavy blow.
 ui	Бьёт с широкого замаха. Опасен даже на краю соседней полосы.	He's hitting with a big swing. Dangerous even on the edge of the next lane.
 ui	Держится у самой земли. В толпе легко пропустить его укус.	It's on the ground. It's easy to miss his bite in the crowd.
@@ -1709,7 +1709,7 @@ ui	Ева	Eva
 ui	Нужно 10 побед	Win 10 times
 ui	Полевой	Field
 ui	Стандартный	Standard
-ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление	Max • Rage, no reloads for 6 s.\nDash to break through rubble.\nEva • Focus, slow time for 5 s.\nKills and dodges charge your skill.\n\nQ — skill   •   1 / 2 / 3 — items\nW — dash   •   S — slow down
+ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nВеди пальцем вбок, чтобы сместиться.\nСвайп вверх — рывок, вниз — замедление.	Max • Rage, no reloads for 6 s.\nDash to break through rubble.\nEva • Focus, slow time for 5 s.\nKills and dodges charge your skill.\n\nDrag sideways to move.\nSwipe up to dash or down to slow down.
 ui	ГОЛОСА  •  ВЫКЛ.	VOICES RU • OFF
 ui	ГОЛОСА  •  ВКЛ.	VOICES RU • ON
 ui	НАВЫК	SKILL
@@ -2682,7 +2682,7 @@ ui	КАЧЕСТВО ГРАФИКИ	GRAPHICS QUALITY
 ui	НУЖНО 10 ПОБЕД	WIN 10 TIMES
 ui	ПОЛЕВОЙ	FIELD
 ui	СТАНДАРТНЫЙ	STANDARD
-ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nQ — НАВЫК   •   1 / 2 / 3 — ПРЕДМЕТЫ\nW — РЫВОК   •   S — ЗАМЕДЛЕНИЕ	MAX • RAGE, NO RELOADS FOR 6 S.\nDASH TO BREAK THROUGH RUBBLE.\nEVA • FOCUS, SLOW TIME FOR 5 S.\nKILLS AND DODGES CHARGE YOUR SKILL.\n\nQ — SKILL   •   1 / 2 / 3 — ITEMS\nW — DASH   •   S — SLOW DOWN
+ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nВЕДИ ПАЛЬЦЕМ ВБОК, ЧТОБЫ СМЕСТИТЬСЯ.\nСВАЙП ВВЕРХ — РЫВОК, ВНИЗ — ЗАМЕДЛЕНИЕ.	MAX • RAGE, NO RELOADS FOR 6 S.\nDASH TO BREAK THROUGH RUBBLE.\nEVA • FOCUS, SLOW TIME FOR 5 S.\nKILLS AND DODGES CHARGE YOUR SKILL.\n\nDRAG SIDEWAYS TO MOVE.\nSWIPE UP TO DASH OR DOWN TO SLOW DOWN.
 ui	М    •    СЕРИЯ	M • STREAK
 ui	МОНЕТЫ  +	COINS +
 ui	•    СЕРИЯ	• SERIES
@@ -2897,16 +2897,16 @@ ui	К УРОВНЮ	PLAY NOW
 ui	ПРОПУСТИТЬ	SKIP
 ui	ПОКАЗАТЬ	SHOW ME
 ui	ПЕРВЫЙ ЗАБЕГ	FIRST RUN
-ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Drag sideways and hold, or hold A / D. Release to stop moving sideways.
-ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Swipe up or press W to dash. Down or S slows you down. Watch the cooldown bar.
+ui	Веди пальцем влево или вправо по дороге. Отпусти, чтобы остановить смещение.	Drag left or right on the road. Lift your finger to stop moving sideways.
+ui	Смахни вверх для рывка, вниз для замедления. Дождись восстановления шкалы.	Swipe up to dash or down to slow down. Wait for the bar to refill.
 ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Fire is automatic. Pick a gate and dodge red warnings.
-ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Kills and dodges charge your skill. Tap it or press Q. Items use 1, 2, 3.
+ui	Заряди навык убийствами и уклонениями. Нажми слева внизу. Предметы справа.	Kills and dodges charge your skill. Tap it at bottom left. Items are on the right.
 ui	ПОДСКАЗКИ СНАЧАЛА	RESTART HINTS
-ui	Сместись в сторону пальцем или клавишами A / D	Move sideways with a drag or A / D
+ui	Проведи пальцем по дороге влево или вправо	Drag left or right on the road
 ui	Держись напротив цели. Герой стреляет сам.	Line up with your target. You fire automatically.
 ui	Выбери ворота. ×2 — урон, HP — здоровье.	Pick a gate. ×2 for damage, HP for health.
-ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Swipe up or press W to dash. Down or S to slow down.
-ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Hurt? Tap the medkit or 1. It stays unused at full HP.
+ui	Смахни вверх для рывка, вниз для замедления.	Swipe up to dash, down to slow down.
+ui	Ранен? Нажми на аптечку. Она также смывает кислоту.	Hurt? Tap the medkit. It also clears acid.
 ui	УПРАВЛЕНИЕ	CONTROLS
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	RIGHT +300 • HORDE CLOSING
 ui	ПОДАРОК	GIFT

@@ -583,7 +583,7 @@ namespace ZombieSurvivalRun
                     game.RecycleObstacle(this);
                     return;
                 }
-                game.HurtPlayer(20, ZSRDamageKind.Collision, transform.position.x);
+                game.HurtPlayer(26, ZSRDamageKind.Collision, transform.position.x);
                 game.SpawnImpact(transform.position + Vector3.up * Mathf.Min(solidRoofY, 1f), true);
             }
             if (!damaged && previousDepth > 0f && position.z <= 0f)

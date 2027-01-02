@@ -1350,7 +1350,7 @@ ui	Громила	Brute
 ui	Ползун	Rampant
 ui	Идёт на сближение. Кусает, если оказаться прямо перед ним.	Il se rapproche. Ça mord si tu es juste devant.
 ui	Быстро сокращает дистанцию и бьёт когтями на ходу.	Réduire rapidement la distance et les coups avec des griffes en mouvement.
-ui	Замирает перед плевком. Кислота летит в отмеченное место.	Il gèle avant de cracher. L'acide vole à un endroit marqué.
+ui	Плюёт в отмеченную зону. Кислота жжёт 3 секунды. Аптечка снимает ожог.	Crache sur la zone marquée. L’acide brûle 3 s. Utilise la trousse.
 ui	Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.	Il peut résister à un feu lourd. C'est un coup lourd.
 ui	Бьёт с широкого замаха. Опасен даже на краю соседней полосы.	Il frappe avec une grosse balançoire. Dangereux même sur le bord de la voie suivante.
 ui	Держится у самой земли. В толпе легко пропустить его укус.	C'est par terre. C'est facile de rater sa morsure dans la foule.
@@ -1709,7 +1709,7 @@ ui	Ева	Eva
 ui	Нужно 10 побед	10 victoires
 ui	Полевой	Terrain
 ui	Стандартный	Standard
-ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление	Max • Rage, 6 s sans recharger.\nLe sprint brise les barrages.\nEva • Focus, 5 s au ralenti.\nÉlimine ou esquive pour charger ton talent.\n\nQ — talent • 1 / 2 / 3 — objets\nW — sprint • S — ralentir
+ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nВеди пальцем вбок, чтобы сместиться.\nСвайп вверх — рывок, вниз — замедление.	Max • Rage, 6 s sans recharger.\nLe sprint brise les barrages.\nEva • Focus, 5 s au ralenti.\nÉlimine ou esquive pour charger ton talent.\n\nGlisse sur le côté pour te déplacer.\nVers le haut pour foncer, en bas pour ralentir.
 ui	ГОЛОСА  •  ВЫКЛ.	VOIX RU • NON
 ui	ГОЛОСА  •  ВКЛ.	VOIX RU • OUI
 ui	НАВЫК	POUVOIR
@@ -2682,7 +2682,7 @@ ui	КАЧЕСТВО ГРАФИКИ	QUALITÉ GRAPHIQUE
 ui	НУЖНО 10 ПОБЕД	10 VICTOIRES
 ui	ПОЛЕВОЙ	TERRAIN
 ui	СТАНДАРТНЫЙ	STANDARD
-ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nQ — НАВЫК   •   1 / 2 / 3 — ПРЕДМЕТЫ\nW — РЫВОК   •   S — ЗАМЕДЛЕНИЕ	MAX • RAGE, 6 S SANS RECHARGER.\nLE SPRINT BRISE LES BARRAGES.\nEVA • FOCUS, 5 S AU RALENTI.\nÉLIMINE OU ESQUIVE POUR CHARGER TON TALENT.\n\nQ — TALENT • 1 / 2 / 3 — OBJETS\nW — SPRINT • S — RALENTIR
+ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nВЕДИ ПАЛЬЦЕМ ВБОК, ЧТОБЫ СМЕСТИТЬСЯ.\nСВАЙП ВВЕРХ — РЫВОК, ВНИЗ — ЗАМЕДЛЕНИЕ.	MAX • RAGE, 6 S SANS RECHARGER.\nLE SPRINT BRISE LES BARRAGES.\nEVA • FOCUS, 5 S AU RALENTI.\nÉLIMINE OU ESQUIVE POUR CHARGER TON TALENT.\n\nGLISSE SUR LE CÔTÉ POUR TE DÉPLACER.\nVERS LE HAUT POUR FONCER, EN BAS POUR RALENTIR.
 ui	М    •    СЕРИЯ	M • SÉRIE
 ui	МОНЕТЫ  +	PIÈCES +
 ui	•    СЕРИЯ	• SÉRIES
@@ -2897,16 +2897,16 @@ ui	К УРОВНЮ	JOUER
 ui	ПРОПУСТИТЬ	PASSER
 ui	ПОКАЗАТЬ	VOIR
 ui	ПЕРВЫЙ ЗАБЕГ	PREMIÈRE COURSE
-ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Glisse sur le côté ou maintiens A / D. Relâche pour arrêter le pas de côté.
-ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Vers le haut ou W pour sprinter. En bas ou S pour ralentir. Surveille la jauge.
+ui	Веди пальцем влево или вправо по дороге. Отпусти, чтобы остановить смещение.	Glisse à gauche ou à droite sur la route. Relâche pour arrêter le déplacement.
+ui	Смахни вверх для рывка, вниз для замедления. Дождись восстановления шкалы.	Glisse vers le haut pour foncer ou vers le bas pour ralentir. Attends la recharge.
 ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Le tir est automatique. Choisis un portail et évite les marques rouges.
-ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Élimine et esquive pour charger ton talent. Touche son icône ou Q. Objets sur 1, 2, 3.
+ui	Заряди навык убийствами и уклонениями. Нажми слева внизу. Предметы справа.	Élimine et esquive pour charger ton talent. Touche en bas à gauche. Objets à droite.
 ui	ПОДСКАЗКИ СНАЧАЛА	REVOIR LES CONSEILS
-ui	Сместись в сторону пальцем или клавишами A / D	Décale-toi avec le doigt ou A / D
+ui	Проведи пальцем по дороге влево или вправо	Glisse à gauche ou à droite sur la route
 ui	Держись напротив цели. Герой стреляет сам.	Place-toi face à la cible. Le tir est automatique.
 ui	Выбери ворота. ×2 — урон, HP — здоровье.	Choisis un portail. ×2 pour les dégâts, HP pour la vie.
-ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Vers le haut ou W pour sprinter. En bas ou S pour ralentir.
-ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	Blessé ? Touche la trousse ou 1. Elle reste intacte si ta vie est pleine.
+ui	Смахни вверх для рывка, вниз для замедления.	Glisse vers le haut pour foncer, vers le bas pour ralentir.
+ui	Ранен? Нажми на аптечку. Она также смывает кислоту.	Blessé ? Touche la trousse. Elle enlève aussi l’acide.
 ui	УПРАВЛЕНИЕ	COMMANDES
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	À DROITE +300 • HORDE PROCHE
 ui	ПОДАРОК	CADEAU

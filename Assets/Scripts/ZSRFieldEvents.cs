@@ -274,7 +274,12 @@ namespace ZombieSurvivalRun
             if(kind<=2)
             {
                 if(kind!=0)Blast(marker.position,2.4f,110);
-                if(inside)HurtPlayer(16,kind==0 ? ZSRDamageKind.Collapse : ZSRDamageKind.Explosion,Run.eventX);
+                if (inside)
+                {
+                    if (kind == 1) HurtPlayer(0, ZSRDamageKind.Aircraft, Run.eventX);
+                    else if (kind == 0) HurtPlayer(32, ZSRDamageKind.Collapse, Run.eventX);
+                    else HurtPlayer(38, ZSRDamageKind.Explosion, Run.eventX);
+                }
                 else if(distance<1.9f)NearMiss(Run.eventX);
             }
             else if(kind==9 && inside)

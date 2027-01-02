@@ -74,7 +74,7 @@ namespace ZombieSurvivalRun
         readonly ZSRStrideGesture gesture=new();
         ZSRState State=ZSRState.Playing;
         bool IsRunning => State==ZSRState.Playing;
-        RunPointer pointerSource; int steeringTouchId; double steeringTouchStart;
+        RunPointer pointerSource; int steeringTouchId; double steeringTouchStart, ignoreThroughStart = -1;
         bool waitForPointerRelease;
         void ThrowGrenade() {} void UseMedkit() {}
         internal float X => Hero.X;
@@ -321,6 +321,10 @@ static class GestureProbe
             if(reuse)screen.touches[0].startTime.value++;
             second.position.value=new Vector2(90,550);
             for(int i=0;i<8;i++) { game.Step(); Need(game.X==stop && game.Input==0,"Ghost primary drag"); }
+            screen.touches[0].press.isPressed=false;
+            Point(true,true,195,420);game.Step();
+            Point(true,true,125,420);game.Step();
+            Need(game.X<stop,"Fresh steering must work while second finger remains on HUD");
             second.press.isPressed=false;
             Point(true,false,195,420);game.Step();
             Point(true,true,195,420);game.Step();
@@ -328,7 +332,7 @@ static class GestureProbe
             Need(game.X<stop,"Fresh touch could not steer after multi-touch");
             Point(true,false,195,420);game.Step();
         }
-        Console.WriteLine("TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.");
+        Console.WriteLine("TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh drag with item finger held, opposite direction.");
     }
 
     static void Main()

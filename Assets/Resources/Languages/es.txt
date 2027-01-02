@@ -1350,7 +1350,7 @@ ui	Громила	Bruto
 ui	Ползун	Reptador
 ui	Идёт на сближение. Кусает, если оказаться прямо перед ним.	Se está acercando. Morde si estás justo delante de él.
 ui	Быстро сокращает дистанцию и бьёт когтями на ходу.	Reduzca rápidamente la distancia y golpes con garras en movimiento.
-ui	Замирает перед плевком. Кислота летит в отмеченное место.	Se congela antes de escupir. El ácido está volando a una ubicación marcada.
+ui	Плюёт в отмеченную зону. Кислота жжёт 3 секунды. Аптечка снимает ожог.	Escupe en la zona marcada. El ácido quema durante 3 s. Usa el botiquín.
 ui	Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.	Puede soportar un fuego pesado. Es un duro golpe.
 ui	Бьёт с широкого замаха. Опасен даже на краю соседней полосы.	Está golpeando con un gran swing. Peligroso incluso en el borde del próximo carril.
 ui	Держится у самой земли. В толпе легко пропустить его укус.	Está en el suelo. Es fácil perder su mordedura en la multitud.
@@ -1709,7 +1709,7 @@ ui	Ева	Eva
 ui	Нужно 10 побед	Gana 10 veces
 ui	Полевой	Campo
 ui	Стандартный	Normal
-ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nQ — навык   •   1 / 2 / 3 — предметы\nW — рывок   •   S — замедление	Max • Furia, 6 s sin recargar.\nUsa el impulso para romper barreras.\nEva • Enfoque, 5 s a cámara lenta.\nElimina o esquiva para cargar la habilidad.\n\nQ — habilidad • 1 / 2 / 3 — objetos\nW — impulso • S — frenar
+ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nВеди пальцем вбок, чтобы сместиться.\nСвайп вверх — рывок, вниз — замедление.	Max • Furia, 6 s sin recargar.\nUsa el impulso para romper barreras.\nEva • Enfoque, 5 s a cámara lenta.\nElimina o esquiva para cargar la habilidad.\n\nDesliza a los lados para moverte.\nArriba para acelerar, abajo para frenar.
 ui	ГОЛОСА  •  ВЫКЛ.	VOCES RU • NO
 ui	ГОЛОСА  •  ВКЛ.	VOCES RU • SÍ
 ui	НАВЫК	HABILIDAD
@@ -2682,7 +2682,7 @@ ui	КАЧЕСТВО ГРАФИКИ	CALIDAD GRÁFICA
 ui	НУЖНО 10 ПОБЕД	GANA 10 VECES
 ui	ПОЛЕВОЙ	CAMPO
 ui	СТАНДАРТНЫЙ	NORMAL
-ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nQ — НАВЫК   •   1 / 2 / 3 — ПРЕДМЕТЫ\nW — РЫВОК   •   S — ЗАМЕДЛЕНИЕ	MAX • FURIA, 6 S SIN RECARGAR.\nUSA EL IMPULSO PARA ROMPER BARRERAS.\nEVA • ENFOQUE, 5 S A CÁMARA LENTA.\nELIMINA O ESQUIVA PARA CARGAR LA HABILIDAD.\n\nQ — HABILIDAD • 1 / 2 / 3 — OBJETOS\nW — IMPULSO • S — FRENAR
+ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nВЕДИ ПАЛЬЦЕМ ВБОК, ЧТОБЫ СМЕСТИТЬСЯ.\nСВАЙП ВВЕРХ — РЫВОК, ВНИЗ — ЗАМЕДЛЕНИЕ.	MAX • FURIA, 6 S SIN RECARGAR.\nUSA EL IMPULSO PARA ROMPER BARRERAS.\nEVA • ENFOQUE, 5 S A CÁMARA LENTA.\nELIMINA O ESQUIVA PARA CARGAR LA HABILIDAD.\n\nDESLIZA A LOS LADOS PARA MOVERTE.\nARRIBA PARA ACELERAR, ABAJO PARA FRENAR.
 ui	М    •    СЕРИЯ	M • RACHA
 ui	МОНЕТЫ  +	MONEDAS +
 ui	•    СЕРИЯ	• SERIE
@@ -2897,16 +2897,16 @@ ui	К УРОВНЮ	JUGAR
 ui	ПРОПУСТИТЬ	OMITIR
 ui	ПОКАЗАТЬ	VER
 ui	ПЕРВЫЙ ЗАБЕГ	PRIMERA CARRERA
-ui	Веди пальцем в сторону или удерживай A / D. Отпусти, чтобы остановить смещение.	Arrastra a un lado o mantén A / D. Suelta para dejar de moverte de lado.
-ui	Свайп вверх или W — рывок. Вниз или S — замедление. Следи за шкалой восстановления.	Desliza arriba o pulsa W para acelerar. Abajo o S para frenar. Mira la barra.
+ui	Веди пальцем влево или вправо по дороге. Отпусти, чтобы остановить смещение.	Arrastra a izquierda o derecha por la carretera. Suelta para parar.
+ui	Смахни вверх для рывка, вниз для замедления. Дождись восстановления шкалы.	Desliza hacia arriba para acelerar o hacia abajo para frenar. Espera la recarga.
 ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Disparas automáticamente. Elige un portal y esquiva las marcas rojas.
-ui	Уклонения и убийства заряжают навык. Нажми его значок или Q. Предметы — 1, 2, 3.	Bajas y esquivas cargan la habilidad. Toca el icono o Q. Objetos con 1, 2, 3.
+ui	Заряди навык убийствами и уклонениями. Нажми слева внизу. Предметы справа.	Ataca y esquiva para cargar tu habilidad. Toca abajo a la izquierda. Objetos a la derecha.
 ui	ПОДСКАЗКИ СНАЧАЛА	REINICIAR AYUDA
-ui	Сместись в сторону пальцем или клавишами A / D	Muévete de lado con el dedo o A / D
+ui	Проведи пальцем по дороге влево или вправо	Desliza a los lados en la carretera
 ui	Держись напротив цели. Герой стреляет сам.	Ponte frente al blanco. Disparas automáticamente.
 ui	Выбери ворота. ×2 — урон, HP — здоровье.	Elige un portal. ×2 para daño, HP para salud.
-ui	Попробуй рывок вверх или W. Вниз или S — замедление.	Arriba o W para acelerar. Abajo o S para frenar.
-ui	Ранен? Нажми аптечку или 1. При полном HP она не тратится.	¿Herido? Toca el botiquín o 1. Con la salud llena no se gasta.
+ui	Смахни вверх для рывка, вниз для замедления.	Desliza hacia arriba para acelerar o abajo para frenar.
+ui	Ранен? Нажми на аптечку. Она также смывает кислоту.	¿Herido? Toca el botiquín. También quita el ácido.
 ui	УПРАВЛЕНИЕ	CONTROLES
 ui	СПРАВА +300 • ОРДА БЛИЖЕ	DERECHA +300 • HORDA CERCA
 ui	ПОДАРОК	REGALO

@@ -228,6 +228,38 @@ namespace ZombieSurvivalRun
     {
         internal Route route;
         internal int droneRank;
+
+        // A single burn per attempt. A fresh splash refreshes the dose without
+        // postponing the next tick. Integer partition preserves the armour roll.
+        int acidRemaining, acidTicks;
+        float acidTime;
+        internal void ClearAcid()
+        {
+            acidRemaining = acidTicks = 0;
+            acidTime = 0f;
+        }
+        internal void Burn(int dose)
+        {
+            if (dose <= 0) return;
+            acidRemaining = dose;
+            acidTicks = 6;
+        }
+        internal int AcidDamage(float dt)
+        {
+            if (acidTicks == 0 || dt <= 0f) return 0;
+            acidTime += dt;
+            int loss = 0;
+            while (acidTicks > 0 && acidTime >= .5f - .00001f)
+            {
+                acidTime -= .5f;
+                int tick = (acidRemaining + acidTicks - 1) / acidTicks;
+                acidRemaining -= tick;
+                acidTicks--;
+                loss += tick;
+            }
+            if (acidTicks == 0) ClearAcid();
+            return loss;
+        }
         internal float ToolRemaining(int tool, float droneSeconds, float shieldSeconds) => tool switch
         {
             2 => droneSeconds, 4 => fire, 6 => haste, 7 => turret, 8 => shieldSeconds,
