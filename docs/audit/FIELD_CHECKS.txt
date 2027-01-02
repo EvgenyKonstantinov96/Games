@@ -1,0 +1,515 @@
+Игровые ресурсы и код 55ed61e1256a24d4d6831a398ae00db4a273df7a
+Сравнение с a2d2ea3be58534d599c48b5b85842532a55b76a8
+Blender 4.3.2, Python, DXC и Roslyn. Unity PlayMode и Android не проверены.
+SHA-256
+77a1c49d0ed28bbd0f74bb1abea8e93469979978aae5bb6ad8bcf53845643bfc  Armored.fbx
+8ce87d6388cec50ed83c13e59285a6801ba530ebcffb1aa50f4dd15f7eacfd86  Boss.fbx
+bea2a5d773e472a0400269f348cb36114a6cae224f18ea81b5073c39cfbe47b6  Brute.fbx
+a5c5229082eb9dc18fe4051ac1e598ae71668a9d55b1659e3c50408fdae9ab64  Crawler.fbx
+8c644e9d6e355a973dfb2012a144eb4fcb5f27705959a9e35060dc20fd4dcd85  Eva.fbx
+da11db2373723f6371589ca15b2112fcb23d131a727edffe08e2e68b65405c94  Max.fbx
+a55dd38ebccd754dded2cd48e46331f0683d9b192addeeed20458b191edaf90c  Runner.fbx
+ad227a3cf6da955ba77ea58839ae20a40de2dd0d25fc8451c2df067878806c3a  Toxic.fbx
+75ebaf3665139ea1f39dfef08d418dba2a48018e7b00f8d0334ff70ea320de92  Walker.fbx
+
+=== characters ===
+FBX version: 7400
+CONTACT Armored LOD0: alpha 0.322..1.000
+EYES Armored LOD0: atlas 38, left/right faces 74/72
+CONTACT Armored LOD1: alpha 0.322..1.000
+EYES Armored LOD1: atlas 38, left/right faces 26/28
+CONTACT Armored LOD2: alpha 0.322..1.000
+EYES Armored LOD2: atlas 38, left/right faces 7/8
+LOD Armored: [17530, 6976, 3336] triangles, one skeleton and atlas
+ANATOMY Armored 5614 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.35x, forefoot flexion 20.0/13.4 degrees
+FALL Armored: 22 poses, pavement error 0.000 m, head 1.66 to 0.35 m
+PASS Armored 52 bones, 9376 verts, 17530 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Boss LOD0: alpha 0.322..1.000
+EYES Boss LOD0: atlas 38, left/right faces 74/72
+CONTACT Boss LOD1: alpha 0.322..1.000
+EYES Boss LOD1: atlas 38, left/right faces 22/22
+CONTACT Boss LOD2: alpha 0.322..1.000
+EYES Boss LOD2: atlas 38, left/right faces 8/6
+LOD Boss: [18074, 7563, 3624] triangles, one skeleton and atlas
+ANATOMY Boss    4447 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.53x, forefoot flexion 20.2/15.0 degrees
+FALL Boss: 22 poses, pavement error 0.000 m, head 1.82 to 0.57 m
+BOSS attack reach L/R 0.769/0.769 m, ankle drift L/R 0.000/0.000 m
+PASS Boss    52 bones, 9946 verts, 18074 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Brute LOD0: alpha 0.322..1.000
+EYES Brute LOD0: atlas 38, left/right faces 74/72
+CONTACT Brute LOD1: alpha 0.322..1.000
+EYES Brute LOD1: atlas 38, left/right faces 24/23
+CONTACT Brute LOD2: alpha 0.322..1.000
+EYES Brute LOD2: atlas 38, left/right faces 10/11
+LOD Brute: [15953, 6425, 3074] triangles, one skeleton and atlas
+ANATOMY Brute   4344 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.46x, forefoot flexion 20.3/13.9 degrees
+FALL Brute: 22 poses, pavement error 0.000 m, head 1.78 to 0.50 m
+PASS Brute   52 bones, 8655 verts, 15953 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Crawler LOD0: alpha 0.322..1.000
+EYES Crawler LOD0: atlas 38, left/right faces 72/74
+CONTACT Crawler LOD1: alpha 0.322..1.000
+EYES Crawler LOD1: atlas 38, left/right faces 28/30
+CONTACT Crawler LOD2: alpha 0.322..1.000
+EYES Crawler LOD2: atlas 38, left/right faces 8/8
+LOD Crawler: [18017, 7464, 3576] triangles, one skeleton and atlas
+ANATOMY Crawler 1822 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.39x, forefoot flexion 14.4/12.1 degrees
+FALL Crawler: 22 poses, pavement error 0.000 m, head 0.51 to 0.25 m
+PASS Crawler 52 bones, 11295 verts, 18017 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Eva LOD0: alpha 0.322..1.000
+EYES Eva LOD0: atlas 37, left/right faces 72/74
+CONTACT Eva LOD1: alpha 0.322..1.000
+EYES Eva LOD1: atlas 37, left/right faces 14/14
+CONTACT Eva LOD2: alpha 0.322..1.000
+EYES Eva LOD2: atlas 37, left/right faces 6/6
+LOD Eva: [26965, 9950, 4750] triangles, one skeleton and atlas
+ANATOMY Eva     2222 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.39x, forefoot flexion 28.4/24.6 degrees
+GAIT Eva     L ankle-roll 56.9 degrees, support 0.004..0.026 m, toe-off 0.026 m, swing 0.289 m, rearward travel 0.663 m, loop error 0.0000 m
+WALK Eva     L reach 0.551 m vs 0.895 m running, 28/34 frames near the ground, match with firing variant
+GAIT Eva     R ankle-roll 56.9 degrees, support 0.004..0.026 m, toe-off 0.026 m, swing 0.289 m, rearward travel 0.663 m, loop error 0.0000 m
+WALK Eva     R reach 0.551 m vs 0.895 m running, 28/34 frames near the ground, match with firing variant
+PASS Eva     58 bones, 15839 verts, 26965 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+FBX version: 7400
+CONTACT Max LOD0: alpha 0.322..1.000
+EYES Max LOD0: atlas 36, left/right faces 72/74
+CONTACT Max LOD1: alpha 0.322..1.000
+EYES Max LOD1: atlas 36, left/right faces 25/23
+CONTACT Max LOD2: alpha 0.322..1.000
+EYES Max LOD2: atlas 36, left/right faces 8/8
+LOD Max: [27591, 11408, 5438] triangles, one skeleton and atlas
+ANATOMY Max     4431 vertices in continuous body, 71 poses, worst 99th-percentile edge stretch 1.60x, forefoot flexion 27.9/23.9 degrees
+GAIT Max     L ankle-roll 56.8 degrees, support 0.006..0.018 m, toe-off 0.029 m, swing 0.289 m, rearward travel 0.708 m, loop error 0.0000 m
+WALK Max     L reach 0.551 m vs 0.933 m running, 28/34 frames near the ground, match with firing variant
+GAIT Max     R ankle-roll 56.8 degrees, support 0.006..0.018 m, toe-off 0.029 m, swing 0.289 m, rearward travel 0.708 m, loop error 0.0000 m
+WALK Max     R reach 0.551 m vs 0.933 m running, 28/34 frames near the ground, match with firing variant
+PASS Max     56 bones, 15918 verts, 27591 triangles, 1–289 frames, smooth custom normals, medkit, throw, walk and walk-fire poses
+FBX version: 7400
+CONTACT Runner LOD0: alpha 0.322..1.000
+EYES Runner LOD0: atlas 38, left/right faces 74/72
+CONTACT Runner LOD1: alpha 0.322..1.000
+EYES Runner LOD1: atlas 38, left/right faces 29/27
+CONTACT Runner LOD2: alpha 0.322..1.000
+EYES Runner LOD2: atlas 38, left/right faces 9/9
+LOD Runner: [14866, 5612, 2689] triangles, one skeleton and atlas
+ANATOMY Runner  2134 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.24x, forefoot flexion 20.3/16.7 degrees
+FALL Runner: 22 poses, pavement error 0.000 m, head 1.55 to 0.32 m
+GAIT Runner  ankle travel L/R 0.830/0.838 m, ankle lift L/R 0.238/0.240 m
+PASS Runner  52 bones, 8290 verts, 14866 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Toxic LOD0: alpha 0.322..1.000
+EYES Toxic LOD0: atlas 38, left/right faces 72/74
+CONTACT Toxic LOD1: alpha 0.322..1.000
+EYES Toxic LOD1: atlas 38, left/right faces 27/28
+CONTACT Toxic LOD2: alpha 0.322..1.000
+EYES Toxic LOD2: atlas 38, left/right faces 9/8
+LOD Toxic: [17787, 6725, 3222] triangles, one skeleton and atlas
+ANATOMY Toxic   2309 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.35x, forefoot flexion 20.3/13.6 degrees
+FALL Toxic: 22 poses, pavement error 0.000 m, head 1.54 to 0.32 m
+GAIT Toxic   ankle travel L/R 0.486/0.396 m, ankle lift L/R 0.124/0.080 m
+PASS Toxic   52 bones, 10416 verts, 17787 triangles, 1–168 frames, smooth custom normals
+FBX version: 7400
+CONTACT Walker LOD0: alpha 0.322..1.000
+EYES Walker LOD0: atlas 38, left/right faces 74/72
+CONTACT Walker LOD1: alpha 0.322..1.000
+EYES Walker LOD1: atlas 38, left/right faces 25/25
+CONTACT Walker LOD2: alpha 0.322..1.000
+EYES Walker LOD2: atlas 38, left/right faces 8/8
+LOD Walker: [15978, 6202, 2970] triangles, one skeleton and atlas
+ANATOMY Walker  2387 vertices in continuous body, 30 poses, worst 99th-percentile edge stretch 1.36x, forefoot flexion 19.4/19.9 degrees
+FALL Walker: 22 poses, pavement error 0.000 m, head 1.59 to 0.29 m
+GAIT Walker  ankle travel L/R 0.462/0.374 m, ankle lift L/R 0.115/0.078 m
+PASS Walker  52 bones, 9968 verts, 15978 triangles, 1–168 frames, smooth custom normals
+Blender 4.3.2
+
+Blender quit
+
+=== fit ===
+FBX version: 7400
+CONTACT MAP Max_LOD2: 14852 corners, alpha 0.322..1.000
+CONTACT MAP Max_LOD1: 30752 corners, alpha 0.322..1.000
+CONTACT MAP Max_LOD0: 67073 corners, alpha 0.322..1.000
+FIT after Max: 289 frames, 5202 lumbar probes, peak gap 0.000 mm, 0 over 1 mm, 1008 rigid vertices, peak shift vs Chest 0.0010 mm.
+FBX version: 7400
+CONTACT MAP Eva_LOD0: 66215 corners, alpha 0.322..1.000
+CONTACT MAP Eva_LOD2: 12772 corners, alpha 0.322..1.000
+CONTACT MAP Eva_LOD1: 26928 corners, alpha 0.322..1.000
+FIT after Eva: 289 frames, 5202 lumbar probes, peak gap 0.000 mm, 0 over 1 mm, 953 rigid vertices, peak shift vs Chest 0.0011 mm.
+YOKE Eva: 23532 rays, no exposed skin in rear belt seam.
+PONYTAIL Eva: 52 spring limit poses clear of fabric and rigid pack parts.
+Blender 4.3.2
+
+Blender quit
+
+=== survivor_refinement ===
+FBX version: 7400
+FBX version: 7400
+Max: all 56 rest bones/hierarchy preserved; max rest matrix error 0; 11 idle/walk/walk-fire frames unchanged, max matrix error 0; LOD vertex/triangle counts [(15951, 27440), (12850, 11409), (8583, 5441)] -> [(15918, 27591), (12086, 11408), (7833, 5438)]; FBX SHA256 da11db2373723f6371589ca15b2112fcb23d131a727edffe08e2e68b65405c94
+FBX version: 7400
+FBX version: 7400
+Eva: all 58 rest bones/hierarchy preserved; max rest matrix error 0; 11 idle/walk/walk-fire frames unchanged, max matrix error 0; LOD vertex/triangle counts [(14645, 24648), (12702, 9951), (8688, 4750)] -> [(15839, 26965), (12042, 9950), (8026, 4750)]; FBX SHA256 8c644e9d6e355a973dfb2012a144eb4fcb5f27705959a9e35060dc20fd4dcd85
+PASS exported survivor rest skeletons, idle/walk preservation and unchanged mobile budgets. Run-shape/contact and actual Unity playback require separate checks.
+Blender 4.3.2
+
+Blender quit
+
+=== survivor_dynamics ===
+FBX version: 7400
+CYCLE Max 33-57: upper closure 0.000 deg / 0.074 mm, knee second difference 37.07 mm, hands/grip 9.10 mm
+CYCLE Max 59-83: upper closure 0.000 deg / 0.023 mm, knee second difference 37.07 mm, hands/grip 7.25 mm
+CYCLE Max 219-253: upper closure 0.000 deg / 0.128 mm, knee second difference 48.12 mm, hands/grip 3.79 mm
+CYCLE Max 255-289: upper closure 0.000 deg / 0.040 mm, knee second difference 48.12 mm, hands/grip 2.86 mm
+FBX version: 7400
+CYCLE Eva 33-57: upper closure 0.000 deg / 0.192 mm, knee second difference 38.02 mm, hands/grip 8.69 mm
+CYCLE Eva 59-83: upper closure 0.040 deg / 0.000 mm, knee second difference 38.02 mm, hands/grip 6.84 mm
+CYCLE Eva 219-253: upper closure 0.000 deg / 0.000 mm, knee second difference 52.39 mm, hands/grip 3.80 mm
+CYCLE Eva 255-289: upper closure 0.000 deg / 0.000 mm, knee second difference 52.39 mm, hands/grip 2.99 mm
+HAIR Eva_LOD0 HairTie: 1690 weighted vertices, peak 23.19 mm, rigid head 0.000 mm
+HAIR Eva_LOD1 HairTie: 882 weighted vertices, peak 23.19 mm, rigid head 0.000 mm
+HAIR Eva_LOD2 HairTie: 467 weighted vertices, peak 23.19 mm, rigid head 0.000 mm
+HAIR Eva_LOD0 HairTail: 1665 weighted vertices, peak 9.67 mm, rigid head 0.000 mm
+HAIR Eva_LOD1 HairTail: 706 weighted vertices, peak 9.41 mm, rigid head 0.000 mm
+HAIR Eva_LOD2 HairTail: 432 weighted vertices, peak 9.30 mm, rigid head 0.000 mm
+Blender 4.3.2
+
+Blender quit
+
+=== hero_layers ===
+FBX version: 7400
+WEAPONS Max: maximum right-palm-to-grip distances {'pistol': 0.019826373294950045, 'rifle': 0.030784184572331216, 'shotgun': 0.0448065045931147, 'minigun': 0.055784671892657185}; all four muzzle rings centered on authored axis.
+HERO MASK Max: 96 action/gait samples, prior maximum foot mismatch 0.932 m, layered error 0.000000 m. Hand pose relative to spine preserved.
+FBX version: 7400
+WEAPONS Eva: maximum right-palm-to-grip distances {'pistol': 0.020755243172067835, 'rifle': 0.036089008753213345, 'shotgun': 0.05058477176700187, 'minigun': 0.0587155646687373}; all four muzzle rings centered on authored axis.
+HERO MASK Eva: 96 action/gait samples, prior maximum foot mismatch 0.906 m, layered error 0.000000 m. Hand pose relative to spine preserved.
+Blender 4.3.2
+
+Blender quit
+
+=== weapon_motion ===
+FBX version: 7400
+WEAPON Max/run: angular travel 4.67 deg, vertical travel 47.09 mm, support-hand span 0.79 mm; deforming wrist mount
+WEAPON Max/fire: angular travel 3.04 deg, vertical travel 40.54 mm, support-hand span 0.68 mm; deforming wrist mount
+WEAPON Max/walk: angular travel 2.93 deg, vertical travel 30.00 mm, support-hand span 1.38 mm; deforming wrist mount
+WEAPON Max/walk-fire: angular travel 1.90 deg, vertical travel 25.46 mm, support-hand span 0.55 mm; deforming wrist mount
+WEAPON MOTION PASS Max: all four carry cycles, angular motion, support hand and loop seams. Blender, not Unity.
+FBX version: 7400
+WEAPON Eva/run: angular travel 4.67 deg, vertical travel 44.13 mm, support-hand span 0.67 mm; deforming wrist mount
+WEAPON Eva/fire: angular travel 3.04 deg, vertical travel 37.58 mm, support-hand span 0.00 mm; deforming wrist mount
+WEAPON Eva/walk: angular travel 2.91 deg, vertical travel 29.89 mm, support-hand span 0.70 mm; deforming wrist mount
+WEAPON Eva/walk-fire: angular travel 1.89 deg, vertical travel 25.40 mm, support-hand span 0.82 mm; deforming wrist mount
+WEAPON MOTION PASS Eva: all four carry cycles, angular motion, support hand and loop seams. Blender, not Unity.
+Blender 4.3.2
+
+Blender quit
+
+=== weapon_carry ===
+FBX version: 7400
+PACK Max/Max_LOD1: 1746 vertices rigidly bound to Pack below Chest.
+PACK Max/Max_LOD2: 1397 vertices rigidly bound to Pack below Chest.
+PACK Max/Max_LOD0: 1008 vertices rigidly bound to Pack below Chest.
+GUARDS Max: closed LOD0 shells with sidewalls/back caps after UV seam welding.
+CARRY built/Max/run: support-hand span 4.89 mm in weapon frame.
+CARRY built/Max/fire: support-hand span 3.40 mm in weapon frame.
+CARRY built/Max/walk: support-hand span 3.43 mm in weapon frame.
+CARRY built/Max/walk-fire: support-hand span 2.63 mm in weapon frame.
+FBX version: 7400
+PACK Eva/Eva_LOD1: 1396 vertices rigidly bound to Pack below Chest.
+PACK Eva/Eva_LOD0: 953 vertices rigidly bound to Pack below Chest.
+GUARDS Eva: closed LOD0 shells with sidewalls/back caps after UV seam welding.
+PACK Eva/Eva_LOD2: 1120 vertices rigidly bound to Pack below Chest.
+CARRY built/Eva/run: support-hand span 4.38 mm in weapon frame.
+CARRY built/Eva/fire: support-hand span 3.00 mm in weapon frame.
+CARRY built/Eva/walk: support-hand span 2.98 mm in weapon frame.
+CARRY built/Eva/walk-fire: support-hand span 2.21 mm in weapon frame.
+Blender 4.3.2
+
+Blender quit
+
+=== motion_contacts ===
+FBX version: 7400
+JOINTS Armored: peak adjacent rotation 11.44 deg, loop 0.06 mm / 0.000 deg, knee flexion 48.8..75.5 deg.
+CONTACT/CONTINUITY PASS Armored — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Boss: peak adjacent rotation 12.17 deg, loop 0.01 mm / 0.000 deg, knee flexion 45.6..77.2 deg.
+CONTACT/CONTINUITY PASS Boss — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Brute: peak adjacent rotation 12.38 deg, loop 0.02 mm / 0.000 deg, knee flexion 45.2..76.2 deg.
+CONTACT/CONTINUITY PASS Brute — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Crawler: peak adjacent rotation 17.41 deg, loop 0.08 mm / 0.000 deg, knee flexion 85.4..130.6 deg.
+CRAWLER L: skin floor 0.81 mm, lowest hand 0.81 mm, recovery 105.83 mm; 17/24 frames within 35 mm of contact plane.
+CRAWLER R: skin floor 0.81 mm, lowest hand 0.81 mm, recovery 105.23 mm; 18/24 frames within 35 mm of contact plane.
+CONTACT/CONTINUITY PASS Crawler — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Eva: peak adjacent rotation 14.07 deg, loop 0.16 mm / 0.040 deg, knee flexion 36.8..108.9 deg.
+CONTACT Eva: peak knee height 0.623 m, foot separation 0.187 m; maximum palm-pad/fore-end distance 12.04 mm, minimum upward palm normal 0.992, minimum finger middle-joint bend 62.1 deg.
+CONTACT/CONTINUITY PASS Eva — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Max: peak adjacent rotation 16.57 deg, loop 0.07 mm / 0.000 deg, knee flexion 28.7..103.9 deg.
+CONTACT Max: peak knee height 0.675 m, foot separation 0.224 m; maximum palm-pad/fore-end distance 15.85 mm, minimum upward palm normal 0.992, minimum finger middle-joint bend 61.4 deg.
+CONTACT/CONTINUITY PASS Max — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Runner: peak adjacent rotation 14.66 deg, loop 0.03 mm / 0.000 deg, knee flexion 32.0..101.4 deg.
+CONTACT/CONTINUITY PASS Runner — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Toxic: peak adjacent rotation 10.42 deg, loop 0.00 mm / 0.000 deg, knee flexion 48.6..81.9 deg.
+CONTACT/CONTINUITY PASS Toxic — Blender FBX, not Unity.
+FBX version: 7400
+JOINTS Walker: peak adjacent rotation 11.84 deg, loop 0.00 mm / 0.000 deg, knee flexion 46.9..79.3 deg.
+CONTACT/CONTINUITY PASS Walker — Blender FBX, not Unity.
+Blender 4.3.2
+
+Blender quit
+
+=== infected_layers ===
+FBX version: 7400
+INFECTED LOWER LAYER Walker: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 309.0 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Runner: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 506.9 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Armored: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 310.0 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Brute: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 334.4 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Toxic: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 311.0 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Crawler: 24 attack/hit poses, 5 support landmarks, unlayered mismatch 249.2 mm, layered 0.000 mm.
+FBX version: 7400
+INFECTED LOWER LAYER Boss: 24 attack/hit poses, 4 support landmarks, unlayered mismatch 362.3 mm, layered 0.000 mm.
+Blender 4.3.2
+
+Blender quit
+
+=== relief ===
+Walker: 108 vertices, 88 triangles, 2 patch(es) attached across 34 FBX poses at LOD0. Minimum exposed samples 35, approach line of sight 66, road clearance 0.106m.
+Brute: 144 vertices, 120 triangles, 1 patch(es) attached across 34 FBX poses at LOD0. Minimum exposed samples 60, approach line of sight 79, road clearance 0.217m.
+Crawler: 96 vertices, 72 triangles, 6 patch(es) attached across 34 FBX poses at LOD0. Minimum exposed samples 48, approach line of sight 14, road clearance 0.074m.
+Boss: 768 vertices, 1173 triangles, 25 patch(es) attached across 15 FBX poses at LOD0/1. Minimum exposed samples 19, approach line of sight 9, road clearance 0.120m.
+Toxic: 697 vertices, 1188 triangles, 16 patch(es) attached across 15 FBX poses at LOD0/1. Minimum exposed samples 5, approach line of sight 10, road clearance 0.042m.
+Armored: 364 vertices, 316 triangles, 4 patch(es) attached across 34 FBX poses at LOD0. Minimum exposed samples 104, approach line of sight 144, road clearance 0.026m.
+Runner: 162 vertices, 140 triangles, 1 patch(es) attached across 34 FBX poses at LOD0. Minimum exposed samples 44, approach line of sight 114, road clearance 0.108m.
+
+=== frame ===
+FRAME CHECK Eva 390x844 x=-4.3: silhouette x=0.055..0.248 y=0.186..0.456, rails at 20m=0.194..0.943.
+FRAME CHECK Eva 390x844 x=+0.0: silhouette x=0.405..0.594 y=0.192..0.458, rails at 16m=0.051..0.949.
+FRAME CHECK Eva 390x844 x=+4.3: silhouette x=0.751..0.945 y=0.186..0.456, rails at 20m=0.057..0.806.
+FRAME CHECK Eva 1080x2400 x=-4.3: silhouette x=0.043..0.241 y=0.186..0.456, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2400 x=+0.0: silhouette x=0.402..0.597 y=0.192..0.458, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2400 x=+4.3: silhouette x=0.757..0.957 y=0.186..0.456, rails at 20m=0.045..0.814.
+FRAME CHECK Eva 1080x2640 x=-4.3: silhouette x=0.043..0.241 y=0.214..0.460, rails at 20m=0.186..0.955.
+FRAME CHECK Eva 1080x2640 x=+0.0: silhouette x=0.402..0.597 y=0.220..0.462, rails at 16m=0.039..0.961.
+FRAME CHECK Eva 1080x2640 x=+4.3: silhouette x=0.757..0.957 y=0.214..0.460, rails at 20m=0.045..0.814.
+FRAME CHECK Max 390x844 x=-4.3: silhouette x=0.043..0.255 y=0.184..0.476, rails at 20m=0.194..0.943.
+FRAME CHECK Max 390x844 x=+0.0: silhouette x=0.398..0.602 y=0.191..0.478, rails at 16m=0.051..0.949.
+FRAME CHECK Max 390x844 x=+4.3: silhouette x=0.744..0.954 y=0.184..0.476, rails at 20m=0.057..0.806.
+FRAME CHECK Max 1080x2400 x=-4.3: silhouette x=0.031..0.248 y=0.184..0.476, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2400 x=+0.0: silhouette x=0.395..0.605 y=0.191..0.478, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2400 x=+4.3: silhouette x=0.750..0.966 y=0.184..0.476, rails at 20m=0.045..0.814.
+FRAME CHECK Max 1080x2640 x=-4.3: silhouette x=0.031..0.248 y=0.213..0.478, rails at 20m=0.186..0.955.
+FRAME CHECK Max 1080x2640 x=+0.0: silhouette x=0.395..0.605 y=0.219..0.480, rails at 16m=0.039..0.961.
+FRAME CHECK Max 1080x2640 x=+4.3: silhouette x=0.750..0.966 y=0.213..0.479, rails at 20m=0.045..0.814.
+
+=== poses ===
+FBX version: 7400
+FBX version: 7400
+Armored: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0493723, Move 0.0000000. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Armored Idle: 0.00000 mm, 0.000003 deg
+JOINT Armored Move: 0.00000 mm, 0.000003 deg
+JOINT Armored Hit: 0.00000 mm, 0.000003 deg
+JOINT Armored Attack: 0.00000 mm, 0.000003 deg
+JOINT Armored Death: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Boss: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0494746, Move 0.0000001. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Boss Idle: 0.00000 mm, 0.000003 deg
+JOINT Boss Move: 0.00006 mm, 0.000016 deg
+JOINT Boss Hit: 0.00000 mm, 0.000003 deg
+JOINT Boss Attack: 0.00000 mm, 0.000003 deg
+JOINT Boss Death: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Brute: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0490415, Move 0.0000000. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Brute Idle: 0.00000 mm, 0.000003 deg
+JOINT Brute Move: 0.00001 mm, 0.000014 deg
+JOINT Brute Hit: 0.00000 mm, 0.000004 deg
+JOINT Brute Attack: 0.00000 mm, 0.000003 deg
+JOINT Brute Death: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Crawler: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0019502, Move 0.0001416. Frames above 1e-5: [53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78]
+JOINT Crawler Idle: 0.00000 mm, 0.000003 deg
+JOINT Crawler Move: 0.09731 mm, 0.025276 deg
+JOINT Crawler Hit: 0.00000 mm, 0.000003 deg
+JOINT Crawler Attack: 0.00014 mm, 0.000017 deg
+JOINT Crawler Death: 0.00008 mm, 0.000012 deg
+FBX version: 7400
+FBX version: 7400
+Eva: bind and hierarchy preserved, 580 channels, 289 frames. Largest absolute component change 0.0000000, Move 0.0000000. Frames above 1e-5: []
+JOINT Eva All: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Max: bind and hierarchy preserved, 560 channels, 289 frames. Largest absolute component change 0.0000000, Move 0.0000000. Frames above 1e-5: []
+JOINT Max All: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Runner: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0467347, Move 0.0000001. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Runner Idle: 0.00000 mm, 0.000004 deg
+JOINT Runner Move: 0.00001 mm, 0.000013 deg
+JOINT Runner Hit: 0.00000 mm, 0.000003 deg
+JOINT Runner Attack: 0.00000 mm, 0.000003 deg
+JOINT Runner Death: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Toxic: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0469111, Move 0.0000000. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Toxic Idle: 0.00000 mm, 0.000003 deg
+JOINT Toxic Move: 0.00000 mm, 0.000008 deg
+JOINT Toxic Hit: 0.00000 mm, 0.000003 deg
+JOINT Toxic Attack: 0.00000 mm, 0.000003 deg
+JOINT Toxic Death: 0.00000 mm, 0.000003 deg
+FBX version: 7400
+FBX version: 7400
+Walker: bind and hierarchy preserved, 520 channels, 168 frames. Largest absolute component change 0.0476094, Move 0.0000000. Frames above 1e-5: [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+JOINT Walker Idle: 0.00000 mm, 0.000003 deg
+JOINT Walker Move: 0.00000 mm, 0.000003 deg
+JOINT Walker Hit: 0.00000 mm, 0.000003 deg
+JOINT Walker Attack: 0.00000 mm, 0.000003 deg
+JOINT Walker Death: 0.00000 mm, 0.000003 deg
+Blender 4.3.2
+
+Blender quit
+
+=== managed ===
+Git HEAD 55ed61e1256a24d4d6831a398ae00db4a273df7a
+Package version evidence from package.json
+com.unity.ugui 2.0.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.ugui
+com.unity.render-pipelines.core 17.3.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.core
+com.unity.render-pipelines.universal 17.3.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
+com.unity.render-pipelines.universal-config 17.0.3 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal-config
+com.unity.path-tracing 1.0.0 <UNITY_DATA>/Resources/PackageManager/BuiltInPackages/com.unity.path-tracing
+com.unity.inputsystem 1.16.0 <CHECK>/input
+com.unity.mathematics 1.3.3 <CHECK>/com.unity.mathematics
+com.unity.collections 2.7.1 <CHECK>/com.unity.collections
+com.unity.burst 1.8.31 <CHECK>/com.unity.burst
+Package inputs used by the game compiler; ordered per-target paths listed below
+PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb <CHECK>/Unity.Burst.dll Android Editor
+PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe <CHECK>/Unity.Collections.dll Android Editor
+PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 <CHECK>/Unity.InputSystem.dll Android Editor
+PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 <CHECK>/Unity.Mathematics.dll Android Editor
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 <CHECK>/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 <CHECK>/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 <CHECK>/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e <CHECK>/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 <CHECK>/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 <CHECK>/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 <CHECK>/Unity.UnifiedRayTracing.Runtime.dll Android
+PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 <CHECK>/UnityEngine.UI.dll Android Editor
+PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 <CHECK>/editor/Unity.PathTracing.Runtime.dll  Editor
+PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 <CHECK>/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
+PACKAGE d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3 <CHECK>/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll  Editor
+PACKAGE 78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50 <CHECK>/editor/Unity.RenderPipelines.Core.Runtime.dll  Editor
+PACKAGE 63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb <CHECK>/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll  Editor
+PACKAGE 1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f <CHECK>/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll  Editor
+PACKAGE c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11 <CHECK>/editor/Unity.RenderPipelines.Universal.Runtime.dll  Editor
+PACKAGE cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728 <CHECK>/editor/Unity.UnifiedRayTracing.Runtime.dll  Editor
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 <CHECK>/package-inputs.sha256
+Source counts 32 runtime, 20 editor
+Source digest before bc4a2bde82a154bb2297eac05540570ca65e373fe20482ca09e1ab58f2abf510
+TARGET Android managed runtime
+Assembly-CSharp 32 sources | compiler exit=0 | fresh PE=True | <CHECK>/Assembly-CSharp.dll
+OUTPUT 310784 f4073906a619f0aaf99fb8773815787ff03a44e1ba576a2b2845d49d4964ad4c <CHECK>/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 32 sources | compiler exit=0 | fresh PE=True | <CHECK>/editor/Assembly-CSharp.dll
+OUTPUT 311808 5600e06921719094e66e975a1e77082ff2ee4cfca125d88b6f6953e94e9a8845 <CHECK>/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | <CHECK>/editor/Assembly-CSharp-Editor.dll
+OUTPUT 126464 898d64986ecd88c62a4c1d3969f081b382bec939ee791d7a0e617ace1ba25548 <CHECK>/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after bc4a2bde82a154bb2297eac05540570ca65e373fe20482ca09e1ab58f2abf510 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+=== shaders ===
+ZSRCharacter VULKAN base vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter VULKAN ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRCharacter D3D11 base vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS_VERTEX', '_MAIN_LIGHT_SHADOWS', '_SHADOWS_SOFT') vertex + fragment OK
+ZSRCharacter D3D11 ('_ADDITIONAL_LIGHTS', '_MAIN_LIGHT_SHADOWS_CASCADE', '_SHADOWS_SOFT_LOW') vertex + fragment OK
+ZSRBridgeLight VULKAN base vertex + fragment OK
+ZSRBridgeLight D3D11 base vertex + fragment OK
+ZSRBonusGate VULKAN base vertex + fragment OK
+ZSRBonusGate D3D11 base vertex + fragment OK
+ZSRPanorama VULKAN base vertex + fragment OK
+ZSRPanorama D3D11 base vertex + fragment OK
+ZSRCombatFX VULKAN base vertex + fragment OK
+ZSRCombatFX D3D11 base vertex + fragment OK
+ZSRDangerZone VULKAN base vertex + fragment OK
+ZSRDangerZone D3D11 base vertex + fragment OK
+DXC PASS: 32 stages, 1246 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+
+=== mips ===
+Character: 51 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Track: 15 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+Combat: 10 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+City: 16 slots x 6 mip levels x 289 UV samples, with zero metallic difference from independently clamped tiles (uncompressed CPU box mips).
+FACADE FINISH: eight envelopes. Lit windows coincide with dielectric glass; mullions carry metal, timber and broken openings stay rough.
+
+=== premium ===
+BRIDGE PASS: 1600 loop steps, at least 6.29 m deck overlap, 1480 guardrail triangles.
+ATLAS PASS: nonoverlapping 2048 islands; 768² hero skins, nine times previous skin pixels, one shared material.
+UI IMPORT PASS: original proportions, no mipmaps, clamp and uncompressed desktop art; native face crops.
+MENU PASS: 13 distinct antialiased atlas symbols with clear gutters; all 55 level/district titles fit the home mission card.
+ASSETS PASS: Cyrillic and symbols in both fonts, 700-weight button captions, rounded button alpha, isolated boss emission, four unique arsenal icons.
+
+=== mapfinal ===
+{
+  "result": "PASS",
+  "normal_max_unit_error": 0.013423,
+  "smoothness_medians": {
+    "0": 35.0,
+    "3": 93.0,
+    "4": 108.0,
+    "19": 65.0,
+    "21": 123.0,
+    "24": 82.0,
+    "26": 60.0,
+    "36": 210.0,
+    "40": 38.0,
+    "41": 37.0
+  },
+  "deterministic_repeat": false,
+  "sha256": {
+    "CharacterAtlas.png": "2a5742f5966ab80fe38c547010e8d08d2a9d790282c00c575a933b6f2cbf245f",
+    "CharacterAtlas_normal.png": "12b818ac817ef57e4a54f2c68e1e062d463909a0445d3ceee61212c89c215c23",
+    "CharacterAtlas_surface.png": "b98bfed8123f00a7f9d923aeb8ade6a5642a061d42764852db42379711bca654",
+    "CharacterAtlas_emission.png": "21021f1cb17dba849ba2afdeddaea36412e1b2da88c0056037407b7cda265d90"
+  },
+  "scope": "Python asset checks only; Unity import/render/device acceptance not tested"
+}
+
+=== repeat_maps ===
+{
+  "result": "PASS",
+  "normal_max_unit_error": 0.013423,
+  "smoothness_medians": {
+    "0": 35.0,
+    "3": 93.0,
+    "4": 108.0,
+    "19": 65.0,
+    "21": 123.0,
+    "24": 82.0,
+    "26": 60.0,
+    "36": 210.0,
+    "40": 38.0,
+    "41": 37.0
+  },
+  "deterministic_repeat": true,
+  "sha256": {
+    "CharacterAtlas.png": "2a5742f5966ab80fe38c547010e8d08d2a9d790282c00c575a933b6f2cbf245f",
+    "CharacterAtlas_normal.png": "12b818ac817ef57e4a54f2c68e1e062d463909a0445d3ceee61212c89c215c23",
+    "CharacterAtlas_surface.png": "b98bfed8123f00a7f9d923aeb8ade6a5642a061d42764852db42379711bca654",
+    "CharacterAtlas_emission.png": "21021f1cb17dba849ba2afdeddaea36412e1b2da88c0056037407b7cda265d90"
+  },
+  "scope": "Python asset checks only; Unity import/render/device acceptance not tested"
+}

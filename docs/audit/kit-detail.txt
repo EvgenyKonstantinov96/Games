@@ -1,0 +1,23 @@
+ca9b21da977b8c021dd07236c287208c867189c8
+drone 1784 triangles, finite positions and nondegenerate UVs
+rotor 108 triangles, finite positions and nondegenerate UVs
+medkit 764 triangles, finite positions and nondegenerate UVs
+grenade 1592 triangles, finite positions and nondegenerate UVs
+KIT PASS: rotor clearance outside hubs, grip height and grenade bounds
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+FLIGHT PASS: 144 throws across course/scene depth ratios at 20/30/60/120 Hz with Unity vector math. Release, fixed aim, moving road, pace change, pause, trail and impact within 1 mm of analytical endpoint.

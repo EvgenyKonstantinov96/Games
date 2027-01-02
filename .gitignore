@@ -15,3 +15,12 @@
 *.user
 *.userprefs
 .DS_Store
+
+/Screenshots/
+
+# Android upload keys and Play bundles
+*.jks
+*.keystore
+*.p12
+*.aab
+keystore.properties

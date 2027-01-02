@@ -1,0 +1,275 @@
+Выдержки из логов. Стенды C# с заменителями Unity, расчёты проекции и проверка компиляции.
+
+Git HEAD 3b1f93de37a302e9f35b460177eccdad5b8ada70
+Package version evidence from package.json
+com.unity.ugui 2.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.ugui
+com.unity.render-pipelines.core 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.core
+com.unity.render-pipelines.universal 17.3.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal
+com.unity.render-pipelines.universal-config 17.0.3 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.render-pipelines.universal-config
+com.unity.path-tracing 1.0.0 /workspace/zsr-unity/Editor/Data/Resources/PackageManager/BuiltInPackages/com.unity.path-tracing
+com.unity.inputsystem 1.16.0 /tmp/zsr-package-check/input
+com.unity.mathematics 1.3.3 /tmp/zsr-package-check/com.unity.mathematics
+com.unity.collections 2.7.1 /tmp/zsr-package-check/com.unity.collections
+com.unity.burst 1.8.31 /tmp/zsr-package-check/com.unity.burst
+Package inputs used by the game compiler; ordered per-target paths listed below
+PACKAGE 42c769a1eb4dd2e5f72f4cf0b25853b9e29ef4f2458415c13a2ef785c7ee30bb /tmp/zsr-package-check/Unity.Burst.dll Android Editor
+PACKAGE 3edd2589f69382f29330bef9ec7fef9cdffab1a096b4a947e66153c4c95b63fe /tmp/zsr-package-check/Unity.Collections.dll Android Editor
+PACKAGE fcae409a7f56c4a8498e43fc8dc9fb3da97ae0642ae53c4599a401429bd70ce9 /tmp/zsr-package-check/Unity.InputSystem.dll Android Editor
+PACKAGE e139549f2bbd3d32ad924b1aae10a8618d068fc76a0c3bb30bbb25e4201867b0 /tmp/zsr-package-check/Unity.Mathematics.dll Android Editor
+PACKAGE fa1607d114f1a76ea1a52510f5123492dd6b2e2d46b8c446a489a7788dc30685 /tmp/zsr-package-check/Unity.RenderPipeline.Universal.ShaderLibrary.dll Android
+PACKAGE 019ccd4b0468536b2408da9aa41901f0c0547a6a48d0e07379c899b0ced7f866 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.Shared.dll Android
+PACKAGE 34b20a0b4a1495dd7e1ddd28a3bfda53451dcded6d9216ec38eae7b4b85bb037 /tmp/zsr-package-check/Unity.RenderPipelines.Core.Runtime.dll Android
+PACKAGE f40df4145392449e2f9b4bfcd80599f9099effb03f7fd8521851a5316593a34e /tmp/zsr-package-check/Unity.RenderPipelines.GPUDriven.Runtime.dll Android
+PACKAGE c7dedff61279f7f0de2aeb9a957960e26df6fb1f7bf5bd81cb9901364afd0b86 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Config.Runtime.dll Android
+PACKAGE 6eee5a20781cdc452d7b94d35950a5e3ea1c31d926e1eee17e58aa3fa75073c6 /tmp/zsr-package-check/Unity.RenderPipelines.Universal.Runtime.dll Android
+PACKAGE cfe0311ec24cb274a75147537e02d033278addf2b1ba8237af30f541dc6cfe35 /tmp/zsr-package-check/Unity.UnifiedRayTracing.Runtime.dll Android
+PACKAGE 51d96a8a3937d3733decc03e7cfbe8d0350c3489d715157ada3f633617069777 /tmp/zsr-package-check/UnityEngine.UI.dll Android Editor
+PACKAGE bc070bbaf6cf56863ddecaf6ec77a61a034294e080c95a644b6974c4bd73b822 /tmp/zsr-package-check/editor/Unity.PathTracing.Runtime.dll  Editor
+PACKAGE f70a46bd71125e11688c9c5e5082e84bf34cb94d5e69700af052fdc670eecc75 /tmp/zsr-package-check/editor/Unity.RenderPipeline.Universal.ShaderLibrary.dll  Editor
+PACKAGE d21faa0c0b97d76b88bf2aad9563bf8913041edc4df96f5e08870a9fcb01a1a3 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.Shared.dll  Editor
+PACKAGE 78bd1747bab0b751c55fdf809aeca575838fb6643afbd6112217909581ceef50 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Core.Runtime.dll  Editor
+PACKAGE 63be285f11362d8197fbbf74d39c86bfbe795e61186fa3b7a60c5e32ffa88cfb /tmp/zsr-package-check/editor/Unity.RenderPipelines.GPUDriven.Runtime.dll  Editor
+PACKAGE 1dd5d7f45df0822f880bb215c9e24cd71123adc38edafa910213dab2925f0c5f /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Config.Runtime.dll  Editor
+PACKAGE c62c43eccd126e846eeffd02c400fa0c22c820509e6d59791c8b1e76d3b95d11 /tmp/zsr-package-check/editor/Unity.RenderPipelines.Universal.Runtime.dll  Editor
+PACKAGE cf66a54cd9521271a7954c09eb3adbc9177c8c98f643bedc78c1d9b46343b728 /tmp/zsr-package-check/editor/Unity.UnifiedRayTracing.Runtime.dll  Editor
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7 /tmp/zsr-priorities-api-package-inputs.sha256
+Source counts 33 runtime, 20 editor
+Source digest before 8263b146c43cf8ed4cce6aebaeed59d05b353cc5b2991b75eeb5801d9bcd6ce4
+TARGET Android managed runtime
+Assembly-CSharp 33 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 295424 654f65d49b29bd810310ebd97e7fe3ff296be02a3542aa2c84393b495fa95cdc /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 33 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 296448 b9b817365327305b66d895b0ba91eeb410d109dbd654e199835a626d5d32f52e /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 125952 1058befee7930d2e46f16515de420f8a2d8c9b65bd11c9132884334a35828daf /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+URP references, setup restoration at both entry points, and camera FXAA verified in source 41439944d30ece34e96484bdb6645b55
+Source digest after 8263b146c43cf8ed4cce6aebaeed59d05b353cc5b2991b75eeb5801d9bcd6ce4 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+--- confirm-mobile ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.665963–0.665963 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.332982–0.332982 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2532m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6660m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0982m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9679m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- confirm-editor ---
+TOUCH PASS: virtual primary held after release, HUD drag, recycled ID, fresh opposite direction.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.665963–0.665963 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.332982–0.332982 m at 20/30/60/120 Hz
+STEERING PASS: eight timed mirror/release cases at 20/30/60/120 Hz.
+LANE TIMING PASS: Run, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Surge, 2.9 m in at most 0.400s at 20/30/60/120 Hz, left and right.
+LANE TIMING PASS: Walk, 2.9 m in at most 0.700s at 20/30/60/120 Hz, left and right.
+ROAD EDGE PASS: both road edges hold and allow immediate reversal and release at 20/30/60/120 Hz.
+FRAME HITCH PASS: after a 140 ms frame, lateral control uses the new input's own frame and release still stops exactly.
+KEYBOARD TAP 50ms: 0.2532m during3 held frames, no queued release travel.
+KEYBOARD TAP 100ms: 0.6660m during6 held frames, no queued release travel.
+KEYBOARD TAP 150ms: 1.0982m during9 held frames, no queued release travel.
+KEYBOARD TAP 250ms: 1.9679m during15 held frames, no queued release travel.
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+--- frame_completion ---
+CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.
+TAPS: 36 routes of one/two frames, 30/60/120 Hz, both directions and all paces. Max peak-to-rest 0.248px.
+SHIELD PASS: one visible-model anchor per frame through reversal and release.
+CAMERA PROJECTION: hero |NDC X| 0.801, far skyline step at 30 Hz 2.83px; skyline speed 84.9px/s; peak skyline/road acceleration 1983/8096px/s².
+PROJECTED BODY: peak acceleration 13852px/s² at 844px reference height.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+CUTS: 60 coupled routes, 100/200 ms holds, normal, walk and surge, 20–120 Hz and stalls. Peak 14210px/s², offset 0.2556m.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+--- step_contact ---
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SOLE REPLAY Max releaseReverse: 1985 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 46.768 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.206m, sole/shin axes ≥0.324/0.201m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva releaseReverse: 1946 plant entries; max accumulated sole drift roadwise 0.000 mm, sideways 32.943 mm; support height 5.9..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.176m, sole/shin axes ≥0.302/0.168m, maximum crossing 0.000s, core overlap 0.000s.
+
+--- step_contact-irregular ---
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+SOLE REPLAY Max releaseReverse: 1548 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 52.191 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+FOOTWORK Max releaseReverse: ankle width 0.160..0.395m, knee width ≥0.188m, sole/shin axes ≥0.324/0.203m, maximum crossing 0.000s, core overlap 0.000s.
+SOLE REPLAY Eva releaseReverse: 1543 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 42.060 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 0.4 mm (peak 0.01 m/s); fixed bone lengths.
+FOOTWORK Eva releaseReverse: ankle width 0.129..0.317m, knee width ≥0.137m, sole/shin axes ≥0.301/0.167m, maximum crossing 0.000s, core overlap 0.000s.
+
+--- sky ---
+PANORAMA: 90 projection cases, all corners on quad, smoke and aircraft inside portrait frame before buildings.
+
+--- tracers ---
+TRACER PASS 420 cases: 20/30/60/120 Hz, seven ranges, five widths, three directions; muzzle first sample, short segment, finite range, thin taper, fade, expiry; 1000 releases reuse 24 observers. Actual Streak/UpdateTrace, CPU scene observers, no native renderer/shader acceptance.
+
+--- toxic ---
+CROWD REJECTION PASS: 95000 comparisons, 85399 outside the contact rectangle, identical push throughout.
+COVER/CROWD PASS: actual Shoot consumes ammo and clips nearest visible solid, low and rear cover miss, clear shotgun spread hits, 24 movement updates separate a stacked pair symmetrically.
+HUD NOTICE PASS 20 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+BOSS PASS 20 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 20 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 20 Hz: wind-up 0.450s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+HUD NOTICE PASS 30 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+BOSS PASS 30 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 30 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 30 Hz: wind-up 0.433s, flight 0.500s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+HUD NOTICE PASS 60 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+BOSS PASS 60 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 60 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 60 Hz: wind-up 0.433s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+HUD NOTICE PASS 120 Hz: damage and threat priority, pause, expiry and banner-free actual reload.
+BOSS PASS 120 Hz: early wide strikes, later locked wide/aimed strips, centre/edge escape at walking speed.
+MELEE PASS 120 Hz: three enemy types, one physical contact per attack, no adjacent-lane damage, distinct bite/claw cause.
+TOXIC PASS 120 Hz: wind-up 0.425s, flight 0.483s, 5 scenarios, pause, 6 shot / 44 enemy caps.
+
+--- campaign ---
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 2.121m.
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.177 scale/s.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.300s at run/surge and 0.550s at walk.
+HERO PASS: walk 5.425–6.2, run 35–40 and surge 44.1–50.4 km/h across 1000 levels. Walk weight 0.824–0.923. Both heroes: 216.1–252.1 run steps/min, up to 264.0 surge, bounded heading and bank.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.890s for gates, 2.024s for hazards.
+CAMPAIGN PASS: 1000 distinct openings, 246184 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 7.45 s at level 215. Math model at 57% firing uptime.
+TRAFFIC PASS: 7240 obstacle windows, 1794 moves, 1.300 s minimum clearance at sprint speed.
+
+--- carried_fx ---
+BLAST POOL PASS: state reset, 52 releases use four renderer observers, clear hides every ring.
+PASS Max 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Max 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 0.78: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 20Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 30Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 60Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+PASS Eva 120Hz scale 1.20: handle 0.00000m, wrist 0.000°, muzzle 0.00000m, depth ratio error 0.00000; pause=True, detached=True, scroll=True, expiry=True, gate=True, lost anchor=True, clear=True, fallback=True.
+
+--- impacts ---
+IMPACT PASS 16 material/direction cases: outward cone, exact contact origin, brief bounded fragments/puff, reusable emitter and missing-renderer guard. Actual Hit/ImpactVelocity/Burst with particle observers; no native image acceptance.
+
+--- interface ---
+HUD ALERT PASS: ↑ РЫВОК +26%, brisk walk, cooldown, boss priority during acid flash, bonus slot compaction and zero HP.
+HUD STATIC: 0 monitored setter calls over 120 identical frames
+ART PASS: uncropped title, section and equipped weapon, continuous health meter and six fixed damage-side cases.
+HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.
+CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.
+ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+UI PASS: 27 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+--- shot_timing ---
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+--- street ---
+STREET PASS: 40 skylines, 120 district/theme streets, 1000 retries, 762 compatible next levels. Managed placement observers only.
+
+--- watchtower ---
+LOOKOUT PASS: 564 triangles, one shared mesh and atlas, two road placements.
+
+--- bridge_lights ---
+BRIDGE REPAIRS PASS: two cached layouts, aligned seams and inward lenses. Per 46 m module 2280 -> 712 triangles, 10 -> 1 shoulder renderer. Managed geometry only.
+RIPPLE PASS: 179.62 -> 145.70 m² summed planar coverage, 0.0019% lost source mask weight, 26 unscaled patterns. No GPU timing.
+BRIDGE LIGHTS PASS: 280 triangles, one batch, 12 sill lights, 24 studs between dashes, continuous wet spill UVs. Managed geometry only.
+
+--- lit_coverage ---
+
+
+--- design_shaders ---
+DXC PASS: 24 stages, 1126 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+
+--- run_pool ---
+RUN POOL PASS: 200 paired cycles reuse two objects, duplicate return ignored, per-key caps, overflow and untracked gallery retirement verified. Component lifecycle observers.
+
+--- combat_space ---
+COMBAT SPACE PASS: 1,000 level ratios, target-oriented shotgun spread, crossed actor maps, muzzle half-space, 3,000 randomized combined traffic layouts in both orders against an independent interval oracle, and 26,016 ellipse-boundary samples with rank 0–20 endpoint checks. Unity managed Vector3/Mathf, no scene execution.
+
+--- pickup_visibility ---
+PICKUP VISIBILITY PASS: veil and reflection geometry, four gate shader/selection variants, eight coin routes and 12 gate choices; label projection, passed-gate retirement, fallback, pooled reset and original rewards. Managed observers only.
+
+--- review ---
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+--- secondary_motion ---
+SECONDARY PASS: bounded ponytail and pack springs at 20/30/60/120 Hz, frozen pause and neutral recovery after stopping. Scene stand-ins.
+
+--- flight ---
+FLIGHT PASS: 144 throws across course/scene depth ratios at 20/30/60/120 Hz with Unity vector math. Release, fixed aim, moving road, pace change, pause, trail and impact within 1 mm of analytical endpoint.
+
+--- defeat_guard ---
+DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.
+DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+
+--- arsenal ---
+PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+
+--- upper_aim ---
+ARM REACH PASS: 4000 moving/reachable/unreachable targets, fixed segment lengths, sampled elbow side and degenerate arm guard. Actual production vector math.
+ARM SCALE PASS: 60 transformed solves at .01–10x, 2 mm equal/unequal segments, reachable/overreaching/near-shoulder targets, full fold, straight sample, finite lengths and invalid guards. Actual production vector math.
+UPPER AIM PASS 20 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 30 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 60 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+UPPER AIM PASS 120 Hz: 20 s rapid targets, limits, turn speed, convergence, pause, passed enemy, stalled frame, neutral and restart.
+TORSO AIM PASS: a routine fresh shot leaves the filtered steering pose intact.
+UPPER RIG PASS 20 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 20 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 20 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.377/2.377 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.147/3.147 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.787/5.787 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.386/1.386 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 30 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+WEAPON SOCKET PASS 30 Hz: real ApplyAim preserves running roll, wrist mount offset, no-target motion and at most one degree of fine correction. Scene/rotation stand-ins.
+SUPPORT GRIP PASS 30 Hz: real ApplySupportGrip, four targets, wrist following, fixed lengths, restored pose, item release and immediate death release. Scene/rotation stand-ins, unit scale.
+LAST ROUND RECOIL PASS Pistol 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 2.373/2.373 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.143/3.143 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Shotgun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 5.783/5.783 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Minigun 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 1.382/1.382 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+UPPER RIG PASS 60 Hz: 60 s combined lane banking/heading/rapid aim/recoil, restored sparse tracks, bounded neck/shoulders, neutral recovery and untouched death. Scene/rotation stand-ins.
+
+Unity 6000.3.28f1, isolated -nographics, exit 198
+No valid Unity Editor license found. Please activate your license.

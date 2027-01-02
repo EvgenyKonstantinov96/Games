@@ -46,7 +46,10 @@ namespace ZombieSurvivalRun
         public void ReactHit() { hurt = .28f; }
         void LateUpdate()
         {
-            phase += Time.deltaTime * (Running ? 10.3f : 1.6f) * Speed;
+            var game = ZSRGame.Instance;
+            float dt = game != null ? game.FrameStep : Mathf.Min(Time.deltaTime, .05f);
+            if (dt <= 0f) return;
+            phase += dt * (Running ? 10.3f : 1.6f) * Speed;
             float swing = Running ? Mathf.Sin(phase) : 0f;
             float bend = Running ? Mathf.Max(0f, swing) : 0f;
             if(lUpper != null) lUpper.localRotation = lUpper0 * Quaternion.Euler(swing * 29f, 0, 0);
@@ -56,7 +59,7 @@ namespace ZombieSurvivalRun
             if(lArm != null) lArm.localRotation = lArm0 * Quaternion.Euler(-swing * (IsHero ? 13f : 24f), 0, 0);
             if(rArm != null) rArm.localRotation = rArm0 * Quaternion.Euler(swing * (IsHero ? 13f : 24f), 0, 0);
             if(head != null) head.localRotation = head0 * Quaternion.Euler(hurt * 18f, Mathf.Sin(phase*.5f)*3f, 0);
-            hurt = Mathf.MoveTowards(hurt, 0, Time.deltaTime * 2.8f);
+            hurt = Mathf.MoveTowards(hurt, 0, dt * 2.8f);
         }
     }
 }

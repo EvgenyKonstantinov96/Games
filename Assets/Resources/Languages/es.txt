@@ -1,0 +1,2964 @@
+ui	УДАР МУТАНТА МИМО	EL MUTANTE FALLÓ
+ui	Лида	Lida
+ui	Семён	Semyon
+ui	Спасено	Rescatados
+ui	Боссы	Jefes
+ui	м	m
+ui	Экономь патроны	Ahorra munición
+ui	Рывок к грузовику	Corre al camión
+ui	Держись в свете фонаря	Quédate en la luz
+ui	Волна	Oleada
+ui	м   •   Рекорд	m • Récord
+ui	с   •   Рекорд	s • Récord
+ui	с	s
+ui	из	de
+ui	•   Цель	• Objetivo
+ui	Побеждено боссов	Jefes derrotados
+ui	Убито	Bajas
+ui	Лучшая серия	Mejor racha
+ui	Пережили ночь	Noche superada
+ui	Пройдено в темноте	Avance a oscuras
+ui	•   Рекорд	• Récord
+ui	Руины мегаполиса	Ruinas urbanas
+ui	Огненный город	Ciudad en llamas
+ui	Эвакуационная зона	Zona de evacuación
+story	Прародитель рухнул в воду. С третьей лодки стучит папа. Ева сбивает ритм. Он повторяет ошибку.	El progenitor colapsó en el agua. Papá está llamando desde el tercer barco. Eva está rompiendo el ritmo. Está cometiendo un error otra vez.
+story	Мостки под чудовищем рухнули. Пятую дозу отдали папе. Утром он спросил, поели ли мы.	Puentes bajo el monstruo se derrumbó. La quinta dosis fue dada a papá. Por la mañana preguntó si habíamos comido.
+story	На другом конце	Al otro lado.
+story	Я держала трос, пока руки не онемели. Думала, если позову, на голос придут заражённые. А пришли вы.	Sostuve el cable hasta que mis manos estaban entumecidas. Pensé que si llamaba, los infectados vendrían a la voz. Viniste.
+story	Я тоже боялась крикнуть. Поэтому мы с Максом так громко топали на лестнице.	Yo también tenía miedo de gritar. Por eso Max y yo estábamos subiendo las escaleras tan fuerte.
+story	Две туфли	Dos zapatos.
+story	Ася спит в обуви. Я предложила поставить туфли у кровати. Она спросила, успею ли я разбудить её до воды.	Asya duerme en sus zapatos. Me ofrecí a poner los zapatos junto a la cama. Me preguntó si podía despertarla hasta el agua.
+story	Поставим её койку рядом с моей. Пусть ночью держит меня за руку.	Pongamos su cama al lado mío. Deja que me abrace de noche.
+story	Час тишины	Hora de silencio
+story	Я выключила рацию всего на час. Наутро в тетради девять новых имён. Кто их записал?	Apagué el walkie-talkie durante una hora. Por la mañana, hay nueve nuevos nombres en el cuaderno. ¿Quién los escribió?
+story	Митя. Он ещё не умеет писать. Там девять человечков, и он помнит, как зовут каждого.	Mitya. Aún no puede escribir. Hay nueve hombres allí, y él recuerda el nombre de todos.
+story	Белая нитка	Hilo blanco
+story	Инна узнала мою сумку по нитке. Перед карантином я зашила ей карман, а она мне ручку. Теперь обе держатся на честном слове.	Inna reconoció mi bolsa por hilo. Antes de la cuarentena, le cosí el bolsillo y ella cosió un bolígrafo para mí. Ahora ambos están en su palabra de honor.
+story	Нитки есть у меня. Ты только не уходи, пока я шью. Расскажи, какой была мама в ту смену.	Tengo hilos. No te vayas mientras yo me muerdo. Dime cómo era mi madre ese turno.
+story	Место в автобусе	Asiento de autobús.
+story	Я злилась на Глеба, пока не увидела талоны. На одном детским почерком выведено «на всех».	Estaba enfadada con Gleb hasta que vi los cupones. En la escritura de un niño, “todo” se muestra.
+story	Он будет дежурить со мной. Ключи пока оставлю у себя.	Estará de servicio conmigo. Me quedaré las llaves por ahora.
+story	У черты	La línea.
+story	Я обвела бы пятно так же. Но ты отметила ещё и пульс, и время. Ты откуда это знаешь?	Yo círculo la mancha de la misma manera. Pero también notó el pulso y el tiempo. ¿Cómo lo sabes?
+story	Мама вела такую тетрадь, когда мы болели. Я всё жду, что она войдёт и проверит мою работу.	Mi mamá guardaba un cuaderno así cuando estábamos enfermos. Sigo esperando que venga y revise mi trabajo.
+story	Больше трёх	Más de tres.
+story	Пока ты дремала, Макс досчитал до ста. Сбился только раз, когда ты во сне позвала его по имени.	Mientras estabas durmiendo, Max contaba con cien. Sólo me perdí una vez cuando lo llamaste por su nombre en tu sueño.
+story	Я не спала. Мне хотелось ещё немного послушать его голос.	No dormí. Quería escuchar su voz un poco más.
+story	Маленький пассажир	Un pequeño pasajero.
+story	У Льва на бирке пустая строчка вместо адреса. У матери не осталось дома. Что нам вписать?	Leo tiene una línea vacía en su etiqueta en lugar de una dirección. Mamá no tiene hogar. ¿Qué escribimos?
+story	Напиши «Семнадцатый этаж, у окна». У него теперь есть где остановиться.	Escribe "Seventeenth floor, by the window." Tiene un lugar para quedarse ahora.
+story	Ужин	Cena.
+story	Я столько раз представляла вашу встречу. Почему первым делом она спросила, поели ли вы?	He imaginado tu reunión tantas veces. ¿Por qué me preguntó si comiste primero?
+story	Когда папа пропадал в ночную смену, мама оставляла ему тарелку. Сегодня я поставлю четыре.	Cuando mi padre desapareció en el turno de noche, mi madre le dejó un plato. Hoy apostaré cuatro.
+story	Лишний ход	Movilidad adicional
+story	Твой отец всегда оставлял один винт незатянутым. Знаешь зачем? Чтобы ты мог докрутить его сам.	Tu padre siempre dejó un tornillo sin apurar. ¿Sabes por qué? Así que puedes retorcerlo tú mismo.
+story	Я потом бегал по двору и говорил, что один починил целый катер.	Luego corrí por el patio y dije que un hombre arregló todo el barco.
+story	Под стеклом	Bajo el vidrio
+story	У подписи отца на чертеже два прокола. Так он отмечал место, где на бумаге всё верно, а в жизни опасно.	La firma de papá en el dibujo tiene dos pinchazos. Así que marcó un lugar donde todo es verdad en papel y peligroso en la vida.
+story	На твоём верстаке рядом с каждым проколом я видел по новой цифре. Вы оба знали, что дамбу прорвёт?	En tu banco de trabajo junto a cada pinchazo, vi un nuevo número. ¿Sabían que la presa se rompería?
+story	Два билета	Dos entradas.
+story	У меня был третий билет. Твой отец отдал мне свой и велел не выпускать вас из виду.	Tenía un tercer billete. Tu padre me dio el suyo y me dijo que no te dejara salir de la vista.
+story	Я сержусь, что ты молчал. Но я рад, что ты здесь.	Estoy enojada porque no dijiste nada. Pero me alegro de que estés aquí.
+story	Оборот схемы	Cambio de rumbo del plan
+story	Этот лист я сам держал, пока он обводил сбросы. Тогда думал, он рисует дорогу для воды.	Yo mismo guardé esta sábana mientras hacía los reajustes. Entonces pensé que estaba dibujando un camino para el agua.
+story	А он рисовал её для нас. Дай карандаш. Пометим, где ещё остались люди.	Y lo dibujó para nosotros. Dame un lápiz. Veamos dónde están las otras personas.
+story	Запасной мотор	Motor de repuesto.
+story	Первый раз полез за двигателем один. Глеб пришёл следом и до темноты по пояс в воде держал фонарь.	La primera vez que me puse detrás del motor solo. Gleb vino después y hasta que oscurezca, sostenía una linterna en el agua.
+story	Я не забыл, что он сделал на базе. И это тоже запомню.	No olvidé lo que hizo en la base. Yo también lo recordaré.
+story	Последний автобус	Último autobús.
+story	Мне страшно включать эту плёнку. Когда запись кончится, я больше не услышу от него ничего нового.	Tengo miedo de encender esta cinta. Cuando termine la grabación, no volveré a escuchar nada nuevo de él.
+story	Пока ты перематывал ленту, я услышал кое-что в паузе. На посту ему кто-то отвечал.	Mientras rebobinabas la cinta, escuché algo en pausa. Alguien le respondió en su correo.
+story	Звон с воды	Anillo del agua
+story	Этот колокольчик я сделал из рваного патрубка. Твоя мать велела повесить его там, где он перекричит мотор.	Hice esta campana de una tubería rota. Tu madre me dijo que lo colgara donde gritaría el motor.
+story	Когда я был маленьким, меня по нему звали к столу. Теперь по нему весь город найдёт дорогу.	Cuando era niño, me llamaron a la mesa. Ahora toda la ciudad encontrará su camino.
+story	Два коротких	Dos cortos dos.
+story	Я отдал Глебу ключ от лебёдки. Он спросил, кто будет страховать его у воды.	Le di a Gleb la llave de Winch. Preguntó quién lo aseguraría por el agua.
+story	Я. Завтра пойдём вместе. Одному держать этот трос тяжело.	Yo. Mañana iremos juntos. Es difícil mantener este cable solo.
+story	После тумана	Después de la niebla
+story	Из трёх лодок к нам поднялись двенадцать человек. Они по очереди таскали из трюма лёд.	Nos han subido doce de los tres barcos. Se turnaron para arrastrar hielo desde el agarre.
+story	Я видела, как папа взялся за ведро. Ты велела ему обнять меня и не мешать.	Vi a papá tomar el cubo. Le dijiste que me abrazara y no interfiriera.
+story	Смена сдана	Cambio.
+story	Пятую ампулу я боялась разбить. Отдала её твоей матери, а сама держала ему руку.	Tenía miedo de romper la quinta ampolla. Se lo di a tu madre, y le tomé la mano.
+story	Мама сказала, что теперь очередь папы дежурить. Он уже попросил у меня тетрадь.	Mamá dijo que era el turno de papá para ver. Ya me pidió un cuaderno.
+story	На палубе	En cubierta.
+story	Дети вернули мне бумажную рыбку. Говорят, теперь она знает дорогу домой.	Los niños me devolvieron el pez papel. Dicen que ahora conoce su camino a casa.
+story	Оставим её в окне. Вдруг кто-нибудь узнает наш знак.	Déjelo en la ventana. En caso de que alguien reconozca nuestro signo.
+story	Упрямый винт	Un tornillo estúpido.
+story	Он сразу пришёл в машинное отделение. Первым делом спросил, кто оставил винт незатянутым.	Vino directo a la sala de máquinas. Lo primero que pregunté fue quién dejó el tornillo sin apurar.
+story	Скажи ему, что на этот раз я оставил его для папы.	Dile que lo dejé para papá esta vez.
+story	Второй сигнал	Segunda señal.
+story	Пока маяк молчал, мы с Глебом били по пустым баллонам. К утру на косе услышали ответ.	Mientras el faro estaba en silencio, Gleb y yo golpeamos cilindros vacíos. Por la mañana, el trenzado oyó la respuesta.
+story	Дай мне второй ключ. Теперь моя очередь звать их к берегу.	Dame la segunda llave. Ahora es mi turno de llamarlos a tierra.
+story	В открытой воде	En agua abierta.
+story	Слышал, как ответила вторая баржа? Капитан говорит, что стучали все, даже дети.	¿Escuchaste la segunda respuesta de la barcaza? El capitán dice que todos golpearon, incluso los niños.
+story	Я услышал. Давай запишем этот звук поверх старой сирены.	Lo he oído. Grabemos ese sonido sobre una vieja sirena.
+story	Луч выхватил лодку. За её кормой шевельнулась огромная спина.	El rayo se llevó el barco. Una enorme espalda se movió detrás de su popa.
+story	На повороте качнулись три огонька.	Tres luces se apagaron en el turno.
+story	Лида высыпала в ящик лёд из камбуза.	Lida vierte hielo desde la galera en el cajón.
+story	Две ампулы пришлось выбросить.	Dos ampollas tuvieron que ser desechadas.
+story	В первой лодке двое ребят из депо.	Dos tipos del depósito están en el primer barco.
+story	Вторая тянет плот с ранеными. На мостках трещат доски.	El otro tira de la balsa con los heridos. Hay tablas en los puentes.
+story	Мама ступила с плота прямо к нам.	Mamá se fue de la balsa hacia nosotros.
+story	На третьей лодке знак ремонтной бригады.	En el tercer barco, la señal del equipo de reparación.
+story	Из рубки высунулась рука с папиным ключом.	Mi mano con la llave de mi padre se quedó fuera de la cabaña.
+story	Водитель передал ящик со льдом. Стрелка термометра поползла вниз.	El conductor entregó la caja de hielo. La flecha del termómetro se arrastró hacia abajo.
+story	За бортом погас последний огонь.	El último incendio salió por la borda.
+story	Макс стучит ключом по пустому баллону.	Max toca la llave en un recipiente vacío.
+story	В ответ звенит мамин колокольчик.	La campana de mamá suena.
+story	По звуку к нам вышел катер ремонтников.	El barco de reparación nos salió por sonido.
+story	Мама спустила носилки на палубу.	Mamá bajó la camilla en la cubierta.
+story	Лида просит пять ампул. Под ударом прогнулась дверь медблока.	Lida está pidiendo cinco viales. La puerta de la unidad médica se dobla bajo ataque.
+story	Четверых увели в каюту. Один не встаёт.	Cuatro fueron llevados a sus habitaciones. Uno no se levanta.
+story	Ева узнала папины руки под бинтами.	Eva reconoció las manos de papá bajo los vendajes.
+story	Радио в насосной	Radio de la estación
+story	Два пассажира	Dos pasajeros
+story	Вода на лестнице	Escaleras inundadas
+story	Клетка на воде	Jaula flotante
+story	Человек в депо	El hombre del depósito
+story	Потерянный багаж	Equipaje perdido
+story	Трость без набойки	El bastón gastado
+story	Караульная	La garita
+story	Вышка	La torre
+story	Школьный двор	Patio de escuela
+story	Чужая смена	Otro turno
+story	Билеты	Billetes
+story	Отсчёт	Cuenta atrás
+story	Сестринский пост	Enfermería
+story	Четыре койки	Cuatro camas
+story	Пробы	Muestras
+story	Два экземпляра	Dos copias
+story	Сделка	El trato
+story	На песке	En la arena
+story	Цена адреса	Precio de una dirección
+story	Чёрная нитка	Hilo negro
+story	Список	La lista
+story	Течение	La corriente
+story	Сорок восемь часов	48 horas
+story	Холодная цепь	Cadena de frío
+story	Первая доза	Primera dosis
+story	Ледяное стекло	Cristal helado
+story	Утро Макса	La mañana de Max
+story	Обратная тяга	Contratiro
+story	Открытое окно	Ventana abierta
+story	Плёнка	La cinta
+story	Город говорит	Habla la ciudad
+story	Три номера	Tres números
+story	Обход	El desvío
+story	На вёслах	A remo
+story	Бакен	La boya
+story	Путевой огонь	Luz de guía
+story	Другая семья	Otra familia
+story	Одна полоса	Un solo carril
+story	Одна батарея	Una batería
+story	На стене насосной семь чёрточек. Восьмую Ева рисует снаружи.	Hay siete líneas en la pared de la bomba. Eva está sacando el octavo fuera.
+story	Макс запер дверь и по привычке спрятал ключ под ковриком.	Max cerró la puerta y, por costumbre, escondió la llave debajo de la alfombra.
+story	«А вдруг за нами придут?» Ева оставляет под ключом записку.	"¿Y si vienen por nosotros?" Eva deja una nota bajo la llave.
+story	Из рации доносится стук. Макс просит Еву остановиться. Стук не стихает.	Hay una llamada de la radio. Max pide a Eva que pare. El robo no se va.
+story	Ева стучит в микрофон ещё раз. В ответ кто-то тихонько смеётся.	Eva está llamando al micrófono otra vez. En respuesta, alguien se ríe suavemente.
+story	На шлюзе зажёгся один фонарь.	Una linterna estaba encendida en la esclusa.
+story	Под ним висит школьный рюкзак.	Hay una mochila de la escuela debajo.
+story	В кармане билет на автобус. Время отправления было вчера.	Hay un billete de autobús en mi bolsillo. El tiempo de partida fue ayer.
+story	Стая бьётся в закрытые двери автобуса.	El paquete está golpeando las puertas cerradas del autobús.
+story	Мы вышли через разбитое окно.	Salimos por una ventana rota.
+story	Катер идёт с выключенным мотором.	El barco va con el motor apagado.
+story	Кто-то бросил нам конец троса.	Alguien nos tiró el extremo de la cuerda.
+story	Ключ от дома подошёл к чёрному входу.	La llave de la casa fue a la puerta trasera.
+story	В подъезде пахнет горячей изоляцией.	La entrada huele a aislamiento caliente.
+story	По лестнице тянется провод от катера.	Hay un bote que sube por las escaleras.
+story	На пятом этаже провод перерезан.	En el quinto piso, el cable está cortado.
+story	Лифт всё ещё движется.	El ascensor sigue en movimiento.
+story	Сверху посыпалась штукатурка.	Había yeso en la parte superior.
+story	На крыше кабины закрепили лебёдку.	Un guiño estaba asegurado en el techo de la cabaña.
+story	Женщина у тормоза кричит нам отойти.	La mujer que está en los frenos nos está gritando para retroceder.
+story	Из шахты доносится детский плач.	El llanto de un niño viene de la mina.
+story	Лида забинтовала обожжённые ладони.	Lida vendió sus palmas quemadas.
+story	Кабину держит один стопор.	El taxi está retenido por un tapón.
+story	На стене шахты две отметки роста.	Hay dos marcas de crecimiento en la pared de la mina.
+story	Под первой мелом выведено «Ася».	Bajo la primera tiza, "Asya" se deriva.
+story	У второй сломан карандаш.	El otro tiene un lápiz roto.
+story	Ева сыграла на ключах колыбельную.	Eva jugó un almuerzo en las llaves.
+story	За дверью перестали плакать.	Dejaron de llorar afuera de la puerta.
+story	На свет вышла девочка в одной туфле.	Una chica salió en un zapato.
+story	Её карман заговорил голосом Макса.	Su bolsillo habló con la voz de Max.
+story	Ася назвала брата Митей.	Asya nombró a su hermano Mitei.
+story	Вторая туфля держит дверь на крышу.	El segundo zapato tiene la puerta al techo.
+story	С мокрой подошвы сыплется белая крошка.	Las suelas húmedas están azotadas con un bebé blanco.
+story	Так крошится краска у старых доков.	Así es como la pintura se desmorona en los viejos muelles.
+story	На причале детские следы обрываются.	En el muelle, las pistas del bebé están rotas.
+story	Макс нырнул под настил.	Max se inmerso bajo el suelo.
+story	Под досками затянута рыбацкая сеть.	Hay una red de pesca debajo de las tablas.
+story	В сети бьётся пустая канистра.	Hay un bote vacío en la red.
+story	Ася показывает на дом в воде.	Asya apunta a la casa en el agua.
+story	Митя не отпускает сестрину руку.	Mitya no deja ir a su hermana.
+story	Лида устроила ребят под лестницей.	Lida puso a los chicos bajo las escaleras.
+story	Ева расправила мокрую карту на стекле.	Eva diseminó un mapa húmedo en el cristal.
+story	Синий круг проступил у насосной.	El círculo azul entró en la bomba.
+story	В круге рукой отца вписана частота спасателей.	En el círculo con la mano del padre inscribió frecuencia de los rescatistas.
+story	На лестнице плавает почтовый ящик.	Hay un buzón flotando en las escaleras.
+story	Макс вынул из воды три сухих письма.	Max sacó tres cartas secas del agua.
+story	За обоями нашлась схема стока.	Detrás del papel pintado estaba un patrón de drenaje.
+story	Вода прибывает со стороны насосов.	El agua viene del lado de la bomba.
+story	Рация Евы теперь без реле.	La radio de Eva está fuera de servicio.
+story	Митя принёс моток рыболовной лески.	Mitya trajo una línea de pesca.
+story	Привязали к леске ключ вместо отвеса.	Ataron una llave a una línea de pesca en lugar de un fontanero.
+story	За час вода поднялась на ладонь.	En una hora, el agua se levantó en la palma de tu mano.
+story	Внизу опрокинуло железную дверь.	Una puerta de hierro se derritió abajo.
+story	На шестом забаррикадировали пролёт.	Seis atrincheraron el lazo.
+story	На девятом к нам вышла семья с собакой.	En la novena tuvimos una familia con un perro.
+story	У собаки на шее привязан свисток.	El perro tiene un silbato atado alrededor de su cuello.
+story	С крыши видно, как гаснут кварталы.	Desde el techo, puedes ver salir las manzanas.
+story	Две баржи стоят борт к борту.	Dos barcazas están a bordo.
+story	На одной сохнет детское бельё.	Uno de ellos seca ropa de bebé.
+story	На второй кто-то пилит цепь.	El segundo tiene una cadena.
+story	Искры летят прямо в мазут.	Los chispas vuelan directamente al aceite de combustible.
+story	Ева сбила их мокрым плащом.	Eva los golpeó con un manto mojado.
+story	От причала отпустили первый конец.	El primer final fue liberado del muelle.
+story	Буксир не может развернуться.	La tug no puede dar la vuelta.
+story	Река несёт к нам целый киоск.	El río nos lleva un quiosco.
+story	Митя узнал киоск у своего двора.	Mitya reconoció el puesto fuera de su patio.
+story	Внутри бьётся привязанная птица.	Hay un pájaro atado dentro.
+story	Ася открыла клетку багром.	Asya abrió la jaula con un negro.
+story	Голубь сел прямо на штурвал.	La paloma se llevó el timón.
+story	У него кольцо с номером шлюза.	Tiene un anillo de número de cerradura.
+story	Капитан сверил номер с лоцией.	El capitán comprobó el número con el lote.
+story	Шлюз помечен как сухой.	La cerradura está marcada seca.
+story	Из камеры шлюза бьёт фонтан.	Una fuente está soplando desde la cámara de cerradura.
+story	Стрелка манометра согнута пополам.	La flecha de calibre de presión está doblada en la mitad.
+story	На площадке свежие следы сварки.	Hay pistas de soldadura frescas en el sitio.
+story	Кто-то заварил ручной привод.	Alguien hizo un disco manual.
+story	В сварном шве оставлена прорезь.	Hay una abertura en la soldadura.
+story	Ключ отца входит в прорезь.	La llave del padre entra en la ranura.
+story	Под кожухом натягивается струна.	Una cuerda se tira bajo el casquillo.
+story	Ева слышит треск в наушниках.	Eva oye una grieta en sus auriculares.
+story	Трос уходит к чёрному ящику.	El cable va a la caja negra.
+story	На новой частоте слышен метроном.	La nueva frecuencia es escuchada por un metrónomo.
+story	Ася подстроила под него шаг.	Asya le dio un paso.
+story	Стук сбился у третьего буя.	El golpe se fue en la tercera boya.
+story	Макс поднял антенну на багре.	Max cogió la antena en una bichita.
+story	С другого берега попросили тишины.	Por otro lado, pidieron silencio.
+story	Шёпот назвал девичью фамилию мамы.	Los Whispers le dieron el nombre de soltera de su madre.
+story	Ева ответила названием нашей улицы.	Eva respondió con el nombre de nuestra calle.
+story	На том конце долго искали слова.	Había una larga búsqueda de palabras en ese extremo.
+story	Мы спросили, как мама звала нас домой.	Le preguntamos cómo nos llamó mi madre a casa.
+story	Три удара. Так она стучала в кухонное окно.	Tres golpes. Así que llamó a la ventana de la cocina.
+story	Сигнал идёт от поворотного круга.	La señal viene de un círculo de giro.
+story	На рельсах босые следы заражённых.	Hay senderos descalzos de personas infectadas en los carriles.
+story	Между шпалами прячется тонкий кабель.	Hay un cable delgado escondido entre los durmientes.
+story	Ася узнала его синюю оплётку.	Asya reconoció su trenza azul.
+story	Кабель приводит к ремонтной яме.	El cable conduce a la fosa de reparación.
+story	Внизу работает керосинка.	Hay queroseno ahí abajo.
+story	На ней две кружки с чаем.	Lleva dos tazas de té.
+story	Человек в яме назвал Макса по имени.	El hombre en el foso llamado Max por nombre.
+story	Ему велели ждать до первого гудка.	Le dijeron que esperara hasta la primera señal.
+story	Последний поезд ушёл неделю назад.	El último tren se fue hace una semana.
+story	Он передал нам жестяную коробку.	Nos entregó la caja de lata.
+story	В ней катушка с папиным почерком.	Tiene una bobina de la escritura de papá en ella.
+story	Мы услышали тот самый кашель.	Oímos esa tos.
+story	На обороте записан смех Аси.	Hay la risa de Asi en la parte de atrás.
+story	Семён раскатал на полу ватман.	Semillas rodadas en el suelo Watman.
+story	В углу чертежа не хватает квадрата.	Hay una plaza perdida en la esquina del dibujo.
+story	Бумажная рыба легла точно в разрыв.	El pez papel cayó exactamente en la brecha.
+story	Под сгибом проступил номер вагона.	Bajo el pliegue llegó el número del coche.
+story	Семён спрятал глаза.	Las semillas ocultaban sus ojos.
+story	Вагон отправили на запасную ветку.	El coche fue enviado a la rama trasera.
+story	Стрелку заело в среднем положении.	El tirador está atrapado en la posición media.
+story	Митя пролез под рычагом.	Mitya se puso bajo la palanca.
+story	Под рычагом лежал чужой жетон.	Había una placa debajo de la palanca.
+story	На латуни выбито «Сектор семь».	El bronce está estampado "Sector Siete".
+story	На жетоне остался красный воск.	Hay cera roja en la placa.
+story	Таким же воском опечатана дверь вагона.	La misma cera selló la puerta del coche.
+story	Воск ещё мягкий.	La cera sigue siendo suave.
+story	Ева заметила тень у колеса.	Eva notó la sombra en el volante.
+story	За колесом шевельнулась брезентовая сумка.	Una bolsa de tarpaulina se movió detrás de la rueda.
+story	Из сумки выбрался рыжий кот.	Un gato rojo salió de la bolsa.
+story	За ним посыпались ключи с бирками.	Las llaves de la etiqueta caían detrás de él.
+story	На бирках адреса из нашего района.	Hay una dirección en las etiquetas de nuestro vecindario.
+story	У одного ключа знакомая зазубрина.	Una de las llaves tiene una curva familiar.
+story	Это ключ от нашей кладовки.	Es la llave de nuestro armario.
+story	В щель между досками виден чемодан.	Una maleta se puede ver en la brecha entre las tablas.
+story	На крышке полоса синей краски.	Hay una tira de pintura azul en la tapa.
+story	Макс узнал мамину заплатку.	Max reconoció el parche de mamá.
+story	Внутри пусто, подкладка распорота.	Está vacío dentro, el revestimiento del esguince.
+story	В служебном ходе ржавые носилки.	Hay una camilla oxidada en el curso.
+story	На носилках следы белой глины.	La camilla tiene rastros de arcilla blanca.
+story	Такая глина у насыпи под мостом.	Esa es la arcilla en el montículo debajo del puente.
+story	Из туннеля тянет речным холодом.	El túnel está tirado por el río frío.
+story	На решётке висит связка бахил.	Hay un montón de bagels colgando en el bar.
+story	Кто-то вынес отсюда целую смену.	Alguien se llevó un turno de aquí.
+story	Все следы ведут в одну сторону.	Todas las pistas llevan una vía.
+story	Семён считает отпечатки тростей.	Semyon cuenta huellas de caña.
+story	Одной трости не хватает набойки.	Un bastón se está perdiendo un tiling.
+story	Мама потеряла свою ещё зимой.	Mamá perdió la suya en invierno.
+story	След трости раздваивается у рампы.	El rastro de la caña se divide en la rampa.
+story	Рядом кто-то катил тяжёлую тележку.	Alguien estaba rodando un carro pesado cerca.
+story	Колесо тележки оставляет восьмёрку.	La rueda del carro deja un ocho.
+story	След упирается в машину скорой.	El rastro golpea la ambulancia.
+story	Водительское стекло разбито изнутри.	La ventana del conductor está rota desde dentro.
+story	Под сиденьем спрятан маршрутный лист.	Hay una hoja de ruta escondida debajo del asiento.
+story	Врач зачеркнул слово «карантин».	El médico cruzó la palabra "quarantina".
+story	Вместо адреса нарисовал два пролёта.	En vez de una dirección, sacó dos lapsos.
+story	На первом пролёте горит костёр.	En el primer flyby, hay un incendio.
+story	На втором даже нет перил.	El segundo ni siquiera tiene un barrido.
+story	За дымом исчезли баржи.	Las barcazas desaparecieron detrás del humo.
+story	Лида выпускает сигнальную ракету.	Lida está disparando una bengala.
+story	В красном свете видна брешь.	Hay una brecha en la luz roja.
+story	Под мостом вода крутится воронкой.	Hay un embudo debajo del puente.
+story	Уровень воды упал на две ступени.	El nivel de agua dejó dos pasos.
+story	Открылся узкий ход под быками.	Un pasaje estrecho debajo de los toros se abrió.
+story	Макс первым пошёл по арматуре.	Max fue el primero en pasar por los accesorios.
+story	Из-под ног выпал кусок бетона.	Un pedazo de hormigón cayó de debajo de sus pies.
+story	В нём полая медная трубка.	Tiene un tubo de cobre hueco.
+story	По трубке передают записки.	Están enviando memos sobre el tubo.
+story	Ева нашла внутри свёрток с печатью.	Eva encontró un paquete sellado dentro.
+story	В нём пропуск на военную базу.	Tiene un pase militar.
+story	Пропуск выдан на двоих.	Paso emitido para dos.
+story	Фотографии аккуратно срезаны.	Las fotos son perfectamente cortadas.
+story	В проходной пахнет жжёным кофе.	El hall de entrada huele a café quemado.
+story	На полу белые полосы для очереди.	Hay líneas blancas en el suelo para la cola.
+story	Очередь так и не дошла до окна.	La línea nunca llegó a la ventana.
+story	Караульный сидит за двойным стеклом.	El guardia está sentado detrás de un doble vaso.
+story	Он пишет на запотевшем окне цифру семь.	Escribe el número siete en una ventana de niebla.
+story	Передали пропуск в железном лотке.	Pasó el pase en la bandeja de hierro.
+story	Караульный покачал головой.	El guardia le estrechó la cabeza.
+story	Срок действия истёк в ночь прорыва.	La fecha de caducidad caducó en la noche del avance.
+story	Ева показала жетон из депо.	Eva me mostró una placa del depósito.
+story	Старик открыл боковую калитку.	El viejo abrió la puerta lateral.
+story	На стене щит с ключами от опор.	Hay un escudo en la pared con llaves de los soportes.
+story	Только один крючок пустует.	Sólo un gancho está vacío.
+story	Под ним обведён мелом конверт.	Un sobre está tildado debajo de él.
+story	Конверт приклеен за стеклом щита.	El sobre está pegado detrás del cristal de escudo.
+story	На схеме две опоры подмыты.	El diagrama tiene dos soportes lavados.
+story	Вода между ними тёмная, как нефть.	El agua entre ellos es tan oscura como el aceite.
+story	Капитан отвёл баржи к стене.	El capitán llevó las barcazas a la pared.
+story	Винт задел затонувший знак.	El tornillo golpeó el letrero hundido.
+story	На знаке номер эвакуационного поста.	El número de la evacuación está en el letrero.
+story	Старик вызвался проверить списки.	El viejo se ofreció para revisar las listas.
+story	Попросил назвать имена родителей.	Pedí los nombres de mis padres.
+story	Сверил их с журналом ночной смены.	Los comprobó contra el registro de turnos nocturnos.
+story	Ручка порвала мокрую бумагу.	La pluma rasgó el papel mojado.
+story	На пропуске два имени и печать сектора семь.	Hay dos nombres en el pase y el sello del sector siete.
+story	Папу пропустили как инженера.	Papá se perdió como ingeniero.
+story	Мама прошла как сопровождающая.	Mi madre caminaba como escolta.
+story	Рядом пометка «девять лежачих».	Hay una marca de "nueve camas" junto a ella.
+story	В графе назначения вымыло буквы.	La caja de destino lavó las letras.
+story	Остался рисунок антенны.	Aún hay un dibujo de la antena.
+story	К вышке ведёт подвесная дорога.	Hay un camino suspendido que conduce a la torre.
+story	Последняя кабинка висит над водой.	La última cabina se cuelga por encima del agua.
+story	Из неё свисает чей-то рукав.	Alguien está colgado.
+story	В кармане звякают запасные лампы.	Hay lámparas de repuesto en tu bolsillo.
+story	Макс поймал одну на лету.	Max cogió uno en la mosca.
+story	На вершине разбито зеркало.	Hay un espejo roto en la parte superior.
+story	Отражение шагает по стенам.	La reflexión está caminando sobre las paredes.
+story	Стая идёт за солнечным зайчиком.	El paquete viene para el sunbunny.
+story	Мы добрались до шкафа питания.	Lo hicimos al armario de comida.
+story	В наушниках сразу девять голосов.	Hay nueve voces en los auriculares.
+story	Лида просит говорить по одному.	Lida me pide que hable uno a la vez.
+story	Первым отозвался мальчик с астмой.	El primer socorrista era un niño con asma.
+story	За ним отозвался его дед.	Su abuelo respondió.
+story	Они в разных концах школы.	Están en diferentes extremos de la escuela.
+story	Педагог закрыл класс на ключ.	El profesor cerró el aula.
+story	Ключ унесла санитарная бригада.	La llave fue tomada por la tripulación de ambulancia.
+story	Митя подсказал про окно столовой.	Mitya me habló de la ventana del comedor.
+story	У окна стоят школьные парты.	Hay escritorios en la ventana.
+story	По партам можно подняться внутрь.	Puedes entrar en los escritorios.
+story	В столовой застыл воск.	El cera se congeló en el comedor.
+story	Его лили на щели в окнах.	Fue derramada en las grietas de la ventana.
+story	На доске записан расход воздуха.	Hay un flujo de aire en el tablero.
+story	Самая нижняя цифра стёрта.	El dígito más bajo ha sido borrado.
+story	В соседнем классе гудит вентилятор.	Hay un fan de la próxima clase.
+story	Мальчик дышит через мокрый шарф.	El niño respira a través de una bufanda húmeda.
+story	Лида объяснила, как сложить маску.	Lida explicó cómo doblar la máscara.
+story	Ева нашла ингалятор в раздевалке.	Eva encontró un inhalador en el vestuario.
+story	Макс выдавил дверь плечом.	Max apretó la puerta con su hombro.
+story	Дед поднял внука на руки.	El abuelo levantó a su nieto en sus brazos.
+story	Из школы есть три выхода.	Hay tres salidas de la escuela.
+story	Два уже под водой.	Dos ya están bajo el agua.
+story	Последний выходит во двор казармы.	El último va al cuartel.
+story	Нужно провести всех в темноте.	Tenemos que poner a todos en la oscuridad.
+story	Девять человек дошли до вышки.	Nueve personas llegaron a la torre.
+story	За ними явился десятый.	El décimo vino tras ellos.
+story	Старший смены просит найти механика.	El turno de ancianos quiere encontrar un mecánico.
+story	Семён больше не берёт трубку.	Las semillas ya no responden al teléfono.
+story	В эфире слышен стук молотка.	Hay un martillo en el aire.
+story	Идём на звук вдоль ограды.	Vamos al sonido a lo largo de la cerca.
+story	Внутри цеха мигает сварка.	La soldadura está parpadeando dentro de la tienda.
+story	Над воротами табличка «Отдых».	Por encima de la puerta hay un "resto" signo.
+story	На койках разложены детали.	Las camas están llenas de detalles.
+story	На одной ещё лежит мамин платок.	Hay otro en el pañuelo de mi madre.
+story	У платка оторван уголок.	El pañuelo tiene su esquina arrancada.
+story	Подушка пахнет маминым шампунем.	La almohada huele como el champú de mamá.
+story	Ева замолчала на целый квартал.	Eva estaba callada por un bloque entero.
+story	Макс сунул платок под куртку.	Max puso su pañuelo bajo su chaqueta.
+story	На ткани проступили цифры.	Las figuras aparecieron en la tela.
+story	Цифры совпали с номером двигателя.	Los números coinciden con el número del motor.
+story	Мотор лежит под талью.	El motor está bajo el talum.
+story	Семён спит на мешке опилок.	Las semillas duermen en una bolsa de aserrín.
+story	В кулаке зажата сломанная шпонка.	Hay un veneer roto en su puño.
+story	Митя принёс напильник.	Mitya trajo un archivo.
+story	Пока он спит, точим шпонку.	Mientras él está dormido, afilamos el respiradero.
+story	Макс трижды начинает заново.	Max comienza tres veces.
+story	Вал наконец повернулся.	El Val finalmente se volvió.
+story	Семён проснулся от тишины.	Las semillas se despertaron del silencio.
+story	Тележка скрипит на каждом стыке.	El carrito se arruga en cada articulación.
+story	За нами тянутся заражённые.	Nos siguen los infectados.
+story	Ева смазала ролики свечным воском.	Eva se metió los rodillos con cera de vela.
+story	Скрип пропал у старой проходной.	Skrip desapareció en la entrada vieja.
+story	Впереди звенит натянутая проволока.	Hay un cable de strung que suena delante.
+story	Кто-то растянул ловушку поперёк пути.	Alguien extendió la trampa por el camino.
+story	За проволокой связка жестянок.	Hay un montón de latas detrás del cable.
+story	В каждой спрятана гайка.	Hay una nuez en cada uno.
+story	Макс снял их по одной.	Max los tomó uno a la vez.
+story	Последняя оказалась тёплой.	El último estaba caliente.
+story	В будке прячется бывший кассир.	Hay un ex cajero escondido en la cabina.
+story	Он держит оборону третий день.	Está manteniendo la defensa por tercer día.
+story	От него пахнет печным дымом.	Huele a humo de estufa.
+story	Печку топит билетами на паром.	La estufa se ahoga con billetes de ferry.
+story	Ева выхватила из огня корешок.	Eva sacó las raíces del fuego.
+story	Почерк на билете знакомый.	La escritura en el billete es familiar.
+story	Кассир вспомнил женщину с тростью.	El cajero recordó a una mujer con un bastón.
+story	Она выкупила два последних места.	Compró los últimos dos asientos.
+story	Потом вернулась и поменяла дату.	Luego volví y cambié la cita.
+story	За окошком дрогнула стена.	Una pared se estremeció detrás de la ventana.
+story	Тележка повисла на кабеле.	El carro colgó el cable.
+story	Искры посыпались на крышу будки.	Sparks cayó en el techo de la cabina.
+story	Семён велел лечь на пол.	Seeds te dijo que te acostaras en el suelo.
+story	В просвете видно сухую опору.	Hay un soporte seco en el lumen.
+story	Кассир вытряхнул жестяную кассу.	El cajero agitó la lata hasta que.
+story	Среди мелочи ключ от шкафчика.	Entre las trifles está la llave del armario.
+story	В шкафчике мамин рабочий халат.	El taquilla de mamá tiene una bata de trabajo.
+story	Из кармана выпала квитанция.	Un recibo se cayó del bolsillo.
+story	Номер койки совпал с нашей.	El número de la cama coincide con el nuestro.
+story	Вернулись в цех на рассвете.	En la tienda al amanecer.
+story	Митя снял с койки инструмент.	Mitya sacó la herramienta de la cama.
+story	Под матрасом прошит потайной карман.	Hay un bolsillo escondido debajo del colchón.
+story	Нитки поддались под ногтем.	Los hilos cayeron bajo el clavo.
+story	Два билета на баржу. Макс и Ева.	Dos boletos de barcaza. Max y Eva.
+story	На обороте билетов карта токов.	En la parte posterior de los boletos es un mapa de las corrientes.
+story	Семён прочёл её вверх ногами.	Semyon lo leyó al revés.
+story	У одной линии крест карандашом.	Una línea tiene una cruz de lápiz.
+story	Это питание нижнего госпиталя.	Se alimenta del hospital inferior.
+story	Света там нет со вторника.	Las luces no han estado ahí desde el martes.
+story	Послали в темноту пробный импульс.	Envía un pulso de prueba a la oscuridad.
+story	Вдали мигнуло круглое окно.	Una ventana redonda parpadeó en la distancia.
+story	Через минуту вспыхнуло второе.	Un minuto más tarde, un segundo se rompió.
+story	Лида считает промежутки вслух.	Lida cuenta las lagunas en voz alta.
+story	По ту сторону тоже считают.	Están del otro lado, también.
+story	Переносной генератор кашляет дымом.	El generador portátil se tos hasta el humo.
+story	Топлива осталось на дне.	El combustible se quedó en la parte inferior.
+story	Макс собрал бензин с фильтра.	Max recogió el gas del filtro.
+story	Семён завёл секундомер.	Semyon puso el cronómetro.
+story	На восьмой минуте свет погас.	Las luces se apagaron en el octavo minuto.
+story	Из темноты идёт цепочка людей.	De la oscuridad viene una cadena de gente.
+story	Один несёт стеклянный ящик.	Uno lleva una caja de vidrio.
+story	На крышке синяя снежинка.	Hay un copo de nieve azul en la tapa.
+story	Ящик велели отдать врачу.	Me dijeron que se lo diera al médico.
+story	За защёлкой слышно шуршание льда.	Detrás del cojo, puedes escuchar el frotamiento de hielo.
+story	У Лиды дрожат пальцы.	Los dedos de Lida están temblando.
+story	В ящике стойка с пробирками.	Hay un bastidor de tubo de prueba en el cajón.
+story	Две пробирки разбиты.	Dos tubos están rotos.
+story	Остальные помечены номерами шлюзов.	El resto está marcado con números de bloqueo.
+story	В стекле застрял клочок халата.	Hay un pedazo de manta pegada en el cristal.
+story	На ткани штамп полевого госпиталя.	Hay un sello de un hospital de campo en la tela.
+story	Под штампом инициалы И. В.	Sellado con las iniciales E. V.
+story	Лида знает только одну Инну.	Lida sólo conoce a un Inna.
+story	Они вместе учились ставить швы.	Aprendieron a coser juntos.
+story	У подножия гряды перевёрнут мотоцикл.	Al pie de la cresta, una moto se voltea.
+story	К коляске привязаны пустые носилки.	Una camilla vacía está atada a la silla de ruedas.
+story	Ремень разрезан хирургическими ножницами.	El cinturón se corta con tijeras quirúrgicas.
+story	На земле лежит крышка фонаря.	Hay una tapa de la linterna en el suelo.
+story	Под ней белая фольга.	Hay una lámina blanca debajo.
+story	В фольгу завёрнута сухая спичка.	Un partido seco está envuelto en la lámina.
+story	Макс зажёг её за камнем.	Max lo encendió detrás de una roca.
+story	Наверху прикрыли свет ладонью.	Arriba, cubrieron la luz con su palma.
+story	Ева дважды назвала себя.	Eva se nombró dos veces.
+story	Инна опустила пробирки в колодец.	Inna bajó los tubos en el pozo.
+story	Там холоднее, чем в ящике.	Es más frío que el cajón.
+story	Спросила, где мы взяли билеты.	Me preguntó dónde conseguimos los boletos.
+story	Она провожала маму к переправе.	Escoltó a su madre al cruce.
+story	Мама оставила ей ключ.	Mamá le dejó la llave.
+story	Ключ от лаборатории водоканала.	La llave del laboratorio de agua.
+story	Дверь открывается с обеих сторон.	La puerta se abre en ambos lados.
+story	За ней идёт широкая лестница.	Hay una escalera muy amplia detrás de ella.
+story	Ступени залиты бурой жижей.	Los pasos están cubiertos con la goma marrón.
+story	Носилки там придётся нести высоко.	Tendrás que llevar la camilla allí.
+story	У Инны раненый машинист.	Inna tiene un conductor herido.
+story	Он узнаёт гудок поезда во сне.	Reconoce el cuerno de un tren en su sueño.
+story	Рядом лежит диспетчер с ожогами.	Hay un despachador de quemaduras cerca.
+story	Его рука прикрывает рацию.	Su mano cubre el walkie-talkie.
+story	На экране застыл сигнал тревоги.	La alarma estaba en la pantalla.
+story	Мы протянули простыни между койками.	Ponemos sábanas entre las camas.
+story	Свет больше не бьёт в глаза.	Las luces ya no te golpean los ojos.
+story	Инна сняла повязку у третьего.	Inna se quitó el vendaje de la tercera.
+story	На виске след детской ладони.	Hay un rastro de la mano de un bebé en el templo.
+story	Дочь ждёт его в диспетчерской.	Su hija lo está esperando en la sala de control.
+story	Четвёртая койка шире дверей.	La cuarta cama es más ancha que las puertas.
+story	Сняли дверь вместе с петлями.	Se llevaron la puerta con los bisagras.
+story	Дальше лестница без перил.	Luego, las escaleras sin raíles.
+story	Ева вспомнила про грузовой лифт.	Eva recordó el ascensor de carga.
+story	Дочь диспетчера принесла чай.	La hija del despachador trajo té.
+story	Чашек не хватило на всех.	No había suficientes tazas para todos.
+story	Пили по очереди у окна.	Nos turnamos para beber en la ventana.
+story	За окном пустые пути.	Hay caminos vacíos afuera.
+story	На одном вибрирует рельс.	Un tren vibra.
+story	Машинист попросил приложить ухо.	El conductor me pidió que me pusiera una oreja.
+story	Гул идёт равными толчками.	El zumbido viene en igual forma de sacudidas.
+story	Инна сверила его со списком проб.	Inna lo comprobó en la lista de muestras.
+story	Толчок на каждую смену воды.	Empuja por cada cambio de agua.
+story	Макс побежал за ключом.	Max corrió para conseguir la llave.
+story	В лаборатории мокрые потолки.	El laboratorio tiene techos húmedos.
+story	Под каждой каплей стоит стакан.	Hay un vaso debajo de cada gota.
+story	К одному приклеена папина фотография.	Hay una foto de papá pegada a uno.
+story	На ней мы ещё дети.	Aún somos niños.
+story	Фотограф снимал нас у шлюза.	El fotógrafo nos llevó por la esclusa.
+story	Рядом две колбы из реки.	Hay dos frascos del río.
+story	Первая чистая на просвет.	El primero está claro.
+story	Во второй осел чёрный порошок.	El segundo burro tiene polvo negro.
+story	Маркером отмечена глубина забора.	El marcador marcó la profundidad de la valla.
+story	Обе взяты в один час.	Ambos tomados en la misma hora.
+story	Под перроном работает старая помпа.	Hay una vieja bomba corriendo bajo el delantal.
+story	На кожухе закреплён репродуктор.	Hay un repetidor en el casquillo.
+story	Он транслирует шум поезда.	Está emitiendo el ruido del tren.
+story	Ася узнала папин магнитофон.	Asya reconoció la grabadora de cinta de papá.
+story	Перрон освободился на десять минут.	Perron estuvo libre durante diez minutos.
+story	Загрузили на дрезину всё стекло.	Cargaron todo el vidrio sobre el draught.
+story	Инна забрала контрольный стакан.	Inna tomó el cristal de control.
+story	Поездной гул оборвался на вдохе.	El tren de la inhalación se rompió.
+story	Теперь слышны щелчки счётчика.	Puedes escuchar el contador haciendo clic ahora.
+story	На стене карта заболеваемости.	Hay un mapa de morbilidad en la pared.
+story	Красные точки стоят вдоль канала.	Los puntos rojos se paran a lo largo del canal.
+story	Первая у нижнего водозабора.	Primero en la ingesta de agua inferior.
+story	Сверили время с журналом шлюза.	Comprobó el tiempo con el registro de bloqueo.
+story	Отец отметил заражённую воду за сутки до тревоги.	El padre señaló el agua contaminada el día anterior a la alarma.
+story	Пробу с глубины велели уничтожить.	La muestra de las profundidades debía ser destruida.
+story	Подпись на приказе размокла.	La firma en el pedido está empapada.
+story	Видно только росчерк в виде петли.	Sólo se puede ver el golpe en forma de un bucle.
+story	Инна видела его на вещах проводника.	Inna lo vio en las cosas del director.
+story	Тот ушёл за водой и не вернулся.	Fue a buscar agua y nunca volvió.
+story	В кармане его куртки два талона.	Hay dos cupones en su bolsillo de chaqueta.
+story	Один на сухой паёк.	Uno para una ración seca.
+story	Второй на канистру бензина.	Dos en el bote de gas.
+story	В графе оплаты стоят координаты.	Hay coordenadas en la caja de pago.
+story	Ева узнала крышу нашей базы.	Eva reconoció el techo de nuestra base.
+story	Бежим в зал отправления.	Vamos a la sala de salida.
+story	У табло пустая стойка охраны.	El marcador tiene un escritorio vacío de seguridad.
+story	Провода аккуратно перерезаны.	Los cables están cortados con cuidado.
+story	В урне тлеют копии ведомостей.	Las copias de los papeles están desconcertantes en la urna.
+story	Лида сверила почерк с талонами.	Lida comprobó la escritura contra los cupones.
+story	Проводник расписался за горючее дважды.	El conductor firmó el combustible dos veces.
+story	Второй раз чужой фамилией.	La segunda vez con el nombre de otra persona.
+story	Кто-то подделал подпись Инны.	Alguien falsificó la firma de Inna.
+story	Инна в ту ночь оперировала.	Inna estaba operando esa noche.
+story	На причале заводят моторы.	Los motores están empezando en el muelle.
+story	Кто-то вышел с базы без света.	Alguien dejó la base sin luces.
+story	Мимо прошли три пустых грузовика.	Pasaron tres camiones vacíos.
+story	Кузова выстланы свежей соломой.	Los cuerpos están recubiertos con paja fresca.
+story	В последнем валяется детский ботинок.	El último tiene un zapato de bebé.
+story	Ботинок оказался велик Асе.	El zapato resultó ser grande para Asa.
+story	Внутри зашит адрес приюта.	La dirección del refugio será cosida dentro.
+story	На крыльце приюта стоит канистра.	Hay un bote en el porche del refugio.
+story	У канистры срезана пломба.	El recipiente tiene un sello cortado.
+story	Внутри вместо топлива вода.	Hay agua dentro en lugar de combustible.
+story	Наш проводник сидит у колонки.	Nuestro guía se sienta junto a la columna.
+story	Он вынес из дома одиннадцать детей.	Llevaba once niños fuera de la casa.
+story	Ему обещали место за адрес базы.	Le prometieron un lugar para la dirección base.
+story	Автобус увёз только охрану.	El autobús sólo tomó seguridad.
+story	Теперь дети ждут на том берегу.	Ahora los niños están esperando en esa orilla.
+story	Ева дала ему нашу рацию.	Eva le dio nuestro walkie-talkie.
+story	Он назвал по имени каждого.	Llamó a todos por su nombre.
+story	Все одиннадцать ответили.	Todos los once respondieron.
+story	Под мостом треснула первая балка.	El primer rayo se rompió bajo el puente.
+story	Лида обмотала ботинок сухой тряпкой.	Lida envolvió su zapato con un paño seco.
+story	Нашёлся его маленький хозяин.	Encontró a su pequeño maestro.
+story	Он спрашивает, где водитель.	Pregunta dónde está el conductor.
+story	Проводник молча сел рядом.	El director se sentó en silencio junto a él.
+story	Макс отдал ему свою воду.	Max le dio su agua.
+story	Вдалеке гремит пустой грузовик.	Hay un camión vacío a la distancia.
+story	В его фарах видны толпы.	Hay multitudes en sus faros.
+story	Кто-то включил сирену на базе.	Alguien encendió la sirena en la base.
+story	Лида теряет связь с крышей.	Lida está perdiendo contacto con el techo.
+story	Выход на шоссе уже отрезан.	La salida de la autopista ya está cortada.
+story	Капитан ведёт людей по отмели.	El capitán lleva a la gente por los fosos.
+story	Белый песок прилипает к обуви.	La arena blanca se pega a los zapatos.
+story	Митя собирает по пути ракушки.	Mitya recoge las costuras en el camino.
+story	В одной из них чернеет вода.	Uno de ellos se está poniendo negro.
+story	Лида велит вымыть руки спиртом.	Lida dice que te laves las manos con alcohol.
+story	Шоссе перекрыто с обеих сторон.	La carretera está cerrada en ambos lados.
+story	Под насыпью нашли бетонный лоток.	Se encontró una bandeja de hormigón debajo del montículo.
+story	На крышке нарисован мелом ключ.	Hay una llave de tiza en la tapa.
+story	Ключ указывает на старую котельную.	La llave apunta a una vieja sala de calderas.
+story	Внутри ещё тлеет уголь.	Todavía hay carbón que se está moviendo dentro.
+story	Уголь горит под мокрым песком.	Quemaduras de carbón bajo arena húmeda.
+story	Пар обжигает глаза.	Steam te quema los ojos.
+story	Макс отпускает руку Евы.	Max deja ir la mano de Eva.
+story	На миг мир становится белым.	Por un momento, el mundo se vuelve blanco.
+story	Пересчитались на верхней ступеньке.	Relatado en el top rung.
+story	Проводник остался внизу.	El director se quedó abajo.
+story	Он отвечает из-под решётки.	Está respondiendo desde debajo de los bares.
+story	Вода прижала его к прутьям.	El agua lo aprisionó contra los bares.
+story	У Семёна остался один резак.	Semyon tiene un cortador a la izquierda.
+story	Резак сорвался с первого шва.	El cortador cayó del primer punto.
+story	Искры прожгли рукав Макса.	Las chispas quemaron la manga de Max.
+story	Проводник вынырнул с куском решётки.	El conductor salió con un pedazo de celo.
+story	В его ладони болтается цепочка.	Hay una cadena colgando en su mano.
+story	На ней ключ от коллектора.	Lleva la llave de coleccionista.
+story	Коллектор уходит в сторону доков.	El coleccionista se dirige hacia los muelles.
+story	Проводник сам идёт впереди.	El director está delante de ti.
+story	У каждой развилки срезает метку.	Cada tenedor corta una marca.
+story	Эти метки он оставил грузовикам.	Dejó esas marcas a los camiones.
+story	На последней написан наш этаж.	El último es nuestro piso.
+story	Ева хочет забрать у него ключ.	Eva quiere tomar su llave.
+story	Ася мешает ей пройти.	Asya está impidiendo que pase.
+story	Она помнит, кто вынес детей.	Ella recuerda quién llevó a los niños.
+story	Макс просит оставить спор до утра.	Max te pide que dejes el argumento hasta mañana.
+story	Утром бензин подходит к концу.	Por la mañana, el gas llega a su fin.
+story	Инна отключила первую лампу.	Inna apagó la primera lámpara.
+story	Лида пересадила всех к окну.	Lida puso a todos por la ventana.
+story	На реке осталась одна полоска света.	Sólo queda una tira de luz en el río.
+story	Капитан держит её между бортами.	El capitán la sostiene entre los lados.
+story	На рабочей частоте слышны чужие команды.	En la frecuencia de trabajo, se escuchan los comandos de otras personas.
+story	Проводник узнаёт голос охранника.	El director reconoce la voz de la guardia.
+story	Он просит у Лиды минуту в эфире.	Le está pidiendo a Lida un minuto en el aire.
+story	Назвал адрес пустого склада.	Te di la dirección del almacén vacío.
+story	Грузовики свернули к железной дороге.	Los camiones se convirtieron en el ferrocarril.
+story	За решёткой царапают ногтями.	Se rascaron las uñas detrás de las rejas.
+story	Макс протиснулся последним.	Max se aprisionó el último.
+story	Проводник выбросил талоны в сток.	El conductor lanzó los cupones a la fuga.
+story	Ася попросила назвать его имя.	Asya pidió su nombre.
+story	Глеб отдал нам ключ и закрыл за собой коллектор.	Gleb nos dio la llave y cerró el coleccionista.
+story	Ева находит на ступеньках кровь.	Eva encuentra sangre en los pasos.
+story	Макс говорит, что порезался о шов.	Max dice que se cortó en el punto.
+story	Под курткой у него мокрый бинт.	Tiene un vendaje húmedo bajo su chaqueta.
+story	Бинт пахнет аптечной настойкой.	El bandage huele a tintura de farmacia.
+story	Лида ни разу его не перевязывала.	Lida nunca lo ató.
+story	На стенах висят классные фотографии.	Hay fotos geniales en las paredes.
+story	Дети на них держат бумажных рыб.	Los niños están sosteniendo pescados de papel en ellos.
+story	На обороте каждой номер рейса.	En la parte posterior de cada número de vuelo.
+story	У одной оторван хвост.	Uno de ellos tiene cola.
+story	На нём сохранилась наша фамилия.	Todavía tiene nuestro apellido.
+story	Митя вспомнил белый школьный автобус.	Mitya recordó el autobús de la escuela blanca.
+story	Отец посадил его на место у окна.	Su padre lo puso en el asiento de la ventana.
+story	Затем попросил выйти через люк.	Entonces me pidió que saliera de la escotilla.
+story	Кто-то рванул дверь снаружи.	Alguien arrancó la puerta afuera.
+story	В списке отца не хватает страницы.	Falta una página de la lista de papá.
+story	По краю остались дырочки от скоб.	Hay agujeros de los frenos en el borde.
+story	Ева обводит их графитом.	Eva los está grafiando.
+story	Проступает отпечаток слова «контакт».	La palabra "contacto" está impresa.
+story	Под ним фамилия санитарки.	Bajo el nombre de la enfermera.
+story	Санитарка помнит ночной рейс.	El paramédico recuerda el vuelo nocturno.
+story	У всех проверяли руки и шею.	Todos tenían las manos y el cuello comprobados.
+story	Макс незаметно натянул перчатки.	Max se puso en sus guantes.
+story	Инна это тоже видела.	Inna también lo vio.
+story	Она просит Еву идти рядом.	Está pidiendo a Eva que venga a su lado.
+story	Каждый второй в автобусе был укушен.	Una de cada dos personas en el autobús fue mordida.
+story	Никто не знал, сколько осталось.	Nadie sabía cuánto quedaba.
+story	Водитель повёз их мимо блокпоста.	El conductor los llevó al puesto de control.
+story	Санитарка поехала с ними.	El paramédico fue con ellos.
+story	К утру половина пришла в себя.	Por la mañana, la mitad se había recuperado.
+story	Она везла с собой два термоса.	Llevaba dos termosis.
+story	В одном лёд, в другом ампулы.	En un hielo, en las otras ampollas.
+story	На крышке ещё виден серийный номер.	Todavía hay un número de serie en la tapa.
+story	Инна ищет его в справочнике.	Inna lo está buscando en el directorio.
+story	Номер принадлежит водоканалу.	La habitación pertenece a las instalaciones de agua.
+story	У последнего столба лежит бланк.	El último pilar tiene una forma.
+story	На нём отпечаток тяжёлого сапога.	Tiene una huella de bota pesada.
+story	Через грязь видны три буквы.	Tres cartas se pueden ver a través del barro.
+story	Мы подняли бумагу на свет.	Levantamos el papel a la luz.
+story	Звонок приняли на посту в три ночи.	La llamada fue recibida a las tres.
+story	Дежурный запомнил один вопрос.	El hombre de servicio recordó una pregunta.
+story	Отец спрашивал, сколько детей вышло.	Mi padre me preguntó cuántos hijos salieron.
+story	Ему не успели ответить.	No tenía tiempo para responder.
+story	Водосброс заглушил разговор.	El derrame de agua ahogó la conversación.
+story	Внизу Макс упустил верёвку.	Max perdió la cuerda abajo.
+story	Его пальцы не сгибаются.	Sus dedos no se doblan.
+story	Второй узел завязала Ева.	Eva ató el segundo nudo.
+story	Макс рассмеялся и тут же сел.	Max se reía y se sentaba.
+story	Градусник разбился в его руке.	El bote se estrelló en su mano.
+story	Лида срезала перчатку по шву.	Lida cortó el guante en la costura.
+story	На запястье два ряда точек.	Hay dos filas de puntos en la muñeca.
+story	Укус пришёлся под самую застёжку.	La mordedura vino bajo la hebilla.
+story	Макс признался, что его укусили в облаке пара.	Max admitió que lo mordieron en una nube de vapor.
+story	Ева попросила минуту наедине.	Eva pidió un momento solo.
+story	«Зачем ты молчал?»	"¿Por qué no dijiste nada?"
+story	«Ты бы осталась со мной».	"Te quedarías conmigo."
+story	«Я и так осталась, дурак».	"Todavía estoy aquí, tonto."
+story	Макс впервые попросил о помощи.	Max pidió ayuda por primera vez.
+story	Семён завязал ему шнурки.	Semyon ató sus zapatos.
+story	К посту можно пройти по тросу.	Puedes caminar por el cable hasta el poste.
+story	Глеб проверил крепление с берега.	Gleb comprobó el anclaje desde la orilla.
+story	Вода едва не сбила его с ног.	El agua casi lo golpeó de pie.
+story	Ева застегнула страховку Макса.	Eva canceló el seguro de Max.
+story	Рядом с приводом плоская аптечка.	Hay un kit de primeros auxilios al lado del disco.
+story	Внутри проколоты все ампулы.	Todas las ampollas están perforadas dentro.
+story	На донышке осталась одна этикетка.	Sólo queda una etiqueta en la parte inferior.
+story	Инна просит прочесть цифры дважды.	Inna te pide que leas los números dos veces.
+story	Это серия из школьного автобуса.	Es una serie de un autobús escolar.
+story	За насосной есть плавучая аптека.	Hay una farmacia flotante detrás de la bomba.
+story	Она приписана к первой барже.	Está asignada a la primera barcaza.
+story	Сигнальщик не отвечает на вызов.	La señal no responde.
+story	Капитан велит снять заглушку.	El capitán dice que quite el tapón.
+story	Мы слышим, как вода заполняет камеру.	Podemos escuchar el agua llenando la cámara.
+story	Поднимаем первую баржу вручную.	Estamos recogiendo la primera barcaza manualmente.
+story	Семён крутит штурвал обеими руками.	Las semillas giran la rueda con ambas manos.
+story	Лида слушает пульс Макса.	Lida está escuchando el pulso de Max.
+story	На каждый оборот шесть ударов.	Hay seis golpes por cada turno.
+story	Теперь семь.	Ahora siete.
+story	На палубе виден белый тент.	Hay un toldo blanco en la cubierta.
+story	У тента красная аптечная сумка.	El toldo tiene una bolsa de farmacia roja.
+story	Внутри журчит растаявший лёд.	Dentro, murmullos de hielo fundidos.
+story	Ампулы вынесли перед затоплением.	Las ampollas fueron removidas antes de inundarse.
+story	На дне записка про запасной холодильник.	Hay una nota en la parte inferior sobre un refrigerador de repuesto.
+story	Баржа села на обломок сваи.	El barcadero se sentó en un pedazo de pila.
+story	Мы передали буксир через ограду.	Pasamos la turba por la cerca.
+story	Семён натянул трос до звона.	Seeds llevó el cable a la campana.
+story	Обломок сдвинулся на ширину ладони.	El fragmento se movió a la anchura de la palma.
+story	Лида нашла журнал наблюдений.	Lida encontró el registro de observación.
+story	У первой группы жар держался двое суток.	El primer grupo tuvo fiebre durante dos días.
+story	Потом пятна поднимались выше локтя.	Luego los puntos se elevaron por encima del codo.
+story	Макс закатал рукав.	Max se puso en la manga.
+story	До локтя осталось два пальца.	Hay dos dedos en el codo.
+story	Ева попросила дать ей карандаш.	Eva me pidió que le diera un lápiz.
+story	Обвела пятно и поставила время.	Cambié la mancha y puse el tiempo.
+story	Макс приписал рядом «ещё успеем».	Max lo puso al lado de "llegaremos allí".
+story	Из рукава выпала бумажная рыба.	El pescado de papel cayó de la manga.
+story	На бинте чёрные жилки. Инна даёт нам двое суток.	Hay venas negras en el vendaje. Inna nos da dos días.
+story	Рыбка намокла от пота.	El pez se mojó con sudor.
+story	Ева вложила её в обложку паспорта.	Eva lo puso en la cubierta de su pasaporte.
+story	Там уже лежит бирка от первой пробы.	Ya hay una primera etiqueta de muestra.
+story	На сгибе видно название причала.	Puedes ver el nombre de la litera en la curva.
+story	К нему ведёт грузовая эстакада.	Un vuelo de carga le lleva a él.
+story	У причала открыты двери рефрижератора.	Las puertas de frigorífico están abiertas en el muelle.
+story	Внутри вырезали медную трубку.	Un tubo de cobre fue tallado dentro.
+story	Трубку пустили на самодельную антенну.	El tubo fue puesto en una antena casera.
+story	К антенне тянется провод из трюма.	Hay un cable desde la bodega que llega a la antena.
+story	Ева спускается одна.	Eva está bajando sola.
+story	Под трапом дрожит зелёная лампочка.	Hay una bombilla verde temblando bajo la escalera.
+story	На панели два деления холода.	Hay dos divisiones de frío en el panel.
+story	До ручки всего полшага.	Es sólo medio paso para el mango.
+story	Первая ступенька ушла вниз.	El primer paso se fue abajo.
+story	На помощь пришёл Глеб с ломом.	Gleb vino al rescate con un crowbar.
+story	Подняли трап и зажали листом железа.	Alzaron la escalera y la sujetaron con una hoja de hierro.
+story	Холодильник всё ещё гудит.	El refrigerador sigue zumbido.
+story	За дверцей ряд синих коробок.	Detrás de la puerta hay una fila de cajas azules.
+story	Номера почти стёрлись.	Las habitaciones casi se han ido.
+story	Инна сравнивает цвета колпачков.	Inna compara los colores de las tapas.
+story	Нам нужны прозрачные с белой полосой.	Necesitamos transparentes con una raya blanca.
+story	Такие есть на самом дне.	Hay esos en el fondo.
+story	Лида отогревает одну в ладонях.	Lida está calentando una en sus palmas.
+story	Макс смотрит, как тает иней.	Max ve la helada derretida.
+story	Укол сделали у машинного люка.	La inyección se hizo en la escotilla del motor.
+story	Макс спросил, больно ли будет Еве.	Max preguntó si Eva estaría herida.
+story	Он уже путает наши имена.	Ya está confundiendo nuestros nombres.
+story	Лида просит его считать ступеньки.	Lida le pide que cuente los pasos.
+story	На числе три он замолкает.	En el número tres, está en silencio.
+story	Вдали гудит сирена.	La sirena está zumbida en la distancia.
+story	Заражённые разворачиваются к палубе.	Infectados se están volviendo a la cubierta.
+story	Мы накрыли фонарь бушлатом.	Cubrimos la linterna con un bushel.
+story	Семён уходит к пульту сирен.	Las semillas van a las sirenas.
+story	Глеб берёт вторую рацию.	Gleb toma la segunda radio.
+story	Эстакада под ними гнётся.	El vuelo se dobla bajo ellos.
+story	Провод доходит только до середины.	El cable sólo llega al medio.
+story	Ева снимает антенну с трюма.	Eva está sacando la antena de la bodega.
+story	Меди хватило с запасом.	Copper era suficiente.
+story	Макс снова узнал сестру.	Max reconoció a su hermana otra vez.
+story	Он помнит только три ступеньки.	Sólo recuerda tres pasos.
+story	Инна заменила повязку на локте.	Inna reemplazó el vendaje del codo.
+story	Чёрная полоса перестала расти.	La raya negra dejó de crecer.
+story	До второй дозы нужно сохранить лёд.	El hielo debe mantenerse hasta la segunda dosis.
+story	Электричество пропадает через минуту.	El poder sale en un minuto.
+story	Семён подключил ручной генератор.	Las semillas tienen un generador portátil.
+story	Дети по очереди крутят педали.	Los niños se turnan para pedalear.
+story	Когда устают, их сменяет Глеб.	Cuando se cansan, son reemplazados por Gleb.
+story	Термометр держится на четырёх.	El termómetro se mantiene hasta cuatro.
+story	Радиограмму прислали с дальнего берега.	La radio fue enviada desde la orilla del lejano.
+story	Там ещё пятеро с такими же следами.	Hay cinco más con las mismas marcas.
+story	Инна сверяет остаток ампул.	Inna está revisando el resto de las ampollas.
+story	Разделить дозы нельзя.	No puedes dividir las dosis.
+story	Нужно достать резерв со склада.	Tenemos que sacar la reserva del almacén.
+story	На складе сорваны ворота.	Las puertas del almacén están arrancadas.
+story	Под полом пустые деревянные ячейки.	Hay celdas vacías de madera debajo del suelo.
+story	В одной ещё держится холод.	Otro está frío.
+story	За стенкой слышен тихий плач.	Un silencioso grito puede ser oído detrás de la pared.
+story	Здесь прячется ночной кладовщик.	Hay un guarda nocturno escondido aquí.
+story	Он спас целый ящик лекарства.	Él salvó toda una caja de medicina.
+story	Только не знал, кому его отдать.	No sabía a quién dárselo.
+story	Лида назвала серийный номер.	Lida me dio un número de serie.
+story	Дети в рубке захлопали в ладоши.	Los niños de la cabaña les dieron la palma de la mano.
+story	Вторую дозу несут под курткой.	La segunda dosis se lleva bajo la chaqueta.
+story	Макс сам подставляет руку.	Max tiene la mano.
+story	Ева закрывает глаза первой.	Eva cierra los ojos primero.
+story	Инна считает до десяти.	Inna cuenta hasta diez.
+story	Мы всё ещё слышим мотор.	Aún podemos escuchar el motor.
+story	Глеб повёз резерв на дальний берег.	Gleb llevó la reserva a la orilla del mar.
+story	На панели зажглись пять огоньков.	Había cinco luces en el panel.
+story	Лида отмечает каждую передачу.	Lida marca cada espectáculo.
+story	Оттуда просят оставить рацию включённой.	Desde allí, te piden que dejes la radio encendida.
+story	Всю ночь вместе слушаем дыхание.	Escuchamos nuestro aliento toda la noche.
+story	За ночь Макс выпил полкружки.	Max bebió medio círculo durante la noche.
+story	На стенке кружки остался след губ.	Había una marca de labios en la pared de la taza.
+story	С утра он попросил хлеба.	Él pidió pan esta mañana.
+story	Ева сломала сухарь пополам.	Eva rompió el cracker en la mitad.
+story	Свою половину Макс спрятал для Аси.	Max escondió su mitad para Asi.
+story	Полоса у локтя побледнела.	La banda del codo se puso pálida.
+story	Карандашная черта осталась выше неё.	La línea de lápiz se mantuvo por encima de ella.
+story	Инна называет это передышкой.	Inna lo llama un respiro.
+story	Никто пока не знает, надолго ли.	Nadie sabe cuánto tiempo.
+story	Лида отправила образец в клинику.	Lida envió la muestra a la clínica.
+story	За стеклом вспыхнули окна.	Windows se destellaba detrás del cristal.
+story	На нижнем берегу снова появился ток.	Hay una corriente en el banco inferior otra vez.
+story	Семён бросился к рубильнику.	Semyon se apresuró al interruptor.
+story	Из стены хлынула вода.	Agua derramada fuera de la pared.
+story	Откачивали воду пустыми канистрами.	Bombaron el agua con botes vacíos.
+story	Макс сидел у сухого щитка.	Max se sentó junto al escudo seco.
+story	Когда лампа погасла, он встал.	Cuando la lámpara salió, se levantó.
+story	Сделал первый шаг без опоры.	Tomé el primer paso sin apoyo.
+story	Второй сделал к сестре.	El otro fue a mi hermana.
+story	В клинике повторили анализ.	La clínica repitió el análisis.
+story	Вторую пробу взяли у спасённого мальчика.	La segunda muestra fue tomada de un niño rescatado.
+story	У обоих вода в колбе прозрачна.	Ambos tienen agua clara en el frasco.
+story	Лида убрала мокрое полотенце.	Lida quitó la toalla húmeda.
+story	После второй дозы жар отступил. Макс уснул сам.	Después de la segunda dosis, la fiebre se disolvió. Max se quedó dormido.
+story	В эфире просят рецепт лекарства.	Están pidiendo una receta en el aire.
+story	У Инны есть только номер партии.	Inna sólo tiene un número de fiesta.
+story	Сам рецепт остался в городе.	La receta en sí misma se quedó en la ciudad.
+story	Ева достала из кармана ключ.	Eva sacó la llave de su bolsillo.
+story	На бородке ключа засохла соль.	La sal se secó en la barba clave.
+story	Сошли с баржи у водоканала.	Salga de la barca en el canal de agua.
+story	Улица стала мелким заливом.	La calle se convirtió en una bahía poco profunda.
+story	В витрине аптеки плавают стулья.	Las sillas flotan en la ventana de la farmacia.
+story	У входа торчит из воды руль.	El volante sale del agua.
+story	Река несёт мусор против течения.	El río lleva basura contra la corriente.
+story	Ко входу нас прижало течением.	Estamos atrapados por la marea.
+story	На двери сложился лист металла.	Una lámina de metal se ha doblado en la puerta.
+story	Макс поддел его багром.	Max finge su equipaje.
+story	За ним виден шток клапана.	Detrás de él está una varilla de válvula.
+story	Вода отхлынула от аптеки.	El agua vino de la farmacia.
+story	Под порогом показался потайной кабель.	Un cable secreto apareció bajo el umbral.
+story	Он уходит вверх по лестнице.	Va a subir las escaleras.
+story	Под каждой скобой проложена резина.	Hay caucho debajo de cada corchete.
+story	Отец всегда так делал дома.	Papá siempre hizo eso en casa.
+story	У пятого пролёта скобы кончились.	La quinta mosca se quedó sin frenos.
+story	На площадке стоят два ведра.	Hay dos cubos en el sitio.
+story	Из одного тянется провод к двери.	Desde uno, el cable corre hasta la puerta.
+story	Из второго свисает чайная ложка.	Una cucharadita se cuelga del segundo.
+story	Ложка тихо ударяет в край.	La cuchara golpea suavemente en el borde.
+story	Подставили под ложку рукавицу.	Pusieron un mitten bajo la cuchara.
+story	Дверь открылась от сквозняка.	La puerta se abrió del borrador.
+story	В квартире всё покрыто мелом.	El apartamento está cubierto de tiza.
+story	На полу очерчен путь к столу.	Hay un camino hacia la mesa en el suelo.
+story	У стены два походных стула.	Hay dos sillas de senderismo en la pared.
+story	Под первым потрёпанная папка.	Debajo de la primera es una carpeta tattered.
+story	В ней рецепт с поправкой на холод.	Tiene una receta ajustada en frío.
+story	Ева прочитала его Инне по слогам.	Eva lee a Inna en sílabas.
+story	Инна повторила каждое слово.	Inna repitió cada palabra.
+story	На другом берегу открыли цех.	Una tienda fue abierta al otro lado.
+story	У второго стула потёртый подоконник.	La segunda silla tiene un tamiz de ventana.
+story	Снаружи закреплён микрофон.	Hay un micrófono en el exterior.
+story	Шнур протянут через форточку.	El cordón correrá por la ventana.
+story	За шторой лежит катушка.	Hay una bobina detrás de la cortina.
+story	На катушке гул и звонок.	Hay un hum y una campana en la bobina.
+story	Голос отца просит назвать остановку.	La voz del padre pide una parada.
+story	В ответ шум открывающихся дверей.	En respuesta, el ruido de las puertas se abre.
+story	Потом детский счёт до девяти.	Luego la puntuación de los niños a nueve.
+story	На десять плёнку зажевало.	Ha sido masticado por diez.
+story	Макс достал карманный нож.	Max sacó un cuchillo de bolsillo.
+story	Размотали плёнку на ширину стола.	Desrolló la película al ancho de la mesa.
+story	У самого края виден косой срез.	Hay un corte inclinado en el borde.
+story	Кто-то вырезал конец разговора.	Alguien cortó el final de la conversación.
+story	Остался адрес монтажной.	Aún hay una dirección de edición.
+story	Монтажная в бывшем кинотеатре.	Sala de edición en un antiguo cine.
+story	В фойе обрушился потолок.	El techo se derrumbó en el vestíbulo.
+story	Афиши прибиты поверх окон.	Los carteles están clavados sobre las ventanas.
+story	Под афишей щель к билетной кассе.	Bajo el cartel, hay una ranura para la oficina de entradas.
+story	Ева отодвигает пустой лоток.	Eva aleja la bandeja vacía.
+story	На лотке тот же косой надрез.	La misma incisión oblicua en la bandeja.
+story	Рядом клочки магнитной ленты.	Hay una cinta al lado.
+story	Макс склеил два самых длинных.	Max pegaba los dos más largos.
+story	В динамике хлопнула дверь.	La puerta se golpeó en el altavoz.
+story	Слышно, как кто-то снимает гарнитуру.	Puedo oír a alguien quitándose el auricular.
+story	Голос подходит ближе.	La voz se acerca.
+story	Отец диктует время последнего рейса.	Padre dicta el tiempo del último vuelo.
+story	Кто-то требует бросить пост.	Alguien está llamando para que el poste se desplome.
+story	Слышен скрип папиного стула.	Puedo oír la silla de papá arrugando.
+story	Уходя, Ева оставила записку.	Eva dejó una nota cuando se fue.
+story	На ней имена всех девяти.	Tiene los nombres de los nueve.
+story	Внизу приписала имя десятого.	Puse el nombre del décimo allí abajo.
+story	На случай, если старший смены вернётся.	Por si el turno de ancianos vuelve.
+story	Макс добавил стрелку к реке.	Max agregó una flecha al río.
+story	Мы спускаемся по пожарному рукаву.	Vamos por la manga de fuego.
+story	Внизу экраны внезапно ожили.	Allí abajo, las pantallas de repente llegaron a la vida.
+story	Из динамиков знакомый кашель.	Los altavoces tienen una tos familiar.
+story	Стая сворачивает к автобусу.	El paquete se está girando hacia el autobús.
+story	Глеб просит не выключать запись.	Gleb te pide que no apagues la cinta.
+story	Глеб ведёт за собой людей.	Gleb dirige a la gente.
+story	Они прятались в зале кинотеатра.	Estaban escondidos en un cine.
+story	Между креслами стоит маленькая кровать.	Hay una cama pequeña entre las sillas.
+story	Здесь успел родиться ребёнок.	Un bebé nació aquí.
+story	Новорождённого зовут Лев.	El nombre del recién nacido es Leo.
+story	Ева заткнула динамик подушкой.	Eva enchufó al altavoz con una almohada.
+story	Лев впервые перестал плакать.	El león dejó de llorar por primera vez.
+story	С другого конца улицы слышен гудок.	Hay un cuerno en la calle.
+story	Баржи вернулись за нами.	Las barcazas han vuelto para nosotros.
+story	Лида показывает на нос второй.	Lida apunta al otro.
+story	Нос сидит слишком низко.	La nariz está muy baja.
+story	Из трюма выбрасывают мешки.	Las bolsas se tiran de la bodega.
+story	Мешки сразу уходят на дно.	Las bolsas se bajan enseguida.
+story	Семён подаёт знак меняться местами.	Las semillas dan una señal para cambiar de lugar.
+story	Толкач поднял нос из воды.	El empujador levantó la nariz del agua.
+story	Из помпы вынули моток плёнки.	Una bobina de película fue sacada de la bomba.
+story	На ней тот самый косой срез.	Tiene esa inclinación en ella.
+story	Инна просушила ленту над плитой.	Inna secó la cinta sobre la estufa.
+story	Последние слова почти не слышны.	Las últimas palabras apenas se oyen.
+story	Включили ленту на малой скорости.	Tenemos la cinta a baja velocidad.
+story	Отец велит идти к источнику.	Mi padre me dice que vaya a la fuente.
+story	Затем называет три номера.	Entonces él nombra tres números.
+story	Они совпали с табличками водозабора.	Coinciden con los signos de consumo de agua.
+story	Над рекой снова звучит приказ об эвакуации.	Una orden de evacuación se escucha sobre el río otra vez.
+story	Первый номер на крышке фильтра.	Primer número en la tapa del filtro.
+story	В фильтре наросла чёрная корка.	Hay una corteza negra en el filtro.
+story	Семён закрыл подачу в резервуар.	Las semillas apagan el tanque.
+story	Из трубы раздался свист.	Un silbato vino de la chimenea.
+story	Свист услышала вся набережная.	Todo el paseo escuchó el silbido.
+story	Второй номер на обводной линии.	Número dos en la línea de bypass.
+story	Рычаг держится на одной заклёпке.	La palanca se mantiene en un remache.
+story	Макс обернул ладонь платком.	Max envolvió su palma con un pañuelo.
+story	Рычаг поддался только вдвоём.	La palanca sólo se entregó a los dos.
+story	Под нами дрогнула вода.	El agua se estremeció debajo de nosotros.
+story	Третий номер под ржавчиной.	El número tres está oxidado.
+story	Ева соскоблила её монетой.	Eva lo rasgó con una moneda.
+story	На табличке видно слово «сброс».	Puedes ver la palabra "dumping" en el signo.
+story	И три короткие насечки.	Y tres incisiones cortas.
+story	Суда вышли за внутреннюю стенку.	Los vasos iban más allá de la pared interior.
+story	Капитан просит проверить питьевую воду.	El capitán quiere revisar el agua potable.
+story	Лида держит колбу над белой тканью.	Lida sostiene el frasco sobre un paño blanco.
+story	На дне видна чёрная точка.	Hay un punto negro en el fondo.
+story	Воду снова раздают из бутылей.	Se está repartiendo agua de las botellas de nuevo.
+story	Семён нашёл старый обход.	Las semillas encontraron una vieja rotonda.
+story	По нему река идёт прямо в город.	El río va directo a la ciudad.
+story	Труба не отмечена на плане.	La tubería no está marcada en el plan.
+story	Её проложили после первой аварии.	Fue colocado después del primer accidente.
+story	Один конец скрыт в верхней дамбе.	Un extremo está escondido en la presa superior.
+story	У дамбы плавают жёлтые каски.	Hay cascos amarillos flotando por la presa.
+story	На первой написано «Смена А».	El primero dice "Cambio A".
+story	На второй наклеена звезда.	Hay una estrella en la otra.
+story	Третью долго не удаётся поймать.	El tercero no puede ser atrapado por mucho tiempo.
+story	К ремешку привязан ключ.	La llave está atada a la correa.
+story	Замок на смотровой площадке вскрыт.	La cerradura en la cubierta de observación se ha abierto.
+story	Ключ подходит к шкафу под ней.	La llave va al armario debajo.
+story	Внутри переносная радиостанция.	Hay una estación de radio portátil dentro.
+story	Из неё вынули батарею.	La batería fue sacada de ella.
+story	Глеб находит кабель в траве.	Gleb encuentra un cable en la hierba.
+story	Подключили станцию к толкачу.	Pon la estación en el empujón.
+story	На морской частоте тихая музыка.	Hay música tranquila en la frecuencia del mar.
+story	Кто-то напевает за шумом прибоя.	Alguien está rebosando detrás del surf.
+story	Ева узнаёт первый куплет.	Eva reconoce el primer verso.
+story	Разведчики идут вдоль внешней стены.	Los exploradores caminan por la pared exterior.
+story	На стене жёлтые кольца высоты.	La pared tiene anillos amarillos de altura.
+story	У последнего их катер остановился.	El último de sus barcos se detuvo.
+story	К винту прибило канат.	Una cuerda fue clavada al tornillo.
+story	Мотор ревёт на холостом ходу.	El motor ruge en la vela.
+story	В эфире пропал второй куплет.	El segundo verso está desaparecido.
+story	Между помехами слышно женское имя.	El nombre de una mujer se escucha entre las interferencias.
+story	Макс перестраивает частоту вручную.	Max ajusta la frecuencia manualmente.
+story	Одна риска, ещё половина.	Un riesgo, otra mitad.
+story	На берегу погас наш огонь.	Nuestro fuego salió a la orilla.
+story	Резервная лампа перегорела сразу.	La lámpara de respaldo se quemó inmediatamente.
+story	Семён снял фару с тягача.	Semyon sacó la luz del tractor.
+story	Стекло фары залито мазутом.	El vaso de faro se llena con aceite de combustible.
+story	Протёрли его краем рубашки.	Lo limpiamos con el borde de nuestra camisa.
+story	Фара светит едва на метр.	El faro está a apenas un metro de distancia.
+story	Митя поставил за ней зеркало.	Mitya puso un espejo detrás de ella.
+story	Луч дошёл до середины пролива.	El rayo alcanzó el centro del estrecho.
+story	Там кто-то машет веслом.	Hay alguien que está agitando un remo.
+story	У катера только один гребец.	El barco sólo tiene un remo.
+story	Второй удерживает канат.	El otro sostiene la cuerda.
+story	Глеб бросает конец с петлёй.	Gleb lanza un final con un bucle.
+story	До лодки не хватает метра.	El barco está a un metro de distancia.
+story	Ева спускается по цепи.	Eva está bajando por la cadena.
+story	Теперь гребец видит её руку.	Ahora el remero ve su mano.
+story	У задвижки проросла трава.	La hierba se enrojeció en la válvula.
+story	Под травой спрятан сливной колодец.	Hay un drenaje bien escondido debajo de la hierba.
+story	Спустили туда лампу на проводе.	Pon la luz en el cable.
+story	Внизу чёрная вода в два слоя.	Hay dos capas de agua negra ahí abajo.
+story	Плёнка сверху ползёт к реке.	La película está subiendo al río.
+story	Ева отметила её край мелом.	Eva marcó su borde con tiza.
+story	Через минуту мел смыло.	En un minuto, la tiza se lavó.
+story	Заслонка пропускает воду под рамой.	El amortiguador deja agua bajo el marco.
+story	Нужна прокладка длиной с баржу.	Necesito un gaseoso de larga duración.
+story	Семён смотрит на буксирный рукав.	La semilla está mirando la manga de remolque.
+story	Разрезали рукав вдоль шва.	Corta la manga a lo largo de la costura.
+story	Макс держит край под водой.	Max tiene el borde bajo el agua.
+story	Семён опускает раму по зубцу.	Las semillas bajan el marco por el diente.
+story	Из щели бьёт последняя струя.	El último flujo está saliendo de la brecha.
+story	Рама легла на место.	Rama se ha ido.
+story	Лида промывает контрольную колбу.	Lida lava el frasco de control.
+story	Раз, второй, третий.	Uno, dos, tres.
+story	Под белой лампой больше нет точек.	No hay más puntos bajo la lámpara blanca.
+story	Ждём ещё одну пробу из доков.	Estamos esperando otra muestra de los muelles.
+story	Док отвечает зелёным огнём.	Doc responde con fuego verde.
+story	У стены расставляют походные койки.	Se colocan camas de senderismo contra la pared.
+story	Инна раздала последние одеяла.	Inna entregó las últimas mantas.
+story	Глеб забрал ночную вахту.	Gleb tomó el reloj nocturno.
+story	Ася и Митя уснули на одном плече.	Asya y Mitya se quedaron dormidos en un hombro.
+story	Возвращаемся к морской частоте.	Regresa a la frecuencia marina.
+story	Музыка смолкла на середине слова.	La música se detuvo en medio de una palabra.
+story	Ева допела второй куплет.	Eva terminó el segundo verso.
+story	Женщина ответила последней строчкой.	La mujer respondió con la última línea.
+story	Так у нас дома заканчивали песню.	Así es como terminamos la canción en casa.
+story	Макс прошептал «мам».	Max susurró "má".
+story	На том конце упала кружка.	Una taza cayó al otro extremo.
+story	Никто не решался заговорить первым.	Nadie se atrevió a hablar primero.
+story	Потом мама спросила, поели ли мы.	Entonces mi madre preguntó si habíamos comido.
+story	Водозабор перекрыт. Мама ждёт у белого бакена.	La ingesta de agua está cerrada. Mamá está esperando en el cubo blanco.
+story	Мама ведёт лодки вдоль косы.	Mamá conduce barcos a lo largo de la escupida.
+story	В тумане не видно даже кормы.	Ni siquiera puedes ver la niebla.
+story	Она привязала колокольчик к бакену.	Ató una campana a un cubo.
+story	Одинокий звон слышен с баржи.	Un solo anillo puede ser oído desde el barcadero.
+story	Лев отвечает ему во сне.	El león le responde en su sueño.
+story	Инна раскладывает на крыше зеркала.	Inna pone un espejo en el techo.
+story	У первого сколоты края.	El primero tiene ventaja.
+story	Второе ловит дальний свет.	El segundo atrapa el rayo alto.
+story	Третье отражает чью-то ладонь.	El tercero refleja la mano de alguien.
+story	За проливом снова есть люди.	Hay gente detrás del estrecho otra vez.
+story	Глеб отдаёт последний фонарь.	Gleb da la última linterna.
+story	Семён спаял из провода крючок.	Semillas vendían un gancho del cable.
+story	Митя держит лестницу за ножки.	Mitya tiene las escaleras junto a sus piernas.
+story	Под самым козырьком нашлась розетка.	Había un socket debajo de la visera.
+story	Длинная пауза после третьего удара.	Una larga pausa después de la tercera huelga.
+story	Макс хватает микрофон обеими руками.	Max agarra el micrófono con ambas manos.
+story	Слышен вдох, потом детский кашель.	Puedes escuchar un aliento, luego una tos para bebés.
+story	У этого кашля разный ритм.	Esta tos tiene un ritmo diferente.
+story	Значит, это живой вызов.	Así que es un desafío en vivo.
+story	Мама просит назвать ориентир.	Mamá te pide que me des un guía.
+story	Женщина видит только воду.	Una mujer sólo puede ver agua.
+story	Ева поднимает зеркало над головой.	Eva levanta un espejo sobre su cabeza.
+story	С берега возвращается блик.	El resplandor está volviendo de la costa.
+story	Между нами полоса мелких камней.	Hay una estrecha de piedras pequeñas entre nosotros.
+story	Катер оставляет за собой пену.	El barco deja espuma atrás.
+story	На мелководье меняем мотор на шесты.	En aguas poco profundas, cambiamos el motor a los postes.
+story	Глеб меряет глубину по колено.	Gleb mide la profundidad de la rodilla.
+story	У каждого камня рвутся водоросли.	Cada piedra tiene algas raspadas.
+story	Под ними ржавая сетка.	Hay una red oxidada debajo.
+story	В сетке застряло детское ведёрко.	Hay un cubo de bebé atrapado en la red.
+story	На ручке нарисован красный кит.	Hay una ballena roja en el mango.
+story	Мы описали его по рации.	Lo describimos en la radio.
+story	В ответ раздался короткий смех.	Hubo una breve risa en respuesta.
+story	«Спросите, где его лопатка».	"Pregunte dónde está su espada de hombro."
+story	Лопатку нашли на бетонном кольце.	La hoja fue encontrada en un anillo de hormigón.
+story	Изнутри по нему постучали.	Lo golpearon desde dentro.
+story	Глеб отодвинул крышку люка.	Gleb sacó la cubierta de la escotilla.
+story	В лицо ударил тёплый воздух.	El aire caliente golpeó la cara.
+story	Женщину зовут Зоя.	El nombre de la mujer es Zoe.
+story	Она работала на последнем рейсе.	Estaba trabajando en el último vuelo.
+story	Помнит инженера у пустого автобуса.	Recuerda a un ingeniero en un autobús vacío.
+story	Он отдал ей свою батарею.	Le dio su batería.
+story	И просил передать кое-что детям.	Y me pidió que le pasara algo a los niños.
+story	Зоя открыла футляр от очков.	Zoya abrió su caso de gafas.
+story	В нём две маленькие гайки.	Tiene dos nueces.
+story	Одна с синей ниткой, другая с красной.	Uno con un hilo azul, el otro con un hilo rojo.
+story	Мы носили их вместо медальонов.	Los usamos en lugar de medallones.
+story	Папа нашёл обе в старой машине.	Papá encontró ambos en el viejo coche.
+story	Сцепили гайки на одной нитке.	Tenemos una cuerda.
+story	Ева повесила их у штурвала.	Eva los colgó al volante.
+story	Они стукаются на каждой волне.	Tocan cada onda.
+story	Мама услышала этот звук в эфире.	Mamá oyó ese sonido en el aire.
+story	Долго просила не снимать.	Me llevó mucho tiempo no quitarlo.
+story	Первая баржа выходит из тени.	La primera barcaza sale de las sombras.
+story	Капитан пересчитал всех по списку.	El capitán contó a todos en la lista.
+story	Два места в конце пустуют.	Dos asientos al final están vacíos.
+story	На лавке лежат два сухих полотенца.	Hay dos toallas secas en el banco.
+story	Усадили Зою и сына на наши места.	Pusieron a Zoe y a su hijo en nuestros asientos.
+story	Открылся вид на выходные ворота.	Una vista de la puerta del fin de semana.
+story	За ними качается белая точка.	Hay un punto blanco detrás de ellos.
+story	Мама звонит в колокольчик.	Mamá está sonando la campana.
+story	Макс выключил мотор послушать.	Max apagó el motor para escuchar.
+story	На узком участке нужен один рулевой.	Una sección estrecha necesita un timón.
+story	Глеб сдал капитану ключи.	Gleb entregó las llaves al capitán.
+story	Он просит остаться у лебёдки.	Quiere quedarse en el guiño.
+story	Ася даёт ему свой свисток.	Asya le da su silbato.
+story	Условились на два коротких.	Acordamos dos cortos.
+story	Сирена на суше почему-то смолкла.	La sirena en la tierra se quedó callada por alguna razón.
+story	Первые заражённые вышли к реке.	El primer infectado salió al río.
+story	На мостках под ними гнутся доски.	Las tablas están dobladas en los puentes debajo de ellos.
+story	Ева обрубила крепление мостков.	Eva cortó el apego del puente.
+story	За водой разом стало тихо.	El agua estaba tranquila de inmediato.
+story	Семён проверяет клеммы на обеих баржах.	Las semillas están revisando los terminales en ambos barcaderos.
+story	Под первой коробкой лужа кислоты.	Hay un charco de ácido debajo de la primera caja.
+story	У второй оплавился провод.	El otro se derritió.
+story	Уцелела только батарея Зои.	Sólo la batería de Zoe sobrevivió.
+story	На ней отцовские инициалы.	Tiene las iniciales de su padre.
+story	У маяка начинает дрожать свет.	El faro está empezando a sacudirse.
+story	На экране три лодки у внешней косы.	En la pantalla hay tres barcos junto al escupido exterior.
+story	Они не видят поворота без огня.	No pueden ver un giro sin fuego.
+story	Инна показывает градусник в медблоке.	Inna está mostrando un termómetro en el bloque de medicina.
+story	В ящике теплеет последняя партия.	El último lote está calentando en el cajón.
+story	Макс просит ещё минуту.	Max pide otro minuto.
+story	Лида положила перед ним две вилки.	Lida puso dos tenedores delante de él.
+story	Короткий шнур питает маяк.	Un cordón corto alimenta el faro.
+story	Длинный уходит к холодильнику.	El largo va al refrigerador.
+story	Переговоры на минуту стихли.	Las negociaciones se han retirado un minuto.
+story	Капитан поднимает сигнальный флаг.	El capitán arrojó la bandera.
+story	На флаг отвечают с кромки тумана.	La bandera es contestada desde el borde de la niebla.
+story	У борта показалась первая лодка.	El primer barco apareció a bordo.
+story	Семён опускает сходни.	Las semillas están bajando las congregaciones.
+story	Мама просит подойти к носу. На мостках снова слышен тяжёлый шаг.	Mamá quiere que vengas a la nariz. Podemos oír los pasos pesados de nuevo en el puente.
+story	На бакене висит папин ключ.	La llave de papá cuelga en el cubo.
+story	Зоя видела, как он сел в катер ремонтников.	Zoe lo vio entrar en el bote de reparación.
+story	В тумане кто-то выбивает наш ритм.	En la niebla, alguien nos golpea el ritmo.
+ui	Аптечка	Botiquín
+ui	Граната	Granada
+ui	Дрон	Dron
+ui	Мина	Mina
+ui	Напалм	Napalm
+ui	Разряд	Descarga
+ui	Адреналин	Adrenalina
+ui	Турель	Torreta
+ui	Барьер	Barrera
+ui	Ракета	Misil
+ui	Робот	Robot
+ui	Авиаудар	Ataque aéreo
+ui	Цепь	Cadena
+ui	Восстанавливает здоровье	Salud de las retractores
+ui	Взрыв перед героем	Explotes por delante
+ui	Воздушная поддержка	Apoyo aéreo
+ui	Взрыв сзади и отрыв от орды	La culpa detrás de ti para escapar de la horda
+ui	Поджигает полосу на 6 с	Se pone un carril en llamas durante 6 s
+ui	Оглушает ближайших врагов на 3 с	Impresionantes enemigos cercanos para 3 s
+ui	Быстрее бег и перезарядка на 6 с	Corridas y recargas más rápidas para 6 s
+ui	Прикрывает выбранную полосу 10 с	Cubre un carril para 10 s
+ui	Поглощает урон 9 с	Bloqueo de daño para 9 s
+ui	Взрыв у ближайшей цели	Desacelera el objetivo más cercano
+ui	Спутник с импульсной пушкой на 16 с	Compañero de pistola de pulso para 16 s
+ui	Три удара по ширине дороги	Tres huelgas a través de la carretera
+ui	Молния по пяти целям	El rayo alcanza cinco objetivos
+ui	Кампания	Campaña
+ui	Бесконечный бег	Sin fin
+ui	Выживание	Supervivencia
+ui	Охота на боссов	Caza de jefes
+ui	Ночной кошмар	Pesadilla
+ui	Последний магазин	Último cargador
+ui	Эвакуация	Evacuación
+ui	Испытание дня	Reto diario
+ui	Собирай звёзды	Coleccionista estrellas
+ui	Рубежи каждые 1000 м	Puntos de control cada 1000 m
+ui	Удержись до отбоя	Mantenga la calma hasta que todo esté claro
+ui	Три волны боссов	Tres olas jefe
+ui	Держись в луче фонаря	Quédate en el haz
+ui	Ищи грузовики	Busca camiones
+ui	Спасай группы	Grupos de rescate
+ui	Новая цель каждый день	Nuevo objetivo todos los días
+ui	Мутант у ворот	Puerta Mutant
+ui	Каратель каналов	Canal Enforcer
+ui	Повелитель орды	Horda Lord
+ui	Прародитель	Progenitor
+ui	Убей	Matar
+ui	врагов	enemigos
+ui	Выживи в темноте	Sobrevive en la oscuridad
+ui	Серия из	Estrépido
+ui	убийств	matas
+ui	Уничтожь	Defeat
+ui	Победи без аптечек	Ganar sin medkits
+ui	Забери груз на рывке	Dash para conseguir suministros
+ui	Спаси все группы	Rescate a todos los grupos
+ui	Обычный	Normal
+ui	Крикун	Gritón
+ui	Прыгун	Saltador
+ui	Взрывной	Explosivo
+ui	Охотник	Cazador
+ui	Паразит	Parásito
+ui	Защитник	Guardián
+ui	Ночной	Sombra
+ui	Регенератор	Sanador
+ui	Таран	Ariete
+ui	Инкубатор	Nido
+ui	Следите за дистанцией	Mantenga su distancia
+ui	Призывает двух бегунов	Llama a dos corredores
+ui	Прыгает в отмеченную полосу	Salta en el carril marcado
+ui	Взрывается рядом. Убивайте издали	Se explota de cerca. Dispara desde lejos.
+ui	Упреждает смещение героя	Predecirá su próximo movimiento
+ui	При ранении замедляет бег	Te acelera el golpe
+ui	Снижает урон по соседям	Protege enemigos cercanos
+ui	В темноте бежит быстрее	Más rápido en la oscuridad
+ui	Постепенно лечится	Sana con el tiempo
+ui	Фиксирует полосу и разгоняется	Cerraduras y cargos
+ui	После гибели выпускает ползунов	Libera a los rastreadores de la muerte
+ui	Оружейная	Armario
+ui	Медпункт	Clínica
+ui	Мастерская	Taller
+ui	Радиостанция	Radio
+ui	Склад	Almacenamiento
+ui	Тренировка	Capacitación
+ui	Гараж	Garaje
+ui	Лаборатория	Lab
+ui	+3% урона	+3% de daño
+ui	+1 заряд специнструмента	+1 carga de herramienta
+ui	+5% добычи	+5% de botín
+ui	+1 аптечка	+1 medkit
+ui	+8% заряда навыка	+8% de la habilidad
+ui	+4 м отрыва от орды	+4 m de distancia de horda
+ui	+2 с усиления ворот	+2 s de impulso de puerta
+ui	Прицел	Mira
+ui	Магазин	Cargador
+ui	Глушитель	Silenciador
+ui	Компенсатор	Compensador
+ui	Ствол	Cañón
+ui	Боеприпасы	Munición
+ui	Рукоятка	Empuñadura
+ui	Лазер	Láser
+ui	+6% крит. попаданий	+6% de impactos críticos
+ui	+25% патронов с округлением вверх	+25% de munición, redondeada
+ui	Тише выстрелы, отрыв от орды растёт быстрее	Disparos más silenciosos, escape más rápido de la horda
+ui	Отдача слабее на 46%	46% menos retroceso
+ui	+8% урона	+8% de daño
+ui	+12% по броне	+12% vs armadura
+ui	Перезарядка быстрее на 12%	12% más rápido recargas
+ui	+4% крит. попаданий	+4% de impactos críticos
+ui	Обычное	Comunes
+ui	Улучшенное	Mejorado
+ui	Редкое	Rara
+ui	Эпическое	épica
+ui	Легендарное	Legendary
+ui	Экспериментальное	Experimental
+ui	Тройной урон за 15 HP	Daño triple por 15 HP
+ui	Без расхода патронов	Munición infinita
+ui	Критические попадания	Golpes críticos
+ui	Зажигательные пули	Balas incendiarias
+ui	Заморозка	Congelación
+ui	Разрывные пули	Balas explosivas
+ui	Лечение за убийства	Cura al matar
+ui	Рикошет	Rebote
+ui	Двойные монеты	Monedas dobles
+ui	Замедление врагов	Ralentiza enemigos
+ui	Провал! В сторону!	¡Socavón! ¡A un lado!
+ui	Вертолёт! Уходи!	¡Helicóptero! ¡Aléjate!
+ui	От машины! Сейчас рванёт!	¡Aléjate del coche! ¡Va a estallar!
+ui	Двое сбоку! Я прикрою!	¡Dos por el flanco! ¡Te cubro!
+ui	Блокпост. Ищи, где пройти.	Control. Busca por dónde pasar.
+ui	Там выживший! К зелёному кресту!	¡Un superviviente! ¡A la cruz verde!
+ui	Грузовик! Жми!	¡Camión! ¡Dale!
+ui	Сзади! Быстрее, быстрее!	¡Detrás! ¡Más rápido!
+ui	Темно… Держись ближе к свету.	Qué oscuro… Quédate cerca de la luz.
+ui	Справа припасы. Брать рискованно!	Suministros a la derecha. ¡Es arriesgado!
+ui	Не получить урон	No te hagas daño.
+ui	Уничтожить 10 врагов	Matar a 10 enemigos
+ui	Идеальное уклонение	Perfume perfecto
+ui	Серия из 8 убийств	8 muertes de racha
+ui	Не тратить аптечки	No use medkits
+ui	Бегство из города	Escapar de la ciudad
+ui	Последний радиосигнал	La última llamada de radio
+ui	Военная база	Base militar
+ui	Поиск родителей	Encontrar a nuestros padres
+ui	Предательство	Betrayal
+ui	Заражение	Infección
+ui	Вакцина	Vacuna
+ui	Мегаполис	Metropolis
+ui	Источник	La fuente
+ui	На обороте бумажной рыбы проступила карта. Папа обвёл частоту спасателей синим.	En la parte posterior del pez del papel vino un mapa. Papá en círculo la frecuencia de los rescatistas en azul.
+ui	На частоте трижды постучали. Так мама звала нас домой со двора.	Llamamos tres veces a la frecuencia. Así es como mi madre nos llamó desde el patio.
+ui	В караульной нашёлся пропуск в седьмой сектор. На нём имена обоих родителей.	Hubo un pase de seguridad al sector siete. Tiene los nombres de ambos padres.
+ui	Под маминой койкой — два билета на баржу. На них наши имена.	Bajo la cama de mi madre, dos boletos de barcaza. Tienen nuestros nombres en ellos.
+ui	В лаборатории отец прятал пробы воды. Он знал, что вирус идёт по шлюзам.	En el laboratorio, mi padre escondió muestras de agua. Sabía que el virus venía por las compuertas.
+ui	За наш адрес Глебу обещали вывезти детей. Он отвёл погоню к пустому складу и вывел нас через коллектор.	Para nuestra dirección, Gleb fue prometido tomar a los niños. Llevó la persecución a un almacén vacío y nos llevó a través del manifold.
+ui	Макс скрывал укус. Ева нашла на бинте чёрные жилки. Осталось двое суток.	Max estaba ocultando la mordida. Eva encontró venas negras en el vendaje. Quedan dos días.
+ui	Холодильник ещё гудел. После второй дозы у Макса спала температура.	El refrigerador todavía estaba zumbido. Después de la segunda dosis, la fiebre de Max se cayó.
+ui	Мы вернулись в город за записями. На экранах всё ещё крутят приказ об эвакуации.	Volvimos a la ciudad a conseguir los registros. Todavía hay una orden de evacuación en las pantallas.
+ui	Перекрыли заражённый водозабор. С моря ответила мама. Она ждёт у бакена.	Cerraron la ingesta de agua contaminada. Mamá respondió desde el mar. Está esperando en el cubo.
+ui	Два места на барже пустовали до последней минуты. Мы отдали их Зое и её сыну.	Dos asientos en el barcadero estaban vacíos hasta el último minuto. Se los dimos a Zoe y a su hijo.
+ui	ОТРЫВ	VENTAJA
+ui	ПОДБОР +50%	BOTÍN +50%
+ui	УРОН +15%	DAÑO +15%
+ui	МАЛО HP	POCOS HP
+ui	ПОВТОР	REPETIDO
+ui	ПОДБОР	BOTÍN
+ui	УРОН	DAÑO
+ui	ЯРОСТЬ	FURIA
+ui	КОНЦЕНТРАЦИЯ	ENFOQUE
+ui	УКЛОНЕНИЕ  +35	ESQUIVA +35
+ui	ДЛЯ ×3 НУЖНО БОЛЬШЕ 15 HP	×3 REQUIERE MÁS DE 15 HP
+ui	МОНЕТ	MONEDAS
+ui	КМ  •  +	KM • +
+ui	•  ПОМОЩЬ	• AYUDA
+ui	•  ТЕМНОТА	• OSCURIDAD
+ui	ВОЛНА	OLEADA
+ui	/ 3  •  +20 ЗАРЯДА	/ 3 • +20 DE CARGA
+ui	СЕРИЯ	RACHA
+ui	БОСС ПОВЕРЖЕН  •	JEFE DERROTADO •
+ui	ОБВАЛ • СМЕНИ ПОЛОСУ	DERRUMBE • CAMBIA DE CARRIL
+ui	ВЕРТОЛЁТ  •  -80% МАКС. HP	HELICÓPTERO  •  -80% PS MÁX.
+ui	ВЗРЫВ МАШИНЫ	EXPLOSIÓN DE COCHE
+ui	ЗАСАДА У ОБОЧИНЫ	EMBOSCADA LATERAL
+ui	БЛОКПОСТ	CONTROL
+ui	ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ	SUPERVIVIENTE • ENTRA
+ui	РЫВОК У МАШИНЫ	IMPULSO JUNTO AL VEHÍCULO
+ui	ОРДА БЛИЗКО	HORDA CERCA
+ui	ТЕМНОТА	OSCURIDAD
+ui	СПРАВА РИСК • +300	RIESGO A LA DERECHA • +300
+ui	РИСК  +300	RIESGO +300
+ui	ЛОДКА У ПРИЧАЛА  +100	BARCA EN EL MUELLE +100
+ui	СПАСЕНО	RESCATADOS
+ui	ГРУЗ  +	CARGA +
+ui	ПАТР.  •  +150	BALAS • +150
+ui	ВАКЦИНА НА БОРТУ  +150	VACUNA A BORDO +150
+ui	МАШИНА  +150  •  ПОМОЩЬ	COCHE +150 • AYUDA
+ui	РЕЖИМЫ	MODOS
+ui	УРОВЕНЬ	NIVEL
+ui	ГОТОВО	LISTO
+ui	ЭТАП	ETAPA
+ui	Уровень	Nivel
+ui	•  Босс	•  Jefe
+ui	Спаси	Rescata
+ui	групп	grupos
+ui	гр.	gr.
+ui	уб.	bajas
+ui	Каждый километр даёт монеты и 25 заряда. На нечётных рубежах гаснет свет, на чётных возвращается до 15 HP.	Cada kilómetro le da una moneda y 25 cargos. En líneas extrañas, las luces salen, incluso en las, regresa a 15 HP.
+ui	Три волны орды. Между ними появится передышка, добавятся 20 заряда и до 5 метров отрыва.	Tres olas de hordas. Entre ellos habrá un respiro, añadir 20 cargos y hasta 5 metros de separación.
+ui	Боссы выходят по одному. Пока ждёшь следующего, собирай бонусы и заряжай навык. Успей до конца отсчёта.	Los jefes salen uno a la vez. Mientras esperas por el siguiente, recoges bonos y recargas la habilidad. Hazlo al final de la cuenta regresiva.
+ui	Видимость ограничена лучом фонаря. Ночные заражённые быстрее. Оставляй путь для обхода.	La visibilidad está limitada por la linterna. Nocturnal infectado más rápido. Deja el camino para una rotonda.
+ui	Здесь нет перезарядки. Встань на полосу грузовика и включи рывок за секунду до встречи. Получишь полмагазина.	No hay recarga. Ponte en el carril del camión y enciende al imbécil un segundo antes de la reunión. Tendrás media tienda.
+ui	Добеги до зелёной метки в момент встречи. Следи за указателем стороны следующей группы.	Corre a la marca verde en el momento de la reunión. Vigila el lado del siguiente grupo.
+ui	Цель меняется на каждом этапе. Вся серия обновляется в полночь по UTC. Награда за финал выдаётся раз в день.	El objetivo cambia en cada etapa. Toda la serie se actualiza a medianoche en UTC. El premio para la final se entrega una vez al día.
+ui	БЕЗ ФИНИША	INDEFINIDO
+ui	ДО	TO
+ui	ЭТАПОВ	ESTADIOS
+ui	Лучшая дистанция	La mejor distancia
+ui	Уничтожь трёх боссов	Matar a tres jefes
+ui	Переживи три волны	Sobrevive tres olas
+ui	За первый километр  +100 монет	Primer kilómetro +100 monedas
+ui	При поражении сохраняется половина добычи. Рекорд измеряется в метрах.	Mantenga la mitad del botín en la derrota. Graben metros.
+ui	★  Медаль получена	★ Medalla ganada
+ui	За финал серии   +	Bono de serie +
+ui	монет	monedas
+ui	Награда дня получена	Recibido diariamente
+ui	ОБЫЧНЫЕ ВОЛНЫ	OLAS NORMALES
+ui	ЧАЩЕ   +	MÁS ONDAS +
+ui	ЗА ПОБЕДУ	PARA LA VICTORIA
+ui	Финал серии. Если проиграешь, сможешь повторить этот этап.	Etapa final. Puedes volver a intentarlo si pierdes.
+ui	Победа открывает следующий этап. При поражении можно повторить текущий.	Gana para avanzar. Rejuego el escenario si pierdes.
+ui	НАЧАТЬ ЗАБЕГ	CORRER
+ui	НАЧАТЬ ЭТАП	INICIAR ETAPA
+ui	Бестиарий	Bestiario
+ui	Хроника	Crónica
+ui	Ворота	Portales
+ui	Задачи	Tareas
+ui	ЖУРНАЛ	DIARIO
+ui	ПОЛЕВОЙ СПРАВОЧНИК	GUÍA DE CAMPO
+ui	Бродяга	Errante
+ui	Бегун	Corredor
+ui	Токсичный	Tóxico
+ui	Бронированный	Blindado
+ui	Громила	Bruto
+ui	Ползун	Reptador
+ui	Идёт на сближение. Кусает, если оказаться прямо перед ним.	Se está acercando. Morde si estás justo delante de él.
+ui	Быстро сокращает дистанцию и бьёт когтями на ходу.	Reduzca rápidamente la distancia y golpes con garras en movimiento.
+ui	Плюёт в отмеченную зону. Кислота жжёт 3 секунды. Аптечка снимает ожог.	Escupe en la zona marcada. El ácido quema durante 3 s. Usa el botiquín.
+ui	Выдерживает плотный огонь. Вплотную наносит тяжёлый удар.	Puede soportar un fuego pesado. Es un duro golpe.
+ui	Бьёт с широкого замаха. Опасен даже на краю соседней полосы.	Está golpeando con un gran swing. Peligroso incluso en el borde del próximo carril.
+ui	Держится у самой земли. В толпе легко пропустить его укус.	Está en el suelo. Es fácil perder su mordedura en la multitud.
+ui	Сместись до замаха. Не возвращайся на линию укуса, пока он не останется позади.	Muévete al columpio. No vuelvas a la línea de mordeduras hasta que esté detrás de ti.
+ui	Освободи соседнюю полосу заранее. Если перезаряжаешься, дай ему пробежать мимо.	Despejen el próximo carril con antelación. Si te recargas, déjalo pasar.
+ui	Дождись плевка и выйди из метки. Беги дальше по свободной стороне дороги.	Espera a que la escupa y salga de la marca. Corre en el lado libre de la carretera.
+ui	Боеприпасы против брони дают +12% урона. Без них начни стрелять с дистанции.	La munición contra la armadura da +12% de daño. Sin ellos, empieza a disparar desde una distancia.
+ui	Обходи с запасом. Перед узким проходом используй гранату или щит.	Ve con la reserva. Use una granada o un escudo antes del paso estrecho.
+ui	Следи за асфальтом между врагами. Если ползуны сбились в группу, брось гранату.	Mira el asfalto entre los enemigos. Si los rastreadores están en un grupo, lanza una granada.
+ui	Пока бегуны не окружили тебя, расчисти себе выход на соседнюю полосу.	Antes de que los corredores te rodeen, despeja tu camino al próximo carril.
+ui	После предупреждения уйди в сторону. Место прыжка уже выбрано.	Después de la advertencia, apártese. La ubicación de salto ya ha sido elegida.
+ui	Держи дистанцию до самого взрыва. При тесном контакте поставь щит.	Mantenga su distancia hasta la explosión. Si estás en contacto cercano, pon un escudo.
+ui	Он целится с упреждением. Смени направление, когда он пойдёт наперерез.	Está apuntando de forma preventiva. Cambia de dirección cuando está en el medio.
+ui	Удар замедлит тебя на 1,6 с. Под щитом паразит не подействует.	Un golpe te reducirá en 1,6 segundos. No hay parásito bajo el escudo.
+ui	Уничтожь защитника первым. Он прикрывает соседей, а сам получает полный урон.	Destruya al defensor primero. Cubre a los vecinos, y tiene el daño total.
+ui	Следи за силуэтом в луче фонаря. Оставь рядом свободное место для отхода.	Mira la silueta en la luz. Deja un lugar libre para salir cerca.
+ui	За секунду восстанавливает 6% здоровья. Добей одной очередью или гранатой.	En un segundo, restaura el 6% de la salud. Termine con un giro o una granada.
+ui	Как только он зафиксирует цель, сместись в сторону и пропусти его вперёд.	Tan pronto como arregle el objetivo, muévete al lado y déjalo ir hacia adelante.
+ui	После гибели выпускает двух ползунов. Оставь патроны на вторую волну.	Después de la muerte, libera dos deslizadores. Deja las balas en la segunda ola.
+ui	Уходи к ближайшему краю отмеченной зоны. После удара вернись на линию огня.	Vaya al borde más cercano de la zona marcada. Regrese a la línea de disparos después de la huelga.
+ui	После широкого удара дождись прицела. Как только полоса замрёт, сместись в сторону.	Después de una huelga amplia, espere a la vista. Tan pronto como el carril se congela, muévete al costado.
+ui	После второго удара жди двух бегунов. Сохрани гранату для подкрепления.	Después de la segunda huelga, esperen a dos corredores. Guarda la granada para refuerzos.
+ui	После первого удара придут бегуны. Следи за каждой новой полосой, не возвращайся к центру слишком рано.	Después de la primera huelga, vendrán los corredores. Vigila cada nuevo carril, no vuelvas al centro demasiado pronto.
+ui	Бьёт по широкой полосе прямо перед собой.	Está golpeando una tira ancha justo delante de él.
+ui	Чередует широкий удар и удар по позиции героя.	Suple un gran golpe y un golpe a la posición del héroe.
+ui	Зовёт стаю на втором ударе, затем через каждые три удара.	Llama al paquete en la segunda huelga, luego cada tres huelgas.
+ui	Серия из широкого и трёх прицельных ударов. Вызывает стаю.	Una serie de huelgas amplias y tres de blanco. Llamando al paquete.
+ui	Мутант	Mutante
+ui	Каратель	Verdugo
+ui	Повелитель	Soberano
+ui	Заражённые	Infectados
+ui	Мутации	Mutaciones
+ui	ДОСЬЕ	FICHA
+ui	Открыто	Vistos
+ui	Первая встреча  •  Ур.	Primer encuentro • Nv.
+ui	МУТАЦИЯ	MUTACIÓN
+ui	HP   •   УР.	HP • NV.
+ui	ТАКТИКА	TÁCTICA
+ui	НЕИЗВЕСТНЫЙ ПРОТИВНИК	ENEMIGO DESCONOCIDO
+ui	Встреть его в основной кампании. Досье откроется даже при поражении.	Encuéntrelo en la campaña. Perder cuenta todavía.
+ui	В дополнительных режимах досье не открываются.	Los modos secundarios no desbloquean los archivos.
+ui	Досье	Archivo
+ui	В броне	Armored
+ui	Боссы открываются при встрече в сюжетном забеге.	Conoce a los jefes en la campaña para desbloquearlos.
+ui	ПУТЕВЫЕ ЗАПИСКИ	CUADERNO DE VIAJE
+ui	ГЛАВЫ	CAPÍTULOS
+ui	К ПОСЛЕДНЕЙ	ÚLTIMA
+ui	ХРОНИКА	CRÓNICA
+ui	записей	entradas
+ui	Записи главы	Entradas del capítulo
+ui	Можно читать уже найденные записи. Итог главы откроется после уровня	Lee las entradas que encontraste.\nResumen del capítulo después del nivel
+ui	Первая запись откроется после уровня	Primera entrada después del nivel
+ui	ТЕКУЩАЯ ГЛАВА	CAPÍTULO ACTUAL
+ui	ЧИТАТЬ	LEER
+ui	Особые	Especiales
+ui	Базовые	Básicos
+ui	Разные ворота за	Portales distintos en
+ui	с дают +	s dan +
+ui	монет и +12 заряда.	monedas y +12 de carga.
+ui	Вторые ворота на 4 с дают один эффект	El segundo portal da un efecto durante 4 s
+ui	ЩИТ / HP   +5 м, при торможении орда не догоняет\nМАГНИТ   +50% за подбор     •     Прочие   +15% урона	ESCUDO / HP   +5 m, frenar no acerca la horda\nIMÁN   +50% de botín   •   Otros   +15% de daño
+ui	GOLD   +50% за подбор монет\nОстальные ворота   +15% к урону оружия	GOLD   +50% de monedas recogidas\nOtros portales   +15% de daño de arma
+ui	ЗАДАЧИ И ДОСТИЖЕНИЯ	TAREAS Y LOGROS
+ui	Испытание дня завершено	Completo de desafío diario
+ui	Этап	Etapa
+ui	Неделя   •   Убить 150 заражённых	Semana • Matar a 150 infectados
+ui	Сезон   •   50 уклонений	Temporada • 50 dodges
+ui	Макс   •   10 побед	Max • 10 victorias
+ui	Ева   •   10 побед	Eva • 10 victorias
+ui	Победа без урона	Ganar sin dañar
+ui	Звёзды кампании	Estrellas de campaña
+ui	Готово	Hecho
+ui	Есть	Propietario
+ui	За неделю +1200, за сезон +3500 монет.\n10 побед героем открывают его полевой окрас.	Semanal +1200, temporada +3500 monedas.\n10 victorias con un héroe desbloquear su traje de campo.
+ui	УКУС	MORDISCO
+ui	УДАР ЗОМБИ	GOLPE ZOMBI
+ui	КИСЛОТА	ÁCIDO
+ui	СТОЛКНОВЕНИЕ	CHOQUE
+ui	ОБВАЛ	DERRUMBE
+ui	ВЗРЫВ	EXPLOSIÓN
+ui	УДАР БОССА	GOLPE DEL JEFE
+ui	ПОСЛЕДНИЙ РУБЕЖ	ÚLTIMO STAND
+ui	ТЁМНЫЙ ПРОСПЕКТ	AVENIDA OSCURA
+ui	ОГНЕННАЯ ТРАССА	CARRETERA DE QUEMADOS
+ui	ПАНИКА В ЦЕНТРЕ	PANIC CENTRO
+ui	МУТАНТ У ВОРОТ	PUERTA MUTANTE
+ui	РАЗРУШЕННЫЙ МОСТ	PUENTE ROTO
+ui	ПРОРЫВ К КВАРТАЛАМ	AVANCE
+ui	НЕОНОВЫЙ РАЙОН	DISTRITO DE NEON
+ui	ШТУРМ БАШНИ	ASALTO A LA TORRE
+ui	КАРАТЕЛЬ КАНАЛОВ	EJECUTOR DEL CANAL
+ui	ЭВАКУАЦИЯ	EVACUACIÓN
+ui	ВОЕННЫЙ КОРИДОР	CORREDOR MILITAR
+ui	ПОСЛЕДНИЙ КОНВОЙ	ÚLTIMO CONVOY
+ui	ПЕПЕЛ И СИРЕНЫ	ASH Y SIRENAS
+ui	ПОВЕЛИТЕЛЬ ОРДЫ	SEÑOR HORDE
+ui	МУЗЫКА	MÚSICA
+ui	НА ПОДХОДЕ	SE ACERCA
+ui	УНИЧТОЖЬ БОССА!	¡ELIMINA AL JEFE!
+ui	×3 ЗА 15 HP	×3 POR 15 HP
+ui	АПТЕЧКА +1  •  +	BOTIQUÍN +1 • +
+ui	АПТЕЧКА В ЗАПАС  +1	BOTIQUÍN EXTRA +1
+ui	НАВЫК ГОТОВ	HABILIDAD LISTA
+ui	ЗАРЯД +	CARGA +
+ui	×2 УРОН + ТЕМП	DAÑO ×2 + CADENCIA
+ui	ГРАНАТА •	GRANADA •
+ui	ЦЕЛЕЙ	OBJETIVOS
+ui	ЗДОРОВЬЕ ПОЛНОЕ	SALUD AL MÁXIMO
+ui	АПТЕЧКА +	BOTIQUÍN +
+ui	ЗДОРОВЬЕ +	SALUD +
+ui	ДРОН В БОЮ	DRON EN COMBATE
+ui	ЩИТ ПОГЛОТИЛ УРОН	ESCUDO ACTIVADO
+ui	ОТКРОЕТСЯ НА УРОВНЕ	DISPONIBLE EN NIVEL
+ui	НУЖНО БОЛЬШЕ МОНЕТ	FALTAN MONEDAS
+ui	Лечит на	Cura
+ui	Урон гранаты:	Daño de granada:
+ui	Длительность:	Duración:
+ui	сек	s
+ui	Снижает входящий урон на	Reduce el daño un
+ui	ПИСТОЛЕТ	PISTOLA
+ui	АВТОМАТ	FUSIL
+ui	ДРОБОВИК	ESCOPETA
+ui	ПУЛЕМЁТ	MINIGUN
+ui	↑ РЫВОК +	↑ IMPULSO +
+ui	Тестовый режим без сохранения	Prueba sin guardar
+ui	Главная	Inicio
+ui	Герои	Héroes
+ui	Арсенал	Arsenal
+ui	Предметы	Objetos
+ui	Уровни	Niveles
+ui	Удваивает урон выстрелов	Daño doble
+ui	% к темпу стрельбы	% de cadencia
+ui	Поглощает весь входящий урон	Absorbe todo el daño
+ui	До +	Hasta +
+ui	HP. При полном HP — запас или заряд.	HP. Si tienes toda la vida, botiquín o carga.
+ui	Притягивает монеты до	Atrae monedas hasta
+ui	Вызывает дрон  •	Dron •
+ui	урона / выстрел	de daño por disparo
+ui	МАКС	MAX
+ui	ЕВА	EVA
+ui	СМЕНИТЬ	CAMBIAR
+ui	СНАРЯЖЕНИЕ	EQUIPO
+ui	РАНГ	RANGO
+ui	БОНУСЫ	BONUS
+ui	•  БОСС	• JEFE
+ui	СИГНАЛ ДЛЯ ДВОИХ	UNA SEÑAL PARA DOS
+ui	•  Повтор	• Repetir
+ui	ПРОДОЛЖИТЬ	CONTINUAR
+ui	ИГРАТЬ	JUGAR
+ui	УБЕЖИЩЕ	REFUGIO
+ui	ПЕРСОНАЖИ	HÉROES
+ui	Штурмовик	Asalto
+ui	Разведчица	Exploradora
+ui	✓ В ЗАБЕГЕ	✓ EN USO
+ui	ВЫБРАТЬ  ›	ELEGIR ›
+ui	Параметры бойца	Atributos
+ui	ЗДОРОВЬЕ	SALUD
+ui	ТЕМП СТРЕЛЬБЫ	CADENCIA
+ui	/ с	/ s
+ui	У Макса на 20 HP больше, чем у Евы.	Max tiene 20 HP más que Eva.
+ui	Ева делает больше выстрелов в секунду из того же оружия.	Eva dispara más rápido con el mismo arma.
+ui	ОТКРЫТЬ АРСЕНАЛ	ABRIR ARSENAL
+ui	АРСЕНАЛ	ARSENAL
+ui	СНАРЯЖЕНИЕ МАКСА	EQUIPO DE MAX
+ui	СНАРЯЖЕНИЕ ЕВЫ	EQUIPO DE EVA
+ui	ЗАКРЫТО ДО УР.	REQUIERE NIV.
+ui	В ЗАБЕГЕ	EN USO
+ui	В ИНВЕНТАРЕ	EN INVENTARIO
+ui	НЕ ХВАТАЕТ МОНЕТ	FALTAN MONEDAS
+ui	ДОСТУПНО К ПОКУПКЕ	EN VENTA
+ui	РАНГ СОХРАНЁН	RANGO GUARDADO
+ui	МОДУЛИ	MÓDULOS
+ui	ОТ УР.	NIV.
+ui	МАГАЗИН	CARGADOR
+ui	ТЕМП	RITMO
+ui	Перезарядка	Recarga
+ui	ВЗЯТЬ В ЗАБЕГ	EQUIPAR
+ui	КУПИТЬ И ВЗЯТЬ  ●	COMPRAR Y EQUIPAR ●
+ui	НЕ ХВАТАЕТ  ●	FALTAN ●
+ui	МАКСИМАЛЬНЫЙ РАНГ	RANGO MÁXIMO
+ui	С УР.	NIV.
+ui	УЛУЧШИТЬ  ●	MEJORAR ●
+ui	ДО УЛУЧШЕНИЯ  ●	FALTAN ●
+ui	АПТЕЧКА	BOTIQUÍN
+ui	ГРАНАТА	GRANADA
+ui	ДРОН	DRON
+ui	БРОНЯ	ARMADURA
+ui	МОДУЛЬ	MÓDULO
+ui	БОНУСЫ В ЗАБЕГЕ	BONIFICACIONES
+ui	ВОРОТА	PUERTAS
+ui	Все улучшения открыты	Todas las mejoras
+ui	Шаг   +0,25 с   •   +2 HP	Rango +0,25 s • +2 HP
+ui	Баланс	Saldo
+ui	МАКСИМУМ	MÁXIMO
+ui	С УРОВНЯ	NIVEL
+ui	ЕЩЁ  ●	FALTAN ●
+ui	Лечение	Curación
+ui	Разные ворота за 11,5 с дают +25 монет и +12 заряда.\nВыбери усиление на 4 с во вторых воротах.	Dos puertas en 11,5 s dan 25 monedas y 12 de carga.\nElige el efecto de 4 s en la segunda.
+ui	ЕЩЁ 10 ВИДОВ ВОРОТ	10 PUERTAS MÁS
+ui	ПРЕДМЕТЫ И МОДУЛИ	OBJETOS Y MÓDULOS
+ui	УЛУЧШЕНИЯ НА ВСЮ КАМПАНИЮ	MEJORAS PERMANENTES
+ui	БРОНЕМОДУЛЬ	BLINDAJE
+ui	На старте:	Inicio
+ui	Лида  +10 учтено	Incluye +10 de Lida
+ui	Урон	Daño
+ui	Радиус	Radio
+ui	с в бою\nУрон	s en combate\nDaño
+ui	Защита	Protección
+ui	%\nЩит	%\nEscudo
+ui	КАМПАНИЯ	CAMPAÑA
+ui	ВЫЙТИ	SALIR
+ui	ТЕСТ	TEST
+ui	Пройдено	Superados
+ui	К ФРОНТУ	ACTUAL
+ui	Район закрыт	Distrito bloqueado
+ui	Выберите уровень	Elige un nivel
+ui	Для открытия пройдите уровень	Supera el nivel
+ui	Нажмите на доступный номер в этом районе.	Toca un nivel disponible.
+ui	К ВЫБРАННОМУ УРОВНЮ  •	NIVEL ELEGIDO •
+ui	+ 65% добычи	+ 65% botín
+ui	+ вся добыча	+ todo el botín
+ui	ПОВТОРИТЬ УРОВЕНЬ	REPETIR NIVEL
+ui	ИГРАТЬ УРОВЕНЬ	JUGAR NIVEL
+ui	Звёзды	Estrellas
+ui	ЗАРАБОТАТЬ МОНЕТЫ  •  УР.	GANA MONEDAS • NIV.
+ui	ДОБЫЧА	BOTÍN
+ui	БОСС  •	JEFE •
+ui	ПЕРЕЗАРЯДКА	RECARGA
+ui	ПУСТО	VACÍO
+ui	ПРИЦЕЛЬНЫЙ УДАР  •  ВНЕ ЗОНЫ	GOLPE • A SALVO
+ui	ПРИЦЕЛЬНЫЙ УДАР  •  ← ВЛЕВО	GOLPE • ← IZQUIERDA
+ui	ПРИЦЕЛЬНЫЙ УДАР  •  ВПРАВО →	GOLPE • DERECHA →
+ui	ШИРОКИЙ УДАР  •  ВНЕ ЗОНЫ	BARRIDO • A SALVO
+ui	ШИРОКИЙ УДАР  •  ← ВЛЕВО	BARRIDO • ← IZQUIERDA
+ui	ШИРОКИЙ УДАР  •  ВПРАВО →	BARRIDO • DERECHA →
+ui	ТОКСИН — СМЕНИ ПОЛОСУ	ÁCIDO • CAMBIA DE CARRIL
+ui	↓ ЛЁГКИЙ БЕГ	↓ TROTE
+ui	МАНЁВР ЧЕРЕЗ	LISTO EN
+ui	С	S
+ui	↑ РЫВОК     ↓ ЗАМЕДЛЕНИЕ	↑ IMPULSO     ↓ FRENAR
+ui	БРАТ И СЕСТРА  •	HERMANOS •
+ui	ПИТАТЬ МАЯК	ACTIVAR FARO
+ui	ПИТАТЬ МЕДБЛОК	ACTIVAR CLÍNICA
+ui	ДАЛЕЕ  ›	SIGUIENTE ›
+ui	В МЕНЮ	MENÚ
+ui	К ЗАБЕГУ	SALTAR
+ui	ПАУЗА	PAUSA
+ui	ЗАНОВО	REINICIAR
+ui	КАМПАНИЯ ПРОЙДЕНА	CAMPAÑA COMPLETA
+ui	ПОБЕДА	VICTORIA
+ui	ПОРАЖЕНИЕ	DERROTA
+ui	•   ЗОМБИ	• ZOMBIS
+ui	•   ДОСЬЕ +	• FICHAS +
+ui	ТЕСТ  •  +	TEST • +
+ui	без сохранения	sin guardar
+ui	Добыча	Botín
+ui	за уровень	por nivel
+ui	/ 3    •    Доплата  +	/ 3 • Extra +
+ui	До улучшения оружия не хватает	Necesidades de actualización
+ui	монет. Их можно заработать на пройденном уровне.	más monedas. Rejuego un nivel para ganarlos.
+ui	В Арсенале можно сменить оружие или улучшить его.	Cambiar o actualizar armas en el arsenal.
+ui	СЛЕДУЮЩИЙ УРОВЕНЬ	NIVEL SIGUIENTE
+ui	ПОВТОРИТЬ	REPETIR
+ui	Пригородный рубеж	Frontera urbana
+ui	Кольцевая развязка	Enlace circular
+ui	Линия затопления	Zona inundada
+ui	Грузовые ворота	Portón de carga
+ui	Служебный узел	Cruce de servicio
+ui	Верхние ярусы	Pisos altos
+ui	Выгоревший рынок	Mercado quemado
+ui	Ледяные доки	Muelles helados
+ui	Транзитная линия	Línea de tránsito
+ui	Тихий перрон	Andén silencioso
+ui	Квартал антенн	Barrio de antenas
+ui	Сломанная дамба	Presa rota
+ui	Красный мост	Puente rojo
+ui	Мёртвая станция	Estación muerta
+ui	Левый берег	Orilla izquierda
+ui	След теплотрассы	Red de calefacción
+ui	Карантинный склон	Loma en cuarentena
+ui	Зольный обход	Desvío de ceniza
+ui	Водосброс	Aliviadero
+ui	Терминал связи	Terminal de radio
+ui	Северный проспект	Avenida norte
+ui	Внешние причалы	Muelles externos
+ui	Эстакада сирен	Paso de sirenas
+ui	Брожение канала	Aguas revueltas
+ui	Ржавая миля	Milla oxidada
+ui	Второй периметр	Segundo perímetro
+ui	Чёрные склады	Almacenes negros
+ui	Насосный фронт	Línea de bombeo
+ui	Каменная гряда	Cresta rocosa
+ui	Каскад шлюзов	Esclusas
+ui	Противоток	Contracorriente
+ui	Мост с вырезом	Puente partido
+ui	Отблеск на воде	Reflejos
+ui	Ночной перегон	Paso nocturno
+ui	Обратная волна	Resaca
+ui	Верхняя дамба	Presa superior
+ui	Полоса катеров	Canal de lanchas
+ui	Край паводка	Borde de la crecida
+ui	Огни убежища	Luces del refugio
+ui	Выход к морю	Mar abierto
+ui	КРИКУН • ПОДКРЕПЛЕНИЕ	CREMA • RESPALDO
+ui	ТАРАН • УЙДИ С ЛИНИИ	RAM • MUÉVETE A UN LADO
+ui	ПРЫЖОК • СМЕНИ ПОЛОСУ	SALTAR • CAMBIO DE CARRILES
+ui	Авто	Auto
+ui	Экономия	Ahorro
+ui	Высокое	Alta
+ui	ЭТАЖ 17	PISO 17
+ui	ПОСЛЕ УР.	TRAS NIV.
+ui	МЕДПУНКТ	CLÍNICA
+ui	МАСТЕРСКАЯ	TALLER
+ui	КОМНАТА ЕВЫ	CUARTO DE EVA
+ui	КОМНАТА МАКСА	CUARTO DE MAX
+ui	РАЦИЯ  •  ЖУРНАЛ	RADIO • DIARIO
+ui	После победы на ур.	Tras el nv.
+ui	БЕСЕДЫ С ЛИДОЙ	HABLAR CON LIDA
+ui	БЕСЕДЫ С СЕМЁНОМ	HABLAR CON SEMIÓN
+ui	БЕСЕДЫ	CHARLAS
+ui	ЛИДА   /   МЕДИК	LIDA / MÉDICA
+ui	Аптечка лечит на 10 HP больше	Botiquines +10 HP
+ui	СЕМЁН   /   МЕХАНИК	SEMIÓN / MECÁNICO
+ui	Скидка 10% на модули оружия	10% de descuento en accesorios
+ui	В ЗАБЕГ	CORRER
+ui	Набор	Equipo
+ui	Оружие	Armas
+ui	Комнаты	Salas
+ui	В магазине	Cargador
+ui	патр.	balas
+ui	Отдача слабее на	Menos retroceso
+ui	ПРИМЕРКА	VISTA PREVIA
+ui	Установлено	Instalado
+ui	Уже на оружии	Ya equipado
+ui	Станет доступно на ур.	Disponible en niv.
+ui	Не хватает	Faltan
+ui	мон.	monedas
+ui	Семён уже вычел 10% из цены	Semión ya descontó el 10%
+ui	Установка только на выбранное оружие	Solo para el arma seleccionada
+ui	УСТАНОВЛЕНО	INSTALADO
+ui	ЗАКРЫТО	BLOQUEADO
+ui	УСТАНОВИТЬ   •	INSTALAR •
+ui	РАЗГОВОРЫ	CHARLAS
+ui	ПОСЛЕ УРОВНЯ	TRAS NIVEL
+ui	ЛИДА	LIDA
+ui	СЕМЁН	SEMYON
+ui	В КВАРТИРУ	VOLVER
+ui	Опции	Opciones
+ui	Журнал	Diario
+ui	Улучшения комнат	Mejorar salas
+ui	УР.	NIV.
+ui	Выберите ячейку, затем предмет	Elige un espacio y un objeto
+ui	Качество графики	Calidad gráfica
+ui	Макс	Max
+ui	Ева	Eva
+ui	Нужно 10 побед	Gana 10 veces
+ui	Полевой	Campo
+ui	Стандартный	Normal
+ui	Макс • Ярость, 6 с без перезарядки.\nРывком можно пробить завал.\nЕва • Концентрация, 5 с замедления.\nНавык заряжают убийства и уклонения.\n\nВеди пальцем вбок, чтобы сместиться.\nСвайп вверх — рывок, вниз — замедление.	Max • Furia, 6 s sin recargar.\nUsa el impulso para romper barreras.\nEva • Enfoque, 5 s a cámara lenta.\nElimina o esquiva para cargar la habilidad.\n\nDesliza a los lados para moverte.\nArriba para acelerar, abajo para frenar.
+ui	ГОЛОСА  •  ВЫКЛ.	VOCES RU • NO
+ui	ГОЛОСА  •  ВКЛ.	VOCES RU • SÍ
+ui	НАВЫК	HABILIDAD
+ui	ФОКУС	FOCO
+ui	ОРДА	HORDA
+ui	м    •    СЕРИЯ	m • Racha
+ui	СЛЕВА	IZQ.
+ui	СПРАВА	DER.
+ui	ОПАСНО	PELIGRO
+ui	РЫВОК	IMPULSO
+ui	РИСК	RIESGO
+ui	СПАСЕНИЕ	RESCATE
+ui	КРУШЕНИЕ	CAÍDA
+ui	ДРУГОЙ БОНУС  +	OTRA PUERTA +
+ui	УНИЧТОЖЕНО	BAJAS
+ui	ВЫЖИТЬ В ТЕМНОТЕ	SOBREVIVE A OSCURAS
+ui	ЛУЧШАЯ СЕРИЯ	MEJOR RACHA
+ui	ДИСТАНЦИЯ	DISTANCIA
+ui	СЕРИЯ ПРОЙДЕНА	SERIE COMPLETA
+ui	ЭТАП ПРОЙДЕН	ETAPA SUPERADA
+ui	Монеты  +	Monedas +
+ui	•    Серия	• Serie
+ui	Рубежей пройдено	Puntos de control pasados
+ui	Начался новый день. Доступна новая серия.	Un nuevo día trae una nueva serie.
+ui	Прогресс серии сохранён	Progreso de la serie salvado
+ui	Частые волны   •	Olas extras
+ui	Бонусы  +	Boost +
+ui	Пройдено с медалью	Medalla ganada
+ui	НОВАЯ СЕРИЯ	NUEVA SERIE
+ui	СЛЕДУЮЩИЙ ЭТАП	SIGUIENTE ETAPA
+ui	МУЗЫКА ВЫКЛ.	MÚSICA NO
+ui	МУЗЫКА ТИХО	MÚSICA BAJA
+ui	МУЗЫКА ВКЛ.	MÚSICA SÍ
+story	Баржи вышли в море. Ева вернула детям бумажную рыбу.	Las barcazas salieron al mar. Eva devolvió el pez de papel a los niños.
+story	Макс трижды стукнул по борту. С каждой баржи ответили.	Max golpeó el casco tres veces. Respondieron desde todas las barcazas.
+story	Сигнал для двоих	Una señal para dos
+story	Ева, тихо… Слышишь? Они уже у ограды. Всё, уходим. Дай руку.	Eva, silencio… ¿Oyes eso? Ya están en la valla. Vámonos. Dame la mano.
+story	Макс, смотри… Видишь, там свет? У шлюза. Давай попробуем по рации. Я папину взяла.	Max, mira… ¿Ves esa luz? Junto a la esclusa. Probemos la radio. Traje la de papá.
+story	Маяк горит. Ищем три лодки.	El faro está encendido. Buscamos tres barcos.
+story	Лёд в пути. Дай им сигнал!	El hielo está en camino. ¡Déles una señal!
+story	Третья ещё в тумане!	¡El tercero sigue en la niebla!
+story	Лида, готовь носилки!	Lida, ¡listo la camilla!
+story	Прикрой лодку ремонтников!	¡Cubran el bote de reparación!
+story	Не дай им дойти до медблока!	¡No dejes que lleguen al medblock!
+story	Уведём стаю от барж!	¡Dejemos el paquete de las barcazas!
+story	ЛИДА • ВОЙДИ В ЗОНУ	LIDA • ENTRA EN LA ZONA
+story	СЕМЁН • ВОЙДИ В ЗОНУ	SEMIÓN • ENTRA EN LA ZONA
+story	ЛОДКА • ВОЙДИ В ЗОНУ	BARCA • ENTRA EN LA ZONA
+story	ВАКЦИНА • РЫВОК У МАШИНЫ	VACUNA • IMPULSO JUNTO AL COCHE
+story	Оставим ключ под ковриком?	¿Dejemos la llave bajo la alfombra?
+story	У шлюза кто-то зажёг фонарь.	Alguien encendió una linterna en la cerradura.
+story	К катеру! Слышишь мотор?	¡Al bote! ¿Escuchaste el motor?
+story	В доме свет. И без сети?	Hay luces. ¿Y ninguna red?
+story	Кто-то держит лифт на тросе.	Alguien está sujetando el ascensor en el cable.
+story	Слышишь? За дверью дети.	¿Me oyes? Los niños están afuera.
+story	Тихо. Попробуем постучать.	Silencio. Intentemos tocar.
+story	А где вторая туфля?	¿Dónde está el otro zapato?
+story	Под досками шевелится сеть.	La red se mueve bajo las tablas.
+story	Лида осталась с детьми.	Lida se quedó con los niños.
+story	Почта уходит под воду.	El correo va bajo el agua.
+story	Митя, подай леску!	Mitya, ¡apóyame la línea!
+story	Наверху лает собака.	El perro está ladrando arriba.
+story	На крыше сушат простыни.	Las sábanas secan en el techo.
+story	Буксир зажало у стены.	La tug está sujeta contra la pared.
+story	Ася, открой клетку!	¡Asya, abre la jaula!
+story	Стрелка уже на красном.	La flecha ya está en rojo.
+story	Слышишь, как поёт трос?	¿Puedes oír el cable cantando?
+story	Держи ритм. Считай шаги.	Sigue el ritmo. Cuente los pasos.
+story	Кто-то спрашивает наш адрес.	Alguien está pidiendo nuestra dirección.
+story	Смотри под ноги у рельсов.	Cuidado con los pies por los carriles.
+story	Кружки ещё тёплые.	Las tazas siguen calientes.
+story	Узнаёшь папин почерк?	¿Reconoces la letra de papá?
+story	Семён, где угол схемы?	Semillas, ¿dónde está el ángulo?
+story	Надо освободить стрелку.	Tenemos que liberar al tirador.
+story	На пломбе тот же воск.	La misma cera en el relleno.
+story	Осторожно, там связка ключей.	Cuidado, hay un montón de llaves.
+story	Я помню эту синюю краску.	Recuerdo esa pintura azul.
+story	След из белой глины.	Un rastro de arcilla blanca.
+story	Куда ведут эти следы?	¿Dónde llevan estas pistas?
+story	Тут везли что-то тяжёлое.	Algo pesado iba a llegar.
+story	Врач оставил исправление.	El médico dejó una corrección.
+story	Лида, дай нам свет!	Lida, ¡danos la luz!
+story	Уровень воды упал!	¡El agua está baja!
+story	Печать цела. Нужен нож.	El sello está intacto. Necesito un cuchillo.
+story	Сюда выстраивалась очередь.	Había una línea de línea aquí.
+story	Дай караульному воды.	Dale agua a la guardia.
+story	Куда делся последний ключ?	¿Dónde fue la última llave?
+story	Держись подальше от опор.	Aléjate de los soportes.
+story	Назови девичью фамилию мамы.	Dime el nombre de soltera de tu madre.
+story	Проверь, с кем прошла мама.	Mira con quién estaba tu madre.
+story	Не смотри вниз, иди ко мне.	No mires abajo, ven aquí.
+story	Свет бежит по стене.	La luz está corriendo por la pared.
+story	Лида, запиши позывные.	Lida, anota las señales de llamada.
+story	Ищи санитарную сумку.	Busca la bolsa sanitaria.
+story	Окна залиты воском.	Las ventanas están enceradas.
+story	Дыши через влажную ткань.	Respira por el paño húmedo.
+story	Два выхода затопило.	Dos salidas inundadas.
+story	Их девять. Погоди…	Nueve de ellos. Espera.
+story	В цеху кто-то варит металл.	Alguien está haciendo metal en la tienda.
+story	Помнишь запах её шампуня?	¿Recuerdas el olor de su champú?
+story	Семён, достанешь мотор?	Semyon, ¿puedes coger el motor?
+story	Давай ещё раз, вместе.	Hagámoslo de nuevo, juntos.
+story	Они идут на скрип колёс.	Están en las ruedas.
+story	Не задень растяжку!	¡No toques la camilla!
+story	Кассир всё ещё на посту.	El cajero sigue de servicio.
+story	Покажи ему мамину трость.	Enséñale el bastón de mamá.
+story	Отойди от крыши!	¡Aléjate del techo!
+story	Проверь мелочь в кассе.	Revisa el cambio en la salida.
+story	Митя, принеси тот ключ.	Mitya, trae esa llave.
+story	Семён, переверни карту.	Semyon, voltea el mapa.
+story	Снова мигнуло круглое окно.	La ventana redonda volvió a parpadear.
+story	Бензина почти не осталось.	Casi no queda gasolina.
+story	В темноте идут люди.	La gente camina en la oscuridad.
+story	Лида, отдохни. Я подежурю.	Lida, descansa un poco. Yo lo miraré.
+story	Видишь штамп на ткани?	¿Ves el sello de tela?
+story	Отстегни носилки.	Descompone la camilla.
+story	Прикрой огонь ладонью.	Cubre el fuego con la palma.
+story	Колодец может заменить лёд.	Un pozo puede reemplazar el hielo.
+story	Проверь дверь с той стороны.	Mira la puerta desde ese lado.
+story	Он узнаёт поезд по звуку.	Reconoce el tren por el sonido.
+story	Здесь нужна ещё простыня.	Necesitamos otra hoja.
+story	Койка не пройдёт в дверь.	La cama no entrará por la puerta.
+story	Нам бы ещё пару кружек.	Podríamos usar un par más de tazas.
+story	Послушай рельс.	Escucha el carril.
+story	Лабораторию тоже затопило.	El laboratorio también fue inundado.
+story	Не перепутай колбы.	No confundas los frascos.
+story	Под перроном работает насос.	Hay una bomba corriendo bajo el delantal.
+story	Грузим стекло на дрезину.	Carga el vaso sobre el draught.
+story	Сравни точки на карте.	Compare los puntos en el mapa.
+story	Кто велел уничтожить пробу?	¿Quién te dijo que destruyeras la muestra?
+story	Зачем ему два талона?	¿Por qué necesita dos entradas?
+story	Скорее в зал отправления!	¡Ve al pasillo de salida!
+story	Лида, проверь обе подписи.	Lida, revisa ambas firmas.
+story	Это слишком большой ботинок.	Es demasiado grande.
+story	Поговорим с проводником.	Hablaremos con el guía.
+story	Отдай ему трубку. Я рядом.	Dale el teléfono. Estoy aquí.
+story	Лида, дай сухую ткань.	Lida, dame el paño seco.
+story	Грузовик идёт порожняком.	El camión está vacío.
+story	Держимся за капитаном.	Mantenerse con el capitán.
+story	Шоссе перекрыто. Ищи обход.	La carretera está cerrada. Busca las rondas.
+story	Не дыши паром!	¡No respires el ferry!
+story	Все здесь? Пересчитай.	¿Están todos aquí? Contéalo.
+story	Семён, резак на исходе!	¡Semillas, la cortadora se está acabando!
+story	По коллектору выйдем к докам.	Llevaremos el manifold a los muelles.
+story	Ключ пока оставь у себя.	Mantenga la llave por ahora.
+story	Инна, экономь свет.	Inna, salva las luces.
+story	Кто вышел на нашу частоту?	¿Quién está en nuestra frecuencia?
+story	За решёткой царапают металл.	Hay metal rasguñando detrás de las rejas.
+story	На ступенях кровь.	Hay sangre en los pasos.
+story	Посмотри на школьные снимки.	Mira las fotos de la escuela.
+story	Митя узнал автобус.	Mitya reconoció el autobús.
+story	Из списка вырвали лист.	Una hoja fue sacada de la lista.
+story	Спроси про ночную смену.	Pregunte por el turno nocturno.
+story	Половину автобуса укусили.	La mitad del autobús fue mordido.
+story	Кому несли второй термос?	¿Quién tiene el segundo termo?
+story	Бумагу унесёт ветром!	¡El papel se va a volar!
+story	Уточни время звонка.	Compruebe el tiempo de la llamada.
+story	Держись! Я поймаю.	¡Espera! Lo conseguiré.
+story	Лида, разрежь перчатку.	Lida, corta el guante.
+story	Скажи мне правду.	Dime la verdad.
+story	До поста дойдём по тросу.	Llevaremos el cable al poste.
+story	Проверь пломбы на ампулах.	Revise los rellenos de las ampollas.
+story	Где пришвартована аптека?	¿Dónde está la farmacia amarrada?
+story	Берёмся за привод вместе.	Vamos a llevar el disco juntos.
+story	На палубе белый тент.	Hay un toldo blanco en cubierta.
+story	Свая держит баржу.	El bastón sostiene la barcaza.
+story	Лида, прочти журнал вслух.	Lida, lee la revista en voz alta.
+story	Запишем, сколько у нас минут.	Anotaremos cuántos minutos tenemos.
+story	Просушим рыбку на ветру.	Vamos a secar el pescado en el viento.
+story	Двери холодильника открыты!	¡Las puertas del refrigerador están abiertas!
+story	Зелёный огонёк под трапом.	Luz verde debajo de la escalera.
+story	Глеб, подай лом!	¡Gleb, dame el palanca!
+story	Проверь цвет колпачка.	Revisa el color de la tapa.
+story	Первый укол. Запомни время.	Primer disparo. Recuerda el tiempo.
+story	Опять эта сирена…	Esa sirena otra vez...
+story	Эстакада гнётся!	¡El sobrepaso está doblado!
+story	Я здесь. Сожми мою руку.	Estoy aquí. Aprieta mi mano.
+story	Свет продержится минуту.	Las luces durarán un minuto.
+story	Ответь дальнему берегу.	Responde a la orilla del lejano.
+story	Кто-то выломал ворота.	Alguien rompió la puerta.
+story	Проверь, холодный ли ящик.	Revisa si la caja está fría.
+story	Неси ампулу под курткой.	Coge el frasco bajo tu chaqueta.
+story	Глеб, береги запас!	Gleb, ¡salva la acción!
+story	Пей по глотку. Не спеши.	Bebe un sorbo. Tómate tu tiempo.
+story	Посмотри на руку у локтя.	Mira tu mano del codo.
+story	За стеклом вспышка!	¡Hay un flash detrás del cristal!
+story	Давай вычерпаем воду.	Vamos a buscar agua.
+story	Инна, есть новый анализ?	Inna, ¿hay un nuevo análisis?
+story	Они просят рецепт.	Están pidiendo una receta.
+story	Водоканал за поворотом.	El canal de agua está a la vuelta de la esquina.
+story	Течением прижало к двери.	Está presionado contra la puerta.
+story	Порог уже видно.	El umbral ya es visible.
+story	Дальше нет скоб!	¡No más frenos!
+story	Приглуши этот звон.	Baja el anillo.
+story	Папка под стулом.	La carpeta debajo de la silla.
+story	Здесь часто сидели у окна.	Solían sentarse junto a la ventana.
+story	Включи катушку сначала.	Enciende la bobina primero.
+story	Ножом поддень край.	Animar el borde.
+story	В кинотеатре есть монтажная.	Hay una sala de edición en el cine.
+story	Опять косой надрез.	Otro desgarrador.
+story	Голос становится ближе.	La voz se está acercando.
+story	Оставим имена на столе.	Dejemos los nombres en la mesa.
+story	Рукав выдержит двоих?	¿Sleeve puede sostener dos?
+story	Глеб выводит людей.	Gleb está sacando gente.
+story	Динамик разбудит весь район.	El orador despertará todo el vecindario.
+story	Нос слишком низко.	La nariz es muy baja.
+story	Толкач выходит из воды!	¡El empujador sale del agua!
+story	Послушай запись помедленнее.	Escucha la cinta más despacio.
+story	Сверь номер на фильтре.	Compruebe el número de filtro.
+story	Второй ищи на обходе.	Busquen la segunda ronda.
+story	Сотри ржавчину с таблички.	Saca el tirón de la señal.
+story	Проверь воду, прежде чем пить.	Revisa el agua antes de beber.
+story	Семён нашёл другой ход.	Las semillas encontraron otra manera.
+story	У стены плавают каски.	Los cascos flotan por la pared.
+story	На площадке сломан замок.	La cerradura del set está rota.
+story	Питание возьмём с толкача.	Tomaremos comida del empujón.
+story	Смотри на метки высоты.	Mira los marcadores de altura.
+story	Песня оборвалась…	La canción se rompió...
+story	Принеси запасную лампу.	Consigue una lámpara de repuesto.
+story	Митя, поверни зеркало!	¡Mitya, da vuelta al espejo!
+story	Глеб, бросай петлю!	¡Gleb, tira la nariz!
+story	Ищи задвижку в траве.	Busca la válvula en el césped.
+story	Поставь здесь метку.	Pon una marca aquí.
+story	Режь рукав по шву.	Corta la manga en la costura.
+story	Лида, возьми ещё пробу.	Lida, toma otra muestra.
+story	Освободим место у стены.	Haz espacio para la pared.
+story	Верни морскую частоту.	Devuelve la frecuencia del mar.
+story	Я узнаю этот голос.	Reconozco esa voz.
+story	Идём за маминым катером.	Vamos a buscar el barco de mamá.
+story	Инна, разверни зеркала.	Inna, abre los espejos.
+story	У Глеба остался один фонарь.	Gleb tiene una linterna izquierda.
+story	В стуке длинная пауза.	Hay una larga pausa en el golpe.
+story	Мама, дай нам ориентир!	¡Mamá, danos un punto de referencia!
+story	За катером пена. Тут мелко.	Detrás de la espuma de bote. Es poco profundo.
+story	В сети что-то красное.	Hay algo rojo en línea.
+story	На кольцо можно встать?	¿Puedo quedarme en el ring?
+story	Протяни ей руку!	¡Dale una mano!
+story	Зоя, что в футляре?	Zoe, ¿qué hay en el caso?
+story	Продень нитку сквозь гайки.	Canta las nueces.
+story	Одна полоса на всех.	Un carril para todos.
+story	Держи курс по колоколу.	Mantenga su curso en la campana.
+story	От ворот идёт гул.	Hay un zumbido de la puerta.
+story	Берег пока свободен.	La costa está clara por ahora.
+story	Семён, проверь клеммы!	¡Semyon, mira las terminales!
+story	Маяк гаснет. Что там в море?	El faro sale. ¿Qué hay en el mar?
+story	Сколько продержится холод?	¿Cuánto durará el frío?
+story	Держим связь с обеими баржами.	Estamos en contacto con ambas barcazas.
+story	Спроси у Зои про ремонтников.	Pregúntale a Zoe sobre los reparadores.
+story	Три удара	Tres golpes.
+story	Ева, послушай. Три удара, пауза, ещё два. Папа так стучал, когда забывал ключи.	Eva, escucha. Tres golpes, una pausa, dos más. Papá llamó así cuando olvidó sus llaves.
+story	Хочешь знать, живой ли он? Я собью ритм. Если повторит, значит, слышит.	¿Quieres saber si está vivo? Romperé el ritmo. Si lo hace, lo hace.
+story	В ответ рация отбивает ошибку Евы. Потом шёпот. «Двое. На северный шлюз».	En respuesta, la radio golpea el error de Eva. Entonces susurra. Dos. Al cerramiento norte.
+story	Последний проход	Último pase.
+story	Слышишь? Из каждого окна папин голос зовёт к автобусу. Он там один?	¿Me oyes? Desde cada ventana, la voz de papá llama al autobús. ¿Está solo?
+story	Каждые семь секунд он кашляет в одном и том же месте. Макс, это приманка. К воде!	Cada siete segundos tose en el mismo lugar. Max, es cebo. ¡Al agua!
+story	У пустого автобуса смыкается стая. Из темноты дважды мигает катер.	Un paquete cierra en un autobús vacío. El barco parpadea dos veces por la oscuridad.
+story	Огни катера	Luces de barco
+story	Кидай мне конец! Кто привязал к тросу бумажную рыбку?	¡Tírame el final! ¿Quién ató un pez papel a la cuerda?
+story	Таких папа складывал из старых карт. Разверни. Здесь обведён наш дом.	Eso es lo que papá solía hacer con las cartas viejas. Date la vuelta. Esta es nuestra casa.
+story	За окнами семнадцатого этажа вспыхивает свет. Лифт идёт вниз. В доме нет тока.	Fuera de las ventanas del piso XVII, una luz parpadea. El ascensor está bajando. No hay electricidad en la casa.
+story	С другой стороны	Por otro lado.
+story	Ева, кабина висит на одном тросе. Женщина у тормоза держит его голыми руками!	Eva, la cabina está en un cable. ¡La mujer de los frenos lo sostiene con sus manos desnudas!
+story	Подхвати её! Лида, я открою люк. Сколько там детей?	¡Atrápala! Lida, abriré la escotilla. ¿Cuántos niños hay?
+story	Лида перевязывает ладони. «Пойду с вами». В убежище появился медик. Аптечки дают ещё 10 HP.	Lida está atando sus manos. "Vendré contigo." Un médico apareció en el refugio. Los kits de primeros auxilios le dan otro 10 HP.
+story	Чужой голос	Voz alienígena
+story	У девочки в руках папина рация. Ева, ты же свою не потеряла?	La chica tiene la radio de su padre en su mano. Eva, no perdiste el tuyo, ¿verdad?
+story	Это вторая из пары. Спроси, кто научил её нашему стуку. Только тихо, она боится.	Es el segundo del par. Pregúntale quién le enseñó a tocar. Solo cállate, está asustada.
+story	«Дядя в депо. А мой брат пошёл за ним». Девочка отдаёт Максу бумажную рыбу.	"Uncle al depósito. Y mi hermano fue tras él. La chica le da a Max un pez papel.
+story	Чужая карта	Tarjeta alienígena.
+story	Я развернул рыбку. Это тот же дом, только под водой. Смотри, видна крыша.	Di la vuelta al pez. Es la misma casa, sólo bajo el agua. Mira, puedes ver el techo.
+story	Переверни. Это отражение в канале. Видишь там, у лестницы? Мальчик машет нам!	Date la vuelta. Es un reflejo en el canal. ¿Ves, por las escaleras? ¡El chico nos oleó!
+story	На берегу Лида укутывает обоих. На нижней ступеньке уже по колено воды.	En la orilla, Lida los envuelve a ambos. En el paso inferior ya está arrodillado el agua.
+story	Вода под порогом	Agua bajo el umbral
+story	Два насоса стоят, а третий гонит воду обратно. Нужно реле. Такое было в рации.	Dos bombas se paran, y el tercero bombea el agua de vuelta. Necesito un relé. Estaba en la radio.
+story	Бери из моей. Если папа выйдет на связь, у нас ещё есть вторая.	Llévatelo del mío. Si papá se pone en contacto, tenemos otro.
+story	Насос оживает. Сквозь гул мотора слышно, как по трубе кто-то выбивает три удара.	La bomba está saliendo viva. A través del hum del motor, puedes oír a alguien golpeando tres golpes por la tubería.
+story	Куда идти	¿Dónde ir?
+story	Лида заколотила лестницу до самого пролёта. Если дамба лопнет, с крыши всех не снять.	Lida subió por las escaleras al flyby. Si la presa estalla, no puedes sacar a todos del techo.
+story	За шлюзом две баржи. Держи рацию, я спущусь по внешней лестнице первой.	Hay dos barcazas detrás de la cerradura. Sostén la radio, iré por las escaleras exteriores primero.
+story	Дети выкладывают на крыше из простыней стрелку. Остальным будет видно, куда плыть.	Los niños pusieron una flecha de hojas en el techo. El resto verá adónde ir.
+story	Первый затвор	Primer obturador
+story	Из ящика под створкой опять доносится папин кашель. Через семь секунд повторится.	La tos de mi padre está saliendo de la caja bajo la correa otra vez. Volverá a suceder en siete segundos.
+story	Макс, перережь трос. Иначе к баржам сбежится вся набережная.	Max, corta el cable. De lo contrario, todo el terraplén correrá a los barcaderos.
+story	Динамик падает в воду. На обороте крышки нацарапана частота депо.	El orador cae en el agua. Hay una frecuencia de depósito revoloteada en la parte posterior de la cubierta.
+story	Неизвестная частота	Frecuencia desconocida
+story	Семён, зачем ты записал папин кашель? А потом ещё и голос Аси?	Semyon, ¿por qué grabaste la tos de papá? ¿Y luego la voz de Asi?
+story	Макс, послушай конец. Папа учит его уводить стаю от шлюза. Ася просто смеялась рядом.	Max, escucha el final. Papá le está enseñando a sacar el rebaño de la cerradura. Asya se estaba riendo.
+story	Семён принёс в убежище папины чертежи. В мастерской модули теперь на 10% дешевле.	Semyon trajo los planos de su padre al refugio. En el taller, los módulos son ahora 10% más baratos.
+story	Груз на прощание	Carga de despedida
+story	Ева, смотри. Весь вагон забит чемоданами. А на этом наш адрес.	Eva, mira. El coche está lleno de maletas. Y esta es nuestra dirección.
+story	Это мой. Узнаю кривую ручку. Сколько раз ты её чинил?	Es mío. Reconozco el bolígrafo torcido. ¿Cuántas veces lo has arreglado?
+story	В подкладку вшит ключ. Под вагоном он отпирает люк к насосам.	La llave se coserá en el revestimiento. Bajo el carro, desbloquea la escotilla a las bombas.
+story	Слепой поворот	Un giro ciego.
+story	Семён, здесь обвал. По твоему чертежу мы уже должны стоять на том берегу.	Semyon, hay un colapso. Según tu plan, deberíamos estar de pie en esa orilla.
+story	Макс, отойди от трещины! Я вижу белую линию. Под ней ещё целая балка.	Max, ¡apártate de la grieta! Veo una línea blanca. Hay un rayo debajo.
+story	Семён перекрывает обходной клапан. Гул воды под ногами стихает.	Las semillas superponen la válvula de bypass. El zumbido de agua bajo mis pies está subsidiando.
+story	Письмо под стеклом	Una carta bajo vidrio
+story	Здесь подпись отца. Он проверял эту дамбу за день до аварии.	Aquí está la firma de mi padre. Comprobó esa presa el día antes del accidente.
+story	Он отметил слабые опоры, но никто не перекрыл дорогу. Заберу копию для Лиды.	Observó apoyos débiles, pero nadie bloqueó la carretera. Voy a conseguir una copia para Lida.
+story	Карта опор объясняет, почему нельзя вести баржи через середину канала.	El mapa de los muelles explica por qué las barcazas no pueden ser conducidas a través del centro del canal.
+story	Погасшая вышка	Torre Extinguida
+story	Мы под проводами. Не включай фонарь, у первого пролёта заражённые.	Estamos bajo el cable. No enciendas la linterna, el primer vómito está infectado.
+story	Два фонаря смотрят в стену и один в небо. К антенне ведёт третий.	Dos linternas miran la pared y una al cielo. Un tercio conduce a la antena.
+story	Вышка снова передаёт. Лида собирает сигналы с обоих берегов.	La torre está transmitiendo de nuevo. Lida está recolectando señales de ambos bancos.
+story	Мелкие знаки	Pequeñas señales.
+story	Если включить прожектор, нас увидят все. И те, кто ждёт во дворе, тоже.	Si enciendes el foco de atención, todos nos verán. Y los que están esperando en el patio, también.
+story	Выключи. Проведу их по стене. Три полоски у поворота, четвёртая у самой двери.	Apágalo. Los subiré por la pared. Tres rayas en la esquina, la cuarta en la puerta.
+story	Девочка кладёт ладонь на последнюю метку. «А кто нарисует дорогу тем, кто за нами?»	La chica pone su mano en la última marca. ¿Quién dibujará el camino para los que nos siguen?
+story	Рабочая смена	Cambio de trabajo
+story	Семён восемь дней не выходил из депо. Сегодня впервые попросил смену.	Las semillas no han dejado el depósito durante ocho días. Pedí un turno por primera vez hoy.
+story	У нас есть мотор и чай. Передай ему, что смена уже в пути.	Tenemos un motor y un té. Dile que el turno está en camino.
+story	Мотор везут мимо доков на кабельной тележке.	El motor está atravesado por los muelles en un carro de cable.
+story	Длинная перемычка	Saltador largo
+story	Кабель натянуло между опорами. Если разойдёмся, держи связь по короткой волне.	El cable fue tirado entre los soportes. Si rompemos, manténganse en contacto con una corta longitud de onda.
+story	Под плотиной виден старый карниз. Попробую снять натяжение с другой стороны.	Puedes ver una vieja cornisa bajo la presa. Voy a tratar de quitar la tensión del otro lado.
+story	Силовую линию перекидывают на сухую опору.	La línea de energía se desplaza a un soporte seco.
+story	Семь минут	Siete minutos.
+story	Семён, семь минут. На восьмой глуши генератор и уходи.	Semillas, siete minutos. En la octava esquina, el generador y la salida.
+story	Он уже завёл таймер. Макс, это наш кухонный! Сейчас зазвонит на полгорода.	Ya ha establecido un temporizador. Max, es nuestra cocina! Está a punto de sonar a mitad de camino por la ciudad.
+story	Семён ловит звонок рукавицей. Ремонтники выходят из депо, давясь смехом.	Las semillas atrapan la campana con un mitten. Los reparadores salen del depósito, asfixiándose con risas.
+story	Белый огонь	Fuego blanco.
+story	У домика на гряде белый огонь. Это наш сигнал, но его оставил кто-то другой.	Hay un fuego blanco en la casa. Es nuestra señal, pero alguien más la dejó.
+story	В рации называют моё имя. Скажи им, что мы придём по лестнице, а не к двери.	Me llaman por la radio. Diles que bajamos por las escaleras, no por la puerta.
+story	На гряде находят полевую медсестру Инну. Она знает сухой путь к клинике.	Encontraron a una enfermera de campo, Inna. Sabe la forma seca de ir a la clínica.
+story	Полевой госпиталь	Hospital de campaña
+story	У Инны четыре носилки и один помощник. До причала они не дотянут.	Inna tiene cuatro camillas y un asistente. No van a llegar al muelle.
+story	В перевязочной есть тележка с большими колёсами. Протолкнём по рельсам.	En el vestuario hay un carrito con ruedas grandes. Empuja los carriles.
+story	Госпиталь переносит раненых в бывший диспетчерский блок.	El hospital transporta a los heridos a una antigua unidad de control.
+story	Мёртвый перрон	Deantal muerto.
+story	На перроне всю ночь шёл гул. Я думал, там заводской генератор.	Había un zumbido en el delantal toda la noche. Pensé que era un generador de fábrica.
+story	Это поезд отвечает сирене. Пройди к стрелке до следующего гудка.	Este tren está respondiendo a la sirena. Ve a la flecha antes de la próxima señal.
+story	Заражённые уходят за звуком к тупику. Перрон остаётся свободным.	La gente infectada va a por el sonido hasta un callejón sin salida. Perron sigue libre.
+story	Кто-то сжёг ведомости. Осталась одна копия, под столом. Тут подпись нашего проводника.	Alguien quemó los registros. Queda una copia debajo de la mesa. Aquí está la firma de nuestro guía.
+story	Глеб клялся, что в тот день был с детьми. Зачем ему столько горючего?	Gleb juró que estaba con los niños ese día. ¿Por qué necesita tanto combustible?
+story	Ева прячет ведомость под курткой. На обороте карандашом выведен их домашний адрес.	Eva esconde un disco bajo su chaqueta. En la parte posterior del lápiz se muestra su dirección de casa.
+story	Второй берег	Segunda orilla
+story	С того берега нас видят, но мост держится на одном пролёте.	Podemos ser vistos desde el otro lado, pero el puente permanece en un solo lapso.
+story	Скажи им выходить по одному и не ставить ногу на край. Мы останемся в эфире.	Diles que salgan uno a uno y no pongan su pie en el borde. Nos quedaremos en el aire.
+story	Группа проходит на этот берег. Мост закрывают для тяжёлого груза.	El grupo está llegando a esta orilla. El puente está cerrado a cargas pesadas.
+story	В белом пару	En una pareja blanca
+story	Ева! Ты где? Крикни что-нибудь! Я даже своей руки не вижу.	¡Eva! ¿Dónde estás? ¡Canta algo! Ni siquiera puedo ver mi mano.
+story	Молчи. Слышишь три удара по трубе? Иди на стук. Я у лестницы.	Cállate. ¿Escuchaste tres golpes en la tubería? Ve a llamar. Estoy en las escaleras.
+story	На верхней ступеньке Ева нашла брата. Он спрятал правую руку за спину.	En el primer paso, Eva encontró a su hermano. Escogió su mano derecha detrás de su espalda.
+story	Цена света	El precio de la luz
+story	Я слышу в рации наш адрес. Глеб, это ты им сказал, где мы живём?	Oigo nuestra dirección en la radio. Gleb, ¿les dijiste dónde vivimos?
+story	Подожди, Макс. Он ведёт их к пустому складу. Глеб, если слышишь, стукни дважды.	Espera, Max. Los lleva a un almacén vacío. Gleb, si me oyes, llama dos veces.
+story	Из коллектора отвечают два удара. А в рации кто-то требует назвать настоящий адрес.	El coleccionista responde con dos huelgas. Y en la radio, alguien pide la dirección real.
+story	Часть списка	Parte de la lista
+story	Митя, как вы узнали, что пора лезть в люк? Из автобуса крышу не видно.	Mitya, ¿cómo sabías que era hora de subir a la escotilla? No puedes ver el techo del autobús.
+story	Папа же учил нас этой игре. Три раза постучал по крыше, дважды по стеклу. Дверь открывать нельзя.	Papá nos enseñó este juego. Toqué tres veces en el techo, dos veces en el cristal. No puedes abrir la puerta.
+story	Митя достаёт из ранца список пассажиров. Последний лист вырван вместе со скобами.	Mitya saca una lista de pasajeros de su mochila. La última hoja se desgarra junto con los frenos.
+story	Запись от руки	- Escribir.
+story	Автобус дошёл. В списке нет папы. Он остался проверять задвижки.	El autobús está aquí. Papá no está en la lista. Se quedó para comprobar las válvulas.
+story	Когда доберёмся до его поста, оставим там рацию. Вдруг он ещё придёт.	Cuando lleguemos a su puesto, dejaremos el walkie-talkie. Tal vez vuelva.
+story	Отметку о последнем вызове находят рядом с водосбросом.	La última marca de llamada se encuentra cerca del derrame.
+story	Против течения	Contra la corriente
+story	Ева, не привязывай наши страховки друг к другу. Если я сорвусь, ты не вытащишь обоих.	Eva, no ate nuestro seguro. Si salgo, no puedes sacarlos a los dos.
+story	Ты уже один раз отпустил мою руку. Теперь я решаю. Тяни за трос на счёт три.	Ya me dejaste ir de la mano. Ahora lo estoy decidiendo. Tira el cable en tres.
+story	Макс дотянулся до привода левой рукой. Под рычагом лежала аптечка.	Max llegó a la unidad con su mano izquierda. Había un kit de primeros auxilios bajo la palanca.
+story	Первая баржа	Primera barcaza
+story	Баржа села на сваю. Уведите людей на корму. Я спущусь и выбью обломок.	El barcadero se sentó en la pila. Lleva a los hombres a la popa. Bajaré y destrozaré los restos.
+story	Тебя знобит даже здесь, на солнце. Семён уже натянул трос. Ты скажешь, когда тянуть.	Estás enfriando incluso aquí al sol. Las semillas ya están en la cuerda. Me dirás cuándo tirar.
+story	Свая с хрустом уходит под воду. Баржа с ранеными первой входит в канал.	La pila se arruinó bajo el agua. La barca con los heridos entra primero en el canal.
+story	Открытый микрофон	Micrófono abierto
+story	Ева, я слышал удар у причала. Я ещё могу спуститься. Ответь хоть словом!	Eva, escuché un golpe en el muelle. Todavía puedo bajar. ¡Contéstame con una palabra!
+story	Здесь. Трап рухнул. Макс, сиди с Лидой. Мне осталось открыть холодильник.	Toma. La escalera se derrumbó. Max, siéntate con Lida. Solo tengo que abrir el refrigerador.
+story	Макс держит кнопку рации. Ева слышит, как он пытается ровно дышать.	Max tiene el botón de radio. Eva lo escucha tratando de respirar suavemente.
+story	Головной свет	Luces.
+story	Ева… Сирена. Опять автобус? Мне надо к детям.	Eva... Serena. ¿Otra vez bus? Tengo que ir con los niños.
+story	Дети на борту. Ты со мной, Макс. Смотри на меня. Помнишь, как я стучу?	Los niños están a bordo. Estás conmigo, Max. Mírame. ¿Recuerdas cuando toco?
+story	Семён уводит стаю второй сиреной. Макс сжимает пальцы Евы три раза.	Las semillas llevan al rebaño con una segunda sirena. Max agarra los dedos de Eva tres veces.
+story	Бумажная рыба	Paperfish
+story	Почему у тебя дрожат руки? С первой ампулой ты так не боялась.	¿Por qué te tiemblan tus manos? Con la primera ampolla, no tenías tanto miedo.
+story	Потому что ты опять споришь со мной. Я уже думала, что больше этого не услышу.	Porque estás discutiendo conmigo otra vez. Pensé que nunca lo volvería a escuchar.
+story	Макс завернул ампулу в бумажную рыбку. «Теперь донесу. Заберёшь её у моря».	Max envolvió la ampolla en un pez papel. "Ahora lo reportaré. Tómalo junto al mar."
+story	Мы идём вдоль трубы, а под нами слышно, как пустеют квартиры.	Caminamos por la tubería, y debajo de nosotros se pueden escuchar apartamentos vacíos.
+story	Главное, чтобы по электросети не ударило водой. До сухого пролёта сто шагов.	Lo principal es no golpear la red eléctrica con agua. Cien pasos para secar el salto.
+story	Ток отключают на одном берегу и перебрасывают на резервную линию.	La corriente se apaga en un banco y se transfieren a una línea de respaldo.
+story	Вода идёт обратно. Клапан на этой стороне заклинило песком.	El agua está volviendo. La válvula de este lado está atascada con arena.
+story	Брось мне трос. Когда скажу, тяни через опору, не стой напротив.	Tírame la cuerda. Cuando digo, detenga el apoyo, no se ponga delante de él.
+story	Клапан освобождён, приток воды замедляется.	La válvula se libera, el flujo de agua se está ralentizando.
+story	Радио у окна	Radio por la ventana
+story	Отец держал окна открытыми, чтобы слышать дорогу. Здесь так же.	Mi padre mantuvo las ventanas abiertas para escuchar el camino. Igual aquí.
+story	Слушай паузы. На старых трубах эхо возвращается, живой голос ждёт ответа.	Escucha las pausas. En las viejas trompetas, el eco vuelve, una voz viva espera una respuesta.
+story	За пультом находят последнюю запись отца и действующий переговорный кабель.	Detrás del control remoto, encuentran la última grabación del padre y el cable de comunicación actual.
+story	Последняя смена	Último turno.
+story	На обороте путевого листа папин почерк. «Останусь до последнего автобуса». И всё.	La escritura de papá está en la parte posterior de la tarjeta de viaje. "Me quedaré hasta el último autobús." Eso es todo.
+story	Нет, внизу ещё строчка. «Если будете здесь, оставьте частоту. Я догоню».	No, hay una línea ahí abajo. Si estás aquí, deja la frecuencia. Me pondré al día.
+story	Рация остаётся на посту. На её корпусе выцарапаны три удара и частота барж.	La radio está en servicio. Su casco está rascado con tres golpes y frecuencia de barcaza.
+story	Между баржами	Entre barcazas
+story	Вторая баржа просит пройти первой. У них неисправна помпа, в трюме прибывает вода.	La segunda barcaza pide ir primero. Tienen una bomba de mal funcionamiento, el agua está entrando en el agarre.
+story	Первая встанет у берега. Толкач вытянет вторую, если обе закрепятся.	El primero estará junto a la orilla. El impulsor sacará el segundo si ambos están fijos.
+story	Суда меняются местами. Ремонтная команда подходит к каскаду шлюзов.	Los barcos cambian de lugar. El equipo de reparación se acerca a la cascada de cerradura.
+story	Три створки	Tres solapas.
+story	Воды хватило бы на две створки. Откроем третью только на спаде.	Habría suficiente agua para dos solapas. Sólo abriremos el tercero cuando estemos abajo.
+story	Семён, жди моих трёх ударов. Откроешь правую после того, как погаснет красный свет.	Semyon, espera mis tres golpes. Abre el derecho después de que salga la luz roja.
+story	Каскад пропускает обе баржи. Дальше путь идёт через открытую дамбу.	Cascade extraña ambas barcazas. Luego el camino pasa por una presa abierta.
+story	Первый куплет	Primer verso
+story	Слышала песню? Мама пела её, когда мы боялись грозы. Только в конце она всегда путала слова.	¿Has oído la canción? Mi madre lo cantó cuando teníamos miedo de la tormenta. Al final del día, siempre estaba confundida.
+story	Пусть допоёт. Если это ещё одна запись, я хочу услышать её целиком.	Deja que termine. Si esto es otro disco, quiero oírlo en su totalidad.
+story	Связь обрывается на вдохе. Разведчики берут приёмник и уходят вдоль дамбы.	La conexión se rompe con la inhalación. Los exploradores toman el receptor y se van por la presa.
+story	На запасном ходу	En el respaldo.
+story	Разведчики потеряли винт. Им слышен наш передатчик, но они не видят огни.	Los exploradores perdieron el tornillo. Pueden escuchar nuestro transmisor, pero no pueden ver las luces.
+story	Дай им три коротких вспышки. У них остались вёсла, дотянут до отмели.	Dales tres flashes cortos. Tienen remos, tienen que ir a los bancos.
+story	Разведчики возвращаются. Они нашли сухой подход к последней задвижке.	Los exploradores están regresando. Encontraron un enfoque seco en el último latch.
+story	Укрытие на час	Refugio por una hora.
+story	Дети уснули в каюте. Можно провести всех по дамбе, но придётся их разбудить.	Los niños se quedaron dormidos en la cabaña. Podemos caminar a todos por la presa, pero tendremos que despertarlos.
+story	Не торопись. Мы расчистим путь, а Лида разбудит людей, когда можно идти.	Tómate tu tiempo. Limpiaremos el camino, y Lida despertará a la gente cuando podamos ir.
+story	Временный пост у дамбы переоборудован в пункт посадки.	El puesto temporal de la presa se ha convertido en un punto de aterrizaje.
+story	Чужой стук	Llamado alienígena
+story	Мы зажгли маяк для мамы. А в ответ кто-то опять стучит. Только пауза слишком длинная.	Encendimos un faro para mamá. Y luego alguien llama de nuevo. Sólo la pausa es demasiado larga.
+story	Может, у них просто нет сил? Выключи мотор на минуту. Дай им нас услышать.	¿Quizás no tienen la fuerza? Apaga el motor un minuto. Que nos oigan.
+story	Между ударами слышен детский голос. «Мам, они ещё там?»	La voz de un niño puede ser escuchada entre los golpes. "Mamá, ¿todavía están ahí?"
+story	Ответ с берега	Una respuesta de la orilla
+story	Это не папа. Говорит женщина с ребёнком. У них кончается заряд.	No es papá. Es una mujer con un niño. Se están quedando sin cargo.
+story	Пусть постучит ещё раз и выключит рацию, пока мы не позовём. Идём к ним.	Que vuelva a golpear y apague la radio hasta que llamemos. Vamos.
+story	Из люка поднимают мальчика и его мать. Лида встречает их у трапа.	El niño y su madre son levantados de la escotilla. Lida los conoce en la escalera.
+story	Поворот к морю	Volviendo al mar
+story	У ворот один проход. Если пойдём вместе, нас развернёт поперёк канала.	Hay un pasillo en la puerta. Si vamos juntos, nos convertiremos en el canal.
+story	Глеб, встань у лебёдки. Семён поведёт первую баржу за маминым колоколом.	Gleb, ponte al frente. Semyon liderará la primera barcaza detrás de la campana de mamá.
+story	На берегу зашевелилась вся насыпь. Из-под мостков вылезла рука величиной с весло.	Todo el montículo se movía en la orilla. Desde debajo de los puentes se escabulló una mano del tamaño de un oar.
+story	Последний сигнал	Última señal.
+story	Ева, осталась одна батарея. В тумане три лодки. А у Лиды пять доз, и лёд уже растаял.	Eva, solo queda una batería. Tres barcos en la niebla. Y Lida tiene cinco dosis, y el hielo ya está derretido.
+story	Включишь маяк — я встречу лодки. Спасёшь вакцину — поведём грузовики в темноте. Я с тобой.	Enciende el faro, conoceré los barcos. Si salvas la vacuna, conduciremos los camiones en la oscuridad. Estoy contigo.
+story	Щёлкнуло реле. С мостков на берег выбрался Прародитель. До барж ему осталась одна дорога.	Seguido el relé. Desde los puentes hasta la orilla vino el Progenitor. Sólo hay una manera de llegar a las barcazas.
+ui	Двойной урон	Daño doble
+ui	Ускорение стрельбы	Disparo rápido
+ui	ЩИТ	ESCUDO
+ui	Энергощит	Escudo de energía
+ui	Восстановление здоровья	Recuperación de salud
+ui	МАГНИТ	IMÁN
+ui	Магнит монет	Imán de monedas
+ui	Быстрая перезарядка	Recarga rápida
+ui	Точный огонь против длинных волн	Fuego exacto para las olas largas
+ui	Групповой урон, медленная перезарядка	Daños de la cuervo, recarga lenta
+ui	Огневая поддержка, долгая перезарядка	Fuego de cubierta, recarga larga
+ui	ВЫКЛ.	NO
+ui	ТИХО	BAJA
+ui	ВКЛ.	SÍ
+ui	Язык	Idioma
+ui	АВТО	AUTO
+ui	ЗАКРЫТЬ	CERRAR
+ui	АВТО •	AUTO
+ui	ВКЛ	SÍ
+ui	ВЫКЛ	NO
+ui	БОССЫ	JEFES
+ui	М	M
+ui	ЭКОНОМЬ ПАТРОНЫ	AHORRA MUNICIÓN
+ui	РЫВОК К ГРУЗОВИКУ	CORRE AL CAMIÓN
+ui	ДЕРЖИСЬ В СВЕТЕ ФОНАРЯ	QUÉDATE EN LA LUZ
+ui	М   •   РЕКОРД	M • RÉCORD
+ui	С   •   РЕКОРД	S • RÉCORD
+ui	ИЗ	DE
+ui	•   ЦЕЛЬ	• OBJETIVO
+ui	ПОБЕЖДЕНО БОССОВ	JEFES DERROTADOS
+ui	УБИТО	BAJAS
+ui	ПЕРЕЖИЛИ НОЧЬ	NOCHE SUPERADA
+ui	ПРОЙДЕНО В ТЕМНОТЕ	AVANCE A OSCURAS
+ui	•   РЕКОРД	• RÉCORD
+ui	РУИНЫ МЕГАПОЛИСА	RUINAS URBANAS
+ui	ОГНЕННЫЙ ГОРОД	CIUDAD EN LLAMAS
+ui	ЭВАКУАЦИОННАЯ ЗОНА	ZONA DE EVACUACIÓN
+story	НА ДРУГОМ КОНЦЕ	AL OTRO LADO.
+story	ДВЕ ТУФЛИ	DOS ZAPATOS.
+story	ЧАС ТИШИНЫ	HORA DE SILENCIO
+story	БЕЛАЯ НИТКА	HILO BLANCO
+story	МЕСТО В АВТОБУСЕ	ASIENTO DE AUTOBÚS.
+story	У ЧЕРТЫ	LA LÍNEA.
+story	БОЛЬШЕ ТРЁХ	MÁS DE TRES.
+story	МАЛЕНЬКИЙ ПАССАЖИР	UN PEQUEÑO PASAJERO.
+story	УЖИН	CENA.
+story	ЛИШНИЙ ХОД	MOVILIDAD ADICIONAL
+story	ПОД СТЕКЛОМ	BAJO EL VIDRIO
+story	ДВА БИЛЕТА	DOS ENTRADAS.
+story	ОБОРОТ СХЕМЫ	CAMBIO DE RUMBO DEL PLAN
+story	ЗАПАСНОЙ МОТОР	MOTOR DE REPUESTO.
+story	ПОСЛЕДНИЙ АВТОБУС	ÚLTIMO AUTOBÚS.
+story	ЗВОН С ВОДЫ	ANILLO DEL AGUA
+story	ДВА КОРОТКИХ	DOS CORTOS DOS.
+story	ПОСЛЕ ТУМАНА	DESPUÉS DE LA NIEBLA
+story	СМЕНА СДАНА	CAMBIO.
+story	НА ПАЛУБЕ	EN CUBIERTA.
+story	УПРЯМЫЙ ВИНТ	UN TORNILLO ESTÚPIDO.
+story	ВТОРОЙ СИГНАЛ	SEGUNDA SEÑAL.
+story	В ОТКРЫТОЙ ВОДЕ	EN AGUA ABIERTA.
+story	РАДИО В НАСОСНОЙ	RADIO DE LA ESTACIÓN
+story	ДВА ПАССАЖИРА	DOS PASAJEROS
+story	ВОДА НА ЛЕСТНИЦЕ	ESCALERAS INUNDADAS
+story	КЛЕТКА НА ВОДЕ	JAULA FLOTANTE
+story	ЧЕЛОВЕК В ДЕПО	EL HOMBRE DEL DEPÓSITO
+story	ПОТЕРЯННЫЙ БАГАЖ	EQUIPAJE PERDIDO
+story	ТРОСТЬ БЕЗ НАБОЙКИ	EL BASTÓN GASTADO
+story	КАРАУЛЬНАЯ	LA GARITA
+story	ВЫШКА	LA TORRE
+story	ШКОЛЬНЫЙ ДВОР	PATIO DE ESCUELA
+story	ЧУЖАЯ СМЕНА	OTRO TURNO
+story	БИЛЕТЫ	BILLETES
+story	ОТСЧЁТ	CUENTA ATRÁS
+story	СЕСТРИНСКИЙ ПОСТ	ENFERMERÍA
+story	ЧЕТЫРЕ КОЙКИ	CUATRO CAMAS
+story	ПРОБЫ	MUESTRAS
+story	ДВА ЭКЗЕМПЛЯРА	DOS COPIAS
+story	СДЕЛКА	EL TRATO
+story	НА ПЕСКЕ	EN LA ARENA
+story	ЦЕНА АДРЕСА	PRECIO DE UNA DIRECCIÓN
+story	ЧЁРНАЯ НИТКА	HILO NEGRO
+story	СПИСОК	LA LISTA
+story	ТЕЧЕНИЕ	LA CORRIENTE
+story	СОРОК ВОСЕМЬ ЧАСОВ	48 HORAS
+story	ХОЛОДНАЯ ЦЕПЬ	CADENA DE FRÍO
+story	ПЕРВАЯ ДОЗА	PRIMERA DOSIS
+story	ЛЕДЯНОЕ СТЕКЛО	CRISTAL HELADO
+story	УТРО МАКСА	LA MAÑANA DE MAX
+story	ОБРАТНАЯ ТЯГА	CONTRATIRO
+story	ОТКРЫТОЕ ОКНО	VENTANA ABIERTA
+story	ПЛЁНКА	LA CINTA
+story	ГОРОД ГОВОРИТ	HABLA LA CIUDAD
+story	ТРИ НОМЕРА	TRES NÚMEROS
+story	ОБХОД	EL DESVÍO
+story	НА ВЁСЛАХ	A REMO
+story	БАКЕН	LA BOYA
+story	ПУТЕВОЙ ОГОНЬ	LUZ DE GUÍA
+story	ДРУГАЯ СЕМЬЯ	OTRA FAMILIA
+story	ОДНА ПОЛОСА	UN SOLO CARRIL
+story	ОДНА БАТАРЕЯ	UNA BATERÍA
+story	ЛИФТ ВСЁ ЕЩЁ ДВИЖЕТСЯ.	EL ASCENSOR SIGUE EN MOVIMIENTO.
+story	АСЯ НАЗВАЛА БРАТА МИТЕЙ.	ASYA NOMBRÓ A SU HERMANO MITEI.
+story	МАКС НЫРНУЛ ПОД НАСТИЛ.	MAX SE INMERSO BAJO EL SUELO.
+story	ШЛЮЗ ПОМЕЧЕН КАК СУХОЙ.	LA CERRADURA ESTÁ MARCADA SECA.
+story	СЕМЁН СПРЯТАЛ ГЛАЗА.	LAS SEMILLAS OCULTABAN SUS OJOS.
+story	МИТЯ ПРОЛЕЗ ПОД РЫЧАГОМ.	MITYA SE PUSO BAJO LA PALANCA.
+story	ВОСК ЕЩЁ МЯГКИЙ.	LA CERA SIGUE SIENDO SUAVE.
+story	ЗА ДЫМОМ ИСЧЕЗЛИ БАРЖИ.	LAS BARCAZAS DESAPARECIERON DETRÁS DEL HUMO.
+story	ПРОПУСК ВЫДАН НА ДВОИХ.	PASO EMITIDO PARA DOS.
+story	ОСТАЛСЯ РИСУНОК АНТЕННЫ.	AÚN HAY UN DIBUJO DE LA ANTENA.
+story	В СТОЛОВОЙ ЗАСТЫЛ ВОСК.	EL CERA SE CONGELÓ EN EL COMEDOR.
+story	ДВА УЖЕ ПОД ВОДОЙ.	DOS YA ESTÁN BAJO EL AGUA.
+story	ЗА НИМИ ЯВИЛСЯ ДЕСЯТЫЙ.	EL DÉCIMO VINO TRAS ELLOS.
+story	У ПЛАТКА ОТОРВАН УГОЛОК.	EL PAÑUELO TIENE SU ESQUINA ARRANCADA.
+story	МОТОР ЛЕЖИТ ПОД ТАЛЬЮ.	EL MOTOR ESTÁ BAJO EL TALUM.
+story	МИТЯ ПРИНЁС НАПИЛЬНИК.	MITYA TRAJO UN ARCHIVO.
+story	ВАЛ НАКОНЕЦ ПОВЕРНУЛСЯ.	EL VAL FINALMENTE SE VOLVIÓ.
+story	В КАЖДОЙ СПРЯТАНА ГАЙКА.	HAY UNA NUEZ EN CADA UNO.
+story	МАКС СНЯЛ ИХ ПО ОДНОЙ.	MAX LOS TOMÓ UNO A LA VEZ.
+story	СЕМЁН ВЕЛЕЛ ЛЕЧЬ НА ПОЛ.	SEEDS TE DIJO QUE TE ACOSTARAS EN EL SUELO.
+story	ТОПЛИВА ОСТАЛОСЬ НА ДНЕ.	EL COMBUSTIBLE SE QUEDÓ EN LA PARTE INFERIOR.
+story	СЕМЁН ЗАВЁЛ СЕКУНДОМЕР.	SEMYON PUSO EL CRONÓMETRO.
+story	У ЛИДЫ ДРОЖАТ ПАЛЬЦЫ.	LOS DEDOS DE LIDA ESTÁN TEMBLANDO.
+story	ДВЕ ПРОБИРКИ РАЗБИТЫ.	DOS TUBOS ESTÁN ROTOS.
+story	ПОД НЕЙ БЕЛАЯ ФОЛЬГА.	HAY UNA LÁMINA BLANCA DEBAJO.
+story	МАКС ЗАЖЁГ ЕЁ ЗА КАМНЕМ.	MAX LO ENCENDIÓ DETRÁS DE UNA ROCA.
+story	ЕВА ДВАЖДЫ НАЗВАЛА СЕБЯ.	EVA SE NOMBRÓ DOS VECES.
+story	МАМА ОСТАВИЛА ЕЙ КЛЮЧ.	MAMÁ LE DEJÓ LA LLAVE.
+story	У ИННЫ РАНЕНЫЙ МАШИНИСТ.	INNA TIENE UN CONDUCTOR HERIDO.
+story	ПИЛИ ПО ОЧЕРЕДИ У ОКНА.	NOS TURNAMOS PARA BEBER EN LA VENTANA.
+story	ЗА ОКНОМ ПУСТЫЕ ПУТИ.	HAY CAMINOS VACÍOS AFUERA.
+story	МАКС ПОБЕЖАЛ ЗА КЛЮЧОМ.	MAX CORRIÓ PARA CONSEGUIR LA LLAVE.
+story	НА НЕЙ МЫ ЕЩЁ ДЕТИ.	AÚN SOMOS NIÑOS.
+story	РЯДОМ ДВЕ КОЛБЫ ИЗ РЕКИ.	HAY DOS FRASCOS DEL RÍO.
+story	ОБЕ ВЗЯТЫ В ОДИН ЧАС.	AMBOS TOMADOS EN LA MISMA HORA.
+story	ОДИН НА СУХОЙ ПАЁК.	UNO PARA UNA RACIÓN SECA.
+story	БЕЖИМ В ЗАЛ ОТПРАВЛЕНИЯ.	VAMOS A LA SALA DE SALIDA.
+story	ЕВА ДАЛА ЕМУ НАШУ РАЦИЮ.	EVA LE DIO NUESTRO WALKIE-TALKIE.
+story	В ЕГО ФАРАХ ВИДНЫ ТОЛПЫ.	HAY MULTITUDES EN SUS FAROS.
+story	ВНУТРИ ЕЩЁ ТЛЕЕТ УГОЛЬ.	TODAVÍA HAY CARBÓN QUE SE ESTÁ MOVIENDO DENTRO.
+story	ПАР ОБЖИГАЕТ ГЛАЗА.	STEAM TE QUEMA LOS OJOS.
+story	МАКС ОТПУСКАЕТ РУКУ ЕВЫ.	MAX DEJA IR LA MANO DE EVA.
+story	ПРОВОДНИК ОСТАЛСЯ ВНИЗУ.	EL DIRECTOR SE QUEDÓ ABAJO.
+story	АСЯ МЕШАЕТ ЕЙ ПРОЙТИ.	ASYA ESTÁ IMPIDIENDO QUE PASE.
+story	У ОДНОЙ ОТОРВАН ХВОСТ.	UNO DE ELLOS TIENE COLA.
+story	ЕВА ОБВОДИТ ИХ ГРАФИТОМ.	EVA LOS ESTÁ GRAFIANDO.
+story	ИННА ЭТО ТОЖЕ ВИДЕЛА.	INNA TAMBIÉN LO VIO.
+story	ЕМУ НЕ УСПЕЛИ ОТВЕТИТЬ.	NO TENÍA TIEMPO PARA RESPONDER.
+story	ЕГО ПАЛЬЦЫ НЕ СГИБАЮТСЯ.	SUS DEDOS NO SE DOBLAN.
+story	«ЗАЧЕМ ТЫ МОЛЧАЛ?»	"¿POR QUÉ NO DIJISTE NADA?"
+story	ТЕПЕРЬ СЕМЬ.	AHORA SIETE.
+story	МАКС ЗАКАТАЛ РУКАВ.	MAX SE PUSO EN LA MANGA.
+story	РЫБКА НАМОКЛА ОТ ПОТА.	EL PEZ SE MOJÓ CON SUDOR.
+story	ЕВА СПУСКАЕТСЯ ОДНА.	EVA ESTÁ BAJANDO SOLA.
+story	ДО РУЧКИ ВСЕГО ПОЛШАГА.	ES SÓLO MEDIO PASO PARA EL MANGO.
+story	НОМЕРА ПОЧТИ СТЁРЛИСЬ.	LAS HABITACIONES CASI SE HAN IDO.
+story	ТАКИЕ ЕСТЬ НА САМОМ ДНЕ.	HAY ESOS EN EL FONDO.
+story	ВДАЛИ ГУДИТ СИРЕНА.	LA SIRENA ESTÁ ZUMBIDA EN LA DISTANCIA.
+story	ГЛЕБ БЕРЁТ ВТОРУЮ РАЦИЮ.	GLEB TOMA LA SEGUNDA RADIO.
+story	МЕДИ ХВАТИЛО С ЗАПАСОМ.	COPPER ERA SUFICIENTE.
+story	МАКС СНОВА УЗНАЛ СЕСТРУ.	MAX RECONOCIÓ A SU HERMANA OTRA VEZ.
+story	РАЗДЕЛИТЬ ДОЗЫ НЕЛЬЗЯ.	NO PUEDES DIVIDIR LAS DOSIS.
+story	ИННА СЧИТАЕТ ДО ДЕСЯТИ.	INNA CUENTA HASTA DIEZ.
+story	МЫ ВСЁ ЕЩЁ СЛЫШИМ МОТОР.	AÚN PODEMOS ESCUCHAR EL MOTOR.
+story	ИЗ СТЕНЫ ХЛЫНУЛА ВОДА.	AGUA DERRAMADA FUERA DE LA PARED.
+story	ВТОРОЙ СДЕЛАЛ К СЕСТРЕ.	EL OTRO FUE A MI HERMANA.
+story	МАКС ПОДДЕЛ ЕГО БАГРОМ.	MAX FINGE SU EQUIPAJE.
+story	ЗА ШТОРОЙ ЛЕЖИТ КАТУШКА.	HAY UNA BOBINA DETRÁS DE LA CORTINA.
+story	НА КАТУШКЕ ГУЛ И ЗВОНОК.	HAY UN HUM Y UNA CAMPANA EN LA BOBINA.
+story	ОСТАЛСЯ АДРЕС МОНТАЖНОЙ.	AÚN HAY UNA DIRECCIÓN DE EDICIÓN.
+story	ГОЛОС ПОДХОДИТ БЛИЖЕ.	LA VOZ SE ACERCA.
+story	БАРЖИ ВЕРНУЛИСЬ ЗА НАМИ.	LAS BARCAZAS HAN VUELTO PARA NOSOTROS.
+story	НОС СИДИТ СЛИШКОМ НИЗКО.	LA NARIZ ESTÁ MUY BAJA.
+story	ИЗ ТРУБЫ РАЗДАЛСЯ СВИСТ.	UN SILBATO VINO DE LA CHIMENEA.
+story	ПОД НАМИ ДРОГНУЛА ВОДА.	EL AGUA SE ESTREMECIÓ DEBAJO DE NOSOTROS.
+story	И ТРИ КОРОТКИЕ НАСЕЧКИ.	Y TRES INCISIONES CORTAS.
+story	К РЕМЕШКУ ПРИВЯЗАН КЛЮЧ.	LA LLAVE ESTÁ ATADA A LA CORREA.
+story	ИЗ НЕЁ ВЫНУЛИ БАТАРЕЮ.	LA BATERÍA FUE SACADA DE ELLA.
+story	К ВИНТУ ПРИБИЛО КАНАТ.	UNA CUERDA FUE CLAVADA AL TORNILLO.
+story	ТАМ КТО-ТО МАШЕТ ВЕСЛОМ.	HAY ALGUIEN QUE ESTÁ AGITANDO UN REMO.
+story	ВТОРОЙ УДЕРЖИВАЕТ КАНАТ.	EL OTRO SOSTIENE LA CUERDA.
+story	ЕВА СПУСКАЕТСЯ ПО ЦЕПИ.	EVA ESTÁ BAJANDO POR LA CADENA.
+story	ЧЕРЕЗ МИНУТУ МЕЛ СМЫЛО.	EN UN MINUTO, LA TIZA SE LAVÓ.
+story	РАМА ЛЕГЛА НА МЕСТО.	RAMA SE HA IDO.
+story	РАЗ, ВТОРОЙ, ТРЕТИЙ.	UNO, DOS, TRES.
+story	МАКС ПРОШЕПТАЛ «МАМ».	MAX SUSURRÓ "MÁ".
+story	ЛЕВ ОТВЕЧАЕТ ЕМУ ВО СНЕ.	EL LEÓN LE RESPONDE EN SU SUEÑO.
+story	У ПЕРВОГО СКОЛОТЫ КРАЯ.	EL PRIMERO TIENE VENTAJA.
+story	ЗНАЧИТ, ЭТО ЖИВОЙ ВЫЗОВ.	ASÍ QUE ES UN DESAFÍO EN VIVO.
+story	ПОД НИМИ РЖАВАЯ СЕТКА.	HAY UNA RED OXIDADA DEBAJO.
+story	МЫ ОПИСАЛИ ЕГО ПО РАЦИИ.	LO DESCRIBIMOS EN LA RADIO.
+story	ЖЕНЩИНУ ЗОВУТ ЗОЯ.	EL NOMBRE DE LA MUJER ES ZOE.
+story	МАКС ПРОСИТ ЕЩЁ МИНУТУ.	MAX PIDE OTRO MINUTO.
+story	СЕМЁН ОПУСКАЕТ СХОДНИ.	LAS SEMILLAS ESTÁN BAJANDO LAS CONGREGACIONES.
+ui	МИНА	MINA
+ui	НАПАЛМ	NAPALM
+ui	РАЗРЯД	DESCARGA
+ui	АДРЕНАЛИН	ADRENALINA
+ui	ТУРЕЛЬ	TORRETA
+ui	БАРЬЕР	BARRERA
+ui	РАКЕТА	MISIL
+ui	РОБОТ	ROBOT
+ui	АВИАУДАР	ATAQUE AÉREO
+ui	ЦЕПЬ	CADENA
+ui	ВОССТАНАВЛИВАЕТ ЗДОРОВЬЕ	SALUD DE LAS RETRACTORES
+ui	ВЗРЫВ ПЕРЕД ГЕРОЕМ	EXPLOTES POR DELANTE
+ui	ВОЗДУШНАЯ ПОДДЕРЖКА	APOYO AÉREO
+ui	ВЗРЫВ СЗАДИ И ОТРЫВ ОТ ОРДЫ	LA CULPA DETRÁS DE TI PARA ESCAPAR DE LA HORDA
+ui	ПОДЖИГАЕТ ПОЛОСУ НА 6 С	SE PONE UN CARRIL EN LLAMAS DURANTE 6 S
+ui	ОГЛУШАЕТ БЛИЖАЙШИХ ВРАГОВ НА 3 С	IMPRESIONANTES ENEMIGOS CERCANOS PARA 3 S
+ui	БЫСТРЕЕ БЕГ И ПЕРЕЗАРЯДКА НА 6 С	CORRIDAS Y RECARGAS MÁS RÁPIDAS PARA 6 S
+ui	ПРИКРЫВАЕТ ВЫБРАННУЮ ПОЛОСУ 10 С	CUBRE UN CARRIL PARA 10 S
+ui	ПОГЛОЩАЕТ УРОН 9 С	BLOQUEO DE DAÑO PARA 9 S
+ui	ВЗРЫВ У БЛИЖАЙШЕЙ ЦЕЛИ	DESACELERA EL OBJETIVO MÁS CERCANO
+ui	СПУТНИК С ИМПУЛЬСНОЙ ПУШКОЙ НА 16 С	COMPAÑERO DE PISTOLA DE PULSO PARA 16 S
+ui	ТРИ УДАРА ПО ШИРИНЕ ДОРОГИ	TRES HUELGAS A TRAVÉS DE LA CARRETERA
+ui	МОЛНИЯ ПО ПЯТИ ЦЕЛЯМ	EL RAYO ALCANZA CINCO OBJETIVOS
+ui	БЕСКОНЕЧНЫЙ БЕГ	SIN FIN
+ui	ВЫЖИВАНИЕ	SUPERVIVENCIA
+ui	ОХОТА НА БОССОВ	CAZA DE JEFES
+ui	НОЧНОЙ КОШМАР	PESADILLA
+ui	ПОСЛЕДНИЙ МАГАЗИН	ÚLTIMO CARGADOR
+ui	ИСПЫТАНИЕ ДНЯ	RETO DIARIO
+ui	СОБИРАЙ ЗВЁЗДЫ	COLECCIONISTA ESTRELLAS
+ui	РУБЕЖИ КАЖДЫЕ 1000 М	PUNTOS DE CONTROL CADA 1000 M
+ui	УДЕРЖИСЬ ДО ОТБОЯ	MANTENGA LA CALMA HASTA QUE TODO ESTÉ CLARO
+ui	ТРИ ВОЛНЫ БОССОВ	TRES OLAS JEFE
+ui	ДЕРЖИСЬ В ЛУЧЕ ФОНАРЯ	QUÉDATE EN EL HAZ
+ui	ИЩИ ГРУЗОВИКИ	BUSCA CAMIONES
+ui	СПАСАЙ ГРУППЫ	GRUPOS DE RESCATE
+ui	НОВАЯ ЦЕЛЬ КАЖДЫЙ ДЕНЬ	NUEVO OBJETIVO TODOS LOS DÍAS
+ui	ПРАРОДИТЕЛЬ	PROGENITOR
+ui	УБЕЙ	MATAR
+ui	ВРАГОВ	ENEMIGOS
+ui	ВЫЖИВИ В ТЕМНОТЕ	SOBREVIVE EN LA OSCURIDAD
+ui	СЕРИЯ ИЗ	ESTRÉPIDO
+ui	УБИЙСТВ	MATAS
+ui	УНИЧТОЖЬ	DEFEAT
+ui	ПОБЕДИ БЕЗ АПТЕЧЕК	GANAR SIN MEDKITS
+ui	ЗАБЕРИ ГРУЗ НА РЫВКЕ	DASH PARA CONSEGUIR SUMINISTROS
+ui	СПАСИ ВСЕ ГРУППЫ	RESCATE A TODOS LOS GRUPOS
+ui	ОБЫЧНЫЙ	NORMAL
+ui	КРИКУН	GRITÓN
+ui	ПРЫГУН	SALTADOR
+ui	ВЗРЫВНОЙ	EXPLOSIVO
+ui	ОХОТНИК	CAZADOR
+ui	ПАРАЗИТ	PARÁSITO
+ui	ЗАЩИТНИК	GUARDIÁN
+ui	НОЧНОЙ	SOMBRA
+ui	РЕГЕНЕРАТОР	SANADOR
+ui	ТАРАН	ARIETE
+ui	ИНКУБАТОР	NIDO
+ui	СЛЕДИТЕ ЗА ДИСТАНЦИЕЙ	MANTENGA SU DISTANCIA
+ui	ПРИЗЫВАЕТ ДВУХ БЕГУНОВ	LLAMA A DOS CORREDORES
+ui	ПРЫГАЕТ В ОТМЕЧЕННУЮ ПОЛОСУ	SALTA EN EL CARRIL MARCADO
+ui	ВЗРЫВАЕТСЯ РЯДОМ. УБИВАЙТЕ ИЗДАЛИ	SE EXPLOTA DE CERCA. DISPARA DESDE LEJOS.
+ui	УПРЕЖДАЕТ СМЕЩЕНИЕ ГЕРОЯ	PREDECIRÁ SU PRÓXIMO MOVIMIENTO
+ui	ПРИ РАНЕНИИ ЗАМЕДЛЯЕТ БЕГ	TE ACELERA EL GOLPE
+ui	СНИЖАЕТ УРОН ПО СОСЕДЯМ	PROTEGE ENEMIGOS CERCANOS
+ui	В ТЕМНОТЕ БЕЖИТ БЫСТРЕЕ	MÁS RÁPIDO EN LA OSCURIDAD
+ui	ПОСТЕПЕННО ЛЕЧИТСЯ	SANA CON EL TIEMPO
+ui	ФИКСИРУЕТ ПОЛОСУ И РАЗГОНЯЕТСЯ	CERRADURAS Y CARGOS
+ui	ПОСЛЕ ГИБЕЛИ ВЫПУСКАЕТ ПОЛЗУНОВ	LIBERA A LOS RASTREADORES DE LA MUERTE
+ui	ОРУЖЕЙНАЯ	ARMARIO
+ui	РАДИОСТАНЦИЯ	RADIO
+ui	СКЛАД	ALMACENAMIENTO
+ui	ТРЕНИРОВКА	CAPACITACIÓN
+ui	ГАРАЖ	GARAJE
+ui	ЛАБОРАТОРИЯ	LAB
+ui	+3% УРОНА	+3% DE DAÑO
+ui	+1 ЗАРЯД СПЕЦИНСТРУМЕНТА	+1 CARGA DE HERRAMIENTA
+ui	+5% ДОБЫЧИ	+5% DE BOTÍN
+ui	+1 АПТЕЧКА	+1 MEDKIT
+ui	+8% ЗАРЯДА НАВЫКА	+8% DE LA HABILIDAD
+ui	+4 М ОТРЫВА ОТ ОРДЫ	+4 M DE DISTANCIA DE HORDA
+ui	+2 С УСИЛЕНИЯ ВОРОТ	+2 S DE IMPULSO DE PUERTA
+ui	ПРИЦЕЛ	MIRA
+ui	ГЛУШИТЕЛЬ	SILENCIADOR
+ui	КОМПЕНСАТОР	COMPENSADOR
+ui	СТВОЛ	CAÑÓN
+ui	БОЕПРИПАСЫ	MUNICIÓN
+ui	РУКОЯТКА	EMPUÑADURA
+ui	ЛАЗЕР	LÁSER
+ui	+6% КРИТ. ПОПАДАНИЙ	+6% DE IMPACTOS CRÍTICOS
+ui	+25% ПАТРОНОВ С ОКРУГЛЕНИЕМ ВВЕРХ	+25% DE MUNICIÓN, REDONDEADA
+ui	ТИШЕ ВЫСТРЕЛЫ, ОТРЫВ ОТ ОРДЫ РАСТЁТ БЫСТРЕЕ	DISPAROS MÁS SILENCIOSOS, ESCAPE MÁS RÁPIDO DE LA HORDA
+ui	ОТДАЧА СЛАБЕЕ НА 46%	46% MENOS RETROCESO
+ui	+8% УРОНА	+8% DE DAÑO
+ui	+12% ПО БРОНЕ	+12% VS ARMADURA
+ui	ПЕРЕЗАРЯДКА БЫСТРЕЕ НА 12%	12% MÁS RÁPIDO RECARGAS
+ui	+4% КРИТ. ПОПАДАНИЙ	+4% DE IMPACTOS CRÍTICOS
+ui	ОБЫЧНОЕ	COMUNES
+ui	УЛУЧШЕННОЕ	MEJORADO
+ui	РЕДКОЕ	RARA
+ui	ЭПИЧЕСКОЕ	ÉPICA
+ui	ЛЕГЕНДАРНОЕ	LEGENDARY
+ui	ЭКСПЕРИМЕНТАЛЬНОЕ	EXPERIMENTAL
+ui	ТРОЙНОЙ УРОН ЗА 15 HP	DAÑO TRIPLE POR 15 HP
+ui	БЕЗ РАСХОДА ПАТРОНОВ	MUNICIÓN INFINITA
+ui	КРИТИЧЕСКИЕ ПОПАДАНИЯ	GOLPES CRÍTICOS
+ui	ЗАЖИГАТЕЛЬНЫЕ ПУЛИ	BALAS INCENDIARIAS
+ui	ЗАМОРОЗКА	CONGELACIÓN
+ui	РАЗРЫВНЫЕ ПУЛИ	BALAS EXPLOSIVAS
+ui	ЛЕЧЕНИЕ ЗА УБИЙСТВА	CURA AL MATAR
+ui	РИКОШЕТ	REBOTE
+ui	ДВОЙНЫЕ МОНЕТЫ	MONEDAS DOBLES
+ui	ЗАМЕДЛЕНИЕ ВРАГОВ	RALENTIZA ENEMIGOS
+ui	ПОД НОГАМИ ТРЕЩИНЫ. ОБОЙДИ ПРОВАЛ!	¡GRIETAS EN LA CALZADA! ¡ESQUIVA EL HUECO!
+ui	ВЕРТОЛЁТ ПАДАЕТ! УХОДИ В СТОРОНУ!	¡CAE UN HELICÓPTERO! ¡APÁRTATE!
+ui	СЛЫШИШЬ ШИПЕНИЕ? ОТ МАШИНЫ ПОДАЛЬШЕ!	¿OYES EL SILBIDO? ¡ALÉJATE DEL COCHE!
+ui	ДВОЕ У ОБОЧИНЫ. ПРИКРОЮ!	¡DOS EN EL ARCÉN! ¡TE CUBRO!
+ui	ВПЕРЕДИ БЛОКПОСТ. ИЩИ ПРОХОД.	CONTROL ADELANTE. BUSCA UNA SALIDA.
+ui	ВИЖУ ЧЕЛОВЕКА! БЕГИ К ЗЕЛЁНОМУ КРЕСТУ.	¡VEO A ALGUIEN! CORRE A LA CRUZ VERDE.
+ui	ДОГОНИ ГРУЗОВИК РЫВКОМ В ЗОНЕ!	¡USA EL IMPULSO JUNTO AL CAMIÓN!
+ui	ОНИ УЖЕ ЗА СПИНОЙ. УСКОРЬСЯ!	¡LOS TIENES DETRÁS! ¡ACELERA!
+ui	СВЕТ ПРОПАЛ. ДЕРЖИСЬ В ЛУЧЕ ФОНАРЯ.	SIN LUZ. SIGUE EL HAZ DE LA LINTERNA.
+ui	СПРАВА ПРИПАСЫ. БРАТЬ РИСКОВАННО!	SUMINISTROS A LA DERECHA. ¡ES ARRIESGADO!
+ui	НЕ ПОЛУЧИТЬ УРОН	NO TE HAGAS DAÑO.
+ui	УНИЧТОЖИТЬ 10 ВРАГОВ	MATAR A 10 ENEMIGOS
+ui	ИДЕАЛЬНОЕ УКЛОНЕНИЕ	PERFUME PERFECTO
+ui	СЕРИЯ ИЗ 8 УБИЙСТВ	8 MUERTES DE RACHA
+ui	НЕ ТРАТИТЬ АПТЕЧКИ	NO USE MEDKITS
+ui	БЕГСТВО ИЗ ГОРОДА	ESCAPAR DE LA CIUDAD
+ui	ПОСЛЕДНИЙ РАДИОСИГНАЛ	LA ÚLTIMA LLAMADA DE RADIO
+ui	ВОЕННАЯ БАЗА	BASE MILITAR
+ui	ПОИСК РОДИТЕЛЕЙ	ENCONTRAR A NUESTROS PADRES
+ui	ПРЕДАТЕЛЬСТВО	BETRAYAL
+ui	ЗАРАЖЕНИЕ	INFECCIÓN
+ui	ВАКЦИНА	VACUNA
+ui	МЕГАПОЛИС	METROPOLIS
+ui	ИСТОЧНИК	LA FUENTE
+ui	НА ОБОРОТЕ БУМАЖНОЙ РЫБЫ ПРОСТУПИЛА КАРТА. ПАПА ОБВЁЛ ЧАСТОТУ СПАСАТЕЛЕЙ СИНИМ.	EN LA PARTE POSTERIOR DEL PEZ DEL PAPEL VINO UN MAPA. PAPÁ EN CÍRCULO LA FRECUENCIA DE LOS RESCATISTAS EN AZUL.
+ui	НА ЧАСТОТЕ ТРИЖДЫ ПОСТУЧАЛИ. ТАК МАМА ЗВАЛА НАС ДОМОЙ СО ДВОРА.	LLAMAMOS TRES VECES A LA FRECUENCIA. ASÍ ES COMO MI MADRE NOS LLAMÓ DESDE EL PATIO.
+ui	В КАРАУЛЬНОЙ НАШЁЛСЯ ПРОПУСК В СЕДЬМОЙ СЕКТОР. НА НЁМ ИМЕНА ОБОИХ РОДИТЕЛЕЙ.	HUBO UN PASE DE SEGURIDAD AL SECTOR SIETE. TIENE LOS NOMBRES DE AMBOS PADRES.
+ui	ПОД МАМИНОЙ КОЙКОЙ — ДВА БИЛЕТА НА БАРЖУ. НА НИХ НАШИ ИМЕНА.	BAJO LA CAMA DE MI MADRE, DOS BOLETOS DE BARCAZA. TIENEN NUESTROS NOMBRES EN ELLOS.
+ui	В ЛАБОРАТОРИИ ОТЕЦ ПРЯТАЛ ПРОБЫ ВОДЫ. ОН ЗНАЛ, ЧТО ВИРУС ИДЁТ ПО ШЛЮЗАМ.	EN EL LABORATORIO, MI PADRE ESCONDIÓ MUESTRAS DE AGUA. SABÍA QUE EL VIRUS VENÍA POR LAS COMPUERTAS.
+ui	ЗА НАШ АДРЕС ГЛЕБУ ОБЕЩАЛИ ВЫВЕЗТИ ДЕТЕЙ. ОН ОТВЁЛ ПОГОНЮ К ПУСТОМУ СКЛАДУ И ВЫВЕЛ НАС ЧЕРЕЗ КОЛЛЕКТОР.	PARA NUESTRA DIRECCIÓN, GLEB FUE PROMETIDO TOMAR A LOS NIÑOS. LLEVÓ LA PERSECUCIÓN A UN ALMACÉN VACÍO Y NOS LLEVÓ A TRAVÉS DEL MANIFOLD.
+ui	МАКС СКРЫВАЛ УКУС. ЕВА НАШЛА НА БИНТЕ ЧЁРНЫЕ ЖИЛКИ. ОСТАЛОСЬ ДВОЕ СУТОК.	MAX ESTABA OCULTANDO LA MORDIDA. EVA ENCONTRÓ VENAS NEGRAS EN EL VENDAJE. QUEDAN DOS DÍAS.
+ui	ХОЛОДИЛЬНИК ЕЩЁ ГУДЕЛ. ПОСЛЕ ВТОРОЙ ДОЗЫ У МАКСА СПАЛА ТЕМПЕРАТУРА.	EL REFRIGERADOR TODAVÍA ESTABA ZUMBIDO. DESPUÉS DE LA SEGUNDA DOSIS, LA FIEBRE DE MAX SE CAYÓ.
+ui	МЫ ВЕРНУЛИСЬ В ГОРОД ЗА ЗАПИСЯМИ. НА ЭКРАНАХ ВСЁ ЕЩЁ КРУТЯТ ПРИКАЗ ОБ ЭВАКУАЦИИ.	VOLVIMOS A LA CIUDAD A CONSEGUIR LOS REGISTROS. TODAVÍA HAY UNA ORDEN DE EVACUACIÓN EN LAS PANTALLAS.
+ui	ПЕРЕКРЫЛИ ЗАРАЖЁННЫЙ ВОДОЗАБОР. С МОРЯ ОТВЕТИЛА МАМА. ОНА ЖДЁТ У БАКЕНА.	CERRARON LA INGESTA DE AGUA CONTAMINADA. MAMÁ RESPONDIÓ DESDE EL MAR. ESTÁ ESPERANDO EN EL CUBO.
+ui	ДВА МЕСТА НА БАРЖЕ ПУСТОВАЛИ ДО ПОСЛЕДНЕЙ МИНУТЫ. МЫ ОТДАЛИ ИХ ЗОЕ И ЕЁ СЫНУ.	DOS ASIENTOS EN EL BARCADERO ESTABAN VACÍOS HASTA EL ÚLTIMO MINUTO. SE LOS DIMOS A ZOE Y A SU HIJO.
+ui	СПАСИ	RESCATA
+ui	ГРУПП	GRUPOS
+ui	ГР.	GR.
+ui	УБ.	BAJAS
+ui	КАЖДЫЙ КИЛОМЕТР ДАЁТ МОНЕТЫ И 25 ЗАРЯДА. НА НЕЧЁТНЫХ РУБЕЖАХ ГАСНЕТ СВЕТ, НА ЧЁТНЫХ ВОЗВРАЩАЕТСЯ ДО 15 HP.	CADA KILÓMETRO LE DA UNA MONEDA Y 25 CARGOS. EN LÍNEAS EXTRAÑAS, LAS LUCES SALEN, INCLUSO EN LAS, REGRESA A 15 HP.
+ui	ТРИ ВОЛНЫ ОРДЫ. МЕЖДУ НИМИ ПОЯВИТСЯ ПЕРЕДЫШКА, ДОБАВЯТСЯ 20 ЗАРЯДА И ДО 5 МЕТРОВ ОТРЫВА.	TRES OLAS DE HORDAS. ENTRE ELLOS HABRÁ UN RESPIRO, AÑADIR 20 CARGOS Y HASTA 5 METROS DE SEPARACIÓN.
+ui	БОССЫ ВЫХОДЯТ ПО ОДНОМУ. ПОКА ЖДЁШЬ СЛЕДУЮЩЕГО, СОБИРАЙ БОНУСЫ И ЗАРЯЖАЙ НАВЫК. УСПЕЙ ДО КОНЦА ОТСЧЁТА.	LOS JEFES SALEN UNO A LA VEZ. MIENTRAS ESPERAS POR EL SIGUIENTE, RECOGES BONOS Y RECARGAS LA HABILIDAD. HAZLO AL FINAL DE LA CUENTA REGRESIVA.
+ui	ВИДИМОСТЬ ОГРАНИЧЕНА ЛУЧОМ ФОНАРЯ. НОЧНЫЕ ЗАРАЖЁННЫЕ БЫСТРЕЕ. ОСТАВЛЯЙ ПУТЬ ДЛЯ ОБХОДА.	LA VISIBILIDAD ESTÁ LIMITADA POR LA LINTERNA. NOCTURNAL INFECTADO MÁS RÁPIDO. DEJA EL CAMINO PARA UNA ROTONDA.
+ui	ЗДЕСЬ НЕТ ПЕРЕЗАРЯДКИ. ВСТАНЬ НА ПОЛОСУ ГРУЗОВИКА И ВКЛЮЧИ РЫВОК ЗА СЕКУНДУ ДО ВСТРЕЧИ. ПОЛУЧИШЬ ПОЛМАГАЗИНА.	NO HAY RECARGA. PONTE EN EL CARRIL DEL CAMIÓN Y ENCIENDE AL IMBÉCIL UN SEGUNDO ANTES DE LA REUNIÓN. TENDRÁS MEDIA TIENDA.
+ui	ДОБЕГИ ДО ЗЕЛЁНОЙ МЕТКИ В МОМЕНТ ВСТРЕЧИ. СЛЕДИ ЗА УКАЗАТЕЛЕМ СТОРОНЫ СЛЕДУЮЩЕЙ ГРУППЫ.	CORRE A LA MARCA VERDE EN EL MOMENTO DE LA REUNIÓN. VIGILA EL LADO DEL SIGUIENTE GRUPO.
+ui	ЦЕЛЬ МЕНЯЕТСЯ НА КАЖДОМ ЭТАПЕ. ВСЯ СЕРИЯ ОБНОВЛЯЕТСЯ В ПОЛНОЧЬ ПО UTC. НАГРАДА ЗА ФИНАЛ ВЫДАЁТСЯ РАЗ В ДЕНЬ.	EL OBJETIVO CAMBIA EN CADA ETAPA. TODA LA SERIE SE ACTUALIZA A MEDIANOCHE EN UTC. EL PREMIO PARA LA FINAL SE ENTREGA UNA VEZ AL DÍA.
+ui	ЛУЧШАЯ ДИСТАНЦИЯ	LA MEJOR DISTANCIA
+ui	УНИЧТОЖЬ ТРЁХ БОССОВ	MATAR A TRES JEFES
+ui	ПЕРЕЖИВИ ТРИ ВОЛНЫ	SOBREVIVE TRES OLAS
+ui	ЗА ПЕРВЫЙ КИЛОМЕТР  +100 МОНЕТ	PRIMER KILÓMETRO +100 MONEDAS
+ui	ПРИ ПОРАЖЕНИИ СОХРАНЯЕТСЯ ПОЛОВИНА ДОБЫЧИ. РЕКОРД ИЗМЕРЯЕТСЯ В МЕТРАХ.	MANTENGA LA MITAD DEL BOTÍN EN LA DERROTA. GRABEN METROS.
+ui	★  МЕДАЛЬ ПОЛУЧЕНА	★ MEDALLA GANADA
+ui	ЗА ФИНАЛ СЕРИИ   +	BONO DE SERIE +
+ui	НАГРАДА ДНЯ ПОЛУЧЕНА	RECIBIDO DIARIAMENTE
+ui	ФИНАЛ СЕРИИ. ЕСЛИ ПРОИГРАЕШЬ, СМОЖЕШЬ ПОВТОРИТЬ ЭТОТ ЭТАП.	ETAPA FINAL. PUEDES VOLVER A INTENTARLO SI PIERDES.
+ui	ПОБЕДА ОТКРЫВАЕТ СЛЕДУЮЩИЙ ЭТАП. ПРИ ПОРАЖЕНИИ МОЖНО ПОВТОРИТЬ ТЕКУЩИЙ.	GANA PARA AVANZAR. REJUEGO EL ESCENARIO SI PIERDES.
+ui	БЕСТИАРИЙ	BESTIARIO
+ui	ЗАДАЧИ	TAREAS
+ui	БРОДЯГА	ERRANTE
+ui	БЕГУН	CORREDOR
+ui	ТОКСИЧНЫЙ	TÓXICO
+ui	БРОНИРОВАННЫЙ	BLINDADO
+ui	ГРОМИЛА	BRUTO
+ui	ПОЛЗУН	REPTADOR
+ui	ИДЁТ НА СБЛИЖЕНИЕ. КУСАЕТ, ЕСЛИ ОКАЗАТЬСЯ ПРЯМО ПЕРЕД НИМ.	SE ESTÁ ACERCANDO. MORDE SI ESTÁS JUSTO DELANTE DE ÉL.
+ui	БЫСТРО СОКРАЩАЕТ ДИСТАНЦИЮ И БЬЁТ КОГТЯМИ НА ХОДУ.	REDUZCA RÁPIDAMENTE LA DISTANCIA Y GOLPES CON GARRAS EN MOVIMIENTO.
+ui	ЗАМИРАЕТ ПЕРЕД ПЛЕВКОМ. КИСЛОТА ЛЕТИТ В ОТМЕЧЕННОЕ МЕСТО.	SE CONGELA ANTES DE ESCUPIR. EL ÁCIDO ESTÁ VOLANDO A UNA UBICACIÓN MARCADA.
+ui	ВЫДЕРЖИВАЕТ ПЛОТНЫЙ ОГОНЬ. ВПЛОТНУЮ НАНОСИТ ТЯЖЁЛЫЙ УДАР.	PUEDE SOPORTAR UN FUEGO PESADO. ES UN DURO GOLPE.
+ui	БЬЁТ С ШИРОКОГО ЗАМАХА. ОПАСЕН ДАЖЕ НА КРАЮ СОСЕДНЕЙ ПОЛОСЫ.	ESTÁ GOLPEANDO CON UN GRAN SWING. PELIGROSO INCLUSO EN EL BORDE DEL PRÓXIMO CARRIL.
+ui	ДЕРЖИТСЯ У САМОЙ ЗЕМЛИ. В ТОЛПЕ ЛЕГКО ПРОПУСТИТЬ ЕГО УКУС.	ESTÁ EN EL SUELO. ES FÁCIL PERDER SU MORDEDURA EN LA MULTITUD.
+ui	СМЕСТИСЬ ДО ЗАМАХА. НЕ ВОЗВРАЩАЙСЯ НА ЛИНИЮ УКУСА, ПОКА ОН НЕ ОСТАНЕТСЯ ПОЗАДИ.	MUÉVETE AL COLUMPIO. NO VUELVAS A LA LÍNEA DE MORDEDURAS HASTA QUE ESTÉ DETRÁS DE TI.
+ui	ОСВОБОДИ СОСЕДНЮЮ ПОЛОСУ ЗАРАНЕЕ. ЕСЛИ ПЕРЕЗАРЯЖАЕШЬСЯ, ДАЙ ЕМУ ПРОБЕЖАТЬ МИМО.	DESPEJEN EL PRÓXIMO CARRIL CON ANTELACIÓN. SI TE RECARGAS, DÉJALO PASAR.
+ui	ДОЖДИСЬ ПЛЕВКА И ВЫЙДИ ИЗ МЕТКИ. БЕГИ ДАЛЬШЕ ПО СВОБОДНОЙ СТОРОНЕ ДОРОГИ.	ESPERA A QUE LA ESCUPA Y SALGA DE LA MARCA. CORRE EN EL LADO LIBRE DE LA CARRETERA.
+ui	БОЕПРИПАСЫ ПРОТИВ БРОНИ ДАЮТ +12% УРОНА. БЕЗ НИХ НАЧНИ СТРЕЛЯТЬ С ДИСТАНЦИИ.	LA MUNICIÓN CONTRA LA ARMADURA DA +12% DE DAÑO. SIN ELLOS, EMPIEZA A DISPARAR DESDE UNA DISTANCIA.
+ui	ОБХОДИ С ЗАПАСОМ. ПЕРЕД УЗКИМ ПРОХОДОМ ИСПОЛЬЗУЙ ГРАНАТУ ИЛИ ЩИТ.	VE CON LA RESERVA. USE UNA GRANADA O UN ESCUDO ANTES DEL PASO ESTRECHO.
+ui	СЛЕДИ ЗА АСФАЛЬТОМ МЕЖДУ ВРАГАМИ. ЕСЛИ ПОЛЗУНЫ СБИЛИСЬ В ГРУППУ, БРОСЬ ГРАНАТУ.	MIRA EL ASFALTO ENTRE LOS ENEMIGOS. SI LOS RASTREADORES ESTÁN EN UN GRUPO, LANZA UNA GRANADA.
+ui	ПОКА БЕГУНЫ НЕ ОКРУЖИЛИ ТЕБЯ, РАСЧИСТИ СЕБЕ ВЫХОД НА СОСЕДНЮЮ ПОЛОСУ.	ANTES DE QUE LOS CORREDORES TE RODEEN, DESPEJA TU CAMINO AL PRÓXIMO CARRIL.
+ui	ПОСЛЕ ПРЕДУПРЕЖДЕНИЯ УЙДИ В СТОРОНУ. МЕСТО ПРЫЖКА УЖЕ ВЫБРАНО.	DESPUÉS DE LA ADVERTENCIA, APÁRTESE. LA UBICACIÓN DE SALTO YA HA SIDO ELEGIDA.
+ui	ДЕРЖИ ДИСТАНЦИЮ ДО САМОГО ВЗРЫВА. ПРИ ТЕСНОМ КОНТАКТЕ ПОСТАВЬ ЩИТ.	MANTENGA SU DISTANCIA HASTA LA EXPLOSIÓN. SI ESTÁS EN CONTACTO CERCANO, PON UN ESCUDO.
+ui	ОН ЦЕЛИТСЯ С УПРЕЖДЕНИЕМ. СМЕНИ НАПРАВЛЕНИЕ, КОГДА ОН ПОЙДЁТ НАПЕРЕРЕЗ.	ESTÁ APUNTANDO DE FORMA PREVENTIVA. CAMBIA DE DIRECCIÓN CUANDO ESTÁ EN EL MEDIO.
+ui	УДАР ЗАМЕДЛИТ ТЕБЯ НА 1,6 С. ПОД ЩИТОМ ПАРАЗИТ НЕ ПОДЕЙСТВУЕТ.	UN GOLPE TE REDUCIRÁ EN 1,6 SEGUNDOS. NO HAY PARÁSITO BAJO EL ESCUDO.
+ui	УНИЧТОЖЬ ЗАЩИТНИКА ПЕРВЫМ. ОН ПРИКРЫВАЕТ СОСЕДЕЙ, А САМ ПОЛУЧАЕТ ПОЛНЫЙ УРОН.	DESTRUYA AL DEFENSOR PRIMERO. CUBRE A LOS VECINOS, Y TIENE EL DAÑO TOTAL.
+ui	СЛЕДИ ЗА СИЛУЭТОМ В ЛУЧЕ ФОНАРЯ. ОСТАВЬ РЯДОМ СВОБОДНОЕ МЕСТО ДЛЯ ОТХОДА.	MIRA LA SILUETA EN LA LUZ. DEJA UN LUGAR LIBRE PARA SALIR CERCA.
+ui	ЗА СЕКУНДУ ВОССТАНАВЛИВАЕТ 6% ЗДОРОВЬЯ. ДОБЕЙ ОДНОЙ ОЧЕРЕДЬЮ ИЛИ ГРАНАТОЙ.	EN UN SEGUNDO, RESTAURA EL 6% DE LA SALUD. TERMINE CON UN GIRO O UNA GRANADA.
+ui	КАК ТОЛЬКО ОН ЗАФИКСИРУЕТ ЦЕЛЬ, СМЕСТИСЬ В СТОРОНУ И ПРОПУСТИ ЕГО ВПЕРЁД.	TAN PRONTO COMO ARREGLE EL OBJETIVO, MUÉVETE AL LADO Y DÉJALO IR HACIA ADELANTE.
+ui	ПОСЛЕ ГИБЕЛИ ВЫПУСКАЕТ ДВУХ ПОЛЗУНОВ. ОСТАВЬ ПАТРОНЫ НА ВТОРУЮ ВОЛНУ.	DESPUÉS DE LA MUERTE, LIBERA DOS DESLIZADORES. DEJA LAS BALAS EN LA SEGUNDA OLA.
+ui	УХОДИ К БЛИЖАЙШЕМУ КРАЮ ОТМЕЧЕННОЙ ЗОНЫ. ПОСЛЕ УДАРА ВЕРНИСЬ НА ЛИНИЮ ОГНЯ.	VAYA AL BORDE MÁS CERCANO DE LA ZONA MARCADA. REGRESE A LA LÍNEA DE DISPAROS DESPUÉS DE LA HUELGA.
+ui	ПОСЛЕ ШИРОКОГО УДАРА ДОЖДИСЬ ПРИЦЕЛА. КАК ТОЛЬКО ПОЛОСА ЗАМРЁТ, СМЕСТИСЬ В СТОРОНУ.	DESPUÉS DE UNA HUELGA AMPLIA, ESPERE A LA VISTA. TAN PRONTO COMO EL CARRIL SE CONGELA, MUÉVETE AL COSTADO.
+ui	ПОСЛЕ ВТОРОГО УДАРА ЖДИ ДВУХ БЕГУНОВ. СОХРАНИ ГРАНАТУ ДЛЯ ПОДКРЕПЛЕНИЯ.	DESPUÉS DE LA SEGUNDA HUELGA, ESPEREN A DOS CORREDORES. GUARDA LA GRANADA PARA REFUERZOS.
+ui	ПОСЛЕ ПЕРВОГО УДАРА ПРИДУТ БЕГУНЫ. СЛЕДИ ЗА КАЖДОЙ НОВОЙ ПОЛОСОЙ, НЕ ВОЗВРАЩАЙСЯ К ЦЕНТРУ СЛИШКОМ РАНО.	DESPUÉS DE LA PRIMERA HUELGA, VENDRÁN LOS CORREDORES. VIGILA CADA NUEVO CARRIL, NO VUELVAS AL CENTRO DEMASIADO PRONTO.
+ui	БЬЁТ ПО ШИРОКОЙ ПОЛОСЕ ПРЯМО ПЕРЕД СОБОЙ.	ESTÁ GOLPEANDO UNA TIRA ANCHA JUSTO DELANTE DE ÉL.
+ui	ЧЕРЕДУЕТ ШИРОКИЙ УДАР И УДАР ПО ПОЗИЦИИ ГЕРОЯ.	SUPLE UN GRAN GOLPE Y UN GOLPE A LA POSICIÓN DEL HÉROE.
+ui	ЗОВЁТ СТАЮ НА ВТОРОМ УДАРЕ, ЗАТЕМ ЧЕРЕЗ КАЖДЫЕ ТРИ УДАРА.	LLAMA AL PAQUETE EN LA SEGUNDA HUELGA, LUEGO CADA TRES HUELGAS.
+ui	СЕРИЯ ИЗ ШИРОКОГО И ТРЁХ ПРИЦЕЛЬНЫХ УДАРОВ. ВЫЗЫВАЕТ СТАЮ.	UNA SERIE DE HUELGAS AMPLIAS Y TRES DE BLANCO. LLAMANDO AL PAQUETE.
+ui	МУТАНТ	MUTANTE
+ui	КАРАТЕЛЬ	VERDUGO
+ui	ПОВЕЛИТЕЛЬ	SOBERANO
+ui	ЗАРАЖЁННЫЕ	INFECTADOS
+ui	МУТАЦИИ	MUTACIONES
+ui	ОТКРЫТО	VISTOS
+ui	ПЕРВАЯ ВСТРЕЧА  •  УР.	PRIMER ENCUENTRO • NV.
+ui	ВСТРЕТЬ ЕГО В ОСНОВНОЙ КАМПАНИИ. ДОСЬЕ ОТКРОЕТСЯ ДАЖЕ ПРИ ПОРАЖЕНИИ.	ENCUÉNTRELO EN LA CAMPAÑA. PERDER CUENTA TODAVÍA.
+ui	В ДОПОЛНИТЕЛЬНЫХ РЕЖИМАХ ДОСЬЕ НЕ ОТКРЫВАЮТСЯ.	LOS MODOS SECUNDARIOS NO DESBLOQUEAN LOS ARCHIVOS.
+ui	В БРОНЕ	ARMORED
+ui	БОССЫ ОТКРЫВАЮТСЯ ПРИ ВСТРЕЧЕ В СЮЖЕТНОМ ЗАБЕГЕ.	CONOCE A LOS JEFES EN LA CAMPAÑA PARA DESBLOQUEARLOS.
+ui	ЗАПИСЕЙ	ENTRADAS
+ui	ЗАПИСИ ГЛАВЫ	ENTRADAS DEL CAPÍTULO
+ui	МОЖНО ЧИТАТЬ УЖЕ НАЙДЕННЫЕ ЗАПИСИ. ИТОГ ГЛАВЫ ОТКРОЕТСЯ ПОСЛЕ УРОВНЯ	LEE LAS ENTRADAS QUE ENCONTRASTE.\nRESUMEN DEL CAPÍTULO DESPUÉS DEL NIVEL
+ui	ПЕРВАЯ ЗАПИСЬ ОТКРОЕТСЯ ПОСЛЕ УРОВНЯ	PRIMERA ENTRADA DESPUÉS DEL NIVEL
+ui	ОСОБЫЕ	ESPECIALES
+ui	БАЗОВЫЕ	BÁSICOS
+ui	РАЗНЫЕ ВОРОТА ЗА	PORTALES DISTINTOS EN
+ui	С ДАЮТ +	S DAN +
+ui	МОНЕТ И +12 ЗАРЯДА.	MONEDAS Y +12 DE CARGA.
+ui	ВТОРЫЕ ВОРОТА НА 4 С ДАЮТ ОДИН ЭФФЕКТ	EL SEGUNDO PORTAL DA UN EFECTO DURANTE 4 S
+ui	ЩИТ / HP   +5 М, ПРИ ТОРМОЖЕНИИ ОРДА НЕ ДОГОНЯЕТ\nМАГНИТ   +50% ЗА ПОДБОР     •     ПРОЧИЕ   +15% УРОНА	ESCUDO / HP   +5 M, FRENAR NO ACERCA LA HORDA\nIMÁN   +50% DE BOTÍN   •   OTROS   +15% DE DAÑO
+ui	GOLD   +50% ЗА ПОДБОР МОНЕТ\nОСТАЛЬНЫЕ ВОРОТА   +15% К УРОНУ ОРУЖИЯ	GOLD   +50% DE MONEDAS RECOGIDAS\nOTROS PORTALES   +15% DE DAÑO DE ARMA
+ui	ИСПЫТАНИЕ ДНЯ ЗАВЕРШЕНО	COMPLETO DE DESAFÍO DIARIO
+ui	НЕДЕЛЯ   •   УБИТЬ 150 ЗАРАЖЁННЫХ	SEMANA • MATAR A 150 INFECTADOS
+ui	СЕЗОН   •   50 УКЛОНЕНИЙ	TEMPORADA • 50 DODGES
+ui	МАКС   •   10 ПОБЕД	MAX • 10 VICTORIAS
+ui	ЕВА   •   10 ПОБЕД	EVA • 10 VICTORIAS
+ui	ПОБЕДА БЕЗ УРОНА	GANAR SIN DAÑAR
+ui	ЗВЁЗДЫ КАМПАНИИ	ESTRELLAS DE CAMPAÑA
+ui	ЕСТЬ	PROPIETARIO
+ui	ЗА НЕДЕЛЮ +1200, ЗА СЕЗОН +3500 МОНЕТ.\n10 ПОБЕД ГЕРОЕМ ОТКРЫВАЮТ ЕГО ПОЛЕВОЙ ОКРАС.	SEMANAL +1200, TEMPORADA +3500 MONEDAS.\n10 VICTORIAS CON UN HÉROE DESBLOQUEAR SU TRAJE DE CAMPO.
+ui	ЛЕЧИТ НА	CURA
+ui	УРОН ГРАНАТЫ:	DAÑO DE GRANADA:
+ui	ДЛИТЕЛЬНОСТЬ:	DURACIÓN:
+ui	СЕК	S
+ui	СНИЖАЕТ ВХОДЯЩИЙ УРОН НА	REDUCE EL DAÑO UN
+ui	ТЕСТОВЫЙ РЕЖИМ БЕЗ СОХРАНЕНИЯ	PRUEBA SIN GUARDAR
+ui	ГЛАВНАЯ	INICIO
+ui	ГЕРОИ	HÉROES
+ui	ПРЕДМЕТЫ	OBJETOS
+ui	УРОВНИ	NIVELES
+ui	УДВАИВАЕТ УРОН ВЫСТРЕЛОВ	DAÑO DOBLE
+ui	% К ТЕМПУ СТРЕЛЬБЫ	% DE CADENCIA
+ui	ПОГЛОЩАЕТ ВЕСЬ ВХОДЯЩИЙ УРОН	ABSORBE TODO EL DAÑO
+ui	ДО +	HASTA +
+ui	HP. ПРИ ПОЛНОМ HP — ЗАПАС ИЛИ ЗАРЯД.	HP. SI TIENES TODA LA VIDA, BOTIQUÍN O CARGA.
+ui	ПРИТЯГИВАЕТ МОНЕТЫ ДО	ATRAE MONEDAS HASTA
+ui	ВЫЗЫВАЕТ ДРОН  •	DRON •
+ui	УРОНА / ВЫСТРЕЛ	DE DAÑO POR DISPARO
+ui	•  ПОВТОР	• REPETIR
+ui	ШТУРМОВИК	ASALTO
+ui	РАЗВЕДЧИЦА	EXPLORADORA
+ui	ПАРАМЕТРЫ БОЙЦА	ATRIBUTOS
+ui	/ С	/ S
+ui	У МАКСА НА 20 HP БОЛЬШЕ, ЧЕМ У ЕВЫ.	MAX TIENE 20 HP MÁS QUE EVA.
+ui	ЕВА ДЕЛАЕТ БОЛЬШЕ ВЫСТРЕЛОВ В СЕКУНДУ ИЗ ТОГО ЖЕ ОРУЖИЯ.	EVA DISPARA MÁS RÁPIDO CON EL MISMO ARMA.
+ui	ВСЕ УЛУЧШЕНИЯ ОТКРЫТЫ	TODAS LAS MEJORAS
+ui	ШАГ   +0,25 С   •   +2 HP	RANGO +0,25 S • +2 HP
+ui	БАЛАНС	SALDO
+ui	ЛЕЧЕНИЕ	CURACIÓN
+ui	РАЗНЫЕ ВОРОТА ЗА 11,5 С ДАЮТ +25 МОНЕТ И +12 ЗАРЯДА.\nВЫБЕРИ УСИЛЕНИЕ НА 4 С ВО ВТОРЫХ ВОРОТАХ.	DOS PUERTAS EN 11,5 S DAN 25 MONEDAS Y 12 DE CARGA.\nELIGE EL EFECTO DE 4 S EN LA SEGUNDA.
+ui	НА СТАРТЕ:	INICIO
+ui	ЛИДА  +10 УЧТЕНО	INCLUYE +10 DE LIDA
+ui	РАДИУС	RADIO
+ui	С В БОЮ\nУРОН	S EN COMBATE\nDAÑO
+ui	ЗАЩИТА	PROTECCIÓN
+ui	%\nЩИТ	%\nESCUDO
+ui	ПРОЙДЕНО	SUPERADOS
+ui	РАЙОН ЗАКРЫТ	DISTRITO BLOQUEADO
+ui	ВЫБЕРИТЕ УРОВЕНЬ	ELIGE UN NIVEL
+ui	ДЛЯ ОТКРЫТИЯ ПРОЙДИТЕ УРОВЕНЬ	SUPERA EL NIVEL
+ui	НАЖМИТЕ НА ДОСТУПНЫЙ НОМЕР В ЭТОМ РАЙОНЕ.	TOCA UN NIVEL DISPONIBLE.
+ui	+ 65% ДОБЫЧИ	+ 65% BOTÍN
+ui	+ ВСЯ ДОБЫЧА	+ TODO EL BOTÍN
+ui	ЗВЁЗДЫ	ESTRELLAS
+ui	БЕЗ СОХРАНЕНИЯ	SIN GUARDAR
+ui	ЗА УРОВЕНЬ	POR NIVEL
+ui	/ 3    •    ДОПЛАТА  +	/ 3 • EXTRA +
+ui	ДО УЛУЧШЕНИЯ ОРУЖИЯ НЕ ХВАТАЕТ	NECESIDADES DE ACTUALIZACIÓN
+ui	МОНЕТ. ИХ МОЖНО ЗАРАБОТАТЬ НА ПРОЙДЕННОМ УРОВНЕ.	MÁS MONEDAS. REJUEGO UN NIVEL PARA GANARLOS.
+ui	В АРСЕНАЛЕ МОЖНО СМЕНИТЬ ОРУЖИЕ ИЛИ УЛУЧШИТЬ ЕГО.	CAMBIAR O ACTUALIZAR ARMAS EN EL ARSENAL.
+ui	ПРИГОРОДНЫЙ РУБЕЖ	FRONTERA URBANA
+ui	КОЛЬЦЕВАЯ РАЗВЯЗКА	ENLACE CIRCULAR
+ui	ЛИНИЯ ЗАТОПЛЕНИЯ	ZONA INUNDADA
+ui	ГРУЗОВЫЕ ВОРОТА	PORTÓN DE CARGA
+ui	СЛУЖЕБНЫЙ УЗЕЛ	CRUCE DE SERVICIO
+ui	ВЕРХНИЕ ЯРУСЫ	PISOS ALTOS
+ui	ВЫГОРЕВШИЙ РЫНОК	MERCADO QUEMADO
+ui	ЛЕДЯНЫЕ ДОКИ	MUELLES HELADOS
+ui	ТРАНЗИТНАЯ ЛИНИЯ	LÍNEA DE TRÁNSITO
+ui	ТИХИЙ ПЕРРОН	ANDÉN SILENCIOSO
+ui	КВАРТАЛ АНТЕНН	BARRIO DE ANTENAS
+ui	СЛОМАННАЯ ДАМБА	PRESA ROTA
+ui	КРАСНЫЙ МОСТ	PUENTE ROJO
+ui	МЁРТВАЯ СТАНЦИЯ	ESTACIÓN MUERTA
+ui	ЛЕВЫЙ БЕРЕГ	ORILLA IZQUIERDA
+ui	СЛЕД ТЕПЛОТРАССЫ	RED DE CALEFACCIÓN
+ui	КАРАНТИННЫЙ СКЛОН	LOMA EN CUARENTENA
+ui	ЗОЛЬНЫЙ ОБХОД	DESVÍO DE CENIZA
+ui	ВОДОСБРОС	ALIVIADERO
+ui	ТЕРМИНАЛ СВЯЗИ	TERMINAL DE RADIO
+ui	СЕВЕРНЫЙ ПРОСПЕКТ	AVENIDA NORTE
+ui	ВНЕШНИЕ ПРИЧАЛЫ	MUELLES EXTERNOS
+ui	ЭСТАКАДА СИРЕН	PASO DE SIRENAS
+ui	БРОЖЕНИЕ КАНАЛА	AGUAS REVUELTAS
+ui	РЖАВАЯ МИЛЯ	MILLA OXIDADA
+ui	ВТОРОЙ ПЕРИМЕТР	SEGUNDO PERÍMETRO
+ui	ЧЁРНЫЕ СКЛАДЫ	ALMACENES NEGROS
+ui	НАСОСНЫЙ ФРОНТ	LÍNEA DE BOMBEO
+ui	КАМЕННАЯ ГРЯДА	CRESTA ROCOSA
+ui	КАСКАД ШЛЮЗОВ	ESCLUSAS
+ui	ПРОТИВОТОК	CONTRACORRIENTE
+ui	МОСТ С ВЫРЕЗОМ	PUENTE PARTIDO
+ui	ОТБЛЕСК НА ВОДЕ	REFLEJOS
+ui	НОЧНОЙ ПЕРЕГОН	PASO NOCTURNO
+ui	ОБРАТНАЯ ВОЛНА	RESACA
+ui	ВЕРХНЯЯ ДАМБА	PRESA SUPERIOR
+ui	ПОЛОСА КАТЕРОВ	CANAL DE LANCHAS
+ui	КРАЙ ПАВОДКА	BORDE DE LA CRECIDA
+ui	ОГНИ УБЕЖИЩА	LUCES DEL REFUGIO
+ui	ВЫХОД К МОРЮ	MAR ABIERTO
+ui	ЭКОНОМИЯ	AHORRO
+ui	ВЫСОКОЕ	ALTA
+ui	ПОСЛЕ ПОБЕДЫ НА УР.	TRAS EL NV.
+ui	АПТЕЧКА ЛЕЧИТ НА 10 HP БОЛЬШЕ	BOTIQUINES +10 HP
+ui	СКИДКА 10% НА МОДУЛИ ОРУЖИЯ	10% DE DESCUENTO EN ACCESORIOS
+ui	НАБОР	EQUIPO
+ui	ОРУЖИЕ	ARMAS
+ui	КОМНАТЫ	SALAS
+ui	В МАГАЗИНЕ	CARGADOR
+ui	ПАТР.	BALAS
+ui	ОТДАЧА СЛАБЕЕ НА	MENOS RETROCESO
+ui	УЖЕ НА ОРУЖИИ	YA EQUIPADO
+ui	СТАНЕТ ДОСТУПНО НА УР.	DISPONIBLE EN NIV.
+ui	НЕ ХВАТАЕТ	FALTAN
+ui	МОН.	MONEDAS
+ui	СЕМЁН УЖЕ ВЫЧЕЛ 10% ИЗ ЦЕНЫ	SEMIÓN YA DESCONTÓ EL 10%
+ui	УСТАНОВКА ТОЛЬКО НА ВЫБРАННОЕ ОРУЖИЕ	SOLO PARA EL ARMA SELECCIONADA
+ui	ОПЦИИ	OPCIONES
+ui	УЛУЧШЕНИЯ КОМНАТ	MEJORAR SALAS
+ui	ВЫБЕРИТЕ ЯЧЕЙКУ, ЗАТЕМ ПРЕДМЕТ	ELIGE UN ESPACIO Y UN OBJETO
+ui	КАЧЕСТВО ГРАФИКИ	CALIDAD GRÁFICA
+ui	НУЖНО 10 ПОБЕД	GANA 10 VECES
+ui	ПОЛЕВОЙ	CAMPO
+ui	СТАНДАРТНЫЙ	NORMAL
+ui	МАКС • ЯРОСТЬ, 6 С БЕЗ ПЕРЕЗАРЯДКИ.\nРЫВКОМ МОЖНО ПРОБИТЬ ЗАВАЛ.\nЕВА • КОНЦЕНТРАЦИЯ, 5 С ЗАМЕДЛЕНИЯ.\nНАВЫК ЗАРЯЖАЮТ УБИЙСТВА И УКЛОНЕНИЯ.\n\nВЕДИ ПАЛЬЦЕМ ВБОК, ЧТОБЫ СМЕСТИТЬСЯ.\nСВАЙП ВВЕРХ — РЫВОК, ВНИЗ — ЗАМЕДЛЕНИЕ.	MAX • FURIA, 6 S SIN RECARGAR.\nUSA EL IMPULSO PARA ROMPER BARRERAS.\nEVA • ENFOQUE, 5 S A CÁMARA LENTA.\nELIMINA O ESQUIVA PARA CARGAR LA HABILIDAD.\n\nDESLIZA A LOS LADOS PARA MOVERTE.\nARRIBA PARA ACELERAR, ABAJO PARA FRENAR.
+ui	М    •    СЕРИЯ	M • RACHA
+ui	МОНЕТЫ  +	MONEDAS +
+ui	•    СЕРИЯ	• SERIE
+ui	РУБЕЖЕЙ ПРОЙДЕНО	PUNTOS DE CONTROL PASADOS
+ui	НАЧАЛСЯ НОВЫЙ ДЕНЬ. ДОСТУПНА НОВАЯ СЕРИЯ.	UN NUEVO DÍA TRAE UNA NUEVA SERIE.
+ui	ПРОГРЕСС СЕРИИ СОХРАНЁН	PROGRESO DE LA SERIE SALVADO
+ui	ЧАСТЫЕ ВОЛНЫ   •	OLAS EXTRAS
+ui	БОНУСЫ  +	BOOST +
+ui	ПРОЙДЕНО С МЕДАЛЬЮ	MEDALLA GANADA
+story	ТРЕТЬЯ ЕЩЁ В ТУМАНЕ!	¡EL TERCERO SIGUE EN LA NIEBLA!
+story	ЛИДА, ГОТОВЬ НОСИЛКИ!	LIDA, ¡LISTO LA CAMILLA!
+story	УВЕДЁМ СТАЮ ОТ БАРЖ!	¡DEJEMOS EL PAQUETE DE LAS BARCAZAS!
+story	К КАТЕРУ! СЛЫШИШЬ МОТОР?	¡AL BOTE! ¿ESCUCHASTE EL MOTOR?
+story	В ДОМЕ СВЕТ. И БЕЗ СЕТИ?	HAY LUCES. ¿Y NINGUNA RED?
+story	СЛЫШИШЬ? ЗА ДВЕРЬЮ ДЕТИ.	¿ME OYES? LOS NIÑOS ESTÁN AFUERA.
+story	А ГДЕ ВТОРАЯ ТУФЛЯ?	¿DÓNDE ESTÁ EL OTRO ZAPATO?
+story	ЛИДА ОСТАЛАСЬ С ДЕТЬМИ.	LIDA SE QUEDÓ CON LOS NIÑOS.
+story	ПОЧТА УХОДИТ ПОД ВОДУ.	EL CORREO VA BAJO EL AGUA.
+story	МИТЯ, ПОДАЙ ЛЕСКУ!	MITYA, ¡APÓYAME LA LÍNEA!
+story	НАВЕРХУ ЛАЕТ СОБАКА.	EL PERRO ESTÁ LADRANDO ARRIBA.
+story	НА КРЫШЕ СУШАТ ПРОСТЫНИ.	LAS SÁBANAS SECAN EN EL TECHO.
+story	БУКСИР ЗАЖАЛО У СТЕНЫ.	LA TUG ESTÁ SUJETA CONTRA LA PARED.
+story	АСЯ, ОТКРОЙ КЛЕТКУ!	¡ASYA, ABRE LA JAULA!
+story	СТРЕЛКА УЖЕ НА КРАСНОМ.	LA FLECHA YA ESTÁ EN ROJO.
+story	СЛЫШИШЬ, КАК ПОЁТ ТРОС?	¿PUEDES OÍR EL CABLE CANTANDO?
+story	ДЕРЖИ РИТМ. СЧИТАЙ ШАГИ.	SIGUE EL RITMO. CUENTE LOS PASOS.
+story	КРУЖКИ ЕЩЁ ТЁПЛЫЕ.	LAS TAZAS SIGUEN CALIENTES.
+story	УЗНАЁШЬ ПАПИН ПОЧЕРК?	¿RECONOCES LA LETRA DE PAPÁ?
+story	СЕМЁН, ГДЕ УГОЛ СХЕМЫ?	SEMILLAS, ¿DÓNDE ESTÁ EL ÁNGULO?
+story	НАДО ОСВОБОДИТЬ СТРЕЛКУ.	TENEMOS QUE LIBERAR AL TIRADOR.
+story	НА ПЛОМБЕ ТОТ ЖЕ ВОСК.	LA MISMA CERA EN EL RELLENO.
+story	СЛЕД ИЗ БЕЛОЙ ГЛИНЫ.	UN RASTRO DE ARCILLA BLANCA.
+story	КУДА ВЕДУТ ЭТИ СЛЕДЫ?	¿DÓNDE LLEVAN ESTAS PISTAS?
+story	ЛИДА, ДАЙ НАМ СВЕТ!	LIDA, ¡DANOS LA LUZ!
+story	УРОВЕНЬ ВОДЫ УПАЛ!	¡EL AGUA ESTÁ BAJA!
+story	ПЕЧАТЬ ЦЕЛА. НУЖЕН НОЖ.	EL SELLO ESTÁ INTACTO. NECESITO UN CUCHILLO.
+story	ДАЙ КАРАУЛЬНОМУ ВОДЫ.	DALE AGUA A LA GUARDIA.
+story	СВЕТ БЕЖИТ ПО СТЕНЕ.	LA LUZ ESTÁ CORRIENDO POR LA PARED.
+story	ЛИДА, ЗАПИШИ ПОЗЫВНЫЕ.	LIDA, ANOTA LAS SEÑALES DE LLAMADA.
+story	ИЩИ САНИТАРНУЮ СУМКУ.	BUSCA LA BOLSA SANITARIA.
+story	ОКНА ЗАЛИТЫ ВОСКОМ.	LAS VENTANAS ESTÁN ENCERADAS.
+story	ДВА ВЫХОДА ЗАТОПИЛО.	DOS SALIDAS INUNDADAS.
+story	ИХ ДЕВЯТЬ. ПОГОДИ…	NUEVE DE ELLOS. ESPERA.
+story	СЕМЁН, ДОСТАНЕШЬ МОТОР?	SEMYON, ¿PUEDES COGER EL MOTOR?
+story	ДАВАЙ ЕЩЁ РАЗ, ВМЕСТЕ.	HAGÁMOSLO DE NUEVO, JUNTOS.
+story	ОНИ ИДУТ НА СКРИП КОЛЁС.	ESTÁN EN LAS RUEDAS.
+story	НЕ ЗАДЕНЬ РАСТЯЖКУ!	¡NO TOQUES LA CAMILLA!
+story	КАССИР ВСЁ ЕЩЁ НА ПОСТУ.	EL CAJERO SIGUE DE SERVICIO.
+story	ОТОЙДИ ОТ КРЫШИ!	¡ALÉJATE DEL TECHO!
+story	ПРОВЕРЬ МЕЛОЧЬ В КАССЕ.	REVISA EL CAMBIO EN LA SALIDA.
+story	МИТЯ, ПРИНЕСИ ТОТ КЛЮЧ.	MITYA, TRAE ESA LLAVE.
+story	СЕМЁН, ПЕРЕВЕРНИ КАРТУ.	SEMYON, VOLTEA EL MAPA.
+story	В ТЕМНОТЕ ИДУТ ЛЮДИ.	LA GENTE CAMINA EN LA OSCURIDAD.
+story	ВИДИШЬ ШТАМП НА ТКАНИ?	¿VES EL SELLO DE TELA?
+story	ОТСТЕГНИ НОСИЛКИ.	DESCOMPONE LA CAMILLA.
+story	ПРИКРОЙ ОГОНЬ ЛАДОНЬЮ.	CUBRE EL FUEGO CON LA PALMA.
+story	НАМ БЫ ЕЩЁ ПАРУ КРУЖЕК.	PODRÍAMOS USAR UN PAR MÁS DE TAZAS.
+story	ПОСЛУШАЙ РЕЛЬС.	ESCUCHA EL CARRIL.
+story	НЕ ПЕРЕПУТАЙ КОЛБЫ.	NO CONFUNDAS LOS FRASCOS.
+story	СРАВНИ ТОЧКИ НА КАРТЕ.	COMPARE LOS PUNTOS EN EL MAPA.
+story	ЗАЧЕМ ЕМУ ДВА ТАЛОНА?	¿POR QUÉ NECESITA DOS ENTRADAS?
+story	ПОГОВОРИМ С ПРОВОДНИКОМ.	HABLAREMOS CON EL GUÍA.
+story	ЛИДА, ДАЙ СУХУЮ ТКАНЬ.	LIDA, DAME EL PAÑO SECO.
+story	ДЕРЖИМСЯ ЗА КАПИТАНОМ.	MANTENERSE CON EL CAPITÁN.
+story	НЕ ДЫШИ ПАРОМ!	¡NO RESPIRES EL FERRY!
+story	ВСЕ ЗДЕСЬ? ПЕРЕСЧИТАЙ.	¿ESTÁN TODOS AQUÍ? CONTÉALO.
+story	СЕМЁН, РЕЗАК НА ИСХОДЕ!	¡SEMILLAS, LA CORTADORA SE ESTÁ ACABANDO!
+story	КЛЮЧ ПОКА ОСТАВЬ У СЕБЯ.	MANTENGA LA LLAVE POR AHORA.
+story	ИННА, ЭКОНОМЬ СВЕТ.	INNA, SALVA LAS LUCES.
+story	НА СТУПЕНЯХ КРОВЬ.	HAY SANGRE EN LOS PASOS.
+story	МИТЯ УЗНАЛ АВТОБУС.	MITYA RECONOCIÓ EL AUTOBÚS.
+story	ИЗ СПИСКА ВЫРВАЛИ ЛИСТ.	UNA HOJA FUE SACADA DE LA LISTA.
+story	СПРОСИ ПРО НОЧНУЮ СМЕНУ.	PREGUNTE POR EL TURNO NOCTURNO.
+story	БУМАГУ УНЕСЁТ ВЕТРОМ!	¡EL PAPEL SE VA A VOLAR!
+story	УТОЧНИ ВРЕМЯ ЗВОНКА.	COMPRUEBE EL TIEMPO DE LA LLAMADA.
+story	ДЕРЖИСЬ! Я ПОЙМАЮ.	¡ESPERA! LO CONSEGUIRÉ.
+story	ЛИДА, РАЗРЕЖЬ ПЕРЧАТКУ.	LIDA, CORTA EL GUANTE.
+story	СКАЖИ МНЕ ПРАВДУ.	DIME LA VERDAD.
+story	НА ПАЛУБЕ БЕЛЫЙ ТЕНТ.	HAY UN TOLDO BLANCO EN CUBIERTA.
+story	СВАЯ ДЕРЖИТ БАРЖУ.	EL BASTÓN SOSTIENE LA BARCAZA.
+story	ПРОСУШИМ РЫБКУ НА ВЕТРУ.	VAMOS A SECAR EL PESCADO EN EL VIENTO.
+story	ГЛЕБ, ПОДАЙ ЛОМ!	¡GLEB, DAME EL PALANCA!
+story	ПРОВЕРЬ ЦВЕТ КОЛПАЧКА.	REVISA EL COLOR DE LA TAPA.
+story	ОПЯТЬ ЭТА СИРЕНА…	ESA SIRENA OTRA VEZ...
+story	ЭСТАКАДА ГНЁТСЯ!	¡EL SOBREPASO ESTÁ DOBLADO!
+story	Я ЗДЕСЬ. СОЖМИ МОЮ РУКУ.	ESTOY AQUÍ. APRIETA MI MANO.
+story	СВЕТ ПРОДЕРЖИТСЯ МИНУТУ.	LAS LUCES DURARÁN UN MINUTO.
+story	ОТВЕТЬ ДАЛЬНЕМУ БЕРЕГУ.	RESPONDE A LA ORILLA DEL LEJANO.
+story	КТО-ТО ВЫЛОМАЛ ВОРОТА.	ALGUIEN ROMPIÓ LA PUERTA.
+story	НЕСИ АМПУЛУ ПОД КУРТКОЙ.	COGE EL FRASCO BAJO TU CHAQUETA.
+story	ГЛЕБ, БЕРЕГИ ЗАПАС!	GLEB, ¡SALVA LA ACCIÓN!
+story	ПЕЙ ПО ГЛОТКУ. НЕ СПЕШИ.	BEBE UN SORBO. TÓMATE TU TIEMPO.
+story	ЗА СТЕКЛОМ ВСПЫШКА!	¡HAY UN FLASH DETRÁS DEL CRISTAL!
+story	ДАВАЙ ВЫЧЕРПАЕМ ВОДУ.	VAMOS A BUSCAR AGUA.
+story	ИННА, ЕСТЬ НОВЫЙ АНАЛИЗ?	INNA, ¿HAY UN NUEVO ANÁLISIS?
+story	ОНИ ПРОСЯТ РЕЦЕПТ.	ESTÁN PIDIENDO UNA RECETA.
+story	ВОДОКАНАЛ ЗА ПОВОРОТОМ.	EL CANAL DE AGUA ESTÁ A LA VUELTA DE LA ESQUINA.
+story	ПОРОГ УЖЕ ВИДНО.	EL UMBRAL YA ES VISIBLE.
+story	ДАЛЬШЕ НЕТ СКОБ!	¡NO MÁS FRENOS!
+story	ПРИГЛУШИ ЭТОТ ЗВОН.	BAJA EL ANILLO.
+story	ПАПКА ПОД СТУЛОМ.	LA CARPETA DEBAJO DE LA SILLA.
+story	ВКЛЮЧИ КАТУШКУ СНАЧАЛА.	ENCIENDE LA BOBINA PRIMERO.
+story	НОЖОМ ПОДДЕНЬ КРАЙ.	ANIMAR EL BORDE.
+story	ОПЯТЬ КОСОЙ НАДРЕЗ.	OTRO DESGARRADOR.
+story	ГОЛОС СТАНОВИТСЯ БЛИЖЕ.	LA VOZ SE ESTÁ ACERCANDO.
+story	ОСТАВИМ ИМЕНА НА СТОЛЕ.	DEJEMOS LOS NOMBRES EN LA MESA.
+story	РУКАВ ВЫДЕРЖИТ ДВОИХ?	¿SLEEVE PUEDE SOSTENER DOS?
+story	ГЛЕБ ВЫВОДИТ ЛЮДЕЙ.	GLEB ESTÁ SACANDO GENTE.
+story	НОС СЛИШКОМ НИЗКО.	LA NARIZ ES MUY BAJA.
+story	ТОЛКАЧ ВЫХОДИТ ИЗ ВОДЫ!	¡EL EMPUJADOR SALE DEL AGUA!
+story	СВЕРЬ НОМЕР НА ФИЛЬТРЕ.	COMPRUEBE EL NÚMERO DE FILTRO.
+story	ВТОРОЙ ИЩИ НА ОБХОДЕ.	BUSQUEN LA SEGUNDA RONDA.
+story	СЕМЁН НАШЁЛ ДРУГОЙ ХОД.	LAS SEMILLAS ENCONTRARON OTRA MANERA.
+story	У СТЕНЫ ПЛАВАЮТ КАСКИ.	LOS CASCOS FLOTAN POR LA PARED.
+story	СМОТРИ НА МЕТКИ ВЫСОТЫ.	MIRA LOS MARCADORES DE ALTURA.
+story	ПЕСНЯ ОБОРВАЛАСЬ…	LA CANCIÓN SE ROMPIÓ...
+story	ПРИНЕСИ ЗАПАСНУЮ ЛАМПУ.	CONSIGUE UNA LÁMPARA DE REPUESTO.
+story	МИТЯ, ПОВЕРНИ ЗЕРКАЛО!	¡MITYA, DA VUELTA AL ESPEJO!
+story	ГЛЕБ, БРОСАЙ ПЕТЛЮ!	¡GLEB, TIRA LA NARIZ!
+story	ИЩИ ЗАДВИЖКУ В ТРАВЕ.	BUSCA LA VÁLVULA EN EL CÉSPED.
+story	ПОСТАВЬ ЗДЕСЬ МЕТКУ.	PON UNA MARCA AQUÍ.
+story	РЕЖЬ РУКАВ ПО ШВУ.	CORTA LA MANGA EN LA COSTURA.
+story	ЛИДА, ВОЗЬМИ ЕЩЁ ПРОБУ.	LIDA, TOMA OTRA MUESTRA.
+story	ОСВОБОДИМ МЕСТО У СТЕНЫ.	HAZ ESPACIO PARA LA PARED.
+story	ВЕРНИ МОРСКУЮ ЧАСТОТУ.	DEVUELVE LA FRECUENCIA DEL MAR.
+story	Я УЗНАЮ ЭТОТ ГОЛОС.	RECONOZCO ESA VOZ.
+story	ИДЁМ ЗА МАМИНЫМ КАТЕРОМ.	VAMOS A BUSCAR EL BARCO DE MAMÁ.
+story	ИННА, РАЗВЕРНИ ЗЕРКАЛА.	INNA, ABRE LOS ESPEJOS.
+story	В СТУКЕ ДЛИННАЯ ПАУЗА.	HAY UNA LARGA PAUSA EN EL GOLPE.
+story	МАМА, ДАЙ НАМ ОРИЕНТИР!	¡MAMÁ, DANOS UN PUNTO DE REFERENCIA!
+story	В СЕТИ ЧТО-ТО КРАСНОЕ.	HAY ALGO ROJO EN LÍNEA.
+story	НА КОЛЬЦО МОЖНО ВСТАТЬ?	¿PUEDO QUEDARME EN EL RING?
+story	ПРОТЯНИ ЕЙ РУКУ!	¡DALE UNA MANO!
+story	ЗОЯ, ЧТО В ФУТЛЯРЕ?	ZOE, ¿QUÉ HAY EN EL CASO?
+story	ОДНА ПОЛОСА НА ВСЕХ.	UN CARRIL PARA TODOS.
+story	ДЕРЖИ КУРС ПО КОЛОКОЛУ.	MANTENGA SU CURSO EN LA CAMPANA.
+story	ОТ ВОРОТ ИДЁТ ГУЛ.	HAY UN ZUMBIDO DE LA PUERTA.
+story	БЕРЕГ ПОКА СВОБОДЕН.	LA COSTA ESTÁ CLARA POR AHORA.
+story	СЕМЁН, ПРОВЕРЬ КЛЕММЫ!	¡SEMYON, MIRA LAS TERMINALES!
+story	ТРИ УДАРА	TRES GOLPES.
+story	ПОСЛЕДНИЙ ПРОХОД	ÚLTIMO PASE.
+story	ОГНИ КАТЕРА	LUCES DE BARCO
+story	С ДРУГОЙ СТОРОНЫ	POR OTRO LADO.
+story	ЧУЖОЙ ГОЛОС	VOZ ALIENÍGENA
+story	ЧУЖАЯ КАРТА	TARJETA ALIENÍGENA.
+story	ВОДА ПОД ПОРОГОМ	AGUA BAJO EL UMBRAL
+story	КУДА ИДТИ	¿DÓNDE IR?
+story	ПЕРВЫЙ ЗАТВОР	PRIMER OBTURADOR
+story	НЕИЗВЕСТНАЯ ЧАСТОТА	FRECUENCIA DESCONOCIDA
+story	ГРУЗ НА ПРОЩАНИЕ	CARGA DE DESPEDIDA
+story	СЛЕПОЙ ПОВОРОТ	UN GIRO CIEGO.
+story	ПИСЬМО ПОД СТЕКЛОМ	UNA CARTA BAJO VIDRIO
+story	ПОГАСШАЯ ВЫШКА	TORRE EXTINGUIDA
+story	МЕЛКИЕ ЗНАКИ	PEQUEÑAS SEÑALES.
+story	РАБОЧАЯ СМЕНА	CAMBIO DE TRABAJO
+story	ДЛИННАЯ ПЕРЕМЫЧКА	SALTADOR LARGO
+story	СЕМЬ МИНУТ	SIETE MINUTOS.
+story	БЕЛЫЙ ОГОНЬ	FUEGO BLANCO.
+story	ПОЛЕВОЙ ГОСПИТАЛЬ	HOSPITAL DE CAMPAÑA
+story	МЁРТВЫЙ ПЕРРОН	DEANTAL MUERTO.
+story	ВТОРОЙ БЕРЕГ	SEGUNDA ORILLA
+story	В БЕЛОМ ПАРУ	EN UNA PAREJA BLANCA
+story	ЦЕНА СВЕТА	EL PRECIO DE LA LUZ
+story	ЧАСТЬ СПИСКА	PARTE DE LA LISTA
+story	ЗАПИСЬ ОТ РУКИ	- ESCRIBIR.
+story	ПРОТИВ ТЕЧЕНИЯ	CONTRA LA CORRIENTE
+story	ПЕРВАЯ БАРЖА	PRIMERA BARCAZA
+story	ОТКРЫТЫЙ МИКРОФОН	MICRÓFONO ABIERTO
+story	ГОЛОВНОЙ СВЕТ	LUCES.
+story	БУМАЖНАЯ РЫБА	PAPERFISH
+story	РАДИО У ОКНА	RADIO POR LA VENTANA
+story	ПОСЛЕДНЯЯ СМЕНА	ÚLTIMO TURNO.
+story	МЕЖДУ БАРЖАМИ	ENTRE BARCAZAS
+story	ТРИ СТВОРКИ	TRES SOLAPAS.
+story	ПЕРВЫЙ КУПЛЕТ	PRIMER VERSO
+story	НА ЗАПАСНОМ ХОДУ	EN EL RESPALDO.
+story	УКРЫТИЕ НА ЧАС	REFUGIO POR UNA HORA.
+story	ЧУЖОЙ СТУК	LLAMADO ALIENÍGENA
+story	ОТВЕТ С БЕРЕГА	UNA RESPUESTA DE LA ORILLA
+story	ПОВОРОТ К МОРЮ	VOLVIENDO AL MAR
+story	ПОСЛЕДНИЙ СИГНАЛ	ÚLTIMA SEÑAL.
+ui	ДВОЙНОЙ УРОН	DAÑO DOBLE
+ui	УСКОРЕНИЕ СТРЕЛЬБЫ	DISPARO RÁPIDO
+ui	ЭНЕРГОЩИТ	ESCUDO DE ENERGÍA
+ui	ВОССТАНОВЛЕНИЕ ЗДОРОВЬЯ	RECUPERACIÓN DE SALUD
+ui	МАГНИТ МОНЕТ	IMÁN DE MONEDAS
+ui	БЫСТРАЯ ПЕРЕЗАРЯДКА	RECARGA RÁPIDA
+ui	ТОЧНЫЙ ОГОНЬ ПРОТИВ ДЛИННЫХ ВОЛН	FUEGO EXACTO PARA LAS OLAS LARGAS
+ui	ГРУППОВОЙ УРОН, МЕДЛЕННАЯ ПЕРЕЗАРЯДКА	DAÑOS DE LA CUERVO, RECARGA LENTA
+ui	ОГНЕВАЯ ПОДДЕРЖКА, ДОЛГАЯ ПЕРЕЗАРЯДКА	FUEGO DE CUBIERTA, RECARGA LARGA
+ui	ЯЗЫК	IDIOMA
+story	Баржи вышли в море. Ева вернула детям бумажную рыбу. Макс трижды стукнул по борту. С каждой баржи ответили.	Las barcazas salieron al mar. Eva devolvió el pez de papel a los niños. Max golpeó el casco tres veces. Respondieron desde todas las barcazas.
+ui	•  за ранг	• por rango
+ui	Отрыв от орды  +	Ventaja +
+ui	м/с	m/s
+ui	Критический шанс	Prob. de crítico
+ui	Снижение отдачи	Menos retroceso
+ui	Урон по броне	Daño al blindaje
+ui	Сокращение перезарядки	Menos tiempo de recarga
+ui	Здесь начинается путь. Нажми «Играть» и пройди первый уровень.	Tu viaje empieza aquí. Toca Jugar y completa el primer nivel.
+ui	Выбери героя. У Макса больше здоровья, Ева стреляет быстрее.	Elige un héroe. Max tiene más salud. Eva dispara más rápido.
+ui	Монет хватает на новый ранг. В арсенале сравни урон до и после улучшения.	Puedes subir de rango. Compara el daño en el arsenal antes de mejorar.
+ui	Аптечка вернёт здоровье. Граната заденет группу, а дрон прикроет тебя.	El botiquín te cura. La granada alcanza a un grupo y el dron te cubre.
+ui	Загляни в убежище. Включи план комнат и нажми на метку, чтобы увидеть её бонус.	Visita el refugio. En Salas, toca una estación para ver su ventaja.
+ui	Примерь модуль. У каждого оружия свои детали и три ступени улучшения.	Prueba un accesorio. Cada arma tiene sus propias piezas con tres rangos.
+ui	Выбери ворота на дороге. В меню бонусов уже можно усилить их действие.	Elige un portal en la carretera. Ya puedes mejorar sus efectos.
+ui	Автомат доступен бесплатно. Выбери его и нажми «Взять в забег».	El fusil es gratis. Selecciónalo y equípalo.
+ui	Лида в медпункте. Теперь каждая аптечка восстанавливает на 10 HP больше.	Lida está en la clínica. Cada botiquín recupera 10 HP más.
+ui	Семён в мастерской. Установка и улучшение модулей теперь дешевле на 10%.	Semión está en el taller. Instalar y mejorar piezas cuesta un 10% menos.
+ui	БЕЗ ПОДСКАЗОК	SIN AYUDA
+ui	К УРОВНЮ	JUGAR
+ui	ПРОПУСТИТЬ	OMITIR
+ui	ПОКАЗАТЬ	VER
+ui	ПЕРВЫЙ ЗАБЕГ	PRIMERA CARRERA
+ui	Веди пальцем влево или вправо по дороге. Отпусти, чтобы остановить смещение.	Arrastra a izquierda o derecha por la carretera. Suelta para parar.
+ui	Смахни вверх для рывка, вниз для замедления. Дождись восстановления шкалы.	Desliza hacia arriba para acelerar o hacia abajo para frenar. Espera la recarga.
+ui	Огонь автоматический. Выбери полосу с нужным бонусом и обойди красные метки.	Disparas automáticamente. Elige un portal y esquiva las marcas rojas.
+ui	Заряди навык убийствами и уклонениями. Нажми слева внизу. Предметы справа.	Ataca y esquiva para cargar tu habilidad. Toca abajo a la izquierda. Objetos a la derecha.
+ui	ПОДСКАЗКИ СНАЧАЛА	REINICIAR AYUDA
+ui	Проведи пальцем по дороге влево или вправо	Desliza a los lados en la carretera
+ui	Держись напротив цели. Герой стреляет сам.	Ponte frente al blanco. Disparas automáticamente.
+ui	Выбери ворота. ×2 — урон, HP — здоровье.	Elige un portal. ×2 para daño, HP para salud.
+ui	Смахни вверх для рывка, вниз для замедления.	Desliza hacia arriba para acelerar o abajo para frenar.
+ui	Ранен? Нажми на аптечку. Она также смывает кислоту.	¿Herido? Toca el botiquín. También quita el ácido.
+ui	УПРАВЛЕНИЕ	CONTROLES
+ui	СПРАВА +300 • ОРДА БЛИЖЕ	DERECHA +300 • HORDA CERCA
+ui	ПОДАРОК	REGALO
+ui	ЗАПАСЫ НА НЕДЕЛЮ	SUMINISTROS SEMANALES
+ui	Пропуск дня сохраняет прогресс	No pierdes progreso si faltas un día
+ui	Сегодня получено	Recibido hoy
+ui	Просмотр не завершён	Anuncio incompleto
+ui	Награда за просмотр	Mira un anuncio para recibir el premio
+ui	Реклама пока недоступна	Anuncio no disponible
+ui	РЕКЛАМА	ANUNCIO
+ui	ВЫ РАНЕНЫ	HERIDO
+ui	60% HP, полный магазин и щит на 3 с	60% HP, cargador lleno y escudo de 3 s
+ui	ПРОДОЛЖИТЬ ЗА РЕКЛАМУ	VER ANUNCIO Y SEGUIR
+ui	ЗАВЕРШИТЬ ЗАБЕГ	TERMINAR CARRERA
+ui	ПОЛУЧЕНО	RECIBIDO
+ui	Журнал  •  Уровни	Diario  •  Niveles
+ui	К СПИСКУ	VOLVER A LA LISTA
+ui	ДЕМО РЕКЛАМЫ	DEMO DE ANUNCIOS
+ui	ДОСМОТРЕТЬ	VER HASTA EL FINAL
+ui	ВЕРНУТЬ ПРОФИЛЬ	VOLVER AL PERFIL
+ui	ПРОЙТИ С УРОВНЯ 1	EMPEZAR EN EL NIVEL 1
+ui	БАННЕР	BANNER
+ui	МЕЖДУ УРОВНЯМИ	ENTRE NIVELES
+ui	ОБУЧЕНИЕ	TUTORIAL
+ui	УДВОИТЬ МОНЕТЫ	DUPLICAR MONEDAS
+ui	Без сети и сохранения	Sin conexión ni guardado
+ui	Монеты  +500	Monedas  +500
+ui	ВЫБРАТЬ ГЕРОЯ	ELIGE HÉROE
+ui	УРОВЕНЬ 2	NIVEL 2
+ui	УРОВЕНЬ 3	NIVEL 3
+ui	В УБЕЖИЩЕ	AL REFUGIO
+ui	К РЕЖИМАМ	VER MODOS
+ui	В АРСЕНАЛ	AL ARSENAL
+ui	КАК ИГРАТЬ	CÓMO JUGAR
+ui	Макс и Ева остались одни. Помоги им вырваться из города. Сначала выбери героя.	Max y Eva están solos. Ayúdalos a salir de la ciudad. Elige un héroe.
+ui	Веди героя влево и вправо. Он стреляет сам. Доберись до конца дороги.	Muévete a los lados. El héroe dispara solo. Llega al final del camino.
+ui	Монеты за забег уже на счету. На них можно усилить оружие и бонусы. Улучши пистолет в арсенале.	¡Monedas recibidas! Mejora armas y bonos. Mejora tu pistola en el arsenal.
+ui	Новые улучшения откроются с уровнями. На втором попробуй рывок и замедление.	Cada nivel abre mejoras. Prueba el impulso y el freno en el nivel 2.
+ui	Макс и Ева забаррикадировали квартиру на 17-м этаже. Загляни в убежище.	Max y Eva se atrincheraron en el piso 17. Visita su refugio.
+ui	На третьем уровне появятся ползуны. Следи за дорогой и держи аптечку под рукой.	En el nivel 3 llegan los reptantes. Vigila el suelo y prepara el botiquín.
+ui	Хочешь сменить темп? Попробуй выживание или охоту на боссов. Кампания сохранится.	¿Algo distinto? Prueba Supervivencia o Caza de jefes. Tu campaña se guarda.
+ui	После уровня 25 Лида откроет медпункт, после 115-го Семён поможет с оружием. Пока здесь только вы.	Tras el nivel 25 Lida abre la enfermería. Tras el 115 Semión ayudará con las armas. Por ahora estáis solos.
+ui	Яма! Обходи!	¡Un hoyo! ¡Rodéalo!
+ui	В сторону! Он падает!	¡A un lado! ¡Se cae!
+ui	Отойди от машины, слышишь?	Aléjate del coche, ¿me oyes?
+ui	У обочины двое. Вижу их.	Dos en el arcén. Los veo.
+ui	Блокпост. Там есть проход!	Control. ¡Hay un paso!
+ui	Там живой! Видишь крест?	¡Hay alguien vivo! ¿Ves la cruz?
+ui	Грузовик! Давай, давай!	¡Camión! ¡Vamos, vamos!
+ui	Беги! Они совсем рядом!	¡Corre! ¡Están muy cerca!
+ui	Справа припасы. Не рискуй.	Suministros a la derecha. No te arriesgues.
+ui	Тише… Иди на свет.	Silencio… Ve hacia la luz.
+ui	НАСТРОЙКИ	AJUSTES
+ui	ПРОПУСТИТЬ ОБУЧЕНИЕ	OMITIR TUTORIAL
+ui	ВЕРНУТЬ ПОДСКАЗКИ	ACTIVAR CONSEJOS

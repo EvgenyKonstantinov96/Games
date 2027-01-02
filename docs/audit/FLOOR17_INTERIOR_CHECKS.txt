@@ -1,0 +1,123 @@
+Zombie Survival Run | Floor 17 | 8dc94b6e2168f4c23bed46077b6c3e228db94d0a
+Selected results from standalone probes. Unity 6000.3.28f1 binaries and package assemblies used for managed C# compilation.
+Full-size text review caught SEMYON wider than 54 units after 0a747c1. Adjusted the translated name size and freed space for counts. Reran offline checks.
+Reran all 3 managed compiler targets, interface, resident and language checks on 8dc94b6 after scaling late keepsakes and adjusting captions.
+Shader, arsenal, campaign, review and defeat_guard results from fbfeb73. These sources were unchanged in 8dc94b6.
+Offline rendering only. No Unity import, Play Mode, native shader compilation, physical input, Android player or GPU measurements.
+Earlier Editor launch here: No valid Unity Editor license found. Please activate your license.
+Interface and Resident probes use stand-ins. Compiler warnings in harnesses omitted.
+Commands: python Tools/QA/check_NAME.py --unity-data <Unity/Editor/Data> (interface adds --output <layout>).
+Blender 4.3.2: blender -b -t 2 -P Tools/Art/preview_apartment.py -- <layout> <level>. Levels 24, 25, 150, 1000.
+Render the UI with python Tools/Art/preview_interface.py <layout> --guide. floor17.png uses the same renderer at double scale.
+
+Package input manifest SHA-256 957600e50fe744b9d771c19756fae497c63c0e678844601cf64a75d6f90749e7
+Source counts 49 runtime, 20 editor
+Source digest before dffcba5f29c0443b2f11c92043f8866bcb38d5eed1a4a65f6c399c525bcecdd4
+TARGET Android managed runtime
+Assembly-CSharp 49 sources | compiler exit=0 | fresh PE=True
+TARGET Editor managed runtime
+Assembly-CSharp 49 sources | compiler exit=0 | fresh PE=True
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True
+Source digest after dffcba5f29c0443b2f11c92043f8866bcb38d5eed1a4a65f6c399c525bcecdd4 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+DXC PASS: 72 stages, 3632 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+ZSRApartment VULKAN base vertex + fragment OK
+ZSRApartment D3D11 base vertex + fragment OK
+
+interface
+BOSS HUD PASS: edge exits, time bar, safe lane, concurrent damage and recovery.
+BONUS HUD PASS: three clocks, subsecond fill and independent expiry.
+PACE HUD PASS: full start, half-duration on both actions, half recharge.
+HUD ALERT PASS: ↑ РЫВОК +40%, recovery jog, cooldown, live acid threat and same-frame damage, bonus slot compaction and zero HP.
+REVIEW UI PASS: district title, low-ammo colour reset, level 24 replay 5926 x 65% + 332 = 4183, wallet 22939.
+ART PASS: uncropped title, section and equipped weapon, continuous health meter and six fixed damage-side cases.
+HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.
+CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.
+DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.
+ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.
+ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.
+FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.
+JOURNAL PASS: 20 story portraits, empty, partial, complete, concealed identity and texture, first level, tab memory, gates, return paths.
+MODES PASS: visible labels, 8 unique illustrations, fresh and completed daily, 6 scored routes with units.
+MODE NAVIGATION PASS: all seven side routes and result shortcuts.
+APARTMENT: 593 solid parts; 28,800 floor-clearance and motion samples across four rooms.
+EXCHANGES PASS: 24/25/114/115/150/1000, portraits, locked access, previous/next, old saves and return to apartment.
+NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch
+REVIEW TAGS PASS: transition suppressed, menu, rescue and boss observed. No native image capture.
+FIELD HUD PASS: safe touch floor, keyboard isolation, live charge, timer, radio, warning priority, daily count, two soonest powers and overflow.
+FLOOR 17 PASS: portrait switch, HP with clinic upgrade, map to levels, input bounds and separation, same view on return and all 8 stations.
+GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, victory, hero, budget, rifle, opt out/in, veteran, eight station taps reuse apartment.
+LANGUAGES PASS: 6 choices, region and override, missing table, deferred switch, 954 UI strings, 1000 levels across 3 paths per language.
+LOCALIZED HUD PASS: 120 steady frames, 120 threat checks, no text writes, resource reads or managed allocations in UpdateHUD.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, dedicated modes and journal, gate reference.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+residents
+RESIDENT PASS: four rooms × 7200 frames without keyed rotations, active arms, finite pose and no accumulated offsets.
+
+arsenal
+FIELD RECORDS PASS: no mixed save leakage, loss, pause, replay, reload, mutation isolation, first map retained.
+OPTIONAL WAVES PASS: 5 routes, all exclusions, loss, win, reset.
+TRAIL SAVE PASS: 37 stages across 6 tours, defeat and reload per step, medals, rewards, daily replay and rollover, campaign unchanged.
+CAMPAIGN COST PASS: 1000 levels, 129 investment milestones, longest gap 65. First grants 4297300, rifle ranks 552100, all weapons with modules 3411700, items 2216200, rooms 100800, gates 280000, total 6008700. Prices at first availability.
+WORKSHOP ECONOMY PASS: 64 purchases across 4 weapons before/after level 115, duplicates, insufficient funds, new instance, other weapons, 7 level locks, run masks.
+MODULE TIERS PASS: 4 weapons x 8 modules x 3 ranks, ownership, deadlines, wallet, double taps, save, run.
+BRANCH PASS: both saved choices across 991-1000, ordinary schedule resumes, side mode excluded.
+CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt
+EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.
+RANK PASS: 76 upgrade boundaries, early attempt, shortfall, exact funds, persistence and cap.
+PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+
+campaign
+ARSENAL PASS: levels 1/25/150/500; 8000 owned/unowned saved selections across the campaign.
+HAZARD PASS: four shipped mesh bounds, 20 yaw poses, swept edges, rounded corners and neighbouring lanes; greatest lateral reach 1.573m.
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.125 scale/s.
+STRIDE MAP PASS: 21000 class/pace/level mappings, worst contact-time error 0.000002s. Widest obstacle cleared in 0.250s at run/surge and 0.400s at walk.
+HERO PASS: jog 10.85–12.4, run 35–40 and surge 49–56 km/h across 1000 levels. Walk weight 0.324–0.432. Both heroes: 216.1–252.1 run steps/min, up to 264.0 surge, bounded heading and bank.
+PICKUPS PASS: 300 paired crossings from 20 to 120 Hz, lane changes, central gap, coin/magnet sweep.
+GATE PAIRS PASS: 96000 offers with existing bonuses over 1000 levels.
+FILM PASS: 9850 six-wave blocks, 72000 bonus contexts and recorded level 24 choices.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+SIGNAL PASS: 201 distinct captions, 50 authored incidents, ten playable branch differences.
+COMPANIONS PASS: 2002 progression states, 17 conversations and 6 ending variants
+APPROACH PASS: 1000 levels, minimum theoretical spawn-to-contact time at continuous surge 1.900s for gates, 2.020s for hazards.
+CAMPAIGN PASS: 1000 distinct openings, 246345 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+BALANCE PASS: worst boss budget 4.55 s at level 165. Math model at 57% firing uptime.
+TRAFFIC PASS: 7240 obstacle windows, 1795 moves, 1.300 s minimum clearance at sprint speed.
+RAIL AND ARM PASS: both sides, seven classes, 8/32/64/140 ms shoulder sweep vs two half steps.
+BLAST PASS: pursuit, death, freeze and reuse at 20/30/60/120 Hz, two depth scales and masses.
+
+review
+BLEND PASS: 12 gait transitions, simultaneous requests, loop wrap and hit hold.
+INFECTED MASK PASS: actual Sample weights across attacks, hits, exit blends, idle, death and support-bone membership.
+BRIEFING PASS: 8 first/replay skip attempts, including the mandatory choice.
+CONTINUE PASS: 32 result routes, direct home or through arsenal, including replay and finale.
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+defeat_guard
+LINK EFFECT PASS: 256 ordered pairs, cap, brake, split expiry, pause and pickup wallet.
+GATE LINK PASS: repeat, pair, expiry, defeat, 40960 power offers including LastMag and low HP.
+GATE PASS: both power orders, independent expiry, refresh bounds, five clocks, heal, full HP, pause and defeat.
+DRONE PASS: actual StartDrone and UseDrone, duplicate tap, free refresh and post-expiry use.
+DEFEAT INPUT PASS: actual ThrowGrenade, UseDrone and TogglePause; queued zero-HP input, living use, pause/resume and inventory effects. Scene observers.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+
+CATALOG PASS: 2181 Russian literals, 2911 keys per catalog, 5 aligned catalogs, glyph coverage and 5 gate atlases.
+FIT PASS: en | 2607 fields at estimated minimum size
+FIT PASS: es | 2607 fields at estimated minimum size
+FIT PASS: pt | 2607 fields at estimated minimum size
+FIT PASS: fr | 2630 fields at estimated minimum size
+FIT PASS: de | 2607 fields at estimated minimum size
+Resource and preview hashes
+5900d3f2d9a58718e7464e590acae9335370b6f299b076f6b409da83052f1ec9  Assets/Resources/ProductionArt/Floor17.png
+1eb4c56d663c159bd23394fac167e320431da7566fc1fda21131624703995a9a  docs/audit/floor17/floor17.png
+e1ce4c0560026cdfc9390b728643894093c5edbdb8374cd6736ea66d787d54c0  docs/audit/floor17/intro-map.png
+57e006273934d2cc96e197f8f960bd3eb2d5654075ab08d9400fd1fbdd62fd23  docs/audit/floor17/loft-final.png
+477095eb3b508fcd20c951fffde4cac64aceb58181ee71ac4f48d0f19bc74e67  docs/audit/floor17/loft-full.png
+f9bf70488f79524e2e0db200d8a4d481ff374fe9641b678fc14886078da2704a  docs/audit/floor17/loft-locked.png
+49380b1ff50b884c3819ecfae153a6c475e83c153cebf855be1089174c2711cf  docs/audit/floor17/loft-medic.png

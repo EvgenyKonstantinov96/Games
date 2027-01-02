@@ -1,0 +1,34 @@
+Zombie Survival Run | 1ca7964577350719101b05c45df6ed1e9c7e65da
+Standalone checks. No Editor license or Unity Android Build Support in this environment. No APK, AAB, device, monetization dashboard, network impression or native build verified.
+Java PASS | ECJ 3.39.0 -17 -proc:none | FloorAds.java, com.google.android:android:4.1.1.4 and classes.jar from com.yandex.android:mobileads:7.18.8.
+AAR SHA256 c91801460b0ce7e9250de4da843c4f1ac0b3900ac1b98f88ba8e210696cf496b
+Gradle patch PASS: 2 installations, one dependency, one provider exclusion, identical Java bridge, AndroidX. Synthetic fixture, no APK.
+Managed assemblies with Unity references. Android-specific export callback requires Android Build Support and was excluded from the Linux Editor compile.
+Source counts 52 runtime, 21 editor
+Source digest before bf4dc74fb0664279ce2b28aa3796b27df11ecfc7c3fe6844328e87a575750676
+TARGET Android managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True
+TARGET Editor managed runtime
+Assembly-CSharp 52 sources | compiler exit=0 | fresh PE=True
+TARGET Editor tools
+Assembly-CSharp-Editor 21 sources | compiler exit=0 | fresh PE=True
+Source digest after bf4dc74fb0664279ce2b28aa3796b27df11ecfc7c3fe6844328e87a575750676 identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+check_interface.py --ads --unity-data <Editor/Data> --output <layout> then check_languages.py --layout <layout>
+Fixed harness initialization and moved ad snapshots before translation export after missing level key. Fresh export below. Native ad events simulated.
+GUIDE PASS: first level, manual controls, steering, threat/radio priority, scrim order, victory, hero, budget, rifle, opt out/in, veteran, eight station taps reuse apartment.
+ADS PASS: real managed screens, cooldown, gift cycle, cancellation, stale and duplicate callbacks, cap, double, rescue, boss retention, offline and failed rescue.
+LANGUAGES PASS: 6 choices, region and override, missing table, deferred switch, 977 UI strings, 1000 levels across 3 paths per language.
+LOCALIZED HUD PASS: 120 steady frames, 120 threat checks, no text writes, resource reads or managed allocations in UpdateHUD.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+CATALOG PASS: 2194 Russian literals, 2924 keys per catalog, 5 aligned catalogs, glyph coverage and 5 gate atlases.
+FIT PASS: en | 2654 fields at estimated minimum size
+FIT PASS: es | 2654 fields at estimated minimum size
+FIT PASS: pt | 2654 fields at estimated minimum size
+FIT PASS: fr | 2677 fields at estimated minimum size
+FIT PASS: de | 2654 fields at estimated minimum size
+Without ad simulation: check_interface, check_arsenal, check_defeat_guard, check_frame_completion.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+ARSENAL TRANSACTIONS PASS: 6 milestone/legacy-purchase scenarios, no locked equip/upgrade, retained ranks, no double charge, insufficient funds, rank cap, persistence writes. In-memory PlayerPrefs only.
+MEDICAL GUARD PASS: actual UseMedkit/HealHero, zero HP input and queued gate, living heal, full HP, inactive run. Scene observers, not PlayMode.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.

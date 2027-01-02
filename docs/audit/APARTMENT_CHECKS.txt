@@ -1,0 +1,120 @@
+Code dc00eeaf4db4cf5eb261f466a0e9dee914db5901 / baseline f8848df / selected lines only.
+Managed probes use scene observers. No native PlayMode or APK.
+
+[managed]
+Source counts 44 runtime, 20 editor
+Source digest before 1554490fd78f29887aeb7977c0f811d184e2e6e01225c61e235d8704c78f062c
+TARGET Android managed runtime
+Assembly-CSharp 44 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/Assembly-CSharp.dll
+OUTPUT 494080 5acf097185acc062d6d075f0d970ca128628a8dba397a2fbb8f80df05fba067f /tmp/zsr-package-check/Assembly-CSharp.dll
+TARGET Editor managed runtime
+Assembly-CSharp 44 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+OUTPUT 496128 3b7d3b62d7f1342d0f54f6da52e87a92b66d746236b2f08ec8d66a9dd0db9994 /tmp/zsr-package-check/editor/Assembly-CSharp.dll
+TARGET Editor tools
+Assembly-CSharp-Editor 20 sources | compiler exit=0 | fresh PE=True | /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+OUTPUT 129024 cf9540b3e9b7135c42b574800f4aecb081b9fbe5f9d062b24980080720891b48 /tmp/zsr-package-check/editor/Assembly-CSharp-Editor.dll
+Source digest after 1554490fd78f29887aeb7977c0f811d184e2e6e01225c61e235d8704c78f062c identical by file True
+PASS | 3 fresh compiler outputs | all package and source inputs stable through compile
+
+[dxc]
+ZSRApartment VULKAN base vertex + fragment OK
+ZSRApartment D3D11 base vertex + fragment OK
+DXC PASS: 68 stages, 3572 compiler warnings including package headers, 0 distinct diagnostics in game code. No native Unity import.
+
+[license]
+No valid Unity Editor license found. Please activate your license.
+
+[verifyrig]
+FBX room Eva missing set() LOD1 ['Eva_LOD1'] frames [1.0, 289.0]
+FBX room Max missing set() LOD1 ['Max_LOD1'] frames [1.0, 289.0]
+
+[residents]
+RESIDENT PASS: four rooms × 7200 frames without keyed rotations, active arms, finite pose and no accumulated offsets.
+
+[interface]
+APARTMENT: 593 solid parts; 14,400 floor-clearance and motion samples across four rooms.
+EXCHANGES PASS: 24/25/150/1000, portraits, locked access, previous/next, old saves and return to apartment.
+NOTES PASS: replay result, latest victory, chapter start, partial page, migrated ending and first launch
+OPERATIONS PASS: campaign shortcut, shelter, two crew arrivals, previews and back to arsenal, 4 layered weapon cards, 8 tabs, gate reference.
+UI PASS: 30 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
+
+[arsenal]
+CHOICE PASS: 990, legacy, both victories, defeat, abandon and new attempt
+EXPEDITION PASS: loadout, corrupt save, mods, workshop, charge, dodge lock, real timers, stars, routes, daily and story.
+PROFILE PASS: test launch, purchases, upgrades, victory, restoration and subsequent ordinary save.
+
+[campaign]
+PACE PASS: timed walk/surge, pause, reset, recovery and cooldown on uneven frames and at 20/30/60/120 Hz. Peak 5 ms endpoint rate 0.177 scale/s.
+SAVE PASS: new, legacy, original finale, mid-campaign and completed saves.
+COMPANIONS PASS: 2002 progression states, 17 conversations and 6 ending variants
+Chronicle: 40 sequences, 1000 distinct entries per path, choice and legacy endings
+CAMPAIGN PASS: 1000 distinct openings, 246345 wave units, 40 sectors and 6 formations.
+STORY PASS: 45 beats, first 5, final 990. 46 boss encounters including level 1000.
+
+[gestures]
+FOCUS PASS: 24 hero/rate/dilation paths, reversal and no drift after release.
+STRAIGHT PASS: zero root/model transform writes over 120 settled frames after a strafe.
+100 ms keyboard hold: 0.646174–0.646174 m at 20/30/60/120 Hz
+100 ms half-touch hold: 0.323087–0.323087 m at 20/30/60/120 Hz
+GESTURE PASS: 66 actual HandleInput/CancelGesture/TogglePause/application-pause scenarios, three portrait ratios, touch/mouse observers; HUD starts, diagonal classification, one action, fast reversal, held-pointer pause and fresh release. Added 24 keyboard/touch/mouse hold/release replays and 4 keyboard opposition/pointer handoff/pause transitions at20/30/60/120Hz through actualSteer and MoveHeldLaterally: exact zero positional drift on every release frame. No native touch/EventSystem/device claim.
+KEYBOARD RESPONSE PASS: 32 presses of50/100/150/250ms, 8 keyboard-over-pointer cases, 8 coupled HandleInput/Advance/pavement/walk-pose/recovery cases at20/30/60/120Hz. CPU device/scene observers, not native Input System acceptance.
+
+[step_contact]
+GROUND PASS: fixed ground plane, no steering writes over 120 settled frames per route.
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.626 m/s.
+POSE PASS: 24 mirrored holds, visible bank/yaw by 100 ms, and smooth upright recovery.
+RUN CLIP: 202 hero/speed pairs, largest derivative change at contact 0.0004.
+CUSHION Max: 16 FBX run/surge cases, vertical hip peak 0.775 -> 0.357 m/s before IK, worst ratio 0.566
+CUSHION Eva: 16 FBX run/surge cases, vertical hip peak 0.734 -> 0.328 m/s before IK, worst ratio 0.568
+SOLE REPLAY Max run: 237 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 14.0 mm (peak 0.43 m/s); fixed bone lengths.
+SOLE REPLAY Eva run: 241 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 0.000 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 12.4 mm (peak 0.40 m/s); fixed bone lengths.
+
+[variable]
+BODY TRANSFER: 96 steering-only routes, hip 6.5 mm, shoulder 50.6 mm, head after release 68.6 mm, peak relative head speed 1.626 m/s.
+RUN CLIP: 202 hero/speed pairs, largest derivative change at contact 0.0004.
+IRREGULAR FRAME REPLAY: 30/60/120 Hz nominal, varied frame durations, two 140 ms stalls per run.
+CUSHION Max: 16 FBX run/surge cases, vertical hip peak 0.775 -> 0.357 m/s before IK, worst ratio 0.566
+CUSHION Eva: 16 FBX run/surge cases, vertical hip peak 0.734 -> 0.328 m/s before IK, worst ratio 0.568
+SOLE REPLAY Max rapidCut: 1518 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.869 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 14.1 mm (peak 0.54 m/s); fixed bone lengths.
+SOLE REPLAY Eva rapidCut: 1487 plant entries; max accumulated sole drift roadwise 0.001 mm, sideways 2.869 mm; support height 6.0..6.0 mm; 2.9 m dodge 0.000s; hip lowering up to 12.5 mm (peak 0.50 m/s); fixed bone lengths.
+
+[review]
+POSE PASS: 24000 frames, keyed and omitted head tracks, bounded steering and neutral recovery.
+BRIEFING PASS: 1000 level entries, manual speakers, blocked run clock, cancellation and clean final start. Managed scene stand-ins.
+
+[frame_completion]
+CLOCK PASS: paired 140 ms hitches at 30/60/120 Hz conserve their short debt within 50 ms steps and 25% relative recovery, including a 6 ms follow-up; one late callback per render frame.
+CAMERA PASS: 60 aspect/pace/frame-sequence routes, reversal, release, road edge and restart; continuous zoom and stable horizon. Managed projection, no native rendering.
+FRAME COMPLETION PASS: actual ZSRRunFrame.LateUpdate (order 30), LateRunFrame, CompleteRunFrame, grenade flight/tick/detonation and toxic TickSpits with scene observers. Inactive/unbound owners skip dispatch; default-order contacts precede results and order-40 effects follow. Eight finish/contact/acid combinations, missing/living boss overtime, and one grenade advance at 20/30/60/120 Hz; moving targets enter/leave the real blast boundary before the last-frame boss outcome; a simultaneous fatal spit overrides the boss kill. Managed test, no PlayMode.
+
+[shot_timing]
+SHOT TIMING PASS Pistol 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 20 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 30 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 60 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Pistol 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Rifle 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Shotgun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+SHOT TIMING PASS Minigun 120 Hz: first flash, full pre-decay recoil, expiry, recovery, pause, invalid graph, repeated shots, death and reset. Actual Fire/LateUpdate/control methods; pose/scene/graph observers, no native render.
+
+[upper_aim]
+LAST ROUND RECOIL PASS Rifle 20 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.147/3.147 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 30 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.143/3.143 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 60 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.139/3.139 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+LAST ROUND RECOIL PASS Rifle 120 Hz: actual Fire+Reload/UseItem/Die and ApplyUpperBodyAim, ordinary/last pitch 3.137/3.137 deg, preserved impulse, item recovery, no accumulation and death/nonhero/missing-weapon guards. Scene/rotation stand-ins, not native Animator/render.
+
+[offline motion replay, fadc884 vs de795f0]
+Source FBX + 30 Hz C# traces for the 17 s illustrative video. The last 6 s replay 3 s of turns at half speed.
+Max and Eva each have 330 identical samples of X, gait phase and walk weight across the two versions.
+First 90 samples including surge, peak vertical hip speed after leg placement in m/s.
+Max 0.601 -> 0.302, Eva 0.561 -> 0.279.
+Maximum accumulated forward and side sole slip across 20 fixed-step sets, 0.069 / 2.099 mm.
+Maximum accumulated forward and side sole slip across 20 variable-step sets, 0.003 / 3.160 mm.

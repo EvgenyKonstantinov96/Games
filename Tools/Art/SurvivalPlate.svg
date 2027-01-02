@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42" viewBox="0 0 360 42">
+  <title>Campaign · section trim</title>
+  <defs>
+    <linearGradient id="edge"><stop stop-color="#ff8838"/><stop offset=".19" stop-color="#ffedc2"/><stop offset=".46" stop-color="#ffb548"/><stop offset="1" stop-color="#d85219"/></linearGradient>
+    <linearGradient id="body" x2=".15" y2="1"><stop stop-color="#4d3827"/><stop offset=".5" stop-color="#211e21"/><stop offset="1" stop-color="#191921"/></linearGradient>
+    <linearGradient id="fade"><stop stop-color="#c87b39"/><stop offset="1" stop-color="#4d708b"/></linearGradient>
+  </defs>
+  <path d="M7 2H266L277 12H351L358 20V35H263L255 40H2V11Z" fill="#08131e" stroke="#394e65"/>
+  <path d="M10 2H265L275 12L254 39H2V11Z" fill="url(#body)" stroke="url(#edge)" stroke-width="1.4"/>
+  <path d="M282 15H351L357 21" fill="none" stroke="url(#fade)"/>
+  <path d="M280 17h6l-11 15h-6Zm10 0h6l-11 15h-6Zm10 0h6l-11 15h-6Z" fill="url(#edge)"/>
+  <path d="M7 11L10 6H17L9 20H7Z" fill="#ffaf55"/>
+</svg>

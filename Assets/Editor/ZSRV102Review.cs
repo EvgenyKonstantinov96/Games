@@ -36,7 +36,7 @@ namespace ZombieSurvivalRun.EditorTools
                     Debug.LogError("[ZSR 1.0.2 ART] Missing or empty mesh: " + path);
                 }
             }
-            string[] textures = { "UI/panel", "UI/section_wallpaper",
+            string[] textures = { "UI/panel", "UI/section_wallpaper", "UI/routes", "UI/bestiary", "UI/bosses", "UI/chronicle",
                 "Textures/asphalt_v102", "Textures/asphalt_v102_normal" };
             foreach (var resource in textures)
                 if (Resources.Load<Texture2D>(resource) == null)

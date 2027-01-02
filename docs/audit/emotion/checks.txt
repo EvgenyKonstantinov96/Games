@@ -1,0 +1,54 @@
+Base revision 6a35cf2. Updated audio c9d1caa.
+The game changes consist of eight replacement Vorbis files, with no C# changes.
+
+Commands
+  python Tools/QA/check_radio_assets.py
+  python Tools/QA/check_interface.py --unity-data <Editor/Data> --output <staging>
+  ffmpeg -v error -i docs/audit/emotion/voices.mp3 -f null -
+
+Initial intro takes did not pass the word review. The second performances
+use the same voices and more explicit moment-to-moment acting cues.
+The accepted decoded mix gives the expected words for all eight replaced
+lines in a local Vosk spot check. This check assesses the verbal sequence.
+The runtime does not support listening to returned audio, so performance,
+pronunciation and Unity Play Mode were not verified by ear.
+
+[Decoded game audio]
+RadioMax0.ogg 1.639s -18.49 dBFS RMS peak 0.604
+RadioEva0.ogg 1.819s -18.49 dBFS RMS peak 0.606
+RadioMax1.ogg 1.556s -18.52 dBFS RMS peak 0.714
+RadioEva1.ogg 1.968s -18.28 dBFS RMS peak 0.630
+RadioMax2.ogg 2.083s -18.34 dBFS RMS peak 0.572
+RadioEva2.ogg 2.396s -18.37 dBFS RMS peak 0.674
+RadioMax3.ogg 2.248s -18.33 dBFS RMS peak 0.641
+RadioEva3.ogg 2.346s -18.29 dBFS RMS peak 0.618
+RadioMax4.ogg 2.101s -18.52 dBFS RMS peak 0.724
+RadioEva4.ogg 2.231s -18.44 dBFS RMS peak 0.706
+RadioMax5.ogg 2.261s -18.42 dBFS RMS peak 0.709
+RadioEva5.ogg 2.093s -18.40 dBFS RMS peak 0.731
+RadioMax6.ogg 1.661s -18.34 dBFS RMS peak 0.675
+RadioEva6.ogg 2.311s -18.42 dBFS RMS peak 0.730
+RadioMax7.ogg 1.976s -18.41 dBFS RMS peak 0.796
+RadioEva7.ogg 2.083s -18.23 dBFS RMS peak 0.619
+RadioMax8.ogg 2.123s -18.32 dBFS RMS peak 0.651
+RadioEva8.ogg 1.391s -18.34 dBFS RMS peak 0.591
+RadioMax9.ogg 2.421s -18.84 dBFS RMS peak 0.840
+RadioEva9.ogg 2.191s -18.44 dBFS RMS peak 0.659
+RadioMax10.ogg 4.843s -18.89 dBFS RMS peak 0.938
+RadioEva10.ogg 6.147s -18.40 dBFS RMS peak 0.693
+RADIO ASSETS PASS: 22 mono Vorbis clips, RMS spread 0.67 dB.
+
+[Word recognition before and after the edit]
+RadioEva1 в сторону фон падает | в сторону он падает
+RadioEva10 макс смотри видишь там свет у шлюза давай попробуем пора це я папину взяла | макс смотри видишь там свет у шлюза давай попробуем по рации я папину взяла
+RadioEva5 там живой видишь крест | там живой видишь крест
+RadioEva7 беги они совсем рядом | беги они совсем рядом
+RadioMax10 ева тихо слышишь они уже у ограды все уходим дай руку | ева тихо слышишь они уже у ограды все уходим дай руку
+RadioMax2 от машины сейчас рванёт | от машины сейчас рванёт
+RadioMax3 двое сбоку я прикрою | двое сбоку я прикрою
+RadioMax8 темно держись ближе к свету | темно держись ближе к свету
+
+[Managed interface]
+DEMO PASS: training entry, 5 previews, simulated +600 and unchanged wallet.
+RADIO PASS: 22 resource paths, intro page change, both speakers, event deduplication, pause, resume, menu and mute.
+UI PASS: 36 portrait layouts and 44×44 minimum design-space inputs, all 40 pages with 25 entries, level 1000, rank locks, bold button font, manual dialogue with face portraits and replay callback.
