@@ -2,6 +2,10 @@
 
 В репозитории лежит исходный Unity-проект **Zombie Survival Run**.
 
+## [Управление на смартфоне, урон и новые модели оружия](docs/audit/MOBILE_ARSENAL_RU.md)
+
+[Сравнение моделей](docs/audit/mobile-arsenal/compare.jpg) · [Арсенал](docs/audit/mobile-arsenal/shop.jpg) · [Подсказки жестов](docs/audit/mobile-arsenal/intro-controls.png)
+
 ## [Машины, улицы и настройки · сравнение до и после](docs/audit/STREET_SETTINGS_RU.md)
 
 На главной нажмите шестерёнку справа от «?». Здесь можно выбрать язык, выключить голоса, настроить музыку и графику, пропустить обучение или вернуть подсказки. Оба автомобиля можно осмотреть в Unity через **Zombie Survival Run 0.8 → 5 • Preview Obstacles & Gates**. Чтобы начать игру, откройте **2 • Open Game** и нажмите **Play**.
