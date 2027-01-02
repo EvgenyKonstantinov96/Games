@@ -867,9 +867,7 @@ namespace ZombieSurvivalRun
             string badge = !unlocked ? "ЗАКРЫТО ДО УР. " + data.UnlockLevel : equipped ? "В ЗАБЕГЕ" :
                 owned ? "В ИНВЕНТАРЕ" : g.Coins < price ? "НЕ ХВАТАЕТ МОНЕТ" : "ДОСТУПНО К ПОКУПКЕ";
             int mods=g.Modules(weapon);
-            if (mods!=0) FittedWeapon(weapon,mods,-1,131);
-            else Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
-                16, 123, 358, 155, false);
+            FittedWeapon(weapon,mods,-1,131);
             Block("weapon state panel", 15, 277, 360, 51, HudGlass);
             ButtonCaption(badge, 25, 279, 203, 23, 13, Gold, TextAnchor.MiddleLeft, content);
             if (owned && !unlocked)

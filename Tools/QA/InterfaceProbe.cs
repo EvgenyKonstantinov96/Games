@@ -127,7 +127,10 @@ static partial class Program
    Tap(weapon);
    var portraits=Active(host.transform).Select(o=>o.GetComponent<RawImage>())
       .Where(i=>i?.texture?.path.StartsWith("UI/Arsenal/")==true).ToArray();
-   Assert(portraits.Length==5,"One studio showcase and four distinct inventory selectors");
+   Assert(portraits.Length==4,"Keep all four accepted inventory selectors");
+   var bare=Active(host.transform).Single(o=>o.name=="Bare weapon").GetComponent<RawImage>();
+   Assert(!bare.raycastTarget && bare.texture.path=="UI/bench_"+new[]{"pistol","rifle","shotgun","minigun"}[inspectionIndex],
+       "Show the correct updated 3D model before fitting any modules");
    foreach(var image in portraits){
     var rect=(RectTransform)image.transform;
     Assert(image.uvRect.x==0&&image.uvRect.y==0&&image.uvRect.width==1&&image.uvRect.height==1,
@@ -482,7 +485,7 @@ static partial class Program
   Console.WriteLine("HUD PASS: zero text writes on unchanged frames, individual field changes, countdown, rebuild and stock controls.");
   Console.WriteLine("CAMPAIGN UI PASS: off-page guards, district progress, finale victory, replay and defeat.");
   Console.WriteLine("DIALOGUE UI PASS: 92 speaker pages with matching face and complete line.");
-  Console.WriteLine("ARSENAL PORTRAITS PASS: four full-aspect studio portraits, five images per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.");
+  Console.WriteLine("ARSENAL PORTRAITS PASS: four bare model renders, four full-aspect selectors per inspection, 85x85 selectors, unchanged wallet/equipment on inspection, shared HUD artwork. Managed UI observers, not native Unity rendering.");
   Console.WriteLine("ARSENAL STATES PASS: rank lock, shortfall, available purchase, equipped state and paid upgrade refresh. Managed UI/state observers.");
   Console.WriteLine("FIELD KIT UI PASS: three rendered icons, one callback per item, 72×80 controls, ammo and high-contrast damage notice.");
   Screen.width=390;Screen.height=844;Screen.safeArea=new(0,0,390,844);
@@ -847,6 +850,9 @@ static partial class Program
   CheckHudChanges(0,"СПАСЕНИЕ СПРАВА   1 с");
   game.Run.charge=100;CheckHudChanges(1,"ФОКУС 100%");
   Assert(Find("НАВЫК").interactable,"Skill unlocked on charge");
+  int calls=game.SkillCalls;
+  Find("НАВЫК").onClick.Invoke();
+  Assert(game.SkillCalls==calls+1,"One skill tap must invoke exactly one callback");
   game.Run.gap=7;CheckHudChanges(1,"ОРДА  7 м    •    СЕРИЯ  4    •    48 с");
   game.Earned=840;game.SelectedHero=0;game.Hero.MaxHealth=132;game.Hero.Health=119;
   game.Run=new ExpeditionRun{route=Route.Campaign,charge=100,gap=7,streak=9,
@@ -1077,6 +1083,7 @@ static partial class Program
    if(n!=1) OpenLanguages();
    Tap(ZSRLocale.Names[n]);
    Assert(HasText(ZSRLocale.Text("НАСТРОЙКИ")),"Language selection returns to settings");
+   Dump(Path.Combine(Output,"locale-"+ZSRLocale.Codes[n]+"-options.json"));
    Tap("В МЕНЮ");
    string code=ZSRLocale.Codes[n];
    Assert(ZSRLocale.Code==code && !ZSRLocale.Automatic && !ZSRLocale.Refresh() &&

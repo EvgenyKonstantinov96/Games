@@ -125,13 +125,13 @@ static partial class Program
   game.RequestAd(Placement.Double);game.Dispatch("grant3");
   game.Dispatch("ready1");game.RequestAd(Placement.Double);
   Assert(game.Coins==start+445 && !game.Ads.Busy,"Double once");
-  game.State=ZSRState.Playing;game.Hero.Health=0;game.Hero.MaxHealth=112;game.Elapsed=3;
+  game.State=ZSRState.Playing;game.Hero.Health=0;game.Hero.MaxHealth=112;game.Elapsed=3;game.Run.Burn(18);
   game.enemies.Add(new());game.enemies.Add(new(){Kind=ZombieType.Boss});
   Assert(game.Offer(),"Rescue offer even before load");
   game.Dispatch("ready0");Draw();
   Dump(Path.Combine(Output,"ad-rescue.json"));
   Tap("ПРОДОЛЖИТЬ ЗА РЕКЛАМУ");game.Dispatch("grant4");
-  Assert(game.IsRunning && game.Hero.Health==68 && game.shieldTimer==3 && game.Ammo==game.Magazine &&
+  Assert(game.IsRunning && game.Run.AcidDamage(4f)==0 && game.Hero.Health==68 && game.shieldTimer==3 && game.Ammo==game.Magazine &&
    game.enemies.Count==1 && game.enemies[0].Kind==ZombieType.Boss && game.settled==0,"Rescue state");
   game.Hero.Health=0;game.Dispatch("ready0");Assert(!game.Offer(),"One rescue");
   game.Ads.Start();Assert(game.Offer(),"Next run");

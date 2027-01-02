@@ -1284,7 +1284,7 @@ ui	/ 3  •  +20 ЗАРЯДА	/ 3 • +20 LADUNG
 ui	СЕРИЯ	SERIE
 ui	БОСС ПОВЕРЖЕН  •	BOSS BESIEGT •
 ui	ОБВАЛ • СМЕНИ ПОЛОСУ	EINSTURZ • SPUR WECHSELN
-ui	ВЕРТОЛЁТ ПАДАЕТ	HELI STÜRZT AB
+ui	ВЕРТОЛЁТ  •  -80% МАКС. HP	HELI  •  -80% MAX. LP
 ui	ВЗРЫВ МАШИНЫ	AUTO EXPLODIERT
 ui	ЗАСАДА У ОБОЧИНЫ	HINTERHALT AM RAND
 ui	БЛОКПОСТ	SPERRE

@@ -258,7 +258,29 @@ namespace ZombieSurvivalRun
             var atlas=Resources.Load<Texture2D>(BenchArt[(int)weapon]);
             if(atlas==null)
             {
-                Image(arsenalPortraits[(int)weapon],22,top,346,140,false);
+                Image(arsenalPortraits[(int)weapon] ?? (weapon == WeaponType.Rifle ? artRifle : null),
+                    22,top,346,140,false);
+                return;
+            }
+            // The first atlas cell reserves room on the right for muzzle mods.
+            // Centre the bare model on its opaque bounds, with room for filtering.
+            // For fitted layers preserve one common registration across all parts.
+            if (mask==0 && inspect<0)
+            {
+                (float x,float y,float w,float h) = weapon switch
+                {
+                    WeaponType.Pistol => (98f,40f,278f,171f),
+                    WeaponType.Rifle => (8f,37f,486f,165f),
+                    WeaponType.Shotgun => (20f,63f,544f,123f),
+                    _ => (49f,36f,475f,175f)
+                };
+                float fit = Mathf.Min(346f/w,140f/h);
+                var pane = Rect("Bare weapon",content,195-w*fit*.5f,top+70-h*fit*.5f,
+                    w*fit,h*fit).gameObject.AddComponent<RawImage>();
+                pane.texture = atlas;
+                pane.uvRect = new UnityEngine.Rect(x/1920f,1f-(y+h)/768f,w/1920f,h/768f);
+                pane.raycastTarget = false;
+                pane.color = Color.white;
                 return;
             }
             const float width=346f;

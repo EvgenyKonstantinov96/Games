@@ -1284,7 +1284,7 @@ ui	/ 3  •  +20 ЗАРЯДА	/ 3 • +20 CHARGE
 ui	СЕРИЯ	SÉRIE
 ui	БОСС ПОВЕРЖЕН  •	BOSS VAINCU •
 ui	ОБВАЛ • СМЕНИ ПОЛОСУ	CHUTE • CHANGE DE FILE
-ui	ВЕРТОЛЁТ ПАДАЕТ	CHUTE D'HÉLICOPTÈRE
+ui	ВЕРТОЛЁТ  •  -80% МАКС. HP	HÉLICO  •  -80% PV MAX
 ui	ВЗРЫВ МАШИНЫ	VOITURE EN FEU
 ui	ЗАСАДА У ОБОЧИНЫ	EMBUSCADE LATÉRALE
 ui	БЛОКПОСТ	BARRAGE

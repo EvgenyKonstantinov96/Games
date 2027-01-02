@@ -1284,7 +1284,7 @@ ui	/ 3  •  +20 ЗАРЯДА	/ 3 • +20 CHARGE
 ui	СЕРИЯ	STREAK
 ui	БОСС ПОВЕРЖЕН  •	BOSS DOWN •
 ui	ОБВАЛ • СМЕНИ ПОЛОСУ	GAP • CHANGE LANES
-ui	ВЕРТОЛЁТ ПАДАЕТ	CHOPPER FALLING
+ui	ВЕРТОЛЁТ  •  -80% МАКС. HP	CHOPPER  •  -80% MAX HP
 ui	ВЗРЫВ МАШИНЫ	CAR EXPLOSION
 ui	ЗАСАДА У ОБОЧИНЫ	ROADSIDE AMBUSH
 ui	БЛОКПОСТ	ROADBLOCK

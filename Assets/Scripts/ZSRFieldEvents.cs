@@ -6,7 +6,7 @@ namespace ZombieSurvivalRun
     public sealed partial class ZSRGame
     {
         static readonly string[] Warnings = {
-            "ОБВАЛ • СМЕНИ ПОЛОСУ","ВЕРТОЛЁТ ПАДАЕТ","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
+            "ОБВАЛ • СМЕНИ ПОЛОСУ","ВЕРТОЛЁТ  •  -80% МАКС. HP","ВЗРЫВ МАШИНЫ","ЗАСАДА У ОБОЧИНЫ",
             "БЛОКПОСТ","ВЫЖИВШИЙ • ВОЙДИ В ЗОНУ","РЫВОК У МАШИНЫ","ОРДА БЛИЗКО","ТЕМНОТА","СПРАВА +300 • ОРДА БЛИЖЕ"
         };
         Transform fieldRoot,marker,vehicle,rotorcraft,rotor,sentry,bot,rescueSign;
@@ -174,7 +174,7 @@ namespace ZombieSurvivalRun
             Run.eventKind=-1;
             Run.eventX=Plan.Roll(21,Run.events + Run.WaveOffset)>.5f?2.45f:-2.45f;
             string objective = Run.Campaign && Run.events==1 ? ZSRStory.Warning(Level, Run.finalRoute, k) : null;
-            NotifyThreat(objective ?? Warnings[k],2.2f);
+            NotifyThreat(k == 1 ? Warnings[k] : objective ?? Warnings[k], k == 1 ? EventDuration : 2.2f);
             if(k==3)CallPack(Run.eventX,ZombieType.Runner);
             else if(k==4)SpawnObstacle();
             else if(k==7)Run.gap=Mathf.Min(Run.gap,8);

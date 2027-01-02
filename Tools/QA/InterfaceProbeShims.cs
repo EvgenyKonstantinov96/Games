@@ -164,7 +164,7 @@ namespace ZombieSurvivalRun {
    internal string RunResult=>"";
    internal int StarsThisRun=>3;
    internal int Extra=>0;
-   internal void Skill(){}
+   internal int SkillCalls; internal void Skill(){SkillCalls++;}
    internal int Stock(int i)=>i==0?Medkits:i==1?Grenades:Drones;
    internal void UseSlot(int i){if(i==0)UseMedkit();else if(i==1)ThrowGrenade();else UseDrone();}
    internal const float RunLaneLimit=4.3f;

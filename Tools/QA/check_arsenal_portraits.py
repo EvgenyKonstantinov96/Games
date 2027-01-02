@@ -36,3 +36,23 @@ for key in ("pistol", "rifle", "shotgun", "minigun"):
     print(key, "1200x520 RGBA; full-silhouette bounds", bounds, "SHA256", digest)
 assert "folderAsset: yes" in (ROOT / "Assets/Resources/UI/Arsenal.meta").read_text()
 print("ARSENAL ASSETS PASS: four distinct unclipped portraits; clamp/no-mip/alpha import; four accepted PNG bytes preserved. Asset checks only.")
+
+# Compare the actual display window to the rendered model, so a new export
+# cannot silently crop the muzzle or leave a stale offset on a mobile screen.
+operations = (ROOT / "Assets/Scripts/ZSROperations.cs").read_text()
+bare = operations.split("if (mask==0 && inspect<0)")[1].split("float fit")[0]
+for key in ("pistol", "rifle", "shotgun", "minigun"):
+    atlas = Image.open(ROOT / f"Assets/Resources/UI/bench_{key}.png")
+    assert atlas.size == (1920, 768), (key, atlas.size)
+    alpha = atlas.getchannel("A")
+    for cell in range(9):
+        x, y = cell % 3 * 640, cell // 3 * 256
+        bounds = alpha.crop((x, y, x + 640, y + 256)).getbbox()
+        assert bounds and min(bounds[0], bounds[1], 640-bounds[2], 256-bounds[3]) >= 4, (key, cell, bounds)
+        if cell == 0:
+            label = "_" if key == "minigun" else "WeaponType." + key.capitalize()
+            entry = re.search(re.escape(label) + r"\s*=>\s*\(([^)]+)\)", bare)
+            left, top, width, height = map(int, re.findall(r"(\d+)f", entry[1]))
+            a, b, c, d = bounds
+            assert (left, top, width, height) == (a-8, b-8, c-a+16, d-b+16), (key, bounds)
+print("BENCH PASS: four centred silhouettes with eight-pixel margins and 32 unclipped module layers.")

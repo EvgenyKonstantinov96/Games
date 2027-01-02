@@ -47,6 +47,9 @@ namespace ZombieSurvivalRun
         readonly NoScene Hero = new(), audioSource = new();
         readonly object winAudio = new();
         void ClearCombat() {}
+        // Economy tests take the normal defeat path. Ad callbacks are exercised by AdProbe.
+        bool OfferRescue() => false;
+        static class Ads { public static void Won(int stage) {} }
         public void Win() => Finish(true);
         public void Lose() => Finish(false);
         public void Leave() => SaveSightings(true);

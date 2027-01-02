@@ -31,6 +31,17 @@ class Shell:
             rings.append([(x, y, z) for x, y in outline])
         self.join_rings(rings)
 
+    def cheek(self, z0, z1, y0, y1, inner, outer, bevel=.008, sweep=0.):
+        """Two chamfered side inlays in the same mesh and draw pass."""
+        b=min(bevel,(z1-z0)*.35,(y1-y0)*.35)
+        outline=[(z0+b,y0),(z1-b,y0),(z1,y0+b),(z1,y1-b),
+                 (z1-b,y1),(z0+b,y1),(z0,y1-b),(z0,y0+b)]
+        for sign in (-1,1):
+            # In the YZ plane the same profile needs opposite winding.
+            order=outline if sign<0 else outline[::-1]
+            self.join_rings([[(sign*x,y,z+sweep*(y-y0)/(y1-y0)) for z,y in order]
+                             for x in (inner,outer)])
+
     def cylinder(self, sections):
         self.join_rings([[(r * cos(i * tau / 16), .04 + r * sin(i * tau / 16), z)
                           for i in range(16)] for z, r in sections])
@@ -113,6 +124,23 @@ def build():
         trim.housing([(z,.065,-.226,-.117),(z+.010,.065,-.226,-.117)])
     for z in (-.622,-.580,-.538):
         trim.housing([(z,.070,.013,.105),(z+.011,.070,.013,.105)])
+    # Rubber butt pad, contrasting cheek rest, recessed window and sling studs.
+    trim.housing([(-.704,.058,-.118,.115),(-.678,.073,-.123,.125)])
+    body.housing([(-.613,.052,.098,.127),(-.56,.058,.116,.153),
+                  (-.391,.047,.115,.15),(-.363,.045,.112,.14)])
+    trim.cheek(-.523,-.313,.057,.105,.041,.067,.017,.024)
+    body.cheek(-.499,-.333,.070,.094,.065,.069,.009,.012)
+    for z in (-.626,-.291):
+        trim.disc(z,.007 if z<-.5 else .064,.018,.079)
+    # Raised selector and paired inspection ports leave the optic clear.
+    trim.cheek(-.197,-.049,.045,.096,.073,.085,.014)
+    body.cheek(-.184,-.065,.059,.084,.084,.088,.009)
+    for z in (.038,.087,.136):
+        body.cheek(z,z+.026,.017,.064,.082,.090,.006,.015)
+    # Closed silhouette with a cut-out under the body, above the hand.
+    trim.housing([(.047,.021,-.141,-.118),(.142,.021,-.141,-.118),
+                  (.168,.021,-.118,-.079)])
+    body.housing([(.088,.014,-.122,-.110),(.100,.014,-.117,-.083)])
     body.save("lux_weapon_rifle")
     trim.save("lux_weapon_rifle_steel")
 

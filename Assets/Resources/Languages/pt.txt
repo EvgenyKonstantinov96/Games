@@ -1284,7 +1284,7 @@ ui	/ 3  •  +20 ЗАРЯДА	/ 3 • +20 DE CARGA
 ui	СЕРИЯ	SÉRIE
 ui	БОСС ПОВЕРЖЕН  •	CHEFE DERROTADO •
 ui	ОБВАЛ • СМЕНИ ПОЛОСУ	COLAPSO • MUDE DE FAIXA
-ui	ВЕРТОЛЁТ ПАДАЕТ	HELICÓPTERO CAINDO
+ui	ВЕРТОЛЁТ  •  -80% МАКС. HP	HELICÓPTERO  •  -80% PV MÁX.
 ui	ВЗРЫВ МАШИНЫ	CARRO EXPLODINDO
 ui	ЗАСАДА У ОБОЧИНЫ	EMBOSCADA LATERAL
 ui	БЛОКПОСТ	BLOQUEIO
